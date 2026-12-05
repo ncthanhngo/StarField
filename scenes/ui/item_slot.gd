@@ -60,6 +60,12 @@ func _draw() -> void:
 		# Freshly selected items do a small hop.
 		var hop := -sin(_pop * PI) * 3.0
 		draw_texture_rect(ItemDB.get_icon(s.id), Rect2((size - Vector2(16, 16)) * 0.5 + Vector2(0, lift + hop), Vector2(16, 16)), false)
+		if s.id == "watering_can":
+			# Water gauge along the bottom of the slot.
+			var well := Rect2(3, size.y - 5 + lift, size.x - 6, 3)
+			draw_rect(well, UiSkin.OUTLINE)
+			var share := float(GameState.can_water) / GameState.CAN_CAPACITY
+			draw_rect(Rect2(well.position + Vector2.ONE, Vector2((well.size.x - 2) * share, 1)), Color("4fb0ff"))
 		if s.count > 1:
 			var font := get_theme_default_font()
 			var txt := str(s.count)

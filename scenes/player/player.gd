@@ -41,7 +41,7 @@ func _physics_process(_delta: float) -> void:
 	var input := Vector2.ZERO
 	if not GameState.is_input_locked():
 		input = Input.get_vector("move_left", "move_right", "move_up", "move_down")
-	velocity = input * speed
+	velocity = input * speed * (0.6 if GameState.is_exhausted() else 1.0)
 	if input != Vector2.ZERO:
 		facing = _to_cardinal(input)
 	_play_anim(input != Vector2.ZERO)

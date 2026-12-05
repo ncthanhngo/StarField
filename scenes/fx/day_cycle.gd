@@ -17,8 +17,16 @@ const KEYS := [
 	[26.0, Color(0.32, 0.34, 0.62)],
 ]
 
+const DARK_TINT := Color(0.56, 0.5, 0.64)
+const SEASON_TINTS := {"spring": Color.WHITE, "summer": Color(1.0, 0.97, 0.86), "fall": Color(1.0, 0.82, 0.62),
+	"winter": Color(0.74, 0.84, 1.0)}
+
 ## 0 in daylight, 1 at full night.
 var night := 0.0
+## Inside dark zones (the cave): dim light and every glow lit.
+var dark := false
+## Outdoors the light takes the season's colour (rooms keep plain lamplight).
+var outdoor := true
 
 var _modulate: CanvasModulate
 var _layer: CanvasLayer
@@ -88,11 +96,12 @@ func _apply(blend: float) -> void:
 	var target := GameTime.get_day_hour()
 	# Follow game time smoothly (it advances in 10-minute steps); snap on big jumps (new day).
 	_hour = target if absf(target - _hour) > 1.0 else lerpf(_hour, target, blend)
-	_modulate.color = tint_at(_hour)
+	_modulate.color = DARK_TINT if dark else tint_at(_hour) * (SEASON_TINTS[GameTime.season()] if outdoor else Color.WHITE)
 	night = clampf((_hour - 18.2) / 2.0, 0.0, 1.0)
+	var lit := 1.0 if dark else night
 	for g in _glows:
 		var node: Sprite2D = g.node
-		var amount := clampf((night - g.min) / (1.0 - g.min) * 1.6, 0.0, 1.0)
+		var amount := clampf((lit - g.min) / (1.0 - g.min) * 1.6, 0.0, 1.0)
 		var flicker := 0.92 + 0.08 * sin(_time * 7.0 + g.phase) * sin(_time * 3.1 + g.phase)
 		node.visible = amount > 0.0
 		node.self_modulate.a = amount * g.strength * flicker

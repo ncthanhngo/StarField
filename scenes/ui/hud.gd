@@ -29,6 +29,8 @@ var _fade: ColorRect
 var _inventory: InventoryPanel
 var _shop: ShopPanel
 var _confirm: PanelContainer
+var _journal: JournalPanel
+var _choice: ChoicePanel
 var _confirm_label: Label
 var _confirm_action: Callable
 var _modal: Control
@@ -62,8 +64,11 @@ func _process(_delta: float) -> void:
 	_dial.queue_redraw()
 
 func _unhandled_input(event: InputEvent) -> void:
+	if _modal == _choice:
+		return # must pick an option
 	if _modal != null:
-		if event.is_action_pressed("ui_cancel") or (_modal == _inventory and event.is_action_pressed("inventory")):
+		if event.is_action_pressed("ui_cancel") or (_modal == _inventory and event.is_action_pressed("inventory")) \
+				or (_modal == _journal and event.is_action_pressed("journal")):
 			_close_modal()
 			get_viewport().set_input_as_handled()
 		elif _modal == _confirm and (event.is_action_pressed("interact") or event.is_action_pressed("ui_accept")):
@@ -84,6 +89,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("inventory"):
 		_open_modal(_inventory)
 		_inventory.open()
+	elif event.is_action_pressed("journal"):
+		open_journal()
 	else:
 		return
 	get_viewport().set_input_as_handled()
@@ -116,7 +123,8 @@ func set_prompt(text: String) -> void:
 	_prompt_label.visible = text != ""
 
 
-func open_shop() -> void:
+func open_shop(shop_id := "seeds") -> void:
+	_shop.open(shop_id)
 	_open_modal(_shop)
 
 
@@ -124,6 +132,36 @@ func confirm(question: String, on_yes: Callable) -> void:
 	_confirm_label.text = question
 	_confirm_action = on_yes
 	_open_modal(_confirm)
+
+
+func open_journal() -> void:
+	_journal.open()
+	_open_modal(_journal)
+
+
+## Title screen over the farm. `save_info` describes the saved game ("" = none).
+## Await: true = continue the save, false = new game.
+func show_title(save_info: String) -> bool:
+	var options := [["new", "Chơi mới", "Bản lưu cũ chỉ bị ghi đè khi bạn ngủ đêm đầu tiên." if save_info != "" else ""]]
+	if save_info != "":
+		options.push_front(["continue", "Chơi tiếp", save_info])
+	_choice.ask("Nông Trại Bến Sông", "Một mảnh đất ven sông đang chờ bạn.", options)
+	_open_modal(_choice)
+	var key: String = await _choice.chosen
+	_close_modal()
+	return key == "continue"
+
+
+## Asks which profession to take at `level` of `skill`. Await: the profession id.
+func choose_profession(skill: String, level: int) -> String:
+	var options: Array = []
+	for p: String in SkillDB.PROFESSION_TIERS[skill][level]:
+		options.append([p, SkillDB.PROFESSIONS[p].name, SkillDB.PROFESSIONS[p].info])
+	_choice.ask("%s cấp %d!" % [SkillDB.SKILLS[skill].name, level], "Chọn một nghề (không đổi lại được):", options)
+	_open_modal(_choice)
+	var key: String = await _choice.chosen
+	_close_modal()
+	return key
 
 
 ## Fades the screen to black (true) or back (false). Await the returned signal.
@@ -280,6 +318,8 @@ func _make_centered_label(y_from_bottom: float) -> Label:
 
 func _build_panels() -> void:
 	_inventory = InventoryPanel.new()
+	_journal = JournalPanel.new()
+	_choice = ChoicePanel.new()
 	_shop = ShopPanel.new()
 	_shop.closed.connect(_close_modal)
 	_confirm = PanelContainer.new()
@@ -299,7 +339,7 @@ func _build_panels() -> void:
 	no.pressed.connect(_close_modal)
 	buttons.add_child(no)
 
-	for panel: Control in [_inventory, _shop, _confirm]:
+	for panel: Control in [_inventory, _shop, _confirm, _journal, _choice]:
 		var center := CenterContainer.new()
 		center.set_anchors_preset(Control.PRESET_FULL_RECT)
 		center.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -324,7 +364,7 @@ func _select(i: int) -> void:
 
 
 func _update_clock() -> void:
-	_clock_label.text = "Ngày %d · %s" % [GameTime.day, GameTime.get_phase_name()]
+	_clock_label.text = "%s %d · %s" % [GameTime.season_name(), GameTime.day_of_season(), GameTime.get_phase_name()]
 	_time_label.text = GameTime.get_time_string()
 	_dial.queue_redraw()
 

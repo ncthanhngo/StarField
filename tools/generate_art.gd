@@ -1,7 +1,8 @@
 extends SceneTree
 ## Generates the art no asset pack covers: crop growth stages, item icons and a few
-## props (shipping bin, chimney, lamp post, lily pads, weeds). Tilled soil is drawn at
-## runtime by scenes/world/soil_renderer.gd.
+## props (shipping bin, chimney, lamp post, lily pads, weeds); buildings, resources and
+## interiors come from tools/world_art.gd. Tilled soil is drawn at runtime by
+## scenes/world/soil_renderer.gd.
 ## Output is deterministic and fully original.
 ## Run: $GODOT --headless --path . --script res://tools/generate_art.gd
 
@@ -20,6 +21,13 @@ const STEM := Color("3f8f2f")
 const WOOD := Color("8b5a2b")
 
 var rng := RandomNumberGenerator.new()
+var _world: RefCounted
+
+
+func _world_art() -> RefCounted:
+	if _world == null:
+		_world = load("res://tools/world_art.gd").new(self)
+	return _world
 
 
 func _init() -> void:
@@ -27,6 +35,7 @@ func _init() -> void:
 	_make_crops()
 	_make_items()
 	_make_props()
+	_world_art().make_all()
 	print("Art generated.")
 	quit()
 
@@ -100,11 +109,11 @@ func _outline(img: Image, ox: int, oy: int) -> void:
 
 # --- crops: row = crop, column = stage (seed, sprout, growing, ripe) --------
 
-const CROPS := ["turnip", "potato", "strawberry", "tomato"]
+const CROPS := ["turnip", "potato", "strawberry", "tomato", "corn", "melon", "pumpkin", "eggplant"]
 
 
 func _make_crops() -> void:
-	var img := Image.create_empty(64, 64, false, Image.FORMAT_RGBA8)
+	var img := Image.create_empty(64, 16 * CROPS.size(), false, Image.FORMAT_RGBA8)
 	for row in CROPS.size():
 		for stage in 4:
 			var ox := stage * 16
@@ -163,20 +172,56 @@ func _draw_crop(c: Image, crop: String, stage: int) -> void:
 				_disc(c, 6, 8, 2, Color("e0402a"))
 				_disc(c, 10, 11, 2, Color("e0402a"))
 				_disc(c, 6, 13, 1.8, Color("e0402a"))
+		"corn":
+			var tall := 2 if stage == 3 else 5
+			_line(c, 8, tall, 8, 15, STEM)
+			for y in range(tall + 2, 14, 3):
+				_line(c, 8, y, 4, y + 2, LEAF)
+				_line(c, 8, y + 1, 12, y + 3, LEAF_DARK)
+			if stage == 3:
+				_ellipse(c, 10, 7, 1.6, 3, Color("f2d04a"))
+				_line(c, 11, 4, 12, 3, Color("c8a050"))
+				_ellipse(c, 6, 9, 1.4, 2.6, Color("f2d04a"))
+		"melon":
+			_ellipse(c, 5, 10, 3, 2, LEAF_DARK)
+			_ellipse(c, 11, 9, 3, 2, LEAF)
+			_line(c, 3, 13, 13, 12, STEM)
+			if stage == 3:
+				_ellipse(c, 8, 11, 5.5, 4, Color("3f8a3a"))
+				for x in [5, 8, 11]:
+					_line(c, x, 8, x, 14, Color("2a5e28"))
+				_px(c, 6, 9, Color("8ad07a"))
+		"pumpkin":
+			_ellipse(c, 4, 8, 3, 2.5, LEAF_DARK)
+			_ellipse(c, 12, 8, 3, 2.5, LEAF)
+			_line(c, 2, 12, 14, 11, STEM)
+			if stage == 3:
+				_ellipse(c, 8, 11, 6, 4, Color("e07a24"))
+				for x in [5, 8, 11]:
+					_line(c, x, 8, x, 14, Color("b85a14"))
+				_rect(c, 8, 6, 1, 2, Color("6a4a20"))
+		"eggplant":
+			_line(c, 8, 4, 8, 15, STEM)
+			for y in [5, 8, 11]:
+				_ellipse(c, 5, y, 2.4, 1.4, LEAF_DARK)
+				_ellipse(c, 11, y + 1, 2.4, 1.4, LEAF)
+			if stage == 3:
+				_ellipse(c, 6, 11, 1.8, 3, Color("6a2a8a"))
+				_ellipse(c, 11, 12, 1.8, 2.8, Color("6a2a8a"))
+				_px(c, 6, 8, Color("4a8a3a"))
 
 
 # --- item icons (8 per row) ------------------------------------------------
-# 0 hoe, 1 watering can, 2 fishing rod, 3-6 seeds, 8-11 produce, 12-16 fish
+# 0 hoe, 1 watering can, 2 fishing rod, 3-6 seeds, 8-11 produce, 12-16 fish;
+# 7 and 17-43 (tools, materials, food, new seeds and crops, forage) are drawn by tools/world_art.gd
 
 const PRODUCE_COLORS := [Color("a05ab4"), Color("b98a4e"), Color("e03c3c"), Color("e0402a")]
 const FISH_COLORS := [Color("8a9a4a"), Color("d89a3a"), Color("6a5e54"), Color("4a6a5a"), Color("f0c030")]
 
 
 func _make_items() -> void:
-	var img := Image.create_empty(128, 48, false, Image.FORMAT_RGBA8)
-	for idx in 17:
-		if idx == 7:
-			continue
+	var img := Image.create_empty(128, 96, false, Image.FORMAT_RGBA8)
+	for idx in 44:
 		var cell := Image.create_empty(16, 16, false, Image.FORMAT_RGBA8)
 		_draw_item(cell, idx)
 		var o := Vector2i((idx % 8) * 16, (idx / 8) * 16)
@@ -186,6 +231,9 @@ func _make_items() -> void:
 
 
 func _draw_item(c: Image, idx: int) -> void:
+	if idx == 7 or idx >= 17:
+		_world_art().draw_icon(c, idx)
+		return
 	match idx:
 		0: # hoe
 			_line(c, 3, 14, 11, 6, WOOD)

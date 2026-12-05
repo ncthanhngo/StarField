@@ -67,7 +67,7 @@ class EnergyGauge:
 		draw_string(font, Vector2(4, 11), "E", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, UiSkin.GOLD)
 		var well := Rect2(4, 14, size.x - 8, size.y - 18)
 		draw_rect(well, Color("2a1a0e"))
-		var fill_h := roundf(well.size.y * ratio)
+		var fill_h := roundf(well.size.y * maxf(ratio, 0.0))
 		var col := Color("e04a3a").lerp(Color("f2c94c"), clampf(ratio * 2.0, 0.0, 1.0)) \
 			.lerp(Color("6ccf4a"), clampf(ratio * 2.0 - 1.0, 0.0, 1.0))
 		col = col.lerp(Color.WHITE, _flash * 0.6)

@@ -1,30 +1,46 @@
-# Gameplay: trồng trọt và câu cá
+# Gameplay: trồng trọt, câu cá, khai thác, chăn nuôi, thị trấn, mùa vụ và kỹ năng
 
 ## Điều khiển
 
 | Phím | Tác dụng |
 |---|---|
 | WASD / mũi tên | Di chuyển 4 hướng |
-| C / Space / chuột trái / E / chuột phải | Dùng vật phẩm đang cầm (C giống Stardew: cuốc, tưới, quăng cần, giật câu, giữ để kéo cá), hoặc tương tác với vật trước mặt (thùng bán, quầy hạt giống, giường, cây chín). Cửa nhà chỉ mở bằng chuột phải hoặc E |
+| C / Space / chuột trái / E / chuột phải | Dùng vật phẩm đang cầm (C giống Stardew: cuốc, tưới, rìu, cuốc chim, liềm, quăng cần, giật câu, giữ để kéo cá), hoặc tương tác với vật trước mặt (thùng bán, quầy hạt giống, giường, máng ăn, cửa chuồng gà, cây chín, trứng). Cầm đồ ăn thì bấm để ăn. Cửa nhà, nhà kính, chuồng gà, hang và cửa tiệm trong làng chỉ mở bằng chuột phải hoặc E |
 | 1–9 / lăn chuột / click ô | Chọn ô trên thanh công cụ |
 | I / Tab | Mở túi đồ (click 2 ô để đổi chỗ) |
+| K | Sổ tay: kỹ năng, nghề, thành tựu |
 | Esc | Đóng bảng |
 
-Thứ tự ưu tiên khi bấm hành động: đang câu cá → vật tương tác trước mặt → cây chín ở ô trước mặt → dùng vật phẩm đang chọn lên ô trước mặt (ô có viền trắng).
+Khi mở game: màn hình tiêu đề "Nông Trại Bến Sông" với **Chơi tiếp** (nếu có bản lưu, ghi mùa/ngày/năm và vàng) và **Chơi mới**. Chơi mới không xóa bản lưu cũ ngay; bản lưu chỉ bị ghi đè khi ngủ đêm đầu tiên.
 
-## Bản đồ (64×50 ô, tile 16 px)
+Thứ tự ưu tiên khi bấm hành động: đang câu cá → vật tương tác trước mặt → trứng → đồ hái lượm → cây chín ở ô trước mặt → dùng vật phẩm đang chọn lên ô trước mặt (ô có viền trắng).
 
-Bản đồ được dựng bằng code trong `scenes/world/map_builder.gd` theo một seed cố định, nên lần nào mở cũng giống nhau.
+Gợi ý ở cuối màn hình: vật tương tác trước mặt ("[E] …"), cây/đá trước mặt kèm công cụ cần dùng, hoặc tên chỗ đặc biệt khi đứng gần (cửa các công trình, hòm bán, lối ra bản đồ).
+
+## Bản đồ (76×50 ô, tile 16 px)
+
+Bản đồ được dựng bằng code trong `scenes/world/map_builder.gd` và `farm_structures.gd` theo một seed cố định, nên lần nào mở cũng giống nhau. Vị trí công trình nằm ở `scripts/data/world_db.gd`.
+
+Bố cục kiểu "trang trại ven sông": con sông lớn chia đôi Bắc/Nam, hai con suối từ bìa Bắc đổ xuống sông chia bờ Bắc thành ba đảo: đảo Nhà (nhà, thùng bán, bãi cỏ phía Nam nhà), đảo Vườn và đảo Đông. Bốn vùng đất nối với nhau bằng ba cây cầu gỗ. Giữa sông lớn còn 2 đảo nhỏ (một phía Tây, một phía Đông), mỗi đảo có cầu gỗ từ bờ Bắc xuống; đất trên đảo cuốc được.
 
 - **Bắc sông:**
   - Nhà gỗ hai tầng mái ngói, có ống khói. Cửa ở cánh trái: đi lên bậc thềm tới hiên, đứng trước cửa rồi nhấn chuột phải (hoặc E) để mở cửa và vào nhà. Ra khỏi nhà thì xuất hiện lại trên hiên, trước cửa.
   - Trong nhà (`scenes/world/house_interior.gd`, nội thất LimeZu Generic Home): phòng khách có lò sưởi, giường tầng và sảnh vào. Tương tác với giường để đi ngủ; đi xuống cửa trước ở cuối sảnh để ra ngoài. Mỗi sáng nhân vật thức dậy cạnh giường.
   - Hòm bán hàng có nắp, đặt cạnh lối đi.
-  - Vườn 24×9 ô có hàng rào gỗ, lối vào ở cạnh dưới. Lúc đầu vườn chỉ là cỏ, phủ đầy cỏ dại.
+  - Vườn 22×9 ô (cột 24–45) có hàng rào gỗ, lối vào ở cạnh dưới. Khoảng 12×5 ô sát cổng đã dọn sạch sẵn; phần còn lại phủ cỏ dại, rải đá nhỏ và cành khô.
+  - 3 gốc cây lớn (2×2 ô): một trong vườn, một phía Nam nhà, một bên đảo phía Đông. Rìu thường không chặt nổi, cần Rìu đồng.
 - **Sông:** uốn lượn từ trái sang phải, bờ cong nhờ autotile. Cầu gỗ bắc ở khúc sông thẳng gần giữa bản đồ, hai đầu cầu có cột đèn.
-- **Nam sông:** cửa hàng hạt giống ở cuối con đường đất qua cầu.
+- **Suối Nhà (cột 20–22):** chảy sát hông nhà, ngăn đảo Nhà với đảo Vườn; câu cá được ngay cạnh nhà. Đường chính qua suối bằng cầu gỗ.
+- **Suối Đông (cột 50–52):** chảy từ mép Bắc xuống sông; câu cá được. Đường làng đi tiếp qua cầu gỗ ngang suối sang bãi Đông.
+- **Bãi Đông:**
+  - Vách đá chạy dọc mép trên; cửa hang có khung gỗ chống và đèn treo. Một tảng đá lớn chắn ngay cửa hang.
+  - Nhà kính mái kính, cửa ở giữa, lối đất dẫn từ đường làng tới.
+- **Nam sông:**
+  - Cửa hàng hạt giống ở cuối con đường đất qua cầu. Đường chạy tiếp về phía Đông tới mép bản đồ, có biển gỗ chỉ đường "→ Rừng Thông" và một tảng đá nằm chắn giữa đường.
+  - Từ đường đó, một lối đất (cột 25–26) rẽ xuống mép Nam, có biển gỗ "→ Làng Bến Sông".
+  - Chuồng gà sơn đỏ, phía trước là bãi cỏ rào. Cổng rào ở cạnh Đông, có lối đất nối về đường cầu. Hai tảng đá nằm trên đất tốt gần bãi rào.
 - **Cảnh vật:**
-  - Rìa bản đồ là bìa rừng gồm 19 loại cây.
+  - Rìa bản đồ là bìa rừng gồm 19 loại cây (không chặt được). Cây bên trong trang trại thì chặt được.
   - Bên trong có cỏ nhiều sắc độ và hoa dại li ti, cùng khóm hoa, bụi, đá, nấm và gốc cây.
   - Lau sậy mọc dọc bờ sông, lá súng nổi gần bờ.
 
@@ -34,7 +50,8 @@ Bản đồ được dựng bằng code trong `scenes/world/map_builder.gd` theo
 
 - **Ánh sáng theo giờ** (`scenes/fx/day_cycle.gd`):
   - Màu chuyển mượt: sáng sớm trong, trưa sáng rõ, 17–19h nắng vàng cam, sau đó xanh tím về đêm.
-  - Từ chạng vạng, cửa sổ nhà và đèn ở hai đầu cầu bật sáng, có quầng sáng ấm.
+  - Từ chạng vạng, cửa sổ nhà, vách kính nhà kính, cửa sổ chuồng gà, đèn ở hai đầu cầu và đèn treo cửa hang bật sáng, có quầng sáng ấm.
+  - Trong hang luôn tối, đèn trên cột chống luôn sáng.
 - **Môi trường:**
   - Mọi nhân vật và vật thể có bóng đổ.
   - Cây và bụi đung đưa theo gió (`scenes/fx/sway.gdshader`).
@@ -52,20 +69,24 @@ Bản đồ được dựng bằng code trong `scenes/world/map_builder.gd` theo
   | Gieo, tưới, thu hoạch | Cây nảy lên |
   | Thu hoạch | Nông sản bay về phía nhân vật kèm "+N" |
   | Bán | Nắp hòm mở ra, hiện "+N G" |
+  | Chặt cây | Cây rung lắc, vụn gỗ và lá văng; đủ nhát thì cây đổ nghiêng về phía xa người chơi, rung màn hình, lá và bụi tung lên |
+  | Đập đá | Đá rung, mảnh đá và tia lửa văng; tảng đá lớn nứt dần theo máu (3 mức), vỡ thì rung màn hình |
+  | Rơi đồ | Icon gỗ/đá/nhựa… bay về nhân vật kèm "+N tên" |
+  | Cắt cỏ dại | Lá và bụi văng |
 
 - **Câu cá:**
   - Dây câu là đường cong Bézier, chùng khi chờ và căng khi kéo; cần câu cong theo lực cá.
   - Phao tạo vòng gợn sóng.
   - Khi cá cắn, màn hình rung nhẹ, dấu "!" bật nảy và nước bắn tung tóe.
   - Bắt được cá thì hiện popup có hình cá, chiều dài (cm) và độ hiếm.
-- **Nhân vật:** vung cuốc, nghiêng bình tưới hoặc giật cần theo hướng nhìn (`scenes/player/tool_swing.gd`). Ô mục tiêu trượt mượt tới ô đích và đổi màu: xanh là làm được, đỏ là không làm được, trắng là trung tính.
+- **Nhân vật:** vung cuốc/rìu/cuốc chim, quét liềm, nghiêng bình tưới hoặc giật cần theo hướng nhìn (`scenes/player/tool_swing.gd`). Ô mục tiêu trượt mượt tới ô đích và đổi màu: xanh là làm được, đỏ là không làm được, trắng là trung tính.
 - **Giao diện gỗ và giấy da** (`scenes/ui/ui_skin.gd`):
   - Đồng hồ có mặt trời hoặc mặt trăng chạy theo giờ; thanh thể lực dọc có chữ "E".
   - Rê chuột hoặc chọn ô trên hotbar sẽ hiện tooltip có tên và giá bán.
 - **Âm thanh tổng hợp bằng code** (`scripts/audio/sound_bank.gd`):
   - Mỗi lần phát có cao độ ngẫu nhiên nhẹ.
   - Bước chân phát âm khác nhau trên cỏ, đất và cầu gỗ.
-  - Có tiếng cuốc, tưới, phao rơi tõm, guồng cần câu, cùng nhạc hiệu khi bắt cá và khi sang ngày mới.
+  - Có tiếng cuốc, tưới, phao rơi tõm, guồng cần câu, chặt gỗ, cây đổ, cuốc chim gõ đá, đá vỡ, liềm, gà cục tác, nhặt trứng, cùng nhạc hiệu khi bắt cá và khi sang ngày mới. Chạy headless (test) thì không phát âm thanh.
   - Âm nền nhẹ nhàng: một đoạn nhạc nền chậm (hợp âm êm và giai điệu kiểu kalimba), tiếng chim ban ngày, tiếng dế về đêm, tiếng suối nhỏ chỉ nghe rõ khi đứng gần sông. Vào nhà thì âm ngoài trời nhỏ lại.
 
 ## Trồng trọt
@@ -74,10 +95,11 @@ Không có ruộng đất sẵn. Mọi ô cỏ trống đều cuốc được: t
 
 | Hành động | Điều kiện | Thể lực |
 |---|---|---|
-| Dọn cỏ dại | Cuốc vào ô có cỏ dại | 1 |
-| Cuốc | Ô cỏ trống đã dọn cỏ | 2 |
+| Dọn cỏ dại | Cuốc hoặc rìu vào ô có cỏ dại (liềm: xem bên dưới). Mỗi bụi cho 1 xơ cỏ | 5 |
+| Cuốc | Ô cỏ trống đã dọn cỏ | 10 |
 | Gieo hạt | Ô đã cuốc còn trống, trừ 1 hạt | 0 |
-| Tưới | Ô đã cuốc; đất chuyển màu sẫm | 2 |
+| Tưới | Ô đã cuốc; đất chuyển màu sẫm. Mỗi lần tưới tốn 1 nước trong bình (đầy 40) | 10 |
+| Múc nước | Cầm bình tưới, quay mặt vào sông hoặc suối (không phải cầu): bình đầy lại. Thanh xanh dưới ô bình tưới trên hotbar cho biết còn bao nhiêu nước | 0 |
 | Thu hoạch | Cây chín | 0 |
 
 Khi ngủ, cây được tưới hôm đó lớn thêm 1 ngày, sau đó mọi ô trở về chưa tưới. Giai đoạn hình ảnh: hạt → mầm → cây lớn → chín.
@@ -87,14 +109,132 @@ Khi ngủ, cây được tưới hôm đó lớn thêm 1 ngày, sau đó mọi �
 
 | Cây | Hạt (Gold) | Ngày lớn | Mọc lại | Sản lượng | Giá bán |
 |---|---|---|---|---|---|
-| Củ cải | 20 | 3 | không | 1 | 40 |
-| Khoai tây | 30 | 4 | không | 2 | 70 |
-| Dâu tây | 60 | 4 | sau 2 ngày | 1 | 45 |
-| Cà chua | 40 | 5 | sau 3 ngày | 2 | 35 |
+| Củ cải (Xuân) | 20 | 3 | không | 1 | 40 |
+| Khoai tây (Xuân) | 30 | 4 | không | 2 | 70 |
+| Dâu tây (Xuân) | 60 | 4 | sau 2 ngày | 1 | 45 |
+| Cà chua (Hạ) | 40 | 5 | sau 3 ngày | 2 | 35 |
+| Bắp (Hạ, Thu) | 75 | 7 | sau 4 ngày | 1 | 50 |
+| Dưa hấu (Hạ) | 80 | 8 | không | 1 | 250 |
+| Bí đỏ (Thu) | 100 | 9 | không | 1 | 320 |
+| Cà tím (Thu) | 40 | 5 | sau 3 ngày | 1 | 60 |
+
+## Mùa vụ
+
+- Một năm có 4 mùa Xuân, Hạ, Thu, Đông, mỗi mùa 28 ngày. Đồng hồ hiện "Xuân 5 · Sáng"; thông báo sáng sớm ghi "Xuân 5, năm 1".
+- Mỗi loại cây chỉ gieo ngoài trời được trong mùa của nó (xem bảng). Nhà kính trồng được mọi cây, mọi mùa.
+- Đêm cuối mùa, cây trái mùa ngoài trời héo chết (đất cuốc vẫn còn); cây trong nhà kính không sao.
+- Cửa hàng chỉ bán hạt của mùa hiện tại; mùa Đông không có hạt nào.
+- Ánh sáng ngoài trời đổi màu theo mùa: Hạ hơi vàng, Thu ấm cam, Đông lạnh xanh (chỉ đổi màu, chưa có tuyết).
+
+## Đồ hái lượm
+
+Mỗi sáng có thêm vài món đồ hái lượm của mùa nằm trên bãi cỏ trống: 2 món trên trang trại (tối đa 6), 4 món trong Rừng Thông (tối đa 14). Đứng trước và bấm hành động để nhặt (+7 XP Lâm nghiệp). Sang mùa mới thì đồ của mùa cũ biến mất. Đồ có ghi thể lực thì ăn được.
+
+| Mùa | Đồ hái lượm (giá bán, thể lực khi ăn) |
+|---|---|
+| Xuân | Hành dại 60G (+40), Cúc dại 30G |
+| Hạ | Mâm xôi 20G (+25), Cúc dại 30G |
+| Thu | Nấm rừng 40G (+45), Hạt dẻ 50G (+30) |
+| Đông | Củ từ 60G (+50), Quả thông 8G |
+
+## Kỹ năng và nghề
+
+Số liệu ở `scripts/data/skill_db.gd`, trạng thái ở autoload `Progress`. Xem trong sổ tay (K).
+
+| Kỹ năng | Nhận XP khi | Công cụ được giảm thể lực |
+|---|---|---|
+| Trồng trọt | Thu hoạch: 3 + giá bán/8 mỗi lần | Cuốc, bình tưới, liềm |
+| Câu cá | Bắt được cá: 10 + 40 × độ khó | Cần câu |
+| Lâm nghiệp | Chặt cây 12 (cây non 6, gốc 4, cành khô 1, gốc lớn 25), nhặt đồ hái lượm 7 | Rìu |
+| Khai khoáng | Đá 3, tảng đá 15, mạch đồng/vỉa than 7 | Cuốc chim |
+
+- Cấp 0–10; tổng XP cần: 100, 380, 770, 1300, 2150, 3300, 4800, 6900, 10000, 15000.
+- Mỗi cấp làm công cụ của kỹ năng đó tốn ít hơn 3% thể lực.
+- Cấp 5 và cấp 10: đêm đó sau khi ngủ dậy hiện bảng chọn 1 trong 2 nghề (không đổi lại được):
+
+| Kỹ năng | Cấp 5 | Cấp 10 |
+|---|---|---|
+| Trồng trọt | Nhà vườn: nông sản +10% giá / Chủ trại gà: trứng +20% giá | Thương lái: nông sản thêm +15% / Bàn tay xanh: 20% thu hoạch gấp đôi |
+| Câu cá | Ngư dân: cá +25% giá / Kiên nhẫn: quăng câu tốn nửa thể lực | Săn cá hiếm: dễ gặp cá hiếm / Lái cá: cá thêm +25% |
+| Lâm nghiệp | Tiều phu: +25% gỗ / Người hái lượm: 20% nhặt gấp đôi | Thợ rừng: rìu tốn nửa thể lực / Nhà thực vật: đồ hái lượm +50% giá |
+| Khai khoáng | Thợ mỏ: +1 quặng đồng / Thợ đá: +50% đá | Thợ luyện: quặng, than +50% giá / Sức trâu: cuốc chim tốn nửa thể lực |
+
+## Thành tựu
+
+15 thành tựu, mở khóa có thông báo, xem trong sổ tay (K) kèm tiến độ: thu hoạch đầu tiên / 100 nông sản, trồng đủ 8 loại cây, cá đầu tiên / 50 cá, câu được cá tầm vàng, chặt 25 cây, đập 50 đá, nhặt 30 đồ hái lượm, kiếm 1.000 / 10.000 / 100.000G từ thùng bán, nuôi đủ 4 gà, một kỹ năng cấp 10, sống trọn một năm.
+
+## Nhà kính
+
+Đi vào bằng cửa giữa (chuột phải/E). Bên trong có 2 luống đất (4×5 ô mỗi luống) đã cuốc sẵn.
+
+- Luống không bao giờ hoang thành cỏ và không mọc cỏ dại.
+- Mỗi sáng hệ thống phun sương tự tưới mọi ô, nên cây trong nhà kính lớn mỗi đêm mà không cần tưới.
+- Gieo và thu hoạch như ngoài đồng.
+
+## Khai thác tài nguyên
+
+Số liệu ở `WorldDB.RESOURCES`. Mỗi nhát tốn thể lực; dùng sai công cụ thì báo cần công cụ nào. Vung vào chỗ trống không tốn thể lực. Vật cần công cụ nâng cấp: công cụ thường bật ra, không tốn thể lực, báo cần nâng cấp ở Lò Rèn.
+
+| Vật thể | Công cụ | Số nhát | Thể lực/nhát | Rơi ra |
+|---|---|---|---|---|
+| Cây lớn | Rìu | 10 | 10 | 6–10 gỗ, 75% 1–2 nhựa cây, 30% 1 quả thông |
+| Cây non | Rìu | 5 | 10 | 3–5 gỗ, 50% 1 nhựa cây, 15% 1 quả thông |
+| Gốc cây / đống gỗ | Rìu | 3 | 10 | 2–4 gỗ |
+| Cành khô (gỗ vụn) | Rìu | 1 | 10 | 1–2 gỗ |
+| Gốc cây lớn (2×2 ô) | **Rìu đồng** | 10 (5 nhát rìu đồng) | 10 | 10–15 gỗ, 80% 1–3 nhựa cây |
+| Đá nhỏ | Cuốc chim | 2 | 10 | 1–3 đá |
+| Tảng đá lớn (2×2 ô) | Cuốc chim | 8 | 10 | 10–15 đá |
+| Đá hang / mạch đồng / vỉa than | Cuốc chim | 2 / 3 / 3 | 10 | 1–2 đá / 1–2 quặng đồng + 1 đá / 1 than + 1 đá |
+
+- Cây hoặc đá bị phá xong thì ô đất bên dưới thành cỏ trống, cuốc được.
+- Tảng đá ở cửa hang chặn lối vào hang; tảng đá trên đường Đông chắn một phần đường đi.
+- **Liềm:** quét ô trước mặt và hai ô hai bên, cắt cỏ dại, không tốn thể lực. Mỗi bụi cỏ dại cho 1 xơ cỏ.
+- Cỏ dại mọc ban đầu dày hơn dọc theo lối đi (12% ô cỏ cạnh đường).
+
+## Chuồng gà
+
+- Có 2 con gà. Cửa chuồng cho gà (ô cửa nhỏ bên trái) bấm để mở/đóng; mặc định mở.
+- Cửa mở và trong khoảng 7:00–18:00: gà ra bãi cỏ rào đi dạo và ăn cỏ. Ngoài giờ đó hoặc khi đóng cửa: gà ở trong chuồng.
+- Trong chuồng có máng ăn ở tường trái: tương tác để đổ toàn bộ xơ cỏ trong túi vào máng (tối đa 20).
+- Mỗi đêm, con gà nào đã ra ăn cỏ trong ngày, hoặc được ăn 1 xơ từ máng, sẽ đẻ 1 trứng trước một ổ (4 ổ). Gà không được ăn thì không đẻ.
+- Nhặt trứng bằng nút hành động khi đứng trước trứng.
+
+## Hang đá
+
+- Đập vỡ tảng đá chắn cửa hang, rồi mở cửa (chuột phải/E). Có hộp xác nhận trước khi vào.
+- Trong hang tối, ánh sáng mờ tím, ba đèn treo luôn sáng.
+- Mỗi sáng hang có lại đủ 12 cục đá ở các ô trống: 60% đá hang, 28% mạch đồng, 12% vỉa than.
+- Đi xuống lối sáng ở cuối hang để ra ngoài, xuất hiện ngay trước cửa hang.
+
+## Rừng Thông (bản đồ khác)
+
+- Đi theo đường phía Nam sông về phía Đông tới mép bản đồ: hiện hộp "Đi tới Rừng Thông?". Đồng ý thì màn hình mờ đi và chuyển sang rừng.
+- Rừng 40×26 ô, có lối mòn từ phía Tây, viền cây dày không chặt được. Bên trong nhiều cây và đá, gốc cây để khai thác.
+- Mỗi đêm, mỗi cây rừng đã bị chặt có 50% khả năng mọc lại chỗ cũ.
+- Đi về mép Tây theo lối mòn để quay lại nông trại (cũng có xác nhận), xuất hiện ở cuối đường phía Đông.
+
+## Làng Bến Sông (thị trấn)
+
+- Đi theo lối đất phía Nam tới mép bản đồ: hiện hộp "Đi tới Làng Bến Sông?". Quay về: đi lên lối ở mép Bắc của làng (cũng có xác nhận), xuất hiện ở cuối lối phía Nam trang trại.
+- Làng 48×26 ô: đường chính và đường sau nối nhau thành vòng, quảng trường lát đá ở giữa có đài phun nước, 4 ghế gỗ, bồn hoa, 4 cột đèn. Tối đến cửa sổ các tiệm và đèn đường sáng.
+- 5 cửa tiệm, cửa mở bằng chuột phải/E trong giờ mở cửa; ngoài giờ thì báo đã đóng cửa kèm giờ mở. Danh sách hàng ở `scripts/data/shop_db.gd`.
+
+| Tiệm | Giờ mở | Bán |
+|---|---|---|
+| Tạp Hóa Bà Sáu | 9:00–17:00 | 4 loại hạt giống, bánh mì, trà gừng |
+| Lò Rèn Đá Đỏ | 9:00–16:00 | Nâng cấp Rìu đồng / Cuốc chim đồng (500G + 5 quặng đồng mỗi món), than 60G, quặng đồng 40G |
+| Xưởng Mộc Gió Tây | 9:00–17:00 | Gỗ 10G, đá 10G, nhựa cây 15G |
+| Trại Gà Đồi Cỏ | 9:00–16:00 | Gà mái 400G (tối đa 4 con, mỗi ổ 1 con), xơ cỏ 5G |
+| Quán Cơm Ven Sông | 10:00–23:00 | Trà gừng 30G (+75 thể lực), bánh mì 60G (+150), cơm cá kho 150G (+350) |
+
+- **Ăn:** chọn đồ ăn trên hotbar rồi bấm nút hành động; hồi thể lực, không vượt quá tối đa. Đang đầy thể lực thì không ăn.
+- **Nâng cấp công cụ:** mỗi nhát tính 2 (cây lớn còn 5 nhát, tảng đá 4 nhát).
+- **Gà mua thêm** về ngay chuồng gà ở trang trại.
+- Quầy hạt giống ở trang trại vẫn bán hạt, mở cả ngày.
 
 ## Câu cá
 
-1. Cầm cần câu, quay mặt về phía sông (trong vòng 6 ô). Giữ nút hành động: nhân vật cầm cần bằng hai tay và vung cần ra sau, một thanh lực bên cạnh nhấp nhô lên xuống. Thả nút để quăng (tốn 4 thể lực). Lực càng cao thì phao bay càng xa, từ 1 đến 6 ô, dừng ở ô nước xa nhất trong tầm.
+1. Cầm cần câu, quay mặt về phía sông hoặc suối (trong vòng 6 ô). Giữ nút hành động: nhân vật cầm cần bằng hai tay và vung cần ra sau, một thanh lực bên cạnh nhấp nhô lên xuống. Thả nút để quăng (tốn 20 thể lực). Lực càng cao thì phao bay càng xa, từ 1 đến 6 ô, dừng ở ô nước xa nhất trong tầm.
    - Quăng càng xa thì cá hiếm càng dễ cắn câu: ở tầm xa nhất, tỉ lệ cá hiếm vừa gấp 2, cá rất hiếm gấp 3. Cá câu được ở xa cũng thường dài và nặng hơn. Popup bắt cá hiện chiều dài và cân nặng.
 2. Sau 1,5–5 giây, phao giật và hiện "!" kèm âm thanh. Bấm hành động trong 1,3 giây để giật câu; bấm sớm sẽ thu cần.
 3. Mini-game: giữ nút để thanh xanh nổi lên, thả để chìm. Cá trong thanh thì tiến độ tăng, ra ngoài thì giảm chậm. Đạt 100% bắt được cá, về 0% cá thoát. Cá bơi lướt với tốc độ và gia tốc có giới hạn, không nhảy giật; thanh bắt cao 54 px. Một trận kéo mất khoảng 4 giây với cá dễ và 6 giây với cá khó nhất. Sau khi cá cắn có 1,3 giây để giật câu.
@@ -110,8 +250,12 @@ Khi ngủ, cây được tưới hôm đó lớn thêm 1 ngày, sau đó mọi �
 ## Ngày và kinh tế
 
 - Ngày bắt đầu 6:00, mỗi 7 giây thật = 10 phút. Giai đoạn: Sáng, Trưa, Chiều, Tối, Đêm; trời tối dần từ 17:00.
-- Đi ngủ ở giường trong nhà: sang ngày mới, hồi đầy thể lực. Thức tới 2:00 sẽ tự ngủ gục.
-- Thùng bán hàng: bán ngay cả chồng vật phẩm đang chọn. Quầy hạt giống: mua 1 hoặc 5.
-- Bắt đầu với 200 Gold, 100 thể lực, cuốc, bình tưới, cần câu, 10 hạt củ cải, 5 hạt khoai tây.
+- **Lưu game:** mỗi lần ngủ (kể cả ngất) game tự lưu vào `user://saves/farm.json` (`scripts/save_game.gd` qua Backend), sau khi chọn nghề nếu có: túi đồ, vàng, thể lực, nước trong bình, công cụ nâng cấp, số gà, ngày (mùa, năm), ô đất và cây trồng, cỏ dại, cây/đá còn đứng, máng ăn, cửa chuồng, trứng, đồ hái lượm, kỹ năng, nghề, thống kê, thành tựu. Màn hình tiêu đề cho chơi tiếp từ sáng hôm đó.
+- Đi ngủ ở giường trong nhà: sang ngày mới. Ngủ trước 0:00 thì hồi đầy thể lực; mỗi giờ thức quá 0:00 hồi ít đi 25% (ngủ lúc 1:00 → 75%).
+- **Kiệt sức:** thể lực về 0 trở xuống thì vẫn làm việc tiếp được nhưng đi chậm (60%). Thể lực xuống tới −75 thì ngất.
+- **Ngất** (làm tới −75 thể lực, hoặc thức tới 2:00): tỉnh dậy ở nhà với 50% thể lực, mất 10% Gold (tối đa 1000G) tiền thuốc. Đi ngủ khi đang kiệt sức cũng chỉ hồi 50%.
+- Thùng bán hàng: bỏ cả chồng vật phẩm đang chọn vào thùng (thông báo giá trị trong thùng). Tiền được cộng khi ngủ (kể cả ngủ gục), báo "Thùng bán: +NG" sáng hôm sau. Quầy hạt giống: mua 1 hoặc 5.
+- Bắt đầu với 500 Gold, 500 thể lực (thanh thể lực tối đa 500), cuốc, bình tưới, cần câu, 10 hạt củ cải, 5 hạt khoai tây, rìu, cuốc chim, liềm.
+- Giá bán vật liệu: gỗ 2, đá 2, xơ cỏ 1, nhựa cây 3, quả thông 8, quặng đồng 6, than 15, trứng gà 50; đồ ăn: trà gừng 10, bánh mì 20, cơm cá kho 50.
 
 Số liệu nằm ở `scripts/data/item_db.gd`.

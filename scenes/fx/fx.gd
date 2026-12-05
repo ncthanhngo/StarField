@@ -10,6 +10,10 @@ const SPLASH := [Color("ffffff"), Color("cfeeff"), Color("8fd3ff")]
 const LEAVES := [Color("6ccf4a"), Color("3f8f2f"), Color("a6e05a")]
 const SPARKLE := [Color("fffbe0"), Color("ffffff"), Color("bfe8ff")]
 const DUST := [Color(0.85, 0.75, 0.6, 0.7), Color(0.75, 0.65, 0.5, 0.6)]
+const WOOD_CHIPS := [Color("c8935a"), Color("8b5a2b"), Color("e8c08a")]
+const STONE_CHIPS := [Color("b9b6bc"), Color("8d8a92"), Color("5b5862")]
+const SPARKS := [Color("fff6c0"), Color("ffd060"), Color("ffffff")]
+const FIBER := [Color("8cc04a"), Color("5c9a34"), Color("d8d070")]
 
 ## One particle: ground position, height above ground and their velocities.
 class Particle:
@@ -165,6 +169,28 @@ func leaves(at: Vector2) -> void:
 	for i in 8:
 		_spawn(at, LEAVES, _rng.randf_range(10, 25), _rng.randf_range(40, 70), 200.0,
 			_rng.randf_range(0.5, 0.8), _rng.randf_range(1, 2), 1)
+
+
+## Wood or stone chips knocked off by an axe or pickaxe.
+func chips(at: Vector2, palette: Array, amount := 10) -> void:
+	for i in amount:
+		_spawn(at, palette, _rng.randf_range(15, 40), _rng.randf_range(45, 90), 280.0,
+			_rng.randf_range(0.5, 0.8), _rng.randf_range(1.5, 2.5), 1)
+
+
+## Bright sparks where the pickaxe strikes stone: fast, short-lived, no bounce.
+func sparks(at: Vector2) -> void:
+	for i in 7:
+		var p := _spawn(at, SPARKS, _rng.randf_range(40, 80), _rng.randf_range(20, 60), 300.0,
+			_rng.randf_range(0.15, 0.3), 1.0, 0)
+		p.fade = true
+
+
+## Blades of grass flying off a cut weed.
+func grass_cut(at: Vector2) -> void:
+	for i in 9:
+		_spawn(at, FIBER, _rng.randf_range(15, 35), _rng.randf_range(30, 60), 160.0,
+			_rng.randf_range(0.5, 0.9), _rng.randf_range(1, 2), 0)
 
 
 ## Text that pops up and floats away (e.g. "+2").

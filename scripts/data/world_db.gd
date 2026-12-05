@@ -1,0 +1,108 @@
+class_name WorldDB
+extends RefCounted
+## Static world data: harvestable resources (trees, rocks, boulders), where the farm's
+## buildings and map exits sit, and the zones the player can travel to.
+## Layout numbers are in map cells (16 px) unless noted.
+
+## tool: item that works on it. hp: hits to break. energy: per swing.
+## min_power: tool upgrade needed (GameState.tool_power), e.g. the copper axe.
+## drops: [item, min, max, chance]. frames: sprite frames shown as hp drops (cracks).
+## regrow: zone resources that come back overnight (forest trees, cave rocks).
+const RESOURCES := {
+	"tree": {"name": "Cây", "tool": "axe", "hp": 10, "energy": 10,
+		"drops": [["wood", 6, 10, 1.0], ["sap", 1, 2, 0.75], ["pine_cone", 1, 1, 0.3]]},
+	"small_tree": {"name": "Cây non", "tool": "axe", "hp": 5, "energy": 10,
+		"drops": [["wood", 3, 5, 1.0], ["sap", 1, 1, 0.5], ["pine_cone", 1, 1, 0.15]]},
+	"stump": {"name": "Gốc cây", "tool": "axe", "hp": 3, "energy": 10,
+		"drops": [["wood", 2, 4, 1.0]]},
+	"twig": {"name": "Cành khô", "tool": "axe", "hp": 1, "energy": 10,
+		"drops": [["wood", 1, 2, 1.0]]},
+	"large_stump": {"name": "Gốc cây lớn", "tool": "axe", "hp": 10, "energy": 10, "min_power": 2,
+		"drops": [["wood", 10, 15, 1.0], ["sap", 1, 3, 0.8]]},
+	"rock": {"name": "Đá", "tool": "pickaxe", "hp": 2, "energy": 10,
+		"drops": [["stone", 1, 3, 1.0]]},
+	"boulder": {"name": "Tảng đá lớn", "tool": "pickaxe", "hp": 8, "energy": 10, "frames": 3,
+		"drops": [["stone", 10, 15, 1.0]]},
+	"cave_rock": {"name": "Đá hang", "tool": "pickaxe", "hp": 2, "energy": 10, "frame": 0,
+		"drops": [["stone", 1, 2, 1.0]]},
+	"copper_rock": {"name": "Mạch đồng", "tool": "pickaxe", "hp": 3, "energy": 10, "frame": 1,
+		"drops": [["copper_ore", 1, 2, 1.0], ["stone", 1, 1, 1.0]]},
+	"coal_rock": {"name": "Vỉa than", "tool": "pickaxe", "hp": 3, "energy": 10, "frame": 2,
+		"drops": [["coal", 1, 1, 1.0], ["stone", 1, 1, 1.0]]},
+}
+## Weights of rock kinds that appear in the cave each morning.
+const CAVE_ROCKS := [["cave_rock", 60], ["copper_rock", 28], ["coal_rock", 12]]
+const CAVE_ROCK_COUNT := 12
+const FOREST_REGROW_CHANCE := 0.5 # per felled forest tree, each night
+
+## Map size and the creek that splits the north bank into two islands.
+const MAP_SIZE := Vector2i(76, 50)
+const CREEK_COLS := Vector2i(50, 3) # first column, width
+## A second creek between the house and the garden: the house stands on its own island.
+const HOUSE_CREEK := Vector2i(20, 3)
+const CREEKS: Array[Vector2i] = [HOUSE_CREEK, CREEK_COLS]
+## Small islands in the big river: first column, width. Each gets a footbridge from the
+## north bank to its middle.
+const RIVER_ISLANDS: Array[Vector2i] = [Vector2i(6, 8), Vector2i(57, 9)]
+## Doors are given as the cell whose top-left corner is the bottom-centre of the door
+## (so a 2-wide path in columns x-1 and x leads straight to it).
+## East island: cliff band along the top with the cave mouth, greenhouse below it.
+const CLIFF_RECT := Rect2i(53, 0, 23, 5)
+const CAVE_DOOR := Vector2i(68, 5)
+const GREENHOUSE_DOOR := Vector2i(59, 14)
+## South bank: coop with its fenced pasture in front.
+const COOP_DOOR := Vector2i(12, 40)
+const PASTURE_RECT := Rect2i(6, 40, 12, 7) # including the fence
+const START_CHICKENS := 2
+## Big stumps (2x2, top-left cell) that only the copper axe can split.
+const LARGE_STUMPS: Array[Vector2i] = [Vector2i(42, 7), Vector2i(10, 22), Vector2i(55, 21)]
+const MAX_HENS := 4 # one per nest box
+const HOPPER_MAX := 20
+## Boulders (2x2, top-left cell): one blocks the cave mouth, one the road east, and two
+## sit on good land by the pasture. Rows given as -1 follow the shop road.
+const BOULDERS: Array[Vector2i] = [Vector2i(67, 5), Vector2i(66, -1), Vector2i(20, 45), Vector2i(4, 47)]
+
+## Where each zone sits in the world (top-left, px), far off the farm map.
+const ZONE_ORIGINS := {
+	"house": Vector2(1600, 64),
+	"greenhouse": Vector2(2608, 64),
+	"coop": Vector2(3616, 64),
+	"cave": Vector2(4624, 64),
+	"forest": Vector2(5760, 0),
+	"town": Vector2(6720, 0),
+}
+## The lane south from the shop road to the town exit runs in columns x-1 and x.
+const TOWN_EXIT_COL := 26
+const ZONE_NAMES := {
+	"farm": "Nông trại", "house": "Nhà", "greenhouse": "Nhà kính", "coop": "Chuồng gà",
+	"cave": "Hang đá", "forest": "Rừng Thông", "town": "Làng Bến Sông",
+}
+
+
+static func resource(kind: String) -> Dictionary:
+	return RESOURCES.get(kind, {})
+
+
+static func zone_name(id: String) -> String:
+	return ZONE_NAMES.get(id, id)
+
+
+## Rolls the drops of a broken resource: Array of [item, count].
+static func roll_drops(kind: String, rng: RandomNumberGenerator) -> Array:
+	var out: Array = []
+	for d in resource(kind).get("drops", []):
+		if rng.randf() <= d[3]:
+			out.append([d[0], rng.randi_range(d[1], d[2])])
+	return out
+
+
+static func pick_cave_rock(rng: RandomNumberGenerator) -> String:
+	var total := 0
+	for r in CAVE_ROCKS:
+		total += r[1]
+	var roll := rng.randi_range(1, total)
+	for r in CAVE_ROCKS:
+		roll -= r[1]
+		if roll <= 0:
+			return r[0]
+	return CAVE_ROCKS[0][0]

@@ -12,7 +12,7 @@ enum State { IDLE, CASTING, WAITING, BITE, MINIGAME, CHARGING }
 
 const CAST_RANGE := 6 # cells in front of the player at full power
 const CHARGE_SPEED := 0.85 # power bar sweeps 0 -> 1 -> 0 this many times per second
-const ENERGY_CAST := 4
+const ENERGY_CAST := 20
 const BITE_WINDOW := 1.3
 const WAIT_RANGE := Vector2(1.5, 5.0)
 const ALERT_REGION := Rect2(32, 128, 16, 16) # "!" bubble in objects.png
@@ -83,7 +83,7 @@ func try_cast(power := 1.0) -> void:
 		_no_water()
 		_reset()
 		return
-	if not GameState.use_energy(ENERGY_CAST):
+	if not GameState.use_energy(Progress.energy_cost("fishing_rod", ENERGY_CAST)):
 		_reset()
 		return
 	GameState.fishing = true
@@ -185,7 +185,7 @@ func _set_cast_progress(t: float) -> void:
 func _on_landed() -> void:
 	state = State.WAITING
 	_timer = rng.randf_range(WAIT_RANGE.x, WAIT_RANGE.y)
-	_fish = ItemDB.roll_fish(rng, _reach)
+	_fish = ItemDB.roll_fish(rng, _reach + Progress.rare_fish_bonus())
 	_ripple_timer = 0.4
 	Sfx.play("splash")
 	farm.fx.splash(_bobber)
@@ -214,6 +214,10 @@ func _on_minigame_finished(success: bool) -> void:
 			farm.fx.splash(_bobber, 14)
 			farm.fx.fly_item(ItemDB.get_icon(id), _bobber, player)
 			fish_caught.emit(id, ItemDB.roll_fish_size(id, rng, _reach))
+			Progress.add_stat("fish")
+			if id == "fish_golden":
+				Progress.add_stat("golden_fish")
+			Progress.add_xp("fishing", 10 + roundi(_fish.difficulty * 40.0))
 		Sfx.play("catch")
 	else:
 		GameState.notify("Cá đã thoát mất!")

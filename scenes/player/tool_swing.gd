@@ -1,6 +1,7 @@
 class_name ToolSwing
 extends Node2D
-## Shows the held tool moving in front of the player: the hoe chops down in an arc,
+## Shows the held tool moving in front of the player: hoe, axe and pickaxe chop down in an
+## arc, the scythe sweeps across,
 ## the watering can tilts and pours, the rod flicks back then forward, seeds are tossed.
 ## Purely visual; the farm applies the actual effect.
 
@@ -33,12 +34,18 @@ func play(id: String, facing: Vector2i) -> float:
 	_tween = create_tween()
 	var duration := 0.3
 	match id:
-		"hoe":
+		"hoe", "axe", "pickaxe":
 			_set_arm(base - side * 2.2, side)
 			_tween.tween_method(_set_arm.bind(side), base - side * 2.2, base + side * 0.15, 0.16) \
 				.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 			_tween.tween_interval(0.12)
 			duration = 0.28
+		"scythe":
+			# A flat sweep across the front.
+			_set_arm(base - side * 1.3, side)
+			_tween.tween_method(_set_arm.bind(side), base - side * 1.3, base + side * 1.3, 0.18) \
+				.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+			duration = 0.2
 		"watering_can":
 			_sprite.position = HAND + dir * 9.0 + Vector2(0, 2)
 			_sprite.rotation = 0.0

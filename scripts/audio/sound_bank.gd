@@ -60,6 +60,22 @@ func make(sound: String) -> Array:
 			return [_vibrato(_tone(170, 250, 0.16, "saw", 0.35), 35.0), -14.0]
 		"door":
 			return [_concat([_vibrato(_tone(260, 330, 0.22, "triangle", 0.3), 28.0), _mix([_tone(120, 70, 0.1, "sine", 0.8), _noise(0.05, 1200, 400, 0.3)])]), -12.0]
+		"chop":
+			return [_mix([_tone(220, 90, 0.12, "triangle", 0.9), _noise(0.07, 2600, 900, 0.6)]), -7.0]
+		"tree_fall":
+			return [_concat([_vibrato(_tone(300, 120, 0.4, "saw", 0.25), 14.0), _mix([_tone(90, 40, 0.3, "sine", 1.0), _noise(0.3, 900, 200, 0.7)])]), -6.0]
+		"pick":
+			return [_mix([_tone(1700, 1500, 0.05, "square", 0.35), _tone(260, 120, 0.08, "triangle", 0.7), _noise(0.05, 6000, 2500, 0.5)]), -9.0]
+		"rock_break":
+			return [_mix([_noise(0.35, 1400, 250, 0.9), _tone(140, 50, 0.25, "sine", 0.8)]), -6.0]
+		"scythe":
+			return [_sweep_noise(0.16, 2500.0, 7000.0, 0.45), -12.0]
+		"cluck":
+			return [_concat([_tone(700, 520, 0.05, "square", 0.3), _silence(0.03), _tone(760, 560, 0.06, "square", 0.3)]), -16.0]
+		"egg":
+			return [_concat([_tone(660, 880, 0.06, "sine", 0.6), _tone(990, 1100, 0.08, "sine", 0.5)]), -10.0]
+		"eat":
+			return [_concat([_noise(0.05, 1800, 700, 0.5), _silence(0.05), _noise(0.05, 1600, 600, 0.5), _tone(520, 780, 0.1, "sine", 0.4)]), -10.0]
 		"lid_close":
 			return [_mix([_tone(140, 70, 0.08, "sine", 0.9), _noise(0.04, 1500, 500, 0.4)]), -10.0]
 	return [PackedFloat32Array(), 0.0]

@@ -4,6 +4,8 @@ extends Node
 @onready var farm: Farm = $Farm
 @onready var hud: Hud = $HUD
 
+## Off in tests: start straight on the farm.
+var show_title := true
 var _sleeping := false
 
 
@@ -13,35 +15,61 @@ func _ready() -> void:
 	farm.shop_requested.connect(hud.open_shop)
 	farm.fishing.fish_caught.connect(hud.show_catch)
 	GameTime.day_ended.connect(func(_day: int) -> void: sleep(true))
+	GameState.collapsed.connect(sleep.bind(true))
 	farm.place_player_at_home()
-	hud.toast("Day %d — chúc một ngày làm nông vui vẻ!" % GameTime.day)
+	if show_title:
+		_title()
+	else:
+		_greet(false)
+
+
+func _title() -> void:
+	GameTime.paused = true
+	var resume := await hud.show_title(SaveGame.summary())
+	if resume and SaveGame.load_into(farm):
+		farm.place_player_at_home()
+	GameTime.paused = false
+	_greet(resume)
+
+
+func _greet(resumed: bool) -> void:
+	var start := "Chơi tiếp" if resumed else "Bắt đầu"
+	hud.toast("%s: %s. Chúc một ngày làm nông vui vẻ! (K: sổ tay)" % [start, GameTime.date_text()])
 
 
 func _process(_delta: float) -> void:
-	var obj := farm.player.get_facing_interactable()
-	var show := obj != null and not GameState.is_input_locked()
-	hud.set_prompt(("[E] " + obj.prompt) if show else "")
+	hud.set_prompt("" if GameState.is_input_locked() else farm.prompt_text())
 
 
-## Door transition: fade out, move the player in or out of the house, fade back in.
-func _travel(inside: bool) -> void:
+## Door or map exit: ask first when needed, then fade out, move the player, fade back in.
+func _travel(target: String, ask: bool) -> void:
 	if _sleeping or GameState.ui_open:
 		return
+	if ask:
+		var question := "Vào hang đá? Bên trong tối và nhiều đá để đập." if target == "cave" \
+			else "Đi tới %s?" % WorldDB.zone_name(target)
+		hud.confirm(question, _do_travel.bind(target))
+	else:
+		_do_travel(target)
+
+
+func _do_travel(target: String) -> void:
 	GameState.ui_open = true
 	await hud.fade(true)
-	if inside:
-		farm.enter_house()
-	else:
-		farm.leave_house()
+	farm.go_to(target)
 	await hud.fade(false)
 	GameState.ui_open = false
+	if target != "farm" and target != "house":
+		hud.toast(WorldDB.zone_name(target))
 
 
 func _ask_sleep() -> void:
 	hud.confirm("Đi ngủ và kết thúc ngày hôm nay?", sleep.bind(false))
 
 
-## Ends the day: fade out, grow crops, restore energy, start the next day.
+## Ends the day: fade out, grow crops, pay for the shipping bin, start the next day.
+## Energy comes back in full only after an early night (GameState.wake_energy); passing
+## out also costs a fee.
 func sleep(passed_out: bool) -> void:
 	if _sleeping:
 		return
@@ -51,14 +79,26 @@ func sleep(passed_out: bool) -> void:
 	GameState.ui_open = true
 	GameTime.paused = true
 	await hud.fade(true)
+	var bedtime := GameTime.get_day_hour()
 	farm.advance_day()
+	var earned := GameState.collect_shipping()
+	var fee := GameState.charge_pass_out_fee() if passed_out else 0
+	var wake := GameState.wake_energy(bedtime, passed_out)
 	GameTime.start_new_day()
-	GameState.restore_energy()
+	GameState.set_energy(wake)
 	farm.place_player_at_home()
+	Progress.check_achievements()
 	await get_tree().create_timer(0.4).timeout
 	await hud.fade(false)
+	while not Progress.pending.is_empty():
+		var p: Array = Progress.pending[0]
+		Progress.choose(p[0], p[1], await hud.choose_profession(p[0], p[1]))
+	SaveGame.save(farm)
 	GameState.ui_open = false
 	_sleeping = false
 	Sfx.play("new_day")
-	var note := "Bạn ngủ gục vì thức quá khuya... " if passed_out else ""
-	hud.toast(note + "Day %d bắt đầu. Thể lực đã hồi đầy!" % GameTime.day)
+	var note := "Bạn ngất đi, được người qua đường đưa về nhà (tiền thuốc -%dG). " % fee if passed_out else ""
+	var sold := "Thùng bán: +%dG. " % earned if earned > 0 else ""
+	var rest := "Thể lực đã hồi đầy!" if wake >= GameState.MAX_ENERGY else "Ngủ chưa đủ, thể lực %d/%d." % [
+		wake, GameState.MAX_ENERGY]
+	hud.toast(note + sold + "%s bắt đầu. %s Đã lưu game." % [GameTime.date_text(), rest])

@@ -1,0 +1,790 @@
+extends RefCounted
+## Art for the farm's buildings and resources that no asset pack covers: greenhouse, coop,
+## cliff with a cave mouth, boulders, cave rocks, signpost, chicken, the three interiors and
+## the icons of the new tools and materials. Called by tools/generate_art.gd (uses its
+## drawing helpers). Deterministic: its own seeded rng.
+
+const OUT := "res://assets/sprites/"
+const OUTLINE := Color(0.13, 0.1, 0.08)
+const WOOD := Color("8b5a2b")
+const WOOD_HI := Color("b67c42")
+const WOOD_DARK := Color("3b2614")
+const STONE := Color("8d8a92")
+const STONE_HI := Color("b9b6bc")
+const STONE_DARK := Color("5b5862")
+const GLASS := Color(0.66, 0.88, 0.94, 0.9)
+const FRAME := Color("eeeae0")
+const LEAF := Color("5cb83a")
+const LEAF_DARK := Color("2f7a2a")
+
+var g # the generator (tools/generate_art.gd), untyped: --script cannot use class_name
+var rng := RandomNumberGenerator.new()
+
+
+func _init(generator) -> void:
+	g = generator
+	rng.seed = 2026
+
+
+func make_all() -> void:
+	_save(_greenhouse(), "greenhouse.png")
+	_save(_coop(), "coop.png")
+	_save(_cliff(), "cliff.png")
+	_save(_cave_mouth(), "cave_mouth.png")
+	_save(_boulder(), "boulder.png")
+	_save(_cave_rocks(), "cave_rocks.png")
+	_save(_signpost(), "signpost.png")
+	_save(_chicken(), "chicken.png")
+	_save(_greenhouse_inside(), "greenhouse_inside.png")
+	_save(_coop_inside(), "coop_inside.png")
+	_save(_cave_inside(), "cave_inside.png")
+	_save(_town_shops(), "town_shops.png")
+	_save(_fountain(), "fountain.png")
+	_save(_bench(), "bench.png")
+	_save(_cobble(), "cobble.png")
+	_save(_twig(), "twig.png")
+	_save(_large_stump(), "large_stump.png")
+
+
+func _save(img: Image, file: String) -> void:
+	img.save_png(OUT + file)
+
+
+func _img(w: int, h: int) -> Image:
+	return Image.create_empty(w, h, false, Image.FORMAT_RGBA8)
+
+
+## Dark 1px outline around opaque pixels of the whole image (or of one frame strip).
+func outline(img: Image, area := Rect2i()) -> void:
+	if not area.has_area():
+		area = Rect2i(0, 0, img.get_width(), img.get_height())
+	var marks: Array[Vector2i] = []
+	for y in range(area.position.y, area.end.y):
+		for x in range(area.position.x, area.end.x):
+			if img.get_pixel(x, y).a > 0.0:
+				continue
+			for d in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+				var n: Vector2i = Vector2i(x, y) + d
+				if area.has_point(n) and img.get_pixelv(n).a > 0.5:
+					marks.append(Vector2i(x, y))
+					break
+	for m in marks:
+		img.set_pixelv(m, OUTLINE)
+
+
+func _blend(img: Image, x: int, y: int, c: Color) -> void:
+	if x < 0 or y < 0 or x >= img.get_width() or y >= img.get_height():
+		return
+	img.set_pixel(x, y, img.get_pixel(x, y).blend(c))
+
+
+func _blend_rect(img: Image, r: Rect2i, c: Color) -> void:
+	for y in range(r.position.y, r.end.y):
+		for x in range(r.position.x, r.end.x):
+			_blend(img, x, y, c)
+
+
+## Horizontal planks with seams and light top edges.
+func _planks(img: Image, r: Rect2i, base: Color, plank_h := 4) -> void:
+	for y in range(r.position.y, r.end.y):
+		var row := (y - r.position.y) / plank_h
+		var shade := base.darkened(0.06 * (row % 2))
+		for x in range(r.position.x, r.end.x):
+			var c := shade
+			if (y - r.position.y) % plank_h == 0:
+				c = base.lightened(0.12)
+			elif (y - r.position.y) % plank_h == plank_h - 1:
+				c = base.darkened(0.22)
+			elif (x + row * 7) % 19 == 0:
+				c = base.darkened(0.3)
+			img.set_pixel(x, y, c)
+
+
+## Rough stone texture with darker cracks.
+func _rock_fill(img: Image, r: Rect2i, base: Color, seed_value: int) -> void:
+	var n := FastNoiseLite.new()
+	n.seed = seed_value
+	n.frequency = 0.12
+	for y in range(r.position.y, r.end.y):
+		for x in range(r.position.x, r.end.x):
+			var v := n.get_noise_2d(x, y)
+			var c := base
+			if v > 0.35:
+				c = base.lightened(0.14)
+			elif v < -0.4:
+				c = base.darkened(0.25)
+			elif absf(v) < 0.025:
+				c = base.darkened(0.4)
+			img.set_pixel(x, y, c)
+
+
+# --- buildings --------------------------------------------------------------
+
+## 80x96: glass gable roof, glass walls with white frames, stone footing, door at (40, 88).
+func _greenhouse() -> Image:
+	var img := _img(80, 96)
+	# Stone footing.
+	g._rect(img, 2, 84, 76, 10, STONE_DARK)
+	for x in range(3, 77, 6):
+		g._rect(img, x, 85, 5, 4, STONE.lightened(rng.randf_range(-0.05, 0.08)))
+		g._rect(img, x + 3, 89, 5, 4, STONE.darkened(rng.randf_range(0.0, 0.1)))
+	# Plants behind the glass, then the glass wall over them.
+	g._rect(img, 4, 44, 72, 40, Color("3c5a4a"))
+	for i in 14:
+		var px := 7 + i * 5 + rng.randi_range(-1, 1)
+		var py := rng.randi_range(62, 74)
+		g._ellipse(img, px, py, 3.5, 5, LEAF_DARK)
+		g._ellipse(img, px - 1, py - 1, 2.5, 3.5, LEAF)
+		if i % 3 == 0:
+			g._disc(img, px + 1, py - 2, 1.2, Color("e0402a"))
+	g._rect(img, 4, 78, 72, 6, Color("6b4428"))
+	_blend_rect(img, Rect2i(4, 44, 72, 40), Color(0.75, 0.93, 1.0, 0.38))
+	for x in range(4, 77, 12):
+		g._rect(img, x, 44, 2, 40, FRAME)
+	g._rect(img, 4, 44, 72, 2, FRAME)
+	g._rect(img, 4, 60, 72, 1, FRAME.darkened(0.1))
+	# Gable roof of glass panes.
+	for y in range(6, 46):
+		var half := int((y - 6) / 40.0 * 40.0)
+		for x in range(40 - half, 40 + half):
+			var c := Color(0.62, 0.86, 0.95)
+			if (x + y) % 9 == 0:
+				c = Color(0.85, 0.97, 1.0)
+			img.set_pixel(x, y, c)
+	for y in range(6, 46):
+		var half := int((y - 6) / 40.0 * 40.0)
+		g._rect(img, 40 - half - 1, y, 2, 1, FRAME)
+		g._rect(img, 40 + half - 1, y, 2, 1, FRAME)
+		if y % 10 == 6:
+			g._rect(img, 40 - half, y, half * 2, 1, FRAME.darkened(0.08))
+	g._rect(img, 39, 6, 2, 40, FRAME)
+	g._line(img, 24, 30, 30, 18, Color(1, 1, 1, 0.9))
+	g._line(img, 52, 36, 58, 26, Color(1, 1, 1, 0.7))
+	# Door: white frame, glass panel, brass handle.
+	g._rect(img, 31, 58, 18, 30, FRAME)
+	g._rect(img, 33, 60, 14, 28, Color("5f8a7a"))
+	g._rect(img, 34, 61, 12, 12, Color(0.72, 0.9, 0.96))
+	g._rect(img, 34, 75, 12, 12, Color("4d7466"))
+	g._px(img, 44, 76, Color("e0b040"))
+	g._px(img, 44, 77, Color("a07820"))
+	outline(img)
+	return img
+
+
+## 80x72: red plank coop with a shingle roof, door at (38, 66), window, animal hatch.
+func _coop() -> Image:
+	var img := _img(80, 72)
+	var red := Color("b0402f")
+	_planks(img, Rect2i(6, 28, 68, 38), red, 4)
+	for x in range(6, 74, 6):
+		g._rect(img, x, 28, 1, 38, red.darkened(0.25))
+	g._rect(img, 6, 28, 2, 38, FRAME)
+	g._rect(img, 72, 28, 2, 38, FRAME)
+	# Roof: shingles getting wider toward the eaves.
+	for y in range(4, 32):
+		var half := 26 + int((y - 4) * 0.5)
+		for x in range(40 - half, 40 + half):
+			var row := (y - 4) / 4
+			var c := Color("5a3a30") if row % 2 == 0 else Color("664436")
+			if (y - 4) % 4 == 3 or (x + row * 3) % 8 == 0:
+				c = Color("3a241c")
+			img.set_pixel(x, y, c)
+	g._rect(img, 14, 3, 52, 2, Color("7a5040"))
+	# Window (lit at night by the day cycle) and door.
+	g._rect(img, 52, 36, 14, 11, FRAME)
+	g._rect(img, 54, 38, 10, 7, Color("2a3440"))
+	g._rect(img, 58, 38, 1, 7, FRAME)
+	g._rect(img, 54, 41, 10, 1, FRAME)
+	g._rect(img, 29, 42, 20, 24, FRAME)
+	g._rect(img, 31, 44, 16, 22, WOOD)
+	_planks(img, Rect2i(31, 44, 16, 22), WOOD, 5)
+	g._line(img, 31, 44, 46, 65, FRAME)
+	g._line(img, 46, 44, 31, 65, FRAME)
+	g._px(img, 44, 55, Color("e0b040"))
+	# Animal hatch with a little ramp.
+	g._rect(img, 12, 54, 12, 12, FRAME)
+	g._rect(img, 14, 56, 8, 10, Color("2a1a12"))
+	g._rect(img, 12, 66, 12, 4, WOOD_HI)
+	g._rect(img, 12, 68, 12, 1, WOOD)
+	# Stone footing.
+	g._rect(img, 4, 66, 72, 5, STONE_DARK)
+	for x in range(5, 75, 5):
+		g._rect(img, x, 67, 4, 3, STONE)
+	outline(img)
+	return img
+
+
+## 32x80 cliff face that tiles horizontally: grass lip, layered rock, dark foot.
+func _cliff() -> Image:
+	var img := _img(32, 80)
+	for y in 80:
+		for x in 32:
+			var band := (y + int(3.0 * sin(x * TAU / 32.0))) / 9
+			var c := Color("7d6a5c").darkened(0.06 * (band % 3))
+			var h := sin(x * TAU / 16.0 + y * 0.7) * cos(y * 0.9 + x * TAU / 32.0 * 2.0)
+			if h > 0.75:
+				c = c.lightened(0.15)
+			elif h < -0.8:
+				c = c.darkened(0.3)
+			if (y + int(3.0 * sin(x * TAU / 32.0))) % 9 == 0:
+				c = Color("4e3f36")
+			img.set_pixel(x, y, c)
+	# Shading: lighter near the top, a dark foot where it meets the grass.
+	for y in range(66, 80):
+		for x in 32:
+			_blend(img, x, y, Color(0.08, 0.05, 0.05, (y - 66) / 22.0))
+	for x in 32:
+		var lip := 7 + int(2.0 * sin(x * TAU / 32.0 * 3.0))
+		for y in lip:
+			img.set_pixel(x, y, LEAF if y < lip - 2 else LEAF_DARK)
+		if x % 5 == 2:
+			g._rect(img, x, lip, 1, 3, LEAF_DARK)
+	return img
+
+
+## 48x56: dark opening with timber supports and a hanging lantern.
+func _cave_mouth() -> Image:
+	var img := _img(48, 56)
+	for y in range(10, 56):
+		for x in range(8, 40):
+			var dx := (x - 23.5) / 16.0
+			var top := 10 + int(14.0 * dx * dx)
+			if y >= top:
+				var depth := clampf((y - top) / 30.0, 0.0, 1.0)
+				img.set_pixel(x, y, Color("0d0a0e").lerp(Color("231a1c"), depth * 0.7))
+	# Timber frame: two posts and a lintel.
+	for x0 in [5, 39]:
+		g._rect(img, x0, 12, 4, 44, WOOD_DARK)
+		g._rect(img, x0 + 1, 12, 2, 44, WOOD)
+		g._rect(img, x0 + 1, 12, 1, 44, WOOD_HI)
+	g._rect(img, 2, 7, 44, 6, WOOD_DARK)
+	g._rect(img, 3, 8, 42, 4, WOOD)
+	g._rect(img, 3, 8, 42, 1, WOOD_HI)
+	for x in [8, 38]:
+		g._px(img, x, 10, Color("c8c8d0"))
+	# Lantern hanging from the lintel.
+	g._rect(img, 33, 13, 1, 4, Color("23232b"))
+	g._rect(img, 31, 17, 5, 7, Color("23232b"))
+	g._rect(img, 32, 18, 3, 5, Color("ffd27a"))
+	g._px(img, 33, 20, Color("fff6d8"))
+	outline(img)
+	return img
+
+
+## 96x32: three 32x32 frames of one boulder, more cracked each time.
+func _boulder() -> Image:
+	var img := _img(96, 32)
+	for f in 3:
+		var ox := f * 32
+		g._ellipse(img, ox + 16, 19, 14.5, 11.5, STONE_DARK)
+		g._ellipse(img, ox + 15, 18, 13, 10, STONE)
+		g._ellipse(img, ox + 12, 14, 8, 5.5, STONE_HI)
+		g._ellipse(img, ox + 11, 12.5, 3.5, 2, Color("dedce2"))
+		g._ellipse(img, ox + 21, 24, 6, 3, STONE_DARK.lightened(0.05))
+		for p in [Vector2i(20, 12), Vector2i(8, 21), Vector2i(17, 26), Vector2i(25, 18)]:
+			g._px(img, ox + p.x, p.y, STONE_DARK)
+		var crack := STONE_DARK.darkened(0.45)
+		if f >= 1:
+			g._line(img, ox + 14, 9, ox + 17, 15, crack)
+			g._line(img, ox + 17, 15, ox + 15, 21, crack)
+			g._line(img, ox + 17, 15, ox + 22, 17, crack)
+		if f >= 2:
+			g._line(img, ox + 7, 15, ox + 12, 19, crack)
+			g._line(img, ox + 12, 19, ox + 11, 26, crack)
+			g._line(img, ox + 22, 17, ox + 26, 24, crack)
+			g._line(img, ox + 15, 21, ox + 19, 27, crack)
+		outline(img, Rect2i(ox, 0, 32, 32))
+	return img
+
+
+## 48x16: plain cave rock, copper vein, coal seam.
+func _cave_rocks() -> Image:
+	var img := _img(48, 16)
+	var specks := [Color(), Color("e08a3a"), Color("1c1a20")]
+	for f in 3:
+		var ox := f * 16
+		g._ellipse(img, ox + 8, 10, 7, 5.5, Color("4f4c58"))
+		g._ellipse(img, ox + 7.5, 9.5, 6, 4.5, Color("6e6a78"))
+		g._ellipse(img, ox + 6, 8, 3, 2, Color("8e8a98"))
+		if f > 0:
+			for p in [Vector2i(4, 10), Vector2i(9, 8), Vector2i(11, 11), Vector2i(7, 12), Vector2i(10, 6)]:
+				g._px(img, ox + p.x, p.y, specks[f])
+				g._px(img, ox + p.x + 1, p.y, (specks[f] as Color).lightened(0.25))
+		outline(img, Rect2i(ox, 0, 16, 16))
+	return img
+
+
+## 16x32 wooden sign with an arrow pointing right (flip for left).
+func _signpost() -> Image:
+	var img := _img(16, 32)
+	g._rect(img, 7, 10, 2, 21, WOOD_DARK)
+	g._rect(img, 7, 10, 1, 21, WOOD)
+	for y in range(4, 13):
+		var w := 12 + (3 - absi(y - 8)) if absi(y - 8) < 4 else 12
+		g._rect(img, 1, y, w, 1, WOOD_HI if y < 6 else WOOD)
+	g._rect(img, 3, 7, 7, 1, WOOD_DARK)
+	g._rect(img, 3, 9, 5, 1, WOOD_DARK)
+	g._rect(img, 5, 30, 6, 2, Color(0.2, 0.3, 0.12))
+	outline(img)
+	return img
+
+
+## 32x16: two walking frames of a white hen facing right.
+func _chicken() -> Image:
+	var img := _img(32, 16)
+	for f in 2:
+		var ox := f * 16
+		var bob := f
+		g._ellipse(img, ox + 7, 9 + bob, 5, 3.8, Color("f4f0e6"))
+		g._ellipse(img, ox + 6, 10 + bob, 3, 2, Color("dcd6c8"))
+		g._disc(img, ox + 11, 5 + bob, 2.4, Color("f4f0e6"))
+		g._rect(img, ox + 2, 6 + bob, 2, 3, Color("f4f0e6"))
+		g._rect(img, ox + 10, 2 + bob, 2, 1, Color("d83a2a"))
+		g._px(img, ox + 11, 1 + bob, Color("d83a2a"))
+		g._px(img, ox + 14, 5 + bob, Color("f0a830"))
+		g._px(img, ox + 13, 5 + bob, Color("f0a830"))
+		g._px(img, ox + 12, 4 + bob, Color.BLACK)
+		g._px(img, ox + 12, 7 + bob, Color("d83a2a"))
+		var legs := [6, 9] if f == 0 else [7, 8]
+		for lx in legs:
+			g._rect(img, ox + lx, 13, 1, 2, Color("f0a830"))
+		outline(img, Rect2i(ox, 0, 16, 16))
+	return img
+
+
+# --- interiors (room images; the zone scripts list floor and solid rects) -----
+
+## 224x160: glass back wall, stone floor, two planting beds framed in wood.
+func _greenhouse_inside() -> Image:
+	var img := _img(224, 160)
+	img.fill(Color("26323a"))
+	# Floor: grey flagstones.
+	for y in range(32, 144):
+		for x in range(16, 208):
+			var c := Color("a7a39a") if ((x / 16) + (y / 16)) % 2 == 0 else Color("9c988f")
+			if x % 16 == 0 or y % 16 == 0:
+				c = Color("7d7a72")
+			img.set_pixel(x, y, c)
+	# Back wall of glass panes showing sky and leaves.
+	for y in range(0, 32):
+		for x in range(16, 208):
+			var sky := Color("9fd8ec").lerp(Color("d8f2fa"), y / 32.0)
+			img.set_pixel(x, y, sky)
+	for i in 10:
+		g._ellipse(img, 22 + i * 20, 26, 9, 5, LEAF_DARK.lightened(0.15))
+	for x in range(16, 209, 16):
+		g._rect(img, x - 1, 0, 2, 32, FRAME)
+	g._rect(img, 16, 0, 192, 2, FRAME)
+	g._rect(img, 16, 30, 192, 3, Color("6a6a70"))
+	# Side and front walls: glass on a low stone wall.
+	for r in [Rect2i(0, 0, 16, 160), Rect2i(208, 0, 16, 160), Rect2i(16, 144, 192, 16)]:
+		_rock_fill(img, r, STONE, 5)
+		_blend_rect(img, r, Color(0.7, 0.9, 1.0, 0.25))
+	g._rect(img, 96, 144, 32, 16, Color("a7a39a"))
+	g._rect(img, 96, 156, 32, 4, Color("e8e2c8"))
+	# Raised beds (cells x 2..5 and 8..11, rows 3..7 of the room): wooden rims.
+	for bx in [32, 128]:
+		g._rect(img, bx - 3, 45, 70, 86, WOOD_DARK)
+		g._rect(img, bx - 2, 46, 68, 84, WOOD_HI)
+		g._rect(img, bx, 48, 64, 80, Color("6b4428"))
+	# Potted plants and a water tank in the corners.
+	for p in [Vector2(24, 38), Vector2(200, 38)]:
+		g._rect(img, int(p.x) - 4, int(p.y) - 2, 8, 6, Color("b0603a"))
+		g._disc(img, p.x, p.y - 6, 5, LEAF)
+		g._disc(img, p.x - 1, p.y - 7, 3, LEAF.lightened(0.2))
+	g._rect(img, 186, 120, 16, 20, Color("4a7aa8"))
+	g._rect(img, 186, 120, 16, 3, Color("8ab8e0"))
+	return img
+
+
+## 192x144: plank coop with nest boxes, hay, a feed trough on the left wall.
+func _coop_inside() -> Image:
+	var img := _img(192, 144)
+	img.fill(Color("1b1420"))
+	_planks(img, Rect2i(16, 32, 160, 96), Color("a07848"), 8)
+	# Straw scattered on the floor.
+	for i in 260:
+		var x := rng.randi_range(18, 172)
+		var y := rng.randi_range(34, 125)
+		g._px(img, x, y, Color("e8c860") if i % 3 else Color("c8a040"))
+	_planks(img, Rect2i(16, 0, 160, 32), Color("8a3a2c"), 6)
+	for x in range(16, 176, 12):
+		g._rect(img, x, 0, 1, 32, Color("5a2018"))
+	_planks(img, Rect2i(0, 0, 16, 144), Color("6a2a20"), 6)
+	_planks(img, Rect2i(176, 0, 16, 144), Color("6a2a20"), 6)
+	_planks(img, Rect2i(16, 128, 160, 16), Color("6a2a20"), 6)
+	g._rect(img, 80, 128, 32, 16, Color("a07848"))
+	g._rect(img, 80, 140, 32, 4, Color("e8d8b0"))
+	# Nest boxes along the back wall (in front of cells x 3, 5, 7, 9).
+	for i in 4:
+		var x := 48 + i * 32
+		g._rect(img, x - 1, 14, 18, 18, WOOD_DARK)
+		g._rect(img, x, 15, 16, 16, WOOD)
+		g._rect(img, x + 2, 19, 12, 10, Color("e8c860"))
+		g._rect(img, x + 2, 26, 12, 3, Color("c8a040"))
+	# Feed trough along the left wall (cells x 1, rows 3..5).
+	g._rect(img, 17, 48, 14, 48, WOOD_DARK)
+	g._rect(img, 18, 49, 12, 46, WOOD)
+	g._rect(img, 20, 51, 8, 42, Color("3a2614"))
+	# Hay bales in the right corner.
+	for p in [Vector2i(146, 98), Vector2i(156, 108), Vector2i(144, 112)]:
+		g._rect(img, p.x, p.y, 16, 12, Color("c8a040"))
+		g._rect(img, p.x, p.y, 16, 2, Color("e8c860"))
+		g._rect(img, p.x + 4, p.y, 1, 12, Color("8a6a20"))
+		g._rect(img, p.x + 11, p.y, 1, 12, Color("8a6a20"))
+	# Window on the back wall.
+	g._rect(img, 18, 6, 22, 16, FRAME)
+	g._rect(img, 20, 8, 18, 12, Color("9fd8ec"))
+	g._rect(img, 28, 8, 1, 12, FRAME)
+	return img
+
+
+## 256x192: rough rock walls, dark floor, timber supports, daylight at the exit.
+func _cave_inside() -> Image:
+	var img := _img(256, 192)
+	_rock_fill(img, Rect2i(0, 0, 256, 192), Color("3e3640"), 9)
+	var floor_noise := FastNoiseLite.new()
+	floor_noise.seed = 31
+	floor_noise.frequency = 0.08
+	for y in range(40, 176):
+		for x in range(16, 240):
+			var v := floor_noise.get_noise_2d(x, y)
+			var c := Color("5a5048") if v > 0.0 else Color("524840")
+			if v > 0.45:
+				c = Color("6a6056")
+			if rng.randf() < 0.012:
+				c = Color("3a322e")
+			img.set_pixel(x, y, c)
+	# Back wall gets a lighter rock face and timber supports.
+	_rock_fill(img, Rect2i(16, 8, 224, 32), Color("5e5462"), 13)
+	for x in [40, 120, 200]:
+		g._rect(img, x, 8, 6, 34, WOOD_DARK)
+		g._rect(img, x + 1, 8, 4, 34, WOOD)
+	g._rect(img, 16, 6, 224, 4, WOOD_DARK)
+	g._rect(img, 16, 7, 224, 2, WOOD)
+	# Lanterns hung on the supports (scenes/world/cave_interior.gd lights them).
+	for x in [43, 123, 203]:
+		g._rect(img, x - 3, 30, 6, 8, Color("23232b"))
+		g._rect(img, x - 2, 31, 4, 6, Color("ffd27a"))
+		g._px(img, x - 1, 33, Color("fff6d8"))
+		g._rect(img, x, 26, 1, 4, Color("23232b"))
+	# Exit tunnel with daylight spilling in.
+	for y in range(176, 192):
+		for x in range(112, 144):
+			img.set_pixel(x, y, Color("5a5048").lerp(Color("e8dcb0"), (y - 176) / 16.0))
+	return img
+
+
+# --- town -------------------------------------------------------------------
+
+## Order of the frames in town_shops.png (scenes/world/town_area.gd uses the same ids).
+const SHOP_STYLES := [
+	# [wall, roof, sign icon, kind]
+	[Color("efe0bd"), Color("3c5d9c"), 3, "general"],
+	[Color("8d8a92"), Color("45434f"), 17, "blacksmith"],
+	[Color("9a6533"), Color("3f7a48"), 19, "carpenter"],
+	[Color("b0683a"), Color("6a4030"), 24, "ranch"],
+	[Color("f2d28a"), Color("b23a2e"), 29, "diner"],
+]
+
+
+## 400x80: five shop fronts (80x80 each), door at the bottom centre.
+func _town_shops() -> Image:
+	var img := _img(400, 80)
+	for f in SHOP_STYLES.size():
+		var shop := _img(80, 80)
+		_shop_front(shop, SHOP_STYLES[f])
+		img.blit_rect(shop, Rect2i(0, 0, 80, 80), Vector2i(f * 80, 0))
+	return img
+
+
+func _shop_front(img: Image, style: Array) -> void:
+	var wall: Color = style[0]
+	var roof: Color = style[1]
+	var kind: String = style[3]
+	match kind:
+		"blacksmith":
+			_rock_fill(img, Rect2i(6, 34, 68, 42), wall, 21)
+		"carpenter":
+			_planks(img, Rect2i(6, 34, 68, 42), wall, 5)
+		"ranch":
+			_planks(img, Rect2i(6, 34, 68, 42), wall, 4)
+			for x in range(6, 74, 6):
+				g._rect(img, x, 34, 1, 42, wall.darkened(0.25))
+		_:
+			g._rect(img, 6, 34, 68, 42, wall)
+			for y in range(36, 76, 8):
+				g._rect(img, 6, y, 68, 1, wall.darkened(0.08))
+	g._rect(img, 6, 34, 2, 42, FRAME)
+	g._rect(img, 72, 34, 2, 42, FRAME)
+	if kind == "blacksmith":
+		# Chimney with a glowing forge mouth beside the door.
+		g._rect(img, 58, 0, 10, 20, STONE_DARK)
+		g._rect(img, 59, 1, 8, 19, STONE)
+		g._rect(img, 56, 60, 12, 10, Color("2a1a14"))
+		g._rect(img, 58, 63, 8, 7, Color("ff9a30"))
+		g._rect(img, 60, 65, 4, 4, Color("ffe080"))
+	# Roof with rows of tiles getting wider toward the eaves.
+	for y in range(6, 36):
+		var half := 28 + int((y - 6) * 0.42)
+		for x in range(40 - half, 40 + half):
+			var row := (y - 6) / 5
+			var c := roof if row % 2 == 0 else roof.darkened(0.08)
+			if (y - 6) % 5 == 4 or (x + row * 4) % 9 == 0:
+				c = roof.darkened(0.35)
+			img.set_pixel(x, y, c)
+	g._rect(img, 14, 5, 52, 2, roof.lightened(0.2))
+	g._rect(img, 2, 35, 76, 2, roof.darkened(0.45))
+	# Windows.
+	for wx in [12, 54]:
+		if kind == "blacksmith" and wx == 54:
+			continue
+		g._rect(img, wx, 46, 14, 12, FRAME)
+		g._rect(img, wx + 2, 48, 10, 8, Color("2a3440"))
+		g._rect(img, wx + 6, 48, 1, 8, FRAME)
+		g._rect(img, wx + 2, 48, 3, 2, Color("6a8aa8"))
+	if kind == "diner":
+		# Striped awning over the windows.
+		for x in range(8, 72):
+			var c := Color("e8e0d0") if (x / 4) % 2 == 0 else Color("c83a2e")
+			g._rect(img, x, 40, 1, 5, c)
+		for x in range(8, 72, 4):
+			g._px(img, x + 1, 45, Color("c83a2e"))
+	# Door.
+	g._rect(img, 30, 50, 20, 26, FRAME)
+	g._rect(img, 32, 52, 16, 24, WOOD)
+	_planks(img, Rect2i(32, 52, 16, 24), WOOD, 6)
+	g._rect(img, 34, 55, 12, 7, Color("6a8aa8"))
+	g._px(img, 45, 65, Color("e0b040"))
+	# Sign board with the shop's emblem.
+	g._rect(img, 26, 26, 28, 20, WOOD_DARK)
+	g._rect(img, 27, 27, 26, 18, Color("d8b880"))
+	var icon := _img(16, 16)
+	if style[2] < 17:
+		g._draw_item(icon, style[2])
+	else:
+		draw_icon(icon, style[2])
+	img.blend_rect(icon, Rect2i(0, 0, 16, 16), Vector2i(32, 28))
+	# Step and stone footing.
+	g._rect(img, 4, 76, 72, 4, STONE_DARK)
+	g._rect(img, 28, 75, 24, 3, STONE_HI)
+	outline(img)
+
+
+## 48x40 round stone fountain with a spout.
+func _fountain() -> Image:
+	var img := _img(48, 40)
+	g._ellipse(img, 24, 28, 23, 11, STONE_DARK)
+	g._ellipse(img, 24, 27, 21, 9.5, STONE_HI)
+	g._ellipse(img, 24, 27, 17, 7, Color("3f8fc8"))
+	g._ellipse(img, 22, 26, 9, 3, Color("6ab4e8"))
+	g._rect(img, 21, 8, 6, 20, STONE)
+	g._rect(img, 21, 8, 2, 20, STONE_HI)
+	g._ellipse(img, 24, 8, 7, 3, STONE_HI)
+	g._ellipse(img, 24, 7.5, 5, 2, Color("6ab4e8"))
+	for p in [Vector2i(17, 12), Vector2i(31, 12), Vector2i(15, 18), Vector2i(33, 18)]:
+		g._px(img, p.x, p.y, Color("cfeeff"))
+	g._disc(img, 24, 3, 2, Color("cfeeff"))
+	outline(img)
+	return img
+
+
+func _bench() -> Image:
+	var img := _img(32, 16)
+	g._rect(img, 2, 4, 28, 3, WOOD)
+	g._rect(img, 2, 4, 28, 1, WOOD_HI)
+	g._rect(img, 2, 9, 28, 3, WOOD)
+	g._rect(img, 2, 9, 28, 1, WOOD_HI)
+	for x in [4, 26]:
+		g._rect(img, x, 7, 2, 9, Color("3a3a42"))
+	outline(img)
+	return img
+
+
+## 32x32 tileable cobblestones for the town square.
+func _cobble() -> Image:
+	var img := _img(32, 32)
+	img.fill(Color("7a7266"))
+	for row in 4:
+		var shift := 4 if row % 2 else 0
+		for col in 4:
+			var x := (col * 8 + shift) % 32
+			var c := Color("b4aa98").lightened(rng.randf_range(-0.08, 0.08))
+			for yy in range(1, 7):
+				for xx in range(1, 7):
+					img.set_pixel((x + xx) % 32, row * 8 + yy, c)
+			img.set_pixel((x + 2) % 32, row * 8 + 2, c.lightened(0.15))
+	return img
+
+
+# --- farm debris --------------------------------------------------------------
+
+## 16x16 fallen branch with a forked twig.
+func _twig() -> Image:
+	var img := _img(16, 16)
+	g._line(img, 2, 13, 13, 10, WOOD_DARK)
+	g._line(img, 2, 12, 13, 9, WOOD)
+	g._line(img, 3, 11, 12, 9, WOOD_HI)
+	g._line(img, 8, 10, 6, 6, WOOD)
+	g._line(img, 11, 9, 13, 6, WOOD)
+	g._px(img, 6, 5, LEAF_DARK)
+	g._px(img, 13, 5, LEAF)
+	outline(img)
+	return img
+
+
+## 32x32 wide old stump with roots, rings on top and moss.
+func _large_stump() -> Image:
+	var img := _img(32, 32)
+	g._ellipse(img, 16, 26, 14, 4.5, WOOD_DARK) # roots
+	for rx in [3, 28]:
+		g._rect(img, rx - 1, 23, 3, 5, WOOD_DARK)
+	g._rect(img, 4, 12, 24, 15, WOOD)
+	for x in range(5, 28, 4):
+		g._rect(img, x, 13, 1, 14, WOOD_DARK)
+		g._rect(img, x + 1, 14, 1, 10, WOOD_HI)
+	g._ellipse(img, 16, 12, 12, 5, Color("d9a86a"))
+	g._ellipse(img, 16, 12, 8.5, 3.4, Color("c4884a"))
+	g._ellipse(img, 16, 12, 5, 2, Color("d9a86a"))
+	g._ellipse(img, 16, 12, 2, 1, Color("a86e38"))
+	g._line(img, 16, 8, 19, 15, WOOD_DARK) # crack
+	for p in [Vector2i(5, 20), Vector2i(6, 19), Vector2i(7, 21), Vector2i(24, 24), Vector2i(25, 23)]:
+		g._px(img, p.x, p.y, LEAF)
+	outline(img)
+	return img
+
+
+# --- icons (called from generate_art.gd's _draw_item) -----------------------
+
+func draw_icon(c: Image, idx: int) -> void:
+	match idx:
+		7: # axe
+			g._line(c, 3, 14, 11, 4, WOOD)
+			g._line(c, 4, 14, 12, 4, WOOD_HI)
+			g._ellipse(c, 11, 5, 3.5, 3, Color("9aa4ae"))
+			g._rect(c, 12, 2, 3, 6, Color("c8d0d8"))
+		17: # pickaxe
+			g._line(c, 3, 14, 11, 5, WOOD)
+			g._line(c, 4, 14, 12, 5, WOOD_HI)
+			g._line(c, 5, 3, 10, 4, Color("9aa4ae"))
+			g._line(c, 10, 4, 14, 9, Color("9aa4ae"))
+			g._line(c, 5, 2, 10, 3, Color("c8d0d8"))
+			g._line(c, 11, 3, 15, 8, Color("c8d0d8"))
+		18: # scythe
+			g._line(c, 4, 15, 8, 3, WOOD)
+			g._line(c, 5, 15, 9, 3, WOOD_HI)
+			for i in 7:
+				g._px(c, 8 + i, 3 + int(i * 0.5), Color("c8d0d8"))
+				g._px(c, 8 + i, 4 + int(i * 0.5), Color("9aa4ae"))
+		19: # wood
+			g._rect(c, 2, 6, 12, 5, WOOD)
+			g._rect(c, 2, 6, 12, 1, WOOD_HI)
+			g._disc(c, 13, 8.5, 2.6, Color("d8b080"))
+			g._px(c, 13, 8, WOOD)
+			g._rect(c, 4, 10, 10, 4, WOOD.darkened(0.1))
+			g._disc(c, 13.5, 12, 2.2, Color("d8b080"))
+		20: # stone
+			g._ellipse(c, 8, 9.5, 6, 4.5, STONE)
+			g._ellipse(c, 7, 8, 3.5, 2.2, STONE_HI)
+			g._px(c, 11, 11, STONE_DARK)
+		21: # fiber
+			for i in 5:
+				g._line(c, 4 + i * 2, 14, 6 + i, 2 + (i % 2) * 2, LEAF if i % 2 else LEAF_DARK)
+			g._rect(c, 4, 9, 9, 2, Color("c8a040"))
+		22: # sap
+			g._ellipse(c, 8, 10, 4.5, 4.5, Color("b8742a"))
+			g._ellipse(c, 8, 5.5, 2, 3, Color("b8742a"))
+			g._px(c, 6, 9, Color("f0c070"))
+			g._px(c, 7, 8, Color("f0c070"))
+		23: # pine cone (tree seed)
+			g._ellipse(c, 8, 9, 4.5, 6, Color("8a5a30"))
+			for y in range(4, 15, 3):
+				g._rect(c, 5, y, 7, 1, Color("5a3a1c"))
+			g._rect(c, 7, 1, 2, 3, LEAF_DARK)
+		24: # egg
+			g._ellipse(c, 8, 9, 4.5, 5.5, Color("f6f0e2"))
+			g._ellipse(c, 6.5, 7, 1.5, 2, Color.WHITE)
+			g._px(c, 10, 12, Color("d8cdb6"))
+		25: # copper ore
+			g._ellipse(c, 8, 9.5, 6, 4.5, Color("6e6a78"))
+			for p in [Vector2i(5, 9), Vector2i(9, 8), Vector2i(10, 11), Vector2i(7, 11)]:
+				g._rect(c, p.x, p.y, 2, 1, Color("e08a3a"))
+		26: # coal
+			g._ellipse(c, 8, 9.5, 5.5, 4.5, Color("1c1a20"))
+			g._px(c, 6, 8, Color("5a5868"))
+			g._px(c, 9, 10, Color("5a5868"))
+		30, 31, 32, 33: # seed packets: corn, melon, pumpkin, eggplant
+			var col: Color = [Color("f2d04a"), Color("3f8a3a"), Color("e07a24"), Color("6a2a8a")][idx - 30]
+			g._rect(c, 3, 2, 10, 12, Color("e8d9b0"))
+			g._rect(c, 3, 2, 10, 2, col)
+			g._disc(c, 8, 9, 3, col)
+			g._px(c, 7, 8, col.lightened(0.4))
+		34: # corn
+			g._ellipse(c, 8, 8, 3, 6, Color("f2d04a"))
+			for y in range(4, 13, 2):
+				g._px(c, 7, y, Color("d8b030"))
+				g._px(c, 9, y + 1, Color("d8b030"))
+			g._line(c, 4, 14, 7, 6, LEAF)
+			g._line(c, 12, 14, 9, 6, LEAF_DARK)
+		35: # melon
+			g._disc(c, 8, 9, 6, Color("3f8a3a"))
+			for x in [4, 7, 10, 13]:
+				g._line(c, x, 4, x - 1, 14, Color("2a5e28"))
+			g._px(c, 6, 6, Color("8ad07a"))
+		36: # pumpkin
+			g._ellipse(c, 8, 10, 6.5, 4.5, Color("e07a24"))
+			for x in [5, 8, 11]:
+				g._line(c, x, 6, x, 14, Color("b85a14"))
+			g._rect(c, 7, 3, 2, 3, Color("6a4a20"))
+			g._px(c, 6, 8, Color("f8a858"))
+		37: # eggplant
+			g._ellipse(c, 8, 10, 3.5, 5, Color("6a2a8a"))
+			g._ellipse(c, 8, 4.5, 3, 1.5, LEAF)
+			g._px(c, 7, 9, Color("9a5aba"))
+		38: # wild leek
+			g._rect(c, 6, 9, 4, 6, Color("f0ece0"))
+			g._line(c, 7, 9, 4, 1, LEAF)
+			g._line(c, 8, 9, 9, 1, LEAF_DARK)
+			g._line(c, 9, 9, 13, 2, LEAF)
+			g._px(c, 8, 15, Color("c8b890"))
+		39: # wild daisy
+			g._line(c, 8, 9, 8, 15, LEAF_DARK)
+			for a in 8:
+				var v := Vector2.RIGHT.rotated(a * PI / 4.0) * 3.5
+				g._disc(c, 8 + v.x, 6 + v.y, 1.5, Color("f6f2e6"))
+			g._disc(c, 8, 6, 1.8, Color("f2c030"))
+		40: # wild berries
+			for p in [Vector2(6, 9), Vector2(10, 8), Vector2(8, 12), Vector2(11, 12)]:
+				g._disc(c, p.x, p.y, 2.2, Color("4a2a6a"))
+				g._px(c, int(p.x) - 1, int(p.y) - 1, Color("8a6aaa"))
+			g._ellipse(c, 8, 4, 3, 1.4, LEAF)
+		41: # forest mushroom
+			g._rect(c, 7, 8, 3, 6, Color("efe6d0"))
+			g._ellipse(c, 8, 7, 6, 3.5, Color("b8643a"))
+			g._px(c, 5, 6, Color("efe6d0"))
+			g._px(c, 10, 5, Color("efe6d0"))
+		42: # chestnut
+			g._ellipse(c, 8, 10, 5, 4.5, Color("7a4424"))
+			g._ellipse(c, 8, 6.5, 3.5, 1.5, Color("c8a070"))
+			g._px(c, 6, 9, Color("a8643a"))
+		43: # wild yam
+			g._ellipse(c, 8, 10, 6, 3.5, Color("8a5a3a"))
+			g._ellipse(c, 8, 9.5, 4.5, 2, Color("a87048"))
+			g._line(c, 13, 8, 15, 5, LEAF_DARK)
+			g._px(c, 5, 10, Color("6a4028"))
+		27: # ginger tea
+			g._rect(c, 4, 6, 8, 8, Color("f0ece0"))
+			g._rect(c, 5, 7, 6, 3, Color("c88a3a"))
+			g._rect(c, 12, 8, 2, 4, Color("f0ece0"))
+			g._px(c, 6, 3, Color(1, 1, 1, 0.7))
+			g._px(c, 9, 2, Color(1, 1, 1, 0.7))
+		28: # bread
+			g._ellipse(c, 8, 10, 6.5, 4, Color("c8843a"))
+			g._ellipse(c, 8, 9, 5.5, 3, Color("e0a858"))
+			for x in [5, 8, 11]:
+				g._line(c, x, 8, x + 1, 10, Color("a0642a"))
+		29: # fish rice
+			g._ellipse(c, 8, 11, 6.5, 3.5, Color("4a7ab8"))
+			g._ellipse(c, 8, 8.5, 5.5, 3, Color("f6f2e6"))
+			g._ellipse(c, 9, 7.5, 3, 1.4, Color("e8904a"))
+			g._px(c, 5, 8, Color("5cb83a"))

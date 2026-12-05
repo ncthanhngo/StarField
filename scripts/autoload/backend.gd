@@ -4,6 +4,9 @@ extends Node
 
 const SAVE_DIR := "user://saves"
 
+## Off in tests, so they neither read nor overwrite the player's save.
+var enabled := true
+
 
 func save_data(slot: String, data: Dictionary) -> Error:
 	DirAccess.make_dir_recursive_absolute(SAVE_DIR)

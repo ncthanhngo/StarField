@@ -1,6 +1,7 @@
 class_name ItemDB
 extends RefCounted
 ## Static game data: items, crops and fish. Icons come from items.png (16x16, 8 per row).
+## World resources (trees, rocks) and layout live in world_db.gd.
 
 const ICON_SHEET: Texture2D = preload("res://assets/sprites/items.png")
 
@@ -8,6 +9,9 @@ const TYPE_TOOL := "tool"
 const TYPE_SEED := "seed"
 const TYPE_CROP := "crop"
 const TYPE_FISH := "fish"
+const TYPE_MATERIAL := "material"
+const TYPE_FOOD := "food" # eaten from the hotbar: restores `energy`
+const TYPE_FORAGE := "forage" # picked up off the ground; edible ones also have `energy`
 
 const MAX_STACK := 99
 
@@ -15,31 +19,74 @@ const ITEMS := {
 	"hoe": {"name": "Cuốc", "type": TYPE_TOOL, "icon": 0},
 	"watering_can": {"name": "Bình tưới", "type": TYPE_TOOL, "icon": 1},
 	"fishing_rod": {"name": "Cần câu", "type": TYPE_TOOL, "icon": 2},
+	"axe": {"name": "Rìu", "type": TYPE_TOOL, "icon": 7},
+	"pickaxe": {"name": "Cuốc chim", "type": TYPE_TOOL, "icon": 17},
+	"scythe": {"name": "Liềm", "type": TYPE_TOOL, "icon": 18},
 
 	"turnip_seed": {"name": "Hạt củ cải", "type": TYPE_SEED, "icon": 3, "price": 20, "sell": 10, "crop": "turnip"},
 	"potato_seed": {"name": "Hạt khoai tây", "type": TYPE_SEED, "icon": 4, "price": 30, "sell": 15, "crop": "potato"},
 	"strawberry_seed": {"name": "Hạt dâu tây", "type": TYPE_SEED, "icon": 5, "price": 60, "sell": 30, "crop": "strawberry"},
 	"tomato_seed": {"name": "Hạt cà chua", "type": TYPE_SEED, "icon": 6, "price": 40, "sell": 20, "crop": "tomato"},
+	"corn_seed": {"name": "Hạt bắp", "type": TYPE_SEED, "icon": 30, "price": 75, "sell": 35, "crop": "corn"},
+	"melon_seed": {"name": "Hạt dưa hấu", "type": TYPE_SEED, "icon": 31, "price": 80, "sell": 40, "crop": "melon"},
+	"pumpkin_seed": {"name": "Hạt bí đỏ", "type": TYPE_SEED, "icon": 32, "price": 100, "sell": 50, "crop": "pumpkin"},
+	"eggplant_seed": {"name": "Hạt cà tím", "type": TYPE_SEED, "icon": 33, "price": 40, "sell": 20, "crop": "eggplant"},
 
 	"turnip": {"name": "Củ cải", "type": TYPE_CROP, "icon": 8, "sell": 40},
 	"potato": {"name": "Khoai tây", "type": TYPE_CROP, "icon": 9, "sell": 70},
 	"strawberry": {"name": "Dâu tây", "type": TYPE_CROP, "icon": 10, "sell": 45},
 	"tomato": {"name": "Cà chua", "type": TYPE_CROP, "icon": 11, "sell": 35},
+	"corn": {"name": "Bắp", "type": TYPE_CROP, "icon": 34, "sell": 50},
+	"melon": {"name": "Dưa hấu", "type": TYPE_CROP, "icon": 35, "sell": 250},
+	"pumpkin": {"name": "Bí đỏ", "type": TYPE_CROP, "icon": 36, "sell": 320},
+	"eggplant": {"name": "Cà tím", "type": TYPE_CROP, "icon": 37, "sell": 60},
+
+	"wild_leek": {"name": "Hành dại", "type": TYPE_FORAGE, "icon": 38, "sell": 60, "energy": 40},
+	"wild_daisy": {"name": "Cúc dại", "type": TYPE_FORAGE, "icon": 39, "sell": 30},
+	"wild_berry": {"name": "Mâm xôi", "type": TYPE_FORAGE, "icon": 40, "sell": 20, "energy": 25},
+	"forest_mushroom": {"name": "Nấm rừng", "type": TYPE_FORAGE, "icon": 41, "sell": 40, "energy": 45},
+	"chestnut": {"name": "Hạt dẻ", "type": TYPE_FORAGE, "icon": 42, "sell": 50, "energy": 30},
+	"wild_yam": {"name": "Củ từ", "type": TYPE_FORAGE, "icon": 43, "sell": 60, "energy": 50},
 
 	"fish_perch": {"name": "Cá rô", "type": TYPE_FISH, "icon": 12, "sell": 30},
 	"fish_carp": {"name": "Cá chép", "type": TYPE_FISH, "icon": 13, "sell": 45},
 	"fish_catfish": {"name": "Cá trê", "type": TYPE_FISH, "icon": 14, "sell": 65},
 	"fish_snakehead": {"name": "Cá lóc", "type": TYPE_FISH, "icon": 15, "sell": 90},
 	"fish_golden": {"name": "Cá tầm vàng", "type": TYPE_FISH, "icon": 16, "sell": 200},
+
+	"wood": {"name": "Gỗ", "type": TYPE_MATERIAL, "icon": 19, "sell": 2, "price": 10},
+	"stone": {"name": "Đá", "type": TYPE_MATERIAL, "icon": 20, "sell": 2, "price": 10},
+	"fiber": {"name": "Xơ cỏ", "type": TYPE_MATERIAL, "icon": 21, "sell": 1, "price": 5},
+	"sap": {"name": "Nhựa cây", "type": TYPE_MATERIAL, "icon": 22, "sell": 3, "price": 15},
+	"pine_cone": {"name": "Quả thông", "type": TYPE_MATERIAL, "icon": 23, "sell": 8},
+	"egg": {"name": "Trứng gà", "type": TYPE_MATERIAL, "icon": 24, "sell": 50},
+	"copper_ore": {"name": "Quặng đồng", "type": TYPE_MATERIAL, "icon": 25, "sell": 6, "price": 40},
+	"coal": {"name": "Than", "type": TYPE_MATERIAL, "icon": 26, "sell": 15, "price": 60},
+
+	"ginger_tea": {"name": "Trà gừng", "type": TYPE_FOOD, "icon": 27, "sell": 10, "price": 30, "energy": 75},
+	"bread": {"name": "Bánh mì", "type": TYPE_FOOD, "icon": 28, "sell": 20, "price": 60, "energy": 150},
+	"fish_rice": {"name": "Cơm cá kho", "type": TYPE_FOOD, "icon": 29, "sell": 50, "price": 150, "energy": 350},
 }
 
 ## days: watered days from seed to ripe. regrow: days to ripen again after harvest (0 = single harvest).
 ## row: row in crops.png (columns are stages: seed, sprout, growing, ripe).
+## seasons: when it grows outdoors (GameTime.SEASONS); the greenhouse grows anything.
 const CROPS := {
-	"turnip": {"days": 3, "regrow": 0, "produce": "turnip", "yield": 1, "row": 0},
-	"potato": {"days": 4, "regrow": 0, "produce": "potato", "yield": 2, "row": 1},
-	"strawberry": {"days": 4, "regrow": 2, "produce": "strawberry", "yield": 1, "row": 2},
-	"tomato": {"days": 5, "regrow": 3, "produce": "tomato", "yield": 2, "row": 3},
+	"turnip": {"days": 3, "regrow": 0, "produce": "turnip", "yield": 1, "row": 0, "seasons": ["spring"]},
+	"potato": {"days": 4, "regrow": 0, "produce": "potato", "yield": 2, "row": 1, "seasons": ["spring"]},
+	"strawberry": {"days": 4, "regrow": 2, "produce": "strawberry", "yield": 1, "row": 2, "seasons": ["spring"]},
+	"tomato": {"days": 5, "regrow": 3, "produce": "tomato", "yield": 2, "row": 3, "seasons": ["summer"]},
+	"corn": {"days": 7, "regrow": 4, "produce": "corn", "yield": 1, "row": 4, "seasons": ["summer", "fall"]},
+	"melon": {"days": 8, "regrow": 0, "produce": "melon", "yield": 1, "row": 5, "seasons": ["summer"]},
+	"pumpkin": {"days": 9, "regrow": 0, "produce": "pumpkin", "yield": 1, "row": 6, "seasons": ["fall"]},
+	"eggplant": {"days": 5, "regrow": 3, "produce": "eggplant", "yield": 1, "row": 7, "seasons": ["fall"]},
+}
+## Forage that turns up in the forest and on the farm meadow, by season.
+const FORAGE := {
+	"spring": ["wild_leek", "wild_daisy"],
+	"summer": ["wild_berry", "wild_daisy"],
+	"fall": ["forest_mushroom", "chestnut"],
+	"winter": ["wild_yam", "pine_cone"],
 }
 
 ## weight: relative chance. difficulty: 0..1 (fish speed and progress loss).
@@ -55,7 +102,6 @@ const FISH := [
 const RARITY_NAMES := ["Thường", "Hiếm", "Huyền thoại"]
 const RARITY_COLORS := [Color("e9d3a4"), Color("7ec8ff"), Color("ffd24a")]
 
-const SHOP_STOCK := ["turnip_seed", "potato_seed", "strawberry_seed", "tomato_seed"]
 
 static var _icons: Dictionary = {}
 
@@ -72,12 +118,24 @@ static func get_type(id: String) -> String:
 	return get_item(id).get("type", "")
 
 
+## Sell price with the player's profession bonuses.
 static func sell_price(id: String) -> int:
-	return get_item(id).get("sell", 0)
+	return roundi(get_item(id).get("sell", 0) * Progress.sell_bonus(id))
 
 
 static func is_stackable(id: String) -> bool:
 	return get_type(id) != TYPE_TOOL
+
+
+static func in_season(crop: String, season: String) -> bool:
+	return season in CROPS[crop].seasons
+
+
+static func season_names(crop: String) -> String:
+	var names: Array[String] = []
+	for s: String in CROPS[crop].seasons:
+		names.append(GameTime.season_name(s))
+	return ", ".join(names)
 
 
 static func get_icon(id: String) -> Texture2D:

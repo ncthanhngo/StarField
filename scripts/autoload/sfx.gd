@@ -31,6 +31,9 @@ func _exit_tree() -> void:
 
 
 func play(sound: String, pitch_jitter := DEFAULT_PITCH_JITTER) -> void:
+	# Headless runs have no audio output; a sound still playing at exit would leak.
+	if DisplayServer.get_name() == "headless":
+		return
 	if not _streams.has(sound):
 		var made := _bank.make(sound)
 		if (made[0] as PackedFloat32Array).is_empty():

@@ -1,5 +1,5 @@
 extends SceneTree
-## Headless gameplay test: farming, fishing, economy, sleep.
+## Headless gameplay test: farming, fishing, economy, zones, resources, livestock, sleep.
 ## Run: $GODOT --headless --path . --script res://tests/gameplay_test.gd  (exit code = failures)
 ## Untyped on purpose: --script compiles before autoloads exist, so game class_names cannot be referenced statically.
 
@@ -17,14 +17,18 @@ func frames(n: int) -> void:
 		await process_frame
 
 var DB
+var WDB
 
 func _initialize() -> void:
 	DB = load("res://scripts/data/item_db.gd")
+	WDB = load("res://scripts/data/world_db.gd")
 	create_timer(60.0).timeout.connect(func() -> void: print("TIMEOUT"); quit(99))
 	_run.call_deferred()
 
 func _run() -> void:
+	root.get_node("Backend").enabled = false # never touch the player's save
 	var main: Node = load("res://scenes/main.tscn").instantiate()
+	main.show_title = false
 	root.add_child(main)
 	await frames(3)
 	var farm = main.get_node("Farm")
@@ -33,27 +37,40 @@ func _run() -> void:
 	var player = farm.player
 
 	print("[farming]")
-	var c := Vector2i(24, 8)
+	check(gs.gold == 500 and gs.energy == 500 and gs.MAX_ENERGY == 500, "start with 500 gold and 500 energy")
+	var cleared: Rect2i = farm.map.GARDEN_CLEARED
+	var clean := true
+	for y in range(cleared.position.y, cleared.end.y):
+		for x in range(cleared.position.x, cleared.end.x):
+			var cc := Vector2i(x, y)
+			clean = clean and farm.can_till(cc) and farm.resources.at(cc) == null
+	check(clean, "the garden by the gate starts cleared")
+	var debris := {}
+	for cc in farm.resources.nodes:
+		if farm.map.garden.has(cc):
+			debris[farm.resources.nodes[cc].kind] = true
+	check(debris.has("twig") and debris.has("rock"), "rest of the garden has twigs and rocks")
+	var c := cleared.position
 	farm.spawn_weed(c)
 	check(farm.weeds.has(c) and not farm.can_till(c), "weeds block tilling")
 	var w0: int = gs.energy
-	farm._use_item("hoe", c)
-	check(not farm.weeds.has(c) and not farm.plots.has(c) and gs.energy == w0 - 1, "hoe clears weeds first (1 energy)")
+	farm.tools.use("hoe", c)
+	check(not farm.weeds.has(c) and not farm.plots.has(c) and gs.energy == w0 - 5, "hoe clears weeds first (5 energy)")
 	check(farm.can_till(c), "cleared grass is tillable")
 	check(not farm.can_till(farm.map.fishable.keys()[0]), "river cell not tillable")
 	var e0: int = gs.energy
 	gs.select(0)
-	farm._use_item("hoe", c)
-	check(farm.plots.has(c) and gs.energy == e0 - 2, "hoe tills and costs 2 energy")
+	farm.tools.use("hoe", c)
+	check(farm.plots.has(c) and gs.energy == e0 - 10, "hoe tills and costs 10 energy")
 	gs.select(3) # turnip seeds slot
 	var seeds: int = gs.count_of("turnip_seed")
-	farm._use_item("turnip_seed", c)
+	farm.tools.use("turnip_seed", c)
 	check(farm.plots[c].crop == "turnip" and gs.count_of("turnip_seed") == seeds - 1, "planting uses one seed")
 	check(farm.crop_stage(c) == 0, "stage 0 after planting")
 	farm.advance_day()
 	check(farm.plots[c].growth == 0, "unwatered crop does not grow")
 	for d in 3:
-		farm._use_item("watering_can", c)
+		farm.tools.use("watering_can", c)
 		check(farm.soil_view.is_wet(c), "watered soil is dark (day %d)" % d)
 		farm.advance_day()
 		check(farm.soil_view.has_soil(c) and not farm.soil_view.is_wet(c), "watering resets next day")
@@ -187,7 +204,8 @@ func _run() -> void:
 	gs.select(8)
 	var g0: int = gs.gold
 	farm._on_ship()
-	check(gs.gold == g0 + DB.sell_price(fish_id), "shipping bin sells selected fish")
+	check(gs.gold == g0 and gs.count_of(fish_id) == 0 and gs.shipped_value() == DB.sell_price(fish_id),
+		"the shipping bin takes the fish, pays later")
 	var hud = main.get_node("HUD")
 	var g1: int = gs.gold
 	var tom: int = gs.count_of("tomato_seed")
@@ -201,22 +219,24 @@ func _run() -> void:
 		await physics_frame
 	var door = player.get_facing_interactable()
 	check(door != null and door.needs_interact, "porch faces the house door (right click only)")
-	var travel := [0]
-	farm.travel_requested.connect(func(inside: bool) -> void: travel[0] = 1 if inside else 2)
+	var travel := [""]
+	farm.travel_requested.connect(func(target: String, _ask: bool) -> void: travel[0] = target)
 	farm._on_player_action(false)
-	check(travel[0] == 0, "tool button does not open the door")
+	check(travel[0] == "", "tool button does not open the door")
 	farm._on_player_action(true)
-	check(travel[0] == 1, "right click opens the door")
+	check(travel[0] == "house", "right click opens the door")
 	await create_timer(1.6).timeout
 	check(farm.inside and farm.interior.bounds.has_point(player.global_position), "door leads inside the house")
 	for i in 90:
 		Input.action_press("move_down")
 		await physics_frame
-		if travel[0] == 2: break
+		if travel[0] == "farm": break
 	Input.action_release("move_down")
-	check(travel[0] == 2, "walking out the front doorway leaves the house")
+	check(travel[0] == "farm", "walking out the front doorway leaves the house")
 	await create_timer(1.6).timeout
 	check(not farm.inside and player.global_position.distance_to(farm.map.home_spot) < 1.0, "player comes out on the porch")
+
+	await _test_world(main, farm, gs)
 
 	print("[interact & sleep]")
 	farm.place_player_at_home()
@@ -226,14 +246,494 @@ func _run() -> void:
 	var obj = player.get_facing_interactable()
 	check(obj != null and obj.prompt.begins_with("Giường"), "player wakes next to the bed and faces it")
 	gs.energy = 10
+	gt.total_minutes = 22 * 60
 	var day: int = gt.day
+	var owed: int = gs.shipped_value()
+	var g_sleep: int = gs.gold
 	await main.sleep(false)
 	check(gt.day == day + 1 and gs.energy == gs.MAX_ENERGY and not gs.ui_open, "sleep -> next day, full energy")
+	check(owed > 0 and gs.gold == g_sleep + owed and gs.shipped.is_empty(), "the shipping bin pays out overnight")
 
+	gt.total_minutes = 25 * 60
+	await main.sleep(false)
+	check(gs.energy == 375, "bed at 1:00 AM: only 75% energy next morning")
+
+	gs.gold = 2000
 	gt.total_minutes = gt.DAY_END_HOUR * 60 - 10
 	gt.advance(10)
 	await create_timer(2.0).timeout
-	check(gt.day == day + 2, "2:00 AM forces sleep into next day")
+	check(gt.day == day + 3, "2:00 AM forces sleep into next day")
+	check(gs.energy == 250 and gs.gold == 1800, "passing out: half energy and a 10% fee")
+
+	print("[exhaustion]")
+	farm.go_to("farm")
+	gs.energy = 5
+	var spot := Vector2i(-1, -1)
+	for tc in farm.map.tillable:
+		if farm.can_till(tc) and not farm.weeds.has(tc):
+			spot = tc
+			break
+	farm.tools.use("hoe", spot)
+	check(farm.plots.has(spot) and gs.energy == -5 and gs.is_exhausted(), "work goes on below 0 energy: exhausted")
+	gs.energy = gs.EXHAUSTED_LIMIT + 5
+	var d_ex: int = gt.day
+	farm.tools.use("watering_can", spot)
+	await create_timer(2.0).timeout
+	check(gt.day == d_ex + 1 and gs.energy == 250, "working past the limit makes you collapse")
+
+	print("[watering can]")
+	gs.restore_energy()
+	farm.advance_day()
+	gs.can_water = 1
+	farm.tools.use("watering_can", spot)
+	check(farm.plots[spot].watered and gs.can_water == 0, "each watering uses water from the can")
+	farm.advance_day()
+	farm.tools.use("watering_can", spot)
+	check(not farm.plots[spot].watered, "an empty can waters nothing")
+	farm.tools.use("watering_can", farm.map.fishable.keys()[0])
+	check(gs.can_water == gs.CAN_CAPACITY, "facing water fills the can")
+	farm.tools.use("watering_can", spot)
+	check(farm.plots[spot].watered, "watering works again after refilling")
+
+	print("[save]")
+	var SG = load("res://scripts/save_game.gd")
+	farm.plant(spot, "turnip")
+	farm.plots[spot].growth = 2
+	var snap = str_to_var(var_to_str(SG.capture(farm)))
+	var gold_s: int = gs.gold
+	var plots_s: int = farm.plots.size()
+	var weeds_s: int = farm.weeds.size()
+	var res_s: int = farm.resources.save_state().standing.size()
+	var tw = null
+	for rc in farm.resources.nodes:
+		if farm.resources.nodes[rc].kind == "twig":
+			tw = rc
+			break
+	gs.gold += 777
+	farm.clear_plot(spot)
+	farm.clear_weed(farm.weeds.keys()[0])
+	farm.resources.hit(tw, "axe")
+	check(farm.resources.at(tw) == null and not farm.plots.has(spot), "state changed after the snapshot")
+	SG.apply(farm, snap)
+	await process_frame
+	check(gs.gold == gold_s and farm.plots.size() == plots_s and farm.weeds.size() == weeds_s,
+		"loading brings back gold, soil and weeds")
+	check(farm.plots[spot].crop == "turnip" and farm.plots[spot].growth == 2 and farm.crop_stage(spot) > 0,
+		"loading brings back crops and their growth")
+	check(farm.resources.at(tw) != null and farm.resources.save_state().standing.size() == res_s,
+		"loading brings back the trees and rocks that stood")
+	check(not farm.map.tillable.has(tw), "ground under a restored twig is not tillable")
+
+	await _test_seasons_and_skills(main, farm, gs, gt, spot)
+
+
+func _test_seasons_and_skills(main: Node, farm, gs, gt, spot: Vector2i) -> void:
+	var pr = root.get_node("Progress")
+	var hud = main.get_node("HUD")
+	print("[seasons]")
+	gt.day = 1
+	check(gt.season() == "spring" and gt.date_text() == "Xuân 1, năm 1", "day 1 is spring 1, year 1")
+	gt.day = 29
+	check(gt.season() == "summer" and gt.day_of_season() == 1, "day 29 is the first of summer")
+	gt.day = 113
+	check(gt.season() == "spring" and gt.year() == 2, "after four seasons a new year starts")
+	gt.day = 1
+	var SDB = load("res://scripts/data/shop_db.gd")
+	var spring: Array = SDB.stock_for("seeds", "spring")
+	check("turnip_seed" in spring and not ("tomato_seed" in spring), "spring shop: spring seeds only")
+	check("tomato_seed" in SDB.stock_for("seeds", "summer") and SDB.stock_for("seeds", "winter").is_empty(),
+		"summer shop sells tomatoes; nothing to sow in winter")
+	if farm.plots[spot].crop != "":
+		farm.clear_plot(spot)
+		farm.restore_plot(spot, "", 0, false, 0)
+	gs.add_item("tomato_seed", 1)
+	for i in gs.slots.size():
+		if gs.slots[i] != null and gs.slots[i].id == "tomato_seed":
+			gs.swap(i, 8)
+			break
+	gs.select(8)
+	farm.tools.use("tomato_seed", spot)
+	check(farm.plots[spot].crop == "", "tomatoes cannot be sown outdoors in spring")
+	var bed: Vector2i = farm.greenhouse.beds[0]
+	if farm.plots[bed].crop != "":
+		farm.clear_plot(bed)
+		farm.restore_plot(bed, "", 0, true, 0)
+	farm.tools.use("tomato_seed", bed)
+	check(farm.plots[bed].crop == "tomato", "the greenhouse grows anything in any season")
+	farm.plant(spot, "turnip")
+	gt.day = 28
+	farm.advance_day()
+	check(farm.plots[spot].crop == "" and farm.plots.has(spot), "spring crops wither outdoors when summer comes")
+	check(farm.plots[bed].crop == "tomato", "greenhouse crops survive the change of season")
+	gt.day = 1
+
+	print("[forage]")
+	check(farm.forage.items.size() > 0, "forage lies around on the first morning")
+	var fc: Vector2i = farm.forage.items.keys()[0]
+	var fid: String = farm.forage.at(fc)
+	var have: int = gs.count_of(fid)
+	var fx0: int = pr.xp.foraging
+	check(farm.forage.collect(fc) and gs.count_of(fid) == have + 1 and pr.xp.foraging == fx0 + 7,
+		"picking up forage: item + foraging XP")
+	check(farm.forage.at(fc) == "", "the forage is gone once picked")
+
+	print("[skills]")
+	check(pr.unlocked.has("first_harvest") and pr.unlocked.has("first_fish"), "first harvest and first fish achievements")
+	check(pr.xp.farming > 0 and pr.xp.fishing > 0 and pr.xp.mining > 0, "farming, fishing and mining give XP")
+	var saved_progress: Dictionary = pr.save_state()
+	pr.reset()
+	pr.add_xp("farming", 99)
+	check(pr.level("farming") == 0, "99 XP: still level 0")
+	pr.add_xp("farming", 1)
+	check(pr.level("farming") == 1, "100 XP: level 1")
+	pr.add_xp("farming", 2050)
+	check(pr.level("farming") == 5 and pr.pending.size() == 1, "level 5 asks for a profession")
+	check(pr.energy_cost("hoe", 10) == 9, "level 5 farming: the hoe costs 15% less")
+	var base_sell: int = DB.ITEMS.turnip.sell
+	var day_s: int = gt.day
+	main.sleep(false)
+	for i in 300:
+		await process_frame
+		if hud._modal == hud._choice: break
+	check(hud._modal == hud._choice, "after sleeping, the profession choice shows")
+	hud._choice.chosen.emit("gardener")
+	for i in 120:
+		await process_frame
+		if not gs.ui_open: break
+	check(gt.day == day_s + 1 and pr.has("gardener") and pr.pending.is_empty(), "picked the Gardener profession")
+	check(DB.sell_price("turnip") == roundi(base_sell * 1.1), "Gardener: crops sell 10% higher")
+	pr.add_xp("foraging", 15000)
+	pr.choose("foraging", 5, "woodcutter")
+	pr.choose("foraging", 10, "lumberjack")
+	check(pr.energy_cost("axe", 10) == 4, "level 10 + Lumberjack: the axe costs 0.7 x 0.5")
+	check(pr.drop_bonus("wood", 4) == 5, "Woodcutter: +25% wood")
+	check(pr.unlocked.has("skill_max"), "a skill at level 10 unlocks Master")
+
+	print("[journal & title]")
+	hud.open_journal()
+	await process_frame
+	check(hud._journal.visible and gs.ui_open, "K opens the journal")
+	hud._close_modal()
+	main._title()
+	await process_frame
+	check(hud._modal == hud._choice and gt.paused, "the title screen waits for a choice")
+	hud._choice.chosen.emit("new")
+	await process_frame
+	check(not gs.ui_open and not gt.paused, "new game starts playing")
+
+	print("[save progress]")
+	var SG = load("res://scripts/save_game.gd")
+	var snap2 = str_to_var(var_to_str(SG.capture(farm)))
+	pr.reset()
+	SG.apply(farm, snap2)
+	check(pr.level("foraging") == 10 and pr.has("gardener") and pr.unlocked.has("skill_max"),
+		"skills, professions and achievements are saved")
+	pr.load_state(saved_progress)
 
 	print("RESULT: %s (%d failures)" % ["PASS" if fails == 0 else "FAIL", fails])
 	quit(fails)
+
+
+# --- world: map layout, zones, resources, livestock --------------------------------
+
+func _test_world(main: Node, farm, gs) -> void:
+	var map = farm.map
+	var res = farm.resources
+	var W = load("res://scripts/data/world_db.gd")
+	gs.restore_energy()
+
+	print("[map]")
+	var creek: Vector2i = W.CREEK_COLS
+	var creek_bridge := 0
+	for c in map.bridge_cells:
+		if c.x >= creek.x and c.x < creek.x + creek.y: creek_bridge += 1
+	check(creek_bridge == creek.y * 2, "a second bridge crosses the creek")
+	check(farm.is_fishable(Vector2i(creek.x + 1, 6)), "the creek can be fished")
+	var hc: Vector2i = W.HOUSE_CREEK
+	var house_bridge := 0
+	for c in map.bridge_cells:
+		if c.x >= hc.x and c.x < hc.x + hc.y: house_bridge += 1
+	check(house_bridge == hc.y * 2, "a bridge links the house island to the garden island")
+	check(farm.is_fishable(Vector2i(hc.x + 1, 8)), "fish right next to the house")
+	check(map.islands.size() > 20, "small islands stand in the river")
+	farm.leave_house()
+	for i in 3:
+		await physics_frame
+	var reach := _reachable(farm, map.home_spot)
+	for spec in W.RIVER_ISLANDS:
+		var on_island := false
+		for ic in map.islands:
+			if ic.x >= spec.x and ic.x < spec.x + spec.y and reach.has(ic): on_island = true
+		check(on_island, "a footbridge leads onto the island at column %d" % spec.x)
+	for z in ["greenhouse", "coop", "forest", "town"]:
+		check(reach.has(_cell_of(map.return_spots[z])), "path from the house to the %s" % z)
+	var cave_spot := _cell_of(map.return_spots["cave"])
+	check(not reach.has(cave_spot), "boulder blocks the cave mouth")
+
+	print("[resources]")
+	var stumps := 0
+	for cell in WDB.LARGE_STUMPS:
+		var st = res.at(cell)
+		if st != null and st.kind == "large_stump":
+			stumps += 1
+	check(stumps == WDB.LARGE_STUMPS.size(), "large stumps stand on the farm")
+	var e_big: int = gs.energy
+	check(res.hit(WDB.LARGE_STUMPS[0], "axe") and res.at(WDB.LARGE_STUMPS[0]).hp == 10 and gs.energy == e_big,
+		"the basic axe bounces off a large stump")
+	var twig_cell = null
+	for cc in res.nodes:
+		if res.nodes[cc].kind == "twig":
+			twig_cell = cc
+			break
+	var wood_twig: int = gs.count_of("wood")
+	res.hit(twig_cell, "axe")
+	check(res.at(twig_cell) == null and gs.count_of("wood") > wood_twig, "one axe swing clears a twig for wood")
+	check(gs.count_of("axe") == 1 and gs.count_of("pickaxe") == 1 and gs.count_of("scythe") == 1, "starts with axe, pickaxe, scythe")
+	var boulder = res.at(cave_spot)
+	check(boulder != null and boulder.kind == "boulder", "boulder sits in front of the cave")
+	var stone0: int = gs.count_of("stone")
+	check(res.hit(cave_spot, "axe") and boulder.hp == boulder.max_hp, "the axe cannot break stone")
+	var e0: int = gs.energy
+	res.hit(cave_spot, "pickaxe")
+	check(gs.energy == e0 - 10 and boulder.hp == boulder.max_hp - 1 and boulder.sprite.frame == 0, "pickaxe hit costs 10 energy")
+	for i in 7:
+		res.hit(cave_spot, "pickaxe")
+	check(res.at(cave_spot) == null and gs.count_of("stone") >= stone0 + 10, "boulder breaks into 10+ stone")
+	for i in 3:
+		await physics_frame
+	reach = _reachable(farm, map.home_spot)
+	check(reach.has(cave_spot), "cave mouth open after the boulder is gone")
+	var tree_cell = null
+	for c in res.nodes:
+		var n = res.nodes[c]
+		if n.kind == "tree" and Rect2i(Vector2i.ZERO, map.SIZE).has_point(c):
+			tree_cell = c
+			break
+	check(tree_cell != null, "choppable trees grow on the farm")
+	gs.restore_energy()
+	var wood0: int = gs.count_of("wood")
+	for i in 10:
+		res.hit(tree_cell, "axe")
+	check(res.at(tree_cell) == null and gs.count_of("wood") >= wood0 + 6, "10 axe hits fell a tree for wood")
+	check(farm.can_till(tree_cell), "ground under a felled tree can be tilled")
+	var weed_cell = null
+	for c in map.tillable:
+		if farm.can_till(c) and farm.can_till(c + Vector2i.LEFT) and farm.can_till(c + Vector2i.RIGHT):
+			weed_cell = c
+			break
+	farm.spawn_weed(weed_cell)
+	farm.spawn_weed(weed_cell + Vector2i.LEFT)
+	farm.player.face(Vector2i.UP)
+	var fiber0: int = gs.count_of("fiber")
+	var e1: int = gs.energy
+	farm.tools.use("scythe", weed_cell)
+	check(not farm.weeds.has(weed_cell) and not farm.weeds.has(weed_cell + Vector2i.LEFT), "scythe sweeps three cells of weeds")
+	check(gs.count_of("fiber") == fiber0 + 2 and gs.energy == e1, "weeds give fiber, scythe costs no energy")
+
+	print("[greenhouse]")
+	farm.go_to("greenhouse")
+	check(farm.zone == "greenhouse" and farm.inside and farm.greenhouse.bounds.has_point(farm.player.global_position), "greenhouse door leads inside")
+	var bed: Vector2i = farm.greenhouse.beds[0]
+	check(farm.plots.has(bed) and farm.plots[bed].watered, "greenhouse beds start tilled and misted")
+	farm.plant(bed, "turnip")
+	for d in 3:
+		farm.advance_day()
+	check(farm.is_ripe(bed), "greenhouse crops grow without watering")
+	var empty: Vector2i = farm.greenhouse.beds[1]
+	for d in 4:
+		farm.advance_day()
+	check(farm.plots.has(empty), "greenhouse soil never turns back into grass")
+	farm.go_to("farm")
+	check(farm.zone == "farm" and farm.player.global_position == map.return_spots["greenhouse"], "leaving puts you outside its door")
+
+	print("[coop]")
+	var ls = farm.livestock
+	check(ls.hens.size() == 2, "two hens live in the coop")
+	for c in ls.eggs.keys():
+		ls.collect(c)
+	ls.hatch_open = false
+	ls.hopper = 0
+	farm.advance_day()
+	check(ls.eggs.is_empty(), "unfed hens lay no eggs")
+	gs.add_item("fiber", 5)
+	var fiber_have: int = gs.count_of("fiber")
+	ls.fill_hopper()
+	check(ls.hopper == mini(fiber_have, 20) and gs.count_of("fiber") == fiber_have - ls.hopper, "fiber goes into the trough")
+	var hop: int = ls.hopper
+	farm.advance_day()
+	check(ls.eggs.size() == 2 and ls.hopper == hop - 2, "fed hens lay an egg each overnight")
+	var egg_cell: Vector2i = ls.eggs.keys()[0]
+	var eggs0: int = gs.count_of("egg")
+	farm.go_to("coop")
+	check(ls.collect(egg_cell) and gs.count_of("egg") == eggs0 + 1, "eggs can be picked up")
+	farm.go_to("farm")
+	ls.toggle_hatch()
+	check(ls.hatch_open, "the hatch toggles")
+
+	print("[cave & forest]")
+	farm.go_to("cave")
+	check(farm.day_cycle.dark and farm.cave.bounds.has_point(farm.player.global_position), "the cave is dark inside")
+	var rocks := 0
+	var rock_cell = null
+	for c in farm.cave.rock_cells:
+		if res.at(c) != null:
+			rocks += 1
+			rock_cell = c
+	check(rocks == W.CAVE_ROCK_COUNT, "the cave is full of rocks")
+	gs.restore_energy()
+	var s0: int = gs.count_of("stone")
+	for i in 3:
+		res.hit(rock_cell, "pickaxe")
+	check(res.at(rock_cell) == null and gs.count_of("stone") > s0, "mining a cave rock gives stone")
+	farm.advance_day()
+	rocks = 0
+	for c in farm.cave.rock_cells:
+		if res.at(c) != null: rocks += 1
+	check(rocks == W.CAVE_ROCK_COUNT, "cave rocks come back overnight")
+	farm.go_to("farm")
+	check(not farm.day_cycle.dark, "daylight back outside")
+	var asked := [""]
+	farm.travel_requested.connect(func(target: String, ask: bool) -> void: if ask: asked[0] = target)
+	farm.player.global_position = map.return_spots["forest"]
+	for i in 40:
+		Input.action_press("move_right")
+		await physics_frame
+		if asked[0] != "": break
+	Input.action_release("move_right")
+	check(asked[0] == "forest", "walking off the east road asks to go to the forest")
+	main.get_node("HUD")._close_modal()
+	farm.go_to("forest")
+	check(farm.zone == "forest" and not farm.inside and farm.forest.bounds.has_point(farm.player.global_position), "the forest is its own area")
+	var forest_trees := []
+	for c in res.nodes:
+		if farm.forest.bounds.has_point(farm.cell_center(c)) and res.nodes[c].kind in ["tree", "small_tree"]:
+			forest_trees.append(c)
+	check(forest_trees.size() >= 20, "the forest has plenty of trees (%d)" % forest_trees.size())
+	gs.restore_energy()
+	var fc: Vector2i = forest_trees[0]
+	for i in 10:
+		res.hit(fc, "axe")
+	check(res.at(fc) == null, "forest trees can be felled")
+	for d in 10:
+		res.on_new_day()
+	check(res.at(fc) != null, "felled forest trees grow back")
+	farm.go_to("farm")
+	check(farm.player.global_position == map.return_spots["forest"], "coming back from the forest lands on the east road")
+	gs.restore_energy()
+	await _test_town(main, farm, gs)
+
+
+func _test_town(main: Node, farm, gs) -> void:
+	print("[town]")
+	var map = farm.map
+	var gt = root.get_node("GameTime")
+	var asked := [""]
+	farm.travel_requested.connect(func(target: String, ask: bool) -> void: if ask: asked[0] = target)
+	farm.player.global_position = map.return_spots["town"]
+	for i in 40:
+		Input.action_press("move_down")
+		await physics_frame
+		if asked[0] != "": break
+	Input.action_release("move_down")
+	check(asked[0] == "town", "walking down the south lane asks to go to town")
+	main.get_node("HUD")._close_modal()
+	farm.go_to("town")
+	var town = farm.town
+	check(farm.zone == "town" and town.bounds.has_point(farm.player.global_position), "the town is its own area")
+	check(town.doors.size() == 5, "five shops in town")
+	for i in 3:
+		await physics_frame
+	var reach := _reachable(farm, town.entry_spot, Rect2i(Vector2i(town.position / 16), town.SIZE))
+	for id in town.doors:
+		check(reach.has(_cell_of(town.doors[id].global_position + Vector2(0, 14))), "a street leads to the %s" % id)
+	var opened := [""]
+	farm.shop_requested.connect(func(id: String) -> void: opened[0] = id)
+	gt.total_minutes = 20 * 60
+	town.doors["general"].interact()
+	check(opened[0] == "", "the general store is closed at 20:00")
+	town.doors["diner"].interact()
+	check(opened[0] == "diner", "the diner is open in the evening")
+	main.get_node("HUD")._close_modal()
+	gt.total_minutes = 10 * 60
+	town.doors["general"].interact()
+	check(opened[0] == "general", "the general store opens in the morning")
+	var shop = main.get_node("HUD")._shop
+	check(shop.shop_id == "general", "the shop window shows that shop's stock")
+	main.get_node("HUD")._close_modal()
+
+	gs.add_gold(5000)
+	var g0: int = gs.gold
+	shop._buy("bread", 2)
+	check(gs.count_of("bread") == 2 and gs.gold == g0 - 120, "buy bread")
+	for i in gs.slots.size():
+		if gs.slots[i] != null and gs.slots[i].id == "bread":
+			gs.swap(i, 8)
+	gs.select(8)
+	gs.energy = 50
+	farm.tools.use("bread", Vector2i.ZERO)
+	check(gs.energy == 200 and gs.count_of("bread") == 1, "eating bread restores 150 energy")
+	gs.energy = 450
+	farm.tools.use("bread", Vector2i.ZERO)
+	check(gs.energy == 500 and gs.count_of("bread") == 0, "energy never goes over the maximum")
+
+	var hens: int = gs.hens
+	check(shop._buy_service("hen") == null and gs.hens == hens + 1, "buy a hen")
+	await frames(2)
+	check(farm.livestock.hens.size() == gs.hens, "the new hen moves into the coop")
+	shop._buy_service("hen")
+	var gold_full: int = gs.gold
+	shop._buy_service("hen")
+	check(gs.hens == 4 and gs.gold == gold_full, "the coop holds at most 4 hens")
+
+	shop._buy_service("upgrade_axe")
+	check(gs.tool_power("axe") == 1, "the axe upgrade needs copper ore")
+	gs.add_item("copper_ore", 5)
+	shop._buy_service("upgrade_axe")
+	check(gs.tool_power("axe") == 2 and gs.count_of("copper_ore") == 0, "copper axe: 500G + 5 ore")
+	var res = farm.resources
+	var small = null
+	for c in res.nodes:
+		if res.nodes[c].kind == "small_tree":
+			small = c
+			break
+	gs.restore_energy()
+	for i in 3:
+		res.hit(small, "axe")
+	check(res.at(small) == null, "the copper axe fells a small tree in 3 hits")
+	var big = res.at(WDB.LARGE_STUMPS[0])
+	for i in 5:
+		res.hit(WDB.LARGE_STUMPS[0], "axe")
+	check(big != null and res.at(WDB.LARGE_STUMPS[0]) == null, "the copper axe splits a large stump in 5 hits")
+	farm.go_to("farm")
+	check(farm.player.global_position == map.return_spots["town"], "coming back from town lands on the south lane")
+	gs.restore_energy()
+
+
+func _cell_of(p: Vector2) -> Vector2i:
+	return Vector2i(floori(p.x / 16.0), floori((p.y - 2.0) / 16.0))
+
+
+## Cells reachable on foot from `from` inside `area` (default: the farm map), probing the
+## physics world at each cell centre.
+func _reachable(farm, from: Vector2, area := Rect2i()) -> Dictionary:
+	var space: PhysicsDirectSpaceState2D = farm.get_world_2d().direct_space_state
+	var q := PhysicsPointQueryParameters2D.new()
+	q.collision_mask = 1
+	if not area.has_area():
+		area = Rect2i(Vector2i.ZERO, farm.map.SIZE)
+	var seen := {}
+	var start := _cell_of(from)
+	var todo: Array[Vector2i] = [start]
+	seen[start] = true
+	while not todo.is_empty():
+		var c: Vector2i = todo.pop_back()
+		for d in [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]:
+			var n: Vector2i = c + d
+			if seen.has(n) or not area.has_point(n):
+				continue
+			q.position = Vector2(n * 16) + Vector2(8, 8)
+			if not space.intersect_point(q, 1).is_empty():
+				continue
+			seen[n] = true
+			todo.append(n)
+	return seen
