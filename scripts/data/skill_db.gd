@@ -47,7 +47,7 @@ const PROFESSIONS := {
 ## XP for breaking each resource, by kind (skill comes from its tool).
 const RESOURCE_XP := {
 	"tree": 12, "small_tree": 6, "stump": 4, "twig": 1, "large_stump": 25,
-	"rock": 3, "boulder": 15, "cave_rock": 3, "copper_rock": 7, "coal_rock": 7,
+	"rock": 3, "boulder": 15, "cave_rock": 3, "copper_rock": 7, "coal_rock": 7, "quartz_rock": 10, "amethyst_rock": 15,
 }
 
 ## stat: counter in Progress.stats; goal: value to reach. "skill_max" counts skills at
@@ -71,6 +71,8 @@ const ACHIEVEMENTS := [
 	{"id": "met_all", "name": "Người quen", "info": "Trò chuyện với cả 8 dân làng.", "stat": "met", "goal": 8},
 	{"id": "best_friend", "name": "Tri kỷ", "info": "Đạt 5 tim với một dân làng.", "stat": "best_hearts", "goal": 5},
 	{"id": "festival", "name": "Vui hội", "info": "Dự một lễ hội của làng.", "stat": "festivals", "goal": 1},
+	{"id": "mine_10", "name": "Xuống lòng đất", "info": "Xuống tới tầng 10 của mỏ.", "stat": "mine_depth", "goal": 10},
+	{"id": "mine_20", "name": "Đáy mỏ", "info": "Xuống tới tầng 20 của mỏ.", "stat": "mine_depth", "goal": 20},
 ]
 
 

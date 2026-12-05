@@ -5,7 +5,11 @@ extends Node
 ## drops, frees the ground, and regrows forest trees and cave rocks overnight.
 ## State changes immediately; the farm's Fx and the nodes animate afterwards.
 
+## A node was broken (Mine listens for rocks on the mine floor).
+signal broken(kind: String, cell: Vector2i)
+
 var nodes: Dictionary = {} # hit cell -> ResourceNode
+var mine_level := 1 # floor whose rocks stand on cave_cells
 var cave_cells: Array[Vector2i] = [] # cave floor cells where rocks may appear
 var _farm: Farm
 var _rng := RandomNumberGenerator.new()
@@ -68,6 +72,7 @@ func hit(cell: Vector2i, tool: String) -> bool:
 	if broke:
 		_remove(node)
 		Progress.add_xp(SkillDB.skill_of_tool(tool), SkillDB.RESOURCE_XP.get(node.kind, 1))
+		broken.emit(node.kind, cell)
 		if node.kind in ["tree", "small_tree"]:
 			Progress.add_stat("trees")
 		elif tool == "pickaxe":
@@ -169,7 +174,29 @@ func on_new_day() -> void:
 			spawn(spec)
 		else:
 			_regrow.append(spec)
+	if mine_level != 1:
+		set_mine_level(1) # back to the top floor overnight
+	else:
+		refill_cave()
+
+
+## Clears the mine floor and fills it with `level`'s rocks.
+func set_mine_level(level: int) -> void:
+	for cell in cave_cells:
+		var node := at(cell)
+		if node != null:
+			for c: Vector2i in node.spec.cells:
+				nodes.erase(c)
+			node.queue_free()
+	mine_level = level
 	refill_cave()
+
+
+func cave_rocks_left() -> int:
+	var n := 0
+	for cell in cave_cells:
+		n += 1 if at(cell) != null else 0
+	return n
 
 
 func refill_cave() -> void:
@@ -178,9 +205,9 @@ func refill_cave() -> void:
 		if at(cell) == null:
 			free.append(cell)
 	var have := cave_cells.size() - free.size()
-	for i in range(have, WorldDB.CAVE_ROCK_COUNT):
+	for i in range(have, WorldDB.CAVE_ROCK_COUNT + mine_level - 1):
 		if free.is_empty():
 			return
 		var cell: Vector2i = free.pop_at(_rng.randi() % free.size())
-		spawn({"kind": WorldDB.pick_cave_rock(_rng), "foot": Vector2(cell * 16) + Vector2(8, 14),
+		spawn({"kind": WorldDB.pick_cave_rock(_rng, mine_level), "foot": Vector2(cell * 16) + Vector2(8, 14),
 			"cells": [cell], "footprint": []})

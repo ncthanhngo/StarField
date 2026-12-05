@@ -1114,6 +1114,7 @@ func _test_weather_and_villagers(main: Node, farm, gs, gt, spot: Vector2i) -> vo
 	await _test_menu_and_crafting(main, farm, gs)
 	await _test_landmarks(farm, gs, gt)
 	_test_town_buildings(farm, gs, gt)
+	await _test_mine(farm, gs)
 	gt.day = 1
 	farm.go_to("farm")
 
@@ -1312,3 +1313,56 @@ func _test_town_buildings(farm, gs, gt) -> void:
 	gs.add_gold(1000)
 	var gold: int = gs.gold
 	check(farm.services.heal() and gs.energy == gs.MAX_ENERGY and gs.gold == gold - TS.CLINIC_FEE, "the clinic restores energy for a fee")
+
+
+# --- the mine ------------------------------------------------------------------------
+
+func _test_mine(farm, gs) -> void:
+	print("[mine]")
+	var pr = root.get_node("Progress")
+	var WDB = load("res://scripts/data/world_db.gd")
+	farm.go_to("farm")
+	farm.go_to("cave")
+	await physics_frame
+	check(farm.mine.level() == 1, "the cave is floor 1 of the mine")
+	var rng := RandomNumberGenerator.new()
+	var deep := {}
+	for i in 400:
+		deep[WDB.pick_cave_rock(rng, 12)] = true
+	var top := {}
+	for i in 400:
+		top[WDB.pick_cave_rock(rng, 1)] = true
+	check(deep.has("amethyst_rock") and deep.has("quartz_rock") and not top.has("quartz_rock"), "gems only show up deeper down")
+	gs.upgrade_tool("pickaxe")
+	gs.set_energy(gs.MAX_ENERGY)
+	var guard := 0
+	while not farm.mine.ladder.visible and guard < 200:
+		guard += 1
+		var cell: Vector2i = Vector2i(-1, -1)
+		for c in farm.resources.cave_cells:
+			if farm.resources.at(c) != null:
+				cell = c
+				break
+		if cell.x < 0:
+			break
+		while farm.resources.at(cell) != null:
+			gs.set_energy(gs.MAX_ENERGY)
+			farm.resources.hit(cell, "pickaxe")
+	check(farm.mine.ladder.visible, "breaking rocks uncovers a ladder down")
+	var rocks: int = farm.resources.cave_rocks_left()
+	farm.mine.ladder_area.interact()
+	check(farm.mine.level() == 2 and farm.resources.cave_rocks_left() == WDB.CAVE_ROCK_COUNT + 1 and not farm.mine.ladder.visible,
+		"the ladder leads to floor 2 with fresh rocks")
+	check(pr.stats.get("mine_depth", 0) >= 2, "the deepest floor is remembered")
+	for i in 4:
+		farm.mine.descend()
+	check(farm.mine.level() == 6 and pr.stats.mine_depth >= 6, "deeper still")
+	farm.go_to("farm")
+	farm.go_to("cave")
+	check(farm.mine.level() == 1 and farm.zones.cave.modulate == Color.WHITE, "walking back in starts at floor 1")
+	farm.mine.go_to_level(5)
+	check(farm.mine.level() == 5, "the lift goes to floor 5")
+	farm.resources.on_new_day()
+	farm.mine.reset()
+	check(farm.mine.level() == 1, "the mine is back to floor 1 in the morning")
+	farm.go_to("farm")

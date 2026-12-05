@@ -180,6 +180,13 @@ func add_stat(stat: String, amount := 1) -> void:
 	_check_achievements()
 
 
+## Raises `stat` to `value` if it is higher (records such as the deepest mine floor).
+func note_max(stat: String, value: int) -> void:
+	if value > stats.get(stat, 0):
+		stats[stat] = value
+		_check_achievements()
+
+
 ## Puts the letters due on `day` (MailDB) into the mailbox, each once.
 func deliver_mail(day: int) -> void:
 	for id in MailDB.due(day):

@@ -22,6 +22,8 @@ func make_all() -> void:
 	w._save(_mailbox(), "mailbox.png")
 	w._save(_well(), "well.png")
 	w._save(_banyan(), "banyan.png")
+	w._save(_ladder(), "mine_ladder.png")
+	w._save(_lift(), "mine_lift.png")
 
 
 ## 32x32: two 16x32 frames, flag down / flag up (a letter is waiting).
@@ -63,6 +65,36 @@ func _well() -> Image:
 			g._rect(img, x + (y % 2) * 3, y, 1, 3, STONE_DARK)
 	g._rect(img, 3, 26, 26, 1, STONE_HI)
 	g._ellipse(img, 16, 25, 10, 3, Color("1d3a52"))
+	w.outline(img)
+	return img
+
+
+## 16x32 mine lift: timber frame, rope, a small cage with a lever.
+func _lift() -> Image:
+	var img: Image = w._img(16, 32)
+	var g = w.g
+	g._rect(img, 1, 2, 2, 29, WOOD)
+	g._rect(img, 13, 2, 2, 29, WOOD)
+	g._rect(img, 1, 2, 14, 2, WOOD_HI)
+	g._rect(img, 7, 4, 1, 12, Color("c8b080"))
+	g._rect(img, 3, 16, 10, 12, Color("5a4a3a"))
+	for x in [4, 7, 10]:
+		g._rect(img, x, 16, 1, 12, STONE)
+	g._rect(img, 3, 16, 10, 1, STONE_HI)
+	g._rect(img, 2, 28, 12, 3, STONE_DARK)
+	w.outline(img)
+	return img
+
+
+## 16x16 hole in the mine floor with the top of a ladder.
+func _ladder() -> Image:
+	var img: Image = w._img(16, 16)
+	var g = w.g
+	g._ellipse(img, 8, 9, 7, 5.5, Color("120e14"))
+	g._rect(img, 4, 3, 2, 11, WOOD)
+	g._rect(img, 10, 3, 2, 11, WOOD)
+	for y in [5, 8, 11]:
+		g._rect(img, 4, y, 8, 1, WOOD_HI)
 	w.outline(img)
 	return img
 

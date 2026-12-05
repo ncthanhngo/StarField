@@ -97,6 +97,13 @@ Bố cục kiểu "trang trại ven sông": con sông lớn chia đôi Bắc/Nam
 - **Cây đa** (bờ nam, cạnh đường lớn): ngồi nghỉ dưới gốc hồi 60 thể lực, mỗi ngày một lần.
 - Trang trại lúc đầu đầy đá, cành khô, gốc cây, cây non và cỏ dại để dọn và khai thác.
 
+## Mỏ nhiều tầng
+
+- Hang là tầng 1 của mỏ, sâu 20 tầng (`scenes/world/mine.gd`). Mỗi hòn đá đập vỡ có cơ hội lộ ra **thang xuống**; hòn cuối cùng của tầng chắc chắn có thang. Xuống tầng thì tầng mới đầy đá, mỗi tầng thêm 1 hòn.
+- Càng sâu càng nhiều quặng đồng và than; từ tầng 4 có **thạch anh**, từ tầng 8 có **thạch anh tím**. Phòng tối dần theo độ sâu.
+- **Thang máy** cạnh cửa vào (bấm X): xuống thẳng các tầng 5, 10, 15, 20 đã từng tới. Tầng sâu nhất được lưu; có thành tựu tầng 10 và tầng 20.
+- Ra khỏi hang hoặc sang ngày mới thì mỏ quay về tầng 1.
+
 ## Chế tạo, rương và đồ trang trí
 
 - Menu (E) → **Chế tạo**: **Rương gỗ** (50 gỗ, làm được ngay từ đầu game), **Đuốc** (1 gỗ + 2 nhựa cây, sáng về đêm), **Hàng rào gỗ** (2 gỗ), **Lối đá** (1 đá, lát phẳng dưới chân). Dữ liệu ở `scripts/data/craft_db.gd`.
@@ -210,6 +217,7 @@ Số liệu ở `WorldDB.RESOURCES`. Mỗi nhát tốn thể lực; dùng sai c�
 | Đá nhỏ | Cuốc chim | 2 | 10 | 1–3 đá |
 | Tảng đá lớn (2×2 ô) | Cuốc chim | 8 | 10 | 10–15 đá |
 | Đá hang / mạch đồng / vỉa than | Cuốc chim | 2 / 3 / 3 | 10 | 1–2 đá / 1–2 quặng đồng + 1 đá / 1 than + 1 đá |
+| Đá thạch anh / mạch thạch anh tím (mỏ tầng 4+ / 8+) | Cuốc chim | 4 / 5 | 10 | 1 thạch anh (50G) + 1 đá / 1 thạch anh tím (120G) + 1–2 đá |
 
 - Cây hoặc đá bị phá xong thì ô đất bên dưới thành cỏ trống, cuốc được.
 - Tảng đá ở cửa hang chặn lối vào hang; tảng đá trên đường Đông chắn một phần đường đi.

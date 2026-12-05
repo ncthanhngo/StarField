@@ -64,6 +64,8 @@ const ITEMS := {
 	"egg": {"name": "Trứng gà", "type": TYPE_MATERIAL, "icon": 24, "sell": 50},
 	"copper_ore": {"name": "Quặng đồng", "type": TYPE_MATERIAL, "icon": 25, "sell": 6, "price": 40},
 	"coal": {"name": "Than", "type": TYPE_MATERIAL, "icon": 26, "sell": 15, "price": 60},
+	"quartz": {"name": "Thạch anh", "type": TYPE_MATERIAL, "icon": 62, "sell": 50},
+	"amethyst": {"name": "Thạch anh tím", "type": TYPE_MATERIAL, "icon": 63, "sell": 120},
 
 	"ginger_tea": {"name": "Trà gừng", "type": TYPE_FOOD, "icon": 27, "sell": 10, "price": 30, "energy": 75},
 	"bread": {"name": "Bánh mì", "type": TYPE_FOOD, "icon": 28, "sell": 20, "price": 60, "energy": 150},

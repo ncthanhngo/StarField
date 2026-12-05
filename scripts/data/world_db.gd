@@ -29,10 +29,17 @@ const RESOURCES := {
 		"drops": [["copper_ore", 1, 2, 1.0], ["stone", 1, 1, 1.0]]},
 	"coal_rock": {"name": "Vỉa than", "tool": "pickaxe", "hp": 3, "energy": 10, "frame": 2,
 		"drops": [["coal", 1, 1, 1.0], ["stone", 1, 1, 1.0]]},
+	"quartz_rock": {"name": "Đá thạch anh", "tool": "pickaxe", "hp": 4, "energy": 10, "frame": 3,
+		"drops": [["quartz", 1, 1, 1.0], ["stone", 1, 1, 1.0]]},
+	"amethyst_rock": {"name": "Mạch thạch anh tím", "tool": "pickaxe", "hp": 5, "energy": 10, "frame": 4,
+		"drops": [["amethyst", 1, 1, 1.0], ["stone", 1, 2, 1.0]]},
 }
-## Weights of rock kinds that appear in the cave each morning.
+## Weights of rock kinds on mine floor 1 (the cave); deeper floors shift them toward ore
+## and gems (pick_cave_rock). Floors: a ladder down turns up under a broken rock.
 const CAVE_ROCKS := [["cave_rock", 60], ["copper_rock", 28], ["coal_rock", 12]]
-const CAVE_ROCK_COUNT := 12
+const CAVE_ROCK_COUNT := 12 # on floor 1; one more per floor below
+const MINE_LEVELS := 20
+const MINE_ELEVATOR_STEP := 5 # the lift at the entrance stops every 5 floors reached
 const FOREST_REGROW_CHANCE := 0.5 # per felled forest tree, each night
 
 ## Map size and the creek that splits the north bank into two islands.
@@ -103,13 +110,20 @@ static func roll_drops(kind: String, rng: RandomNumberGenerator) -> Array:
 	return out
 
 
-static func pick_cave_rock(rng: RandomNumberGenerator) -> String:
+static func pick_cave_rock(rng: RandomNumberGenerator, level := 1) -> String:
+	var table: Array = CAVE_ROCKS.duplicate(true)
+	table[1][1] += (level - 1) * 2
+	table[2][1] += level - 1
+	if level >= 4:
+		table.append(["quartz_rock", 6 + level])
+	if level >= 8:
+		table.append(["amethyst_rock", 2 + level / 2])
 	var total := 0
-	for r in CAVE_ROCKS:
+	for r in table:
 		total += r[1]
 	var roll := rng.randi_range(1, total)
-	for r in CAVE_ROCKS:
+	for r in table:
 		roll -= r[1]
 		if roll <= 0:
 			return r[0]
-	return CAVE_ROCKS[0][0]
+	return table[0][0]

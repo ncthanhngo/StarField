@@ -59,6 +59,7 @@ var social := Social.new(self)
 var games: FestivalGames
 var placeables: Placeables
 var services: TownServices
+var mine: Mine
 var _mail_day := 0 # last day letters were delivered
 var _rested_day := 0 # last day the player rested under the banyan
 var _open_chest := Vector2i(-9999, -9999) # cell of the chest showing its open lid
@@ -138,6 +139,10 @@ func _ready() -> void:
 	games.name = "FestivalGames"
 	add_child(games)
 	games.setup(self)
+	mine = Mine.new()
+	mine.name = "Mine"
+	add_child(mine)
+	mine.setup(self)
 	placeables = Placeables.new()
 	placeables.name = "Placeables"
 	add_child(placeables)
@@ -403,6 +408,7 @@ func advance_day() -> void:
 	_spread_weeds()
 	livestock.advance_day()
 	resources.on_new_day()
+	mine.reset()
 	forage.on_new_day(tomorrow, new_season)
 
 
@@ -498,6 +504,8 @@ func go_to(target: String) -> void:
 	elif target == "town" and zone.begins_with("shop_"): # out of a shop onto its street
 		_set_zone("town", town.door_spot(zone.trim_prefix("shop_")), Vector2i.DOWN)
 	else:
+		if target == "cave" and zone == "farm":
+			mine.reset()
 		var z: Zone = zones[target]
 		var facing: Vector2i = {"forest": Vector2i.RIGHT, "town": Vector2i.DOWN}.get(target, Vector2i.UP)
 		_set_zone(target, z.entry_spot, facing)

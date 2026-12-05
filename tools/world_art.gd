@@ -306,11 +306,11 @@ func _boulder() -> Image:
 	return img
 
 
-## 48x16: plain cave rock, copper vein, coal seam.
+## 80x16: plain cave rock, copper vein, coal seam, quartz, amethyst.
 func _cave_rocks() -> Image:
-	var img := _img(48, 16)
-	var specks := [Color(), Color("e08a3a"), Color("1c1a20")]
-	for f in 3:
+	var img := _img(80, 16)
+	var specks := [Color(), Color("e08a3a"), Color("1c1a20"), Color("f0f0ff"), Color("a050e0")]
+	for f in 5:
 		var ox := f * 16
 		g._ellipse(img, ox + 8, 10, 7, 5.5, Color("4f4c58"))
 		g._ellipse(img, ox + 7.5, 9.5, 6, 4.5, Color("6e6a78"))
@@ -1044,6 +1044,16 @@ func draw_icon(c: Image, idx: int) -> void:
 				g._rect(c, x, 8 - h, 1, h * 2 + 1, col.darkened(0.15))
 			g._px(c, 3 - int(long), 7, Color.BLACK)
 			g._rect(c, 6, 5, 3, 1, col.darkened(0.3))
+		62: # quartz
+			g._rect(c, 5, 5, 3, 9, Color("e8e8f8"))
+			g._rect(c, 8, 3, 3, 11, Color("ffffff"))
+			g._rect(c, 11, 7, 2, 7, Color("d0d0e8"))
+			g._rect(c, 4, 13, 10, 2, Color("8e8a98"))
+		63: # amethyst
+			g._rect(c, 5, 6, 3, 8, Color("8a3ad0"))
+			g._rect(c, 8, 3, 3, 11, Color("b070f0"))
+			g._rect(c, 11, 7, 2, 7, Color("7030b0"))
+			g._rect(c, 4, 13, 10, 2, Color("6e6a78"))
 		58: # chest
 			g._rect(c, 2, 4, 12, 10, WOOD)
 			g._rect(c, 2, 4, 12, 4, WOOD_HI)

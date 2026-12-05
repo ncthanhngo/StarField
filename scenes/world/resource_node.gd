@@ -44,9 +44,9 @@ func setup(resource_spec: Dictionary) -> void:
 			sprite.texture = TWIG_TEX
 			body = Rect2(-5, -6, 10, 5)
 			shadow = 0.0
-		"cave_rock", "copper_rock", "coal_rock":
+		"cave_rock", "copper_rock", "coal_rock", "quartz_rock", "amethyst_rock":
 			sprite.texture = CAVE_ROCKS_TEX
-			sprite.hframes = 3
+			sprite.hframes = 5
 			sprite.frame = data.frame
 			body = Rect2(-6, -7, 12, 6)
 			shadow = 14.0
