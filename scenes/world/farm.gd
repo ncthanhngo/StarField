@@ -32,6 +32,7 @@ const SNOW_SHADER: Shader = preload("res://scenes/fx/snow.gdshader")
 const HOUSE_DOOR_OPENING := Rect2(33, 142, 11, 28)
 ## Empty soil that is neither planted nor watered for this many days becomes grass again.
 const SOIL_REVERT_DAYS := 3
+const BANYAN_REST := 60 # energy back from resting under the banyan, once a day
 const REVERTED_WEED_CHANCE := 0.5
 const WEED_SPREAD_GARDEN := 0.03 # daily chance per free garden cell
 const WEED_SPREAD_MEADOW := 0.004 # daily chance per other free grass cell
@@ -57,6 +58,8 @@ var tools := FarmTools.new(self)
 var social := Social.new(self)
 var games: FestivalGames
 var placeables: Placeables
+var _mail_day := 0 # last day letters were delivered
+var _rested_day := 0 # last day the player rested under the banyan
 var _open_chest := Vector2i(-9999, -9999) # cell of the chest showing its open lid
 ## Snow over grass, ground decals and weeds in winter (snow.gdshader).
 var snow_material := ShaderMaterial.new()
@@ -147,6 +150,9 @@ func _ready() -> void:
 	for id in zones:
 		zones[id].exit_reached.connect(_on_zone_exit.bind(id))
 	map.shipping_bin.interacted.connect(_on_ship)
+	map.mailbox.interacted.connect(_read_mail)
+	map.well.interacted.connect(tools.refill_from_well)
+	map.banyan.interacted.connect(_rest_at_banyan)
 	map.shop.interacted.connect(_open_shop.bind("seeds"))
 	_build_bounds()
 	_fit_camera()
@@ -157,7 +163,8 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	var cell := player.get_target_cell()
-	var show := not GameState.is_input_locked() and _in_zone(cell) and zone != "house"
+	var show := not GameState.is_input_locked() and _in_zone(cell) \
+			and (zone != "house" or CraftDB.PLACEABLE.has(GameState.selected_id()))
 	if show:
 		cursor.visible = true
 		cursor.aim(cell, _cursor_hint(cell))
@@ -165,12 +172,44 @@ func _process(delta: float) -> void:
 		cursor.hide_cursor()
 	_ambient_effects(delta)
 	town.refresh(GameTime.day, GameTime.get_day_hour(), zone == "town")
+	if _mail_day != GameTime.day:
+		_mail_day = GameTime.day
+		Progress.deliver_mail(GameTime.day)
+	map.mailbox_sprite.region_rect.position.x = 16 if not Progress.mailbox.is_empty() else 0
 	if _open_chest.x != -9999 and not GameState.ui_open:
 		placeables.set_open(_open_chest, false)
 		_open_chest = Vector2i(-9999, -9999)
 	var winter := GameTime.season() == "winter"
 	if _ice.visible != winter:
 		_ice.visible = winter
+
+
+# --- landmarks ------------------------------------------------------------------
+
+func _read_mail() -> void:
+	var l := Progress.read_letter()
+	if l.is_empty():
+		GameState.notify("Hộp thư trống.")
+		return
+	Sfx.play("pick")
+	var text: String = l.text
+	if not l.items.is_empty():
+		var parts: Array[String] = []
+		for item: String in l.items:
+			parts.append("%d %s" % [l.items[item], ItemDB.get_item_name(item)])
+		text += "\n(Kèm theo: %s)" % ", ".join(parts)
+	dialogue_requested.emit("Thư của " + TownDB.VILLAGERS[l.from].name, text)
+
+
+## Once a day: sitting under the old banyan brings back some energy.
+func _rest_at_banyan() -> void:
+	if _rested_day == GameTime.day:
+		GameState.notify("Hôm nay đã nghỉ dưới gốc đa rồi.")
+		return
+	_rested_day = GameTime.day
+	GameState.add_energy(BANYAN_REST)
+	Sfx.play("eat")
+	GameState.notify("Ngồi hóng gió dưới gốc đa, thấy khoẻ lại (+%d thể lực)." % BANYAN_REST)
 
 
 # --- player actions --------------------------------------------------------
@@ -186,9 +225,13 @@ func _on_player_action(interact: bool) -> void:
 			return
 		obj.interact()
 		return
-	if zone == "house":
-		return
 	var cell := player.get_target_cell()
+	if zone == "house":
+		# Indoors only decorations go down or come back up.
+		var id := GameState.selected_id()
+		if CraftDB.PLACEABLE.has(id) or (id in ["axe", "pickaxe"] and placeables.at(cell) != ""):
+			tools.use(id, cell)
+		return
 	if livestock.collect(cell):
 		player.play_use_animation()
 		return

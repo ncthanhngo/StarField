@@ -51,6 +51,7 @@ func make_all() -> void:
 	_save(_stall(), "stall.png")
 	_save(_ice(), "ice.png")
 	_save(_large_stump(), "large_stump.png")
+	load("res://tools/farm_props_art.gd").new(self).make_all()
 
 
 func _save(img: Image, file: String) -> void:

@@ -20,6 +20,8 @@ var gifted: Dictionary = {} # villager -> last day given a gift
 var festival_prizes: Dictionary = {} # "festival id:year" -> true
 var heart_events: Dictionary = {} # "villager:hearts" -> true, scenes already seen
 var fish_log: Dictionary = {} # fish id -> {"count": int, "best": int (cm)}
+var mail_seen: Dictionary = {} # letter id -> true, once delivered
+var mailbox: Array = [] # letter ids waiting in the mailbox, oldest first
 var _rng := RandomNumberGenerator.new()
 
 
@@ -42,6 +44,8 @@ func reset() -> void:
 	festival_prizes.clear()
 	heart_events.clear()
 	fish_log.clear()
+	mail_seen.clear()
+	mailbox.clear()
 	_rng.randomize()
 
 
@@ -176,6 +180,24 @@ func add_stat(stat: String, amount := 1) -> void:
 	_check_achievements()
 
 
+## Puts the letters due on `day` (MailDB) into the mailbox, each once.
+func deliver_mail(day: int) -> void:
+	for id in MailDB.due(day):
+		if not mail_seen.has(id):
+			mail_seen[id] = true
+			mailbox.append(id)
+
+
+## Takes the oldest letter out and hands over what came with it. {} if none.
+func read_letter() -> Dictionary:
+	if mailbox.is_empty():
+		return {}
+	var l := MailDB.letter(mailbox.pop_front())
+	for item: String in l.items:
+		GameState.add_item(item, l.items[item])
+	return l
+
+
 ## A fish landed: counts it and keeps the biggest size (collection page).
 func note_fish(id: String, size_cm: int) -> void:
 	var rec: Dictionary = fish_log.get(id, {"count": 0, "best": 0})
@@ -230,7 +252,7 @@ func save_state() -> Dictionary:
 		"stats": stats.duplicate(), "crop_kinds": crop_kinds.duplicate(), "unlocked": unlocked.duplicate(),
 		"friendship": friendship.duplicate(), "talked": talked.duplicate(), "gifted": gifted.duplicate(),
 		"festival_prizes": festival_prizes.duplicate(), "heart_events": heart_events.duplicate(),
-		"fish_log": fish_log.duplicate(true)}
+		"fish_log": fish_log.duplicate(true), "mail_seen": mail_seen.duplicate(), "mailbox": mailbox.duplicate()}
 
 
 func load_state(s: Dictionary) -> void:
@@ -247,3 +269,5 @@ func load_state(s: Dictionary) -> void:
 	festival_prizes = s.festival_prizes.duplicate()
 	heart_events = s.get("heart_events", {}).duplicate()
 	fish_log = s.get("fish_log", {}).duplicate(true)
+	mail_seen = s.get("mail_seen", {}).duplicate()
+	mailbox = s.get("mailbox", []).duplicate()

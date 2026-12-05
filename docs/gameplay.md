@@ -90,6 +90,13 @@ Bố cục kiểu "trang trại ven sông": con sông lớn chia đôi Bắc/Nam
   - Có tiếng cuốc, tưới, phao rơi tõm, guồng cần câu, chặt gỗ, cây đổ, cuốc chim gõ đá, đá vỡ, liềm, gà cục tác, nhặt trứng, cùng nhạc hiệu khi bắt cá và khi sang ngày mới. Chạy headless (test) thì không phát âm thanh.
   - Âm nền nhẹ nhàng: một đoạn nhạc nền chậm (hợp âm êm và giai điệu kiểu kalimba), tiếng chim ban ngày, tiếng dế về đêm, tiếng suối nhỏ chỉ nghe rõ khi đứng gần sông. Vào nhà thì âm ngoài trời nhỏ lại.
 
+## Điểm nhấn trên trang trại
+
+- **Hộp thư** (cạnh lối vào nhà): cờ đỏ dựng lên khi có thư. Bấm X để đọc từng lá. Thư đến theo ngày, có lá gửi kèm quà (hạt củ cải, gỗ, cơm nắm), và Ông Ba gửi thư nhắc vào hôm trước mỗi lễ hội. Dữ liệu ở `scripts/data/mail_db.gd`.
+- **Giếng nước** (dưới vườn): bấm vào để múc đầy bình tưới, khỏi phải ra sông.
+- **Cây đa** (bờ nam, cạnh đường lớn): ngồi nghỉ dưới gốc hồi 60 thể lực, mỗi ngày một lần.
+- Trang trại lúc đầu đầy đá, cành khô, gốc cây, cây non và cỏ dại để dọn và khai thác.
+
 ## Chế tạo, rương và đồ trang trí
 
 - Menu (E) → **Chế tạo**: **Rương gỗ** (50 gỗ, làm được ngay từ đầu game), **Đuốc** (1 gỗ + 2 nhựa cây, sáng về đêm), **Hàng rào gỗ** (2 gỗ), **Lối đá** (1 đá, lát phẳng dưới chân). Dữ liệu ở `scripts/data/craft_db.gd`.

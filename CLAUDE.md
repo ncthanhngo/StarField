@@ -11,7 +11,7 @@
 
 ## Cấu trúc
 - `scenes/main.tscn`: nối Farm với HUD, xử lý đi ngủ / sang ngày mới
-- `scenes/world/map_builder.gd`: dựng tileset, sông uốn lượn + suối chia đảo + 2 cầu, đường/ruộng autotile, nhà, hòm bán, cửa hàng, hàng rào, cây và trang trí, bóng đổ, lớp chi tiết cỏ (seed cố định); `farm_structures.gd` dựng nhà kính, vách đá + hang, chuồng gà + bãi rào, tảng đá, lối ra Rừng; `decor_catalog.gd` liệt kê sprite trang trí
+- `scenes/world/map_builder.gd`: dựng tileset, sông uốn lượn + suối chia đảo + 2 cầu, đường/ruộng autotile, nhà, hòm bán, cửa hàng, hàng rào, cây và trang trí, bóng đổ, lớp chi tiết cỏ (seed cố định); `farm_landmarks.gd` hộp thư, giếng, cây đa; `farm_structures.gd` dựng nhà kính, vách đá + hang, chuồng gà + bãi rào, tảng đá, lối ra Rừng; `decor_catalog.gd` liệt kê sprite trang trí
 - `scripts/data/world_db.gd`: số liệu tài nguyên (máu, công cụ, rơi đồ) và vị trí công trình/vùng
 - Vùng (`zone.gd` lớp gốc, đặt ngoài bản đồ theo `WorldDB.ZONE_ORIGINS`): `house_interior.gd`, `greenhouse_interior.gd`, `coop_interior.gd`, `cave_interior.gd`, `forest_area.gd`, `town_area.gd` (làng + 5 cửa tiệm); `farm.gd` chuyển vùng (`go_to`), `main.gd` làm xác nhận + mờ màn hình
 - `resource_field.gd` + `resource_node.gd`: cây/gốc/đá/tảng đá chặt-đập, rơi đồ, mọc lại; `livestock.gd`: gà, máng ăn, cửa chuồng, trứng
@@ -24,6 +24,7 @@
 - Mùa: `GameTime.season()` (28 ngày/mùa), `ItemDB.CROPS[*].seasons`, `ShopDB.stock_for`; `forage.gd` đồ hái lượm theo mùa
 - Thời tiết: `GameTime.weather_for(day)` (tất định, không lưu), mưa tưới ở `Farm.apply_weather`; tuyết mùa Đông = global shader `snow_cover` (`snow.gdshaderinc`), băng suối `Farm.is_frozen`; `weather_fx.gd` hạt mưa/tuyết
 - Dân làng/lễ hội: dữ liệu `scripts/data/town_db.gd` (lịch trình, lễ hội Việt, câu đố); `scenes/npc/villager.gd` (sheet nông dân đổi màu, đi theo đường), `social.gd` (nói chuyện, tặng quà, lì xì, quà hội), `festival_games.gd` (bầu cua, tìm bánh trôi, bắt sâu, đố đèn, đèn hoa đăng, thả cá chép); `scenes/world/shop_interior.gd` phòng trong 5 tiệm (zone `shop_<id>`, chủ tiệm đứng quầy); `town_area.refresh` + `path` (AStarGrid2D đường phố), ao làng (ô nước gộp vào `map.river`/`fishable`); sự kiện theo tim `TownDB.HEART_EVENTS`, phát ở `main.play_heart_event`; tình bạn/giải lưu trong `Progress`
+- Chế tạo/đặt đồ: `scripts/data/craft_db.gd`, `scenes/world/placeables.gd` (rương, đuốc, rào, lối đá, đồ kỷ niệm); thư: `scripts/data/mail_db.gd` + `Progress.mailbox`; menu E: `scenes/ui/game_menu.gd` (các trang `*_page.gd`, `chest_panel.gd`)
 - Kỹ năng/nghề/thành tựu: dữ liệu `scripts/data/skill_db.gd`, trạng thái + hiệu ứng ở autoload `Progress`; UI `journal_panel.gd` (phím K), `choice_panel.gd` (màn tiêu đề, chọn nghề)
 - `scripts/autoload/`: `Progress` (XP, nghề, thống kê, thành tựu), `Backend` (lưu trữ/mạng), `GameTime` (giờ, ngày), `GameState` (Gold, thể lực, túi đồ), `Sfx` (phát âm thanh, âm nền); công thức tổng hợp âm ở `scripts/audio/sound_bank.gd`
 - `scripts/data/item_db.gd`: số liệu vật phẩm, cây trồng, cá, đồ ăn; `shop_db.gd`: các cửa hàng (giờ mở, hàng bán, dịch vụ: gà, nâng cấp công cụ); `scenes/ui/shop_panel.gd` hiển thị bất kỳ cửa hàng nào

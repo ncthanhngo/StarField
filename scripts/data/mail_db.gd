@@ -1,0 +1,47 @@
+class_name MailDB
+extends RefCounted
+## Letters that arrive in the farm mailbox: fixed ones on a given day (year 1), and a
+## reminder from Ông Ba on the eve of each festival. Progress tracks delivered / unread.
+
+## id -> {"day": absolute day it arrives, "from": villager id, "text", "items": {id: count}}
+const LETTERS := {
+	"welcome": {"day": 1, "from": "ong_ba",
+		"text": "Chào cháu về Bến Sông! Mảnh đất của ông bà cháu bỏ hoang lâu rồi, cỏ dại, đá với cành khô đầy cả. Ông gửi ít hạt củ cải để cháu gieo vụ đầu. Có gì cứ ra làng tìm ông.",
+		"items": {"turnip_seed": 10}},
+	"chest_tip": {"day": 2, "from": "anh_bay",
+		"text": "Chào bạn, mình là Bảy thợ mộc. Đồ đạc nhiều thì đóng cái rương gỗ mà cất: 50 gỗ là đủ, mở menu (E) vào trang Chế tạo. Gỗ thì cây với cành khô quanh trại không thiếu đâu!",
+		"items": {"wood": 20}},
+	"shop_hours": {"day": 3, "from": "ba_sau",
+		"text": "Tiệm tạp hoá của bà mở từ 9 giờ sáng tới 5 giờ chiều. Hạt giống đổi theo mùa, con nhớ ghé xem nhé.",
+		"items": {}},
+	"fishing": {"day": 5, "from": "ong_nam",
+		"text": "Ông thấy cháu có cần câu. Cá sông với cá ao làng khác nhau đấy, rảnh thì thử cả hai. Gửi cháu mấy nắm cơm mang theo mà ăn.",
+		"items": {"fish_rice": 2}},
+	"tools": {"day": 9, "from": "chu_tu",
+		"text": "Gốc cây lớn với tảng đá to thì rìu cuốc thường chịu thua. Gom quặng đồng trong hang rồi mang ra lò rèn, chú nâng cấp cho.",
+		"items": {}},
+	"school": {"day": 12, "from": "co_hanh",
+		"text": "Chào bạn! Mình dạy ở lớp học làng. Bọn nhỏ hay hỏi về trang trại bên sông lắm. Hôm nào rảnh ghé chơi nhé.",
+		"items": {}},
+}
+
+
+static func letter(id: String) -> Dictionary:
+	if LETTERS.has(id):
+		return LETTERS[id]
+	if id.begins_with("fest:"):
+		var f: Dictionary = TownDB.festival(int(id.get_slice(":", 2)) + 1)
+		return {"from": "ong_ba", "items": {},
+			"text": "Mai là %s ở làng, từ %d:00 tới %d:00. Cả làng mong cháu tới chung vui!" % [f.name, f.hours[0], f.hours[1]]}
+	return {}
+
+
+## Letter ids due on `day` (fixed ones up to that day, and tomorrow's festival).
+static func due(day: int) -> Array[String]:
+	var out: Array[String] = []
+	for id: String in LETTERS:
+		if LETTERS[id].day <= day:
+			out.append(id)
+	if not TownDB.festival(day + 1).is_empty():
+		out.append("fest:%s:%d" % [TownDB.festival(day + 1).id, day])
+	return out

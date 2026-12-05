@@ -118,6 +118,21 @@ func _use_watering_can(cell: Vector2i) -> void:
 	Fx.bounce(farm.plots[cell].sprite, 0.15)
 
 
+## The farm well fills the watering can from anywhere around it.
+func refill_from_well() -> void:
+	if GameState.count_of("watering_can") == 0:
+		GameState.notify("Cần có bình tưới để múc nước giếng.")
+		return
+	farm.player.play_use_animation()
+	Sfx.play("water")
+	if GameState.can_water >= GameState.CAN_CAPACITY:
+		GameState.notify("Bình tưới đã đầy.")
+		return
+	GameState.can_water = GameState.CAN_CAPACITY
+	GameState.inventory_changed.emit()
+	GameState.notify("Đã múc đầy bình tưới ở giếng (%d lần tưới)." % GameState.CAN_CAPACITY)
+
+
 func _refill_can(cell: Vector2i) -> void:
 	farm.player.play_tool("watering_can")
 	Sfx.play("water")

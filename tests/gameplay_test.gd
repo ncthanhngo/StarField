@@ -1112,6 +1112,7 @@ func _test_weather_and_villagers(main: Node, farm, gs, gt, spot: Vector2i) -> vo
 	farm.tools.use("hoa_dang", pond_cells[0])
 	check(gs.count_of("hoa_dang") == 0, "a lantern released on the village pond")
 	await _test_menu_and_crafting(main, farm, gs)
+	await _test_landmarks(farm, gs, gt)
 	gt.day = 1
 	farm.go_to("farm")
 
@@ -1214,8 +1215,69 @@ func _test_menu_and_crafting(main: Node, farm, gs) -> void:
 	check(spot != Vector2i(-1, -1) and farm.placeables.at(spot) == "non_la", "a keepsake can be set out in the house")
 	farm.tools._use_breaker("pickaxe", spot)
 	check(gs.count_of("non_la") == 1, "and picked up again")
+	gs.add_item("hop_go", 1)
+	for i in gs.slots.size():
+		if gs.slots[i] != null and gs.slots[i].id == "hop_go":
+			gs.swap(i, 8)
+	gs.select(8)
+	farm.player.global_position = farm.zones.house.entry_spot + Vector2(0, -24)
+	await physics_frame
+	var front: Vector2i = farm.player.get_target_cell()
+	var placed_ok: bool = farm.placeables.can_place(front)
+	farm._on_player_action(false)
+	check(not placed_ok or farm.placeables.at(front) == "hop_go", "the action button sets a keepsake down indoors")
+	if placed_ok:
+		farm.tools._use_breaker("axe", front)
 	pr.fish_log.clear()
 	pr.note_fish("fish_diec", 18)
 	pr.note_fish("fish_diec", 22)
 	check(pr.fish_log.fish_diec.count == 2 and pr.fish_log.fish_diec.best == 22, "the collection logs catches and the biggest")
 	farm.go_to("farm")
+
+
+# --- farm landmarks, mail, debris ------------------------------------------------------
+
+func _test_landmarks(farm, gs, gt) -> void:
+	var pr = root.get_node("Progress")
+	print("[landmarks & mail]")
+	farm.go_to("farm")
+	var kinds := {}
+	for n in farm.resources.nodes.values():
+		kinds[n] = n.kind
+	var counts := {}
+	for k in kinds.values():
+		counts[k] = counts.get(k, 0) + 1
+	print("  farm debris: ", counts, " weeds: ", farm.weeds.size())
+	check(counts.get("rock", 0) >= 40 and counts.get("twig", 0) >= 40 and farm.weeds.size() >= 150,
+		"the farm starts full of rocks, branches and weeds to clear")
+	check(farm.map.mailbox != null and farm.map.well != null and farm.map.banyan != null, "mailbox, well and banyan stand on the farm")
+	pr.mail_seen.clear()
+	pr.mailbox.clear()
+	pr.deliver_mail(1)
+	check(pr.mailbox == ["welcome"], "a welcome letter waits on day 1")
+	var seeds: int = gs.count_of("turnip_seed")
+	farm._read_mail()
+	check(pr.mailbox.is_empty() and gs.count_of("turnip_seed") == seeds + 10, "reading it hands over the seeds")
+	var main = farm.get_parent()
+	main.get_node("HUD")._close_modal()
+	pr.deliver_mail(1)
+	check(pr.mailbox.is_empty(), "each letter comes once")
+	pr.deliver_mail(12)
+	check("fest:thanh_minh:12" in pr.mailbox and "chest_tip" in pr.mailbox, "letters pile up, with a reminder on festival eve")
+	var MDB = load("res://scripts/data/mail_db.gd")
+	check(MDB.letter("fest:thanh_minh:12").text.contains("Thanh Minh"), "the reminder names the festival")
+	var SG = load("res://scripts/save_game.gd")
+	var snap = str_to_var(var_to_str(SG.capture(farm)))
+	pr.mailbox.clear()
+	SG.apply(farm, snap)
+	check(pr.mailbox.size() >= 2, "unread mail is saved")
+	pr.mailbox.clear()
+	gs.can_water = 0
+	farm.tools.refill_from_well()
+	check(gs.can_water == gs.CAN_CAPACITY, "the well fills the watering can")
+	gs.set_energy(100)
+	farm._rested_day = 0
+	farm._rest_at_banyan()
+	farm._rest_at_banyan()
+	check(gs.energy == 100 + farm.BANYAN_REST, "resting under the banyan gives energy once a day")
+	main.get_node("HUD")._close_modal()

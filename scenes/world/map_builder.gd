@@ -44,9 +44,9 @@ const SHOP_ROAD_GAP := 10 # rows from the south bank to the shop road; the shop 
 const GARDEN_RECT := Rect2i(24, 6, 22, 9) # fenced grass full of weeds at the start
 const GARDEN_WEEDS := 0.55 # share of garden cells that start with weeds
 const GARDEN_CLEARED := Rect2i(28, 10, 12, 5) # by the gate: already cleared at the start
-const GARDEN_ROCKS := 0.06 # share of the other garden cells with a small rock
-const GARDEN_TWIGS := 0.07 # ... and with a fallen branch
-const MEADOW_WEEDS := 0.04 # share of other free grass cells
+const GARDEN_ROCKS := 0.09 # share of the other garden cells with a small rock
+const GARDEN_TWIGS := 0.09 # ... and with a fallen branch
+const MEADOW_WEEDS := 0.12 # share of other free grass cells
 const PATH_WEEDS := 0.12 # share of free grass cells along the paths
 const GATE_COLS: Array[int] = [33, 34]
 ## Country house sprite (288x256) drawn with its top-left at HOUSE_ORIGIN. Measurements below
@@ -100,6 +100,10 @@ var creek_bridge_row := 0
 var shipping_bin: Interactable
 var shop: Interactable
 var shipping_bin_sprite: Sprite2D # 2 frames: closed, open
+var mailbox: Interactable # FarmLandmarks
+var mailbox_sprite: Sprite2D # region x 0: flag down, 16: flag up (mail waiting)
+var well: Interactable
+var banyan: Interactable
 var chimney_top := Vector2.ZERO # where smoke puffs start
 var window_rects: Array[Rect2] = [] # world rects of the house windows
 var lamps: Array[Sprite2D] = [] # lamp posts (2 frames: off, on)
@@ -140,6 +144,7 @@ func build(ground: TileMapLayer, water: TileMapLayer, bridge: TileMapLayer,
 	_make_ground_detail()
 	_make_buildings()
 	_structures.build()
+	FarmLandmarks.new(self).build()
 	_make_fence()
 	_scatter_trees()
 	_scatter_small_decor()
@@ -510,7 +515,7 @@ func _scatter_trees() -> void:
 	var placed := 0
 	for trunk in cells:
 		var edge := mini(mini(trunk.x, trunk.y), mini(SIZE.x - 1 - trunk.x, SIZE.y - 1 - trunk.y))
-		var chance := 0.7 if edge <= 1 else (0.35 if edge <= 4 else 0.05)
+		var chance := 0.7 if edge <= 1 else (0.35 if edge <= 4 else 0.1)
 		if rng.randf() > chance:
 			continue
 		var spec := DecorCatalog.pick_tree(rng)
@@ -559,11 +564,11 @@ func _scatter_small_decor() -> void:
 				_flower_patch(cell)
 			elif roll < 0.145:
 				_solid_decor(DecorCatalog.pick(DecorCatalog.BUSHES, rng), cell, 12)
-			elif roll < 0.156:
+			elif roll < 0.185:
 				_resource_decor("rock", DecorCatalog.pick(DecorCatalog.ROCKS, rng), cell)
-			elif roll < 0.159:
+			elif roll < 0.195:
 				_resource_decor("stump", DecorCatalog.pick(DecorCatalog.LOGS, rng), cell)
-			elif roll < 0.166:
+			elif roll < 0.225:
 				_resource_decor("twig", "", cell)
 
 
