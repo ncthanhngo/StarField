@@ -66,6 +66,11 @@ const ITEMS := {
 	"ginger_tea": {"name": "Trà gừng", "type": TYPE_FOOD, "icon": 27, "sell": 10, "price": 30, "energy": 75},
 	"bread": {"name": "Bánh mì", "type": TYPE_FOOD, "icon": 28, "sell": 20, "price": 60, "energy": 150},
 	"fish_rice": {"name": "Cơm cá kho", "type": TYPE_FOOD, "icon": 29, "sell": 50, "price": 150, "energy": 350},
+	# Festival food (TownDB): not sold in shops.
+	"banh_chung": {"name": "Bánh chưng", "type": TYPE_FOOD, "icon": 44, "sell": 120, "energy": 300},
+	"banh_troi": {"name": "Bánh trôi", "type": TYPE_FOOD, "icon": 45, "sell": 40, "energy": 100},
+	"ruou_nep": {"name": "Rượu nếp", "type": TYPE_FOOD, "icon": 46, "sell": 60, "energy": 125},
+	"banh_trung_thu": {"name": "Bánh trung thu", "type": TYPE_FOOD, "icon": 47, "sell": 100, "energy": 250},
 }
 
 ## days: watered days from seed to ripe. regrow: days to ripen again after harvest (0 = single harvest).

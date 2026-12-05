@@ -32,6 +32,7 @@ var _confirm: PanelContainer
 var _journal: JournalPanel
 var _choice: ChoicePanel
 var _dialogue: DialogueBox
+var _game_status: Label
 var _confirm_label: Label
 var _confirm_action: Callable
 var _modal: Control
@@ -137,6 +138,20 @@ func confirm(question: String, on_yes: Callable) -> void:
 	_confirm_label.text = question
 	_confirm_action = on_yes
 	_open_modal(_confirm)
+
+
+## Timer / score of a festival game ("" hides it).
+func set_game_status(text: String) -> void:
+	_game_status.text = text
+
+
+## A question with buttons (no backing out: give a "leave" option). Await: the key picked.
+func ask(title: String, text: String, options: Array) -> String:
+	_choice.ask(title, text, options)
+	_open_modal(_choice)
+	var key: String = await _choice.chosen
+	_close_modal()
+	return key
 
 
 func say(speaker: String, text: String) -> void:
@@ -302,6 +317,17 @@ func _build_messages() -> void:
 	_toast_label = Label.new()
 	_toast_label.add_theme_font_size_override("font_size", 9)
 	_toast.add_child(_toast_label)
+	_game_status = Label.new()
+	_game_status.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	_game_status.offset_left = -150
+	_game_status.offset_right = 150
+	_game_status.offset_top = 8
+	_game_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_game_status.add_theme_font_size_override("font_size", 12)
+	_game_status.add_theme_color_override("font_color", Color("ffe38a"))
+	_game_status.add_theme_color_override("font_outline_color", Color("2a1a10"))
+	_game_status.add_theme_constant_override("outline_size", 4)
+	_root.add_child(_game_status)
 
 	var center := CenterContainer.new()
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)

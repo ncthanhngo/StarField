@@ -1,8 +1,10 @@
 class_name Social
 extends RefCounted
 ## What happens when the player presses E at a villager: with an item in hand (not a
-## tool) it becomes a gift, otherwise they talk. On a festival day the host (Ông Ba)
-## hands out the festival's prize once. Replies go out through Farm.dialogue_requested.
+## tool) it becomes a gift, otherwise they talk. During a festival the host (Ông Ba) hands
+## out the festival's gift once a year and starts its timed game (FestivalGames); at Tết
+## everyone gives lucky money the first time you greet them. Replies go out through
+## Farm.dialogue_requested / choice_requested.
 
 const HOST := "ong_ba"
 
@@ -25,8 +27,20 @@ func interact(v: Villager) -> void:
 func _talk(v: Villager) -> void:
 	var first := Progress.talk(v.id)
 	var text := _line(v.id)
-	if v.id == HOST and farm.town.is_festival_now(GameTime.day, GameTime.get_day_hour()):
+	var at_fest := farm.town.is_festival_now(GameTime.day, GameTime.get_day_hour())
+	var fest := TownDB.festival(GameTime.day)
+	if v.id == HOST and at_fest:
 		text = _festival_prize()
+		if farm.games.can_start():
+			Sfx.play("talk")
+			farm.choice_requested.emit(v.data.name, text, [["start", "Tham gia ngay", ""], ["", "Để sau", ""]],
+				func(k: String) -> void: if k == "start": farm.games.start())
+			return
+	elif at_fest and fest.id == "tet" and first:
+		var money := TownDB.LUCKY_MONEY + TownDB.LUCKY_MONEY_PER_HEART * Progress.hearts(v.id)
+		GameState.add_gold(money)
+		Sfx.play("coin")
+		text = "Chúc mừng năm mới! An khang thịnh vượng nhé. Lì xì cho cháu %dG lấy may." % money
 	elif TownDB.birthday_of(GameTime.day) == v.id:
 		text = "Hôm nay là sinh nhật %s đó! %s" % [v.data.name, text]
 	Sfx.play("talk")

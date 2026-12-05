@@ -1,19 +1,24 @@
 class_name Villager
 extends CharacterBody2D
-## A villager in town: out and about near their home spot during their hours (in the
-## square on festival days), away otherwise. Facing them and pressing E talks or, with an
-## item in hand, gives it as a gift (Farm handles that through `area`).
+## A villager in town. Follows their TownDB schedule: steps out of their door, walks the
+## streets (TownArea.path) to each spot of the day and strolls around it, walks home and
+## goes in at night. On festival days they gather in the square. Facing them and pressing
+## E talks or, with an item in hand, gives it as a gift (Social, via `area`).
 ## Looks: the farmer sheet with hair, shirt and trousers recoloured (TownDB look).
 
-const SPEED := 26.0
-const ROAM := 2.5 * 16.0 # how far from home they wander
+const SPEED := 34.0
+const WANDER := 2 # cells around their spot they stroll to
 
 var id := ""
 var data: Dictionary = {}
 var area := Interactable.new()
 var present := false
-var _home := Vector2.ZERO
-var _target := Vector2.ZERO
+## Schedule goal (a local town cell, or "home"); TownArea.refresh sets it.
+var goal: Variant = null
+var town: TownArea
+var _spot_cell := Vector2i.ZERO
+var _path: Array[Vector2] = []
+var _going_in := false
 var _wait := 0.0
 var _facing := Vector2i.DOWN
 var _sprite := AnimatedSprite2D.new()
@@ -23,14 +28,14 @@ var _rng := RandomNumberGenerator.new()
 static var _sheets: Dictionary = {}
 
 
-func setup(villager_id: String, home: Vector2) -> void:
+func setup(villager_id: String, owner_town: TownArea) -> void:
 	id = villager_id
+	town = owner_town
 	data = TownDB.VILLAGERS[id]
 	name = id.to_pascal_case()
-	_home = home
 	_rng.seed = hash(id)
-	collision_layer = 1
-	collision_mask = 1
+	collision_layer = 1 # the player bumps into them
+	collision_mask = 0 # they follow street paths, so they never need to slide around things
 	var rect := RectangleShape2D.new()
 	rect.size = Vector2(10, 6)
 	_shape.shape = rect
@@ -49,15 +54,41 @@ func setup(villager_id: String, home: Vector2) -> void:
 	ashape.position = Vector2(0, -9)
 	area.add_child(ashape)
 	add_child(area)
-	go_home(home)
+	set_present(false)
 
 
-## Where they stand today (home spot, or a spot in the square on festival days).
-func go_home(spot: Vector2) -> void:
-	_home = spot
-	position = spot
-	_target = spot
+## Stands at `cell` (local) right away, outdoors.
+func place(cell: Vector2i) -> void:
+	_path.clear()
+	_going_in = false
+	_spot_cell = cell
+	position = town.spot(cell)
 	_wait = _rng.randf_range(0.5, 3.0)
+	set_present(true)
+
+
+## Walks along the streets to `cell`; with `inside`, goes in through the door on arrival.
+## Steps out of their door first if they were indoors.
+func walk_to(cell: Vector2i, inside := false) -> void:
+	if not present:
+		position = town.spot(town.door_of(id))
+		set_present(true)
+	_spot_cell = cell
+	_going_in = inside
+	_path = town.path(position, cell)
+	_wait = 0.0
+
+
+## Goes in (out of sight) at once.
+func go_inside() -> void:
+	_path.clear()
+	_going_in = false
+	position = town.spot(town.door_of(id))
+	set_present(false)
+
+
+func is_walking() -> bool:
+	return not _path.is_empty()
 
 
 func set_present(on: bool) -> void:
@@ -67,33 +98,50 @@ func set_present(on: bool) -> void:
 	area.set_deferred("monitorable", on)
 
 
-## Turns to face the player while talking.
+## Turns to face the player while talking (and stops for a moment).
 func look_at_point(point: Vector2) -> void:
-	var d := point - global_position
-	_facing = Vector2i(int(signf(d.x)), 0) if absf(d.x) > absf(d.y) else Vector2i(0, int(signf(d.y)))
-	_wait = 3.0
+	_face(point - global_position)
+	_wait = maxf(_wait, 3.0)
 	_play(false)
 
 
 func _physics_process(delta: float) -> void:
 	if not present:
 		return
-	if _wait > 0.0:
+	if _path.is_empty():
+		if _going_in:
+			go_inside()
+			return
+		_wait -= delta
+		_play(false)
+		if _wait <= 0.0:
+			_stroll()
+		return
+	if _wait > 0.0 and not _going_in: # paused to talk
 		_wait -= delta
 		_play(false)
 		return
-	var to := _target - position
-	if to.length() < 2.0:
-		_target = _home + Vector2(_rng.randf_range(-ROAM, ROAM), _rng.randf_range(-ROAM * 0.6, ROAM * 0.6))
-		_wait = _rng.randf_range(1.5, 5.0)
-		return
-	velocity = to.normalized() * SPEED
-	_facing = Vector2i(int(signf(to.x)), 0) if absf(to.x) > absf(to.y) else Vector2i(0, int(signf(to.y)))
-	var before := position
-	move_and_slide()
-	if position.distance_to(before) < SPEED * delta * 0.3: # bumped into something
-		_target = position
+	var to := _path[0] - position
+	var step := SPEED * delta
+	if to.length() <= step:
+		position = _path.pop_front()
+	else:
+		position += to.normalized() * step
+	_face(to)
 	_play(true)
+
+
+func _face(d: Vector2) -> void:
+	if not d.is_zero_approx():
+		_facing = Vector2i(int(signf(d.x)), 0) if absf(d.x) > absf(d.y) else Vector2i(0, int(signf(d.y)))
+
+
+## A short walk near their spot, then back to standing around.
+func _stroll() -> void:
+	_wait = _rng.randf_range(2.0, 6.0)
+	var near := _spot_cell + Vector2i(_rng.randi_range(-WANDER, WANDER), _rng.randi_range(-WANDER, WANDER))
+	if town.walkable(near):
+		_path = town.path(position, near)
 
 
 func _play(walking: bool) -> void:

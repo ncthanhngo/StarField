@@ -4,8 +4,9 @@ extends Zone
 ## off the map: a lane in from the north, a main street with three shops, a cobbled square
 ## with a fountain and benches, a second street with two more shops, lamps, a ring of trees.
 ## Shop doors open that shop's window (ShopDB) during its opening hours. Villagers
-## (TownDB) wander near their homes in their hours; on festival days they gather around
-## the fountain and the square is hung with flags.
+## (TownDB) follow their daily schedules along the streets (`path`, an A* grid of street
+## and square cells); on festival days they gather around the fountain, the square is hung
+## with flags and that festival's props come out (game stall, lanterns, carp spot).
 
 const SIZE := Vector2i(48, 26)
 const SHOPS_TEX: Texture2D = preload("res://assets/sprites/town_shops.png")
@@ -14,6 +15,13 @@ const BENCH_TEX: Texture2D = preload("res://assets/sprites/bench.png")
 const COBBLE_TEX: Texture2D = preload("res://assets/sprites/cobble.png")
 const LAMP_TEX: Texture2D = preload("res://assets/sprites/lamp_post.png")
 const BUNTING_TEX: Texture2D = preload("res://assets/sprites/bunting.png")
+const STALL_TEX: Texture2D = preload("res://assets/sprites/stall.png")
+const LANTERN_TEX: Texture2D = preload("res://assets/sprites/lantern.png")
+## Festival props (local cells): the bầu cua stall, riddle lanterns, the carp-release spot.
+const STALL_CELL := Vector2i(16, 16)
+const LANTERN_CELLS: Array[Vector2i] = [Vector2i(18, 13), Vector2i(30, 13), Vector2i(18, 20), Vector2i(30, 20),
+	Vector2i(24, 13)]
+const CARP_CELL := Vector2i(24, 18)
 ## Where villagers stand during a festival (local cells around the fountain).
 const FESTIVAL_SPOTS: Array[Vector2i] = [Vector2i(24, 14), Vector2i(20, 16), Vector2i(28, 16), Vector2i(21, 19),
 	Vector2i(27, 19), Vector2i(24, 20)]
@@ -38,6 +46,10 @@ var lamps: Array[Sprite2D] = []
 var exit_hint: Array = []
 var villagers: Dictionary = {} # id -> Villager
 var festival_decor: Array[Sprite2D] = []
+## Festival props: "stall" / "carp" -> Interactable, "lanterns" -> Array of Interactable.
+var props: Dictionary = {}
+var _prop_nodes: Dictionary = {} # game id -> Array of nodes shown on that festival
+var _grid := AStarGrid2D.new()
 var _day := -1
 var _at_festival := false
 var _taken: Dictionary = {} # local cells kept free of trees
@@ -73,11 +85,12 @@ func build(map: MapBuilder, ground: TileMapLayer) -> void:
 		lamps.append(sprite)
 		_taken[c] = true
 	_plant_trees(map)
+	_make_festival_props(map)
+	_build_grid()
 	for id in TownDB.VILLAGER_ORDER:
 		var v := Villager.new()
-		v.setup(id, _spot(TownDB.VILLAGERS[id].home))
 		map._entities.add_child(v)
-		v.set_present(false)
+		v.setup(id, self)
 		villagers[id] = v
 	for c in BUNTINGS:
 		var s := Sprite2D.new()
@@ -93,25 +106,40 @@ func build(map: MapBuilder, ground: TileMapLayer) -> void:
 	exit_hint = [position + Vector2(LANE_COL * TILE, 16), "Lối về → Nông trại (đi tiếp về phía Bắc)"]
 
 
-## Who is out and where, for `day` at `hour`. Cheap when nothing changed.
-func refresh(day: int, hour: float) -> void:
+## Who is out and where for `day` at `hour`. With `walk`, villagers walk to new spots (the
+## player is in town); otherwise they are simply there. Cheap when nothing changed.
+func refresh(day: int, hour: float, walk := false) -> void:
 	var fest := TownDB.festival(day)
-	var at_fest: bool = not fest.is_empty() and hour >= fest.hours[0] and hour < fest.hours[1]
-	if day != _day or at_fest != _at_festival:
+	var at_fest := is_festival_now(day, hour)
+	if day != _day:
 		_day = day
-		_at_festival = at_fest
 		for s in festival_decor:
 			s.visible = not fest.is_empty()
-		var i := 0
-		for id in TownDB.VILLAGER_ORDER:
-			var spot: Vector2i = FESTIVAL_SPOTS[i] if at_fest else TownDB.VILLAGERS[id].home
-			villagers[id].go_home(_spot(spot))
-			i += 1
-	for v: Villager in villagers.values():
-		var h: Array = v.data.hours
-		var out: bool = at_fest or (hour >= h[0] and hour < h[1])
-		if out != v.present:
-			v.set_present(out)
+		for game: String in _prop_nodes:
+			var on: bool = not fest.is_empty() and fest.game == game
+			for n: Node2D in _prop_nodes[game]:
+				n.visible = on
+				for a in n.find_children("*", "Area2D", true, false) + ([n] if n is Area2D else []):
+					a.set_deferred("monitorable", on)
+				if n is StaticBody2D:
+					n.collision_layer = 1 if on else 0
+	var i := 0
+	for id in TownDB.VILLAGER_ORDER:
+		var v: Villager = villagers[id]
+		var g: Variant = FESTIVAL_SPOTS[i] if at_fest else TownDB.goal_at(id, hour)
+		i += 1
+		if typeof(g) == typeof(v.goal) and g == v.goal:
+			continue
+		v.goal = g
+		if g is String: # home
+			if walk and v.present:
+				v.walk_to(door_of(id), true)
+			else:
+				v.go_inside()
+		elif walk:
+			v.walk_to(g)
+		else:
+			v.place(g)
 
 
 func is_festival_now(day: int, hour: float) -> bool:
@@ -119,8 +147,88 @@ func is_festival_now(day: int, hour: float) -> bool:
 	return not fest.is_empty() and hour >= fest.hours[0] and hour < fest.hours[1]
 
 
-func _spot(local: Vector2i) -> Vector2:
+## Where a villager stands on a local cell (feet near the cell's bottom).
+func spot(local: Vector2i) -> Vector2:
 	return _world(local) + Vector2(8, 14)
+
+
+func door_of(villager: String) -> Vector2i:
+	return DOORS[TownDB.VILLAGERS[villager].house]
+
+
+func walkable(local: Vector2i) -> bool:
+	return _grid.is_in_boundsv(local) and not _grid.is_point_solid(local)
+
+
+## Street path (world points) from `from` to the local cell `to`; straight there if no path.
+func path(from: Vector2, to: Vector2i) -> Array[Vector2]:
+	var start := Vector2i(((from - position) / TILE).floor())
+	var out: Array[Vector2] = []
+	if walkable(start) and walkable(to):
+		for c in _grid.get_id_path(start, to):
+			out.append(spot(c))
+		if not out.is_empty():
+			out.pop_front() # the cell they stand on
+	if out.is_empty():
+		out.append(spot(to))
+	return out
+
+
+## Streets, the lane and the square, minus the fountain, benches and the game stall.
+func _build_grid() -> void:
+	_grid.region = Rect2i(Vector2i.ZERO, SIZE)
+	_grid.cell_size = Vector2(TILE, TILE)
+	_grid.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_NEVER
+	_grid.update()
+	_grid.fill_solid_region(_grid.region, true)
+	var open: Array[Rect2i] = [Rect2i(LANE_COL - 1, 0, 2, STREETS[0]), SQUARE,
+		Rect2i(3, STREETS[0], 2, STREETS[1] - STREETS[0]), Rect2i(SIZE.x - 5, STREETS[0], 2, STREETS[1] - STREETS[0]),
+		Rect2i(LANE_COL - 1, STREETS[0], 2, SQUARE.position.y - STREETS[0]),
+		Rect2i(LANE_COL - 1, SQUARE.end.y, 2, STREETS[1] - SQUARE.end.y)]
+	for row in STREETS:
+		open.append(Rect2i(3, row, SIZE.x - 6, 2))
+	for r in open:
+		_grid.fill_solid_region(r, false)
+	_grid.fill_solid_region(Rect2i(22, 15, 4, 2), true) # fountain
+	for c in BENCHES:
+		_grid.fill_solid_region(Rect2i(c, Vector2i(2, 1)), true)
+	_grid.fill_solid_region(Rect2i(STALL_CELL, Vector2i(2, 1)), true)
+
+
+func festival_lanterns() -> Array:
+	return _prop_nodes.riddles.duplicate()
+
+
+## Shows `node` only on the festival whose game is `game` (e.g. a lantern's glow).
+func add_festival_node(game: String, node: Node2D) -> void:
+	_prop_nodes[game].append(node)
+	node.visible = false
+
+
+func _make_festival_props(map: MapBuilder) -> void:
+	var stall := map.add_prop("GameStall", STALL_TEX, _world(STALL_CELL) + Vector2(16, 15), Rect2(-14, -6, 28, 6),
+		Rect2(), 30.0)
+	props["stall"] = map._add_interactable(stall, "Quầy bầu cua tôm cá", Vector2(0, 2), Vector2(30, 10))
+	props.stall.needs_interact = true
+	_prop_nodes["bau_cua"] = [stall]
+	props["lanterns"] = []
+	_prop_nodes["riddles"] = []
+	for c in LANTERN_CELLS:
+		var s := Sprite2D.new()
+		s.texture = LANTERN_TEX
+		s.position = spot(c)
+		s.offset = Vector2(0, -26)
+		map._entities.add_child(s)
+		var a := map._add_interactable(s, "Lồng đèn có câu đố", Vector2(0, -6), Vector2(12, 12))
+		a.needs_interact = true
+		props.lanterns.append(a)
+		_prop_nodes.riddles.append(s)
+	var carp := Node2D.new()
+	carp.position = spot(CARP_CELL)
+	map._entities.add_child(carp)
+	props["carp"] = map._add_interactable(carp, "Thả cá chép tiễn ông Táo", Vector2(0, -8), Vector2(16, 12))
+	props.carp.needs_interact = true
+	_prop_nodes["carp"] = [carp]
 
 
 func _mark_path(paths: Dictionary, r: Rect2i) -> void:

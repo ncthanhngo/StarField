@@ -213,7 +213,7 @@ func _draw_crop(c: Image, crop: String, stage: int) -> void:
 
 # --- item icons (8 per row) ------------------------------------------------
 # 0 hoe, 1 watering can, 2 fishing rod, 3-6 seeds, 8-11 produce, 12-16 fish;
-# 7 and 17-43 (tools, materials, food, new seeds and crops, forage) are drawn by tools/world_art.gd
+# 7 and 17-47 (tools, materials, food, new seeds and crops, forage, festival food) are drawn by tools/world_art.gd
 
 const PRODUCE_COLORS := [Color("a05ab4"), Color("b98a4e"), Color("e03c3c"), Color("e0402a")]
 const FISH_COLORS := [Color("8a9a4a"), Color("d89a3a"), Color("6a5e54"), Color("4a6a5a"), Color("f0c030")]
@@ -221,7 +221,7 @@ const FISH_COLORS := [Color("8a9a4a"), Color("d89a3a"), Color("6a5e54"), Color("
 
 func _make_items() -> void:
 	var img := Image.create_empty(128, 96, false, Image.FORMAT_RGBA8)
-	for idx in 44:
+	for idx in 48:
 		var cell := Image.create_empty(16, 16, false, Image.FORMAT_RGBA8)
 		_draw_item(cell, idx)
 		var o := Vector2i((idx % 8) * 16, (idx / 8) * 16)

@@ -15,6 +15,8 @@ signal sleep_requested
 signal travel_requested(target: String, ask: bool)
 ## A villager says something (talking, a gift, a festival prize).
 signal dialogue_requested(speaker: String, text: String)
+## A question with buttons (options: [[key, text, note], ...]); `done` gets the key picked.
+signal choice_requested(title: String, text: String, options: Array, done: Callable)
 ## A shop door (or the farm's seed stall) was opened during opening hours.
 signal shop_requested(shop_id: String)
 
@@ -51,6 +53,9 @@ var inside := false
 var resources: ResourceField
 var tools := FarmTools.new(self)
 var social := Social.new(self)
+var games: FestivalGames
+## Snow over grass, ground decals and weeds in winter (snow.gdshader).
+var snow_material := ShaderMaterial.new()
 var weather_fx: WeatherFx
 var _ice: Node2D # creek ice, shown in winter
 var livestock: Livestock
@@ -76,6 +81,7 @@ var weeds: Dictionary = {}
 
 
 func _ready() -> void:
+	snow_material.shader = SNOW_SHADER
 	var decor := Node2D.new()
 	decor.name = "GroundDecor"
 	add_child(decor)
@@ -117,6 +123,10 @@ func _ready() -> void:
 		town.doors[id].interacted.connect(_open_shop.bind(id))
 	for v: Villager in town.villagers.values():
 		v.area.interacted.connect(social.interact.bind(v))
+	games = FestivalGames.new()
+	games.name = "FestivalGames"
+	add_child(games)
+	games.setup(self)
 	GameTime.day_started.connect(func(_d: int) -> void: apply_weather())
 	for id in zones:
 		zones[id].exit_reached.connect(_on_zone_exit.bind(id))
@@ -138,7 +148,7 @@ func _process(delta: float) -> void:
 	else:
 		cursor.hide_cursor()
 	_ambient_effects(delta)
-	town.refresh(GameTime.day, GameTime.get_day_hour())
+	town.refresh(GameTime.day, GameTime.get_day_hour(), zone == "town")
 	var winter := GameTime.season() == "winter"
 	if _ice.visible != winter:
 		_ice.visible = winter
@@ -153,7 +163,7 @@ func _on_player_action(interact: bool) -> void:
 	var obj := player.get_facing_interactable()
 	if obj != null:
 		if obj.needs_interact and not interact:
-			GameState.notify("Nhấn chuột phải (hoặc E) để mở cửa.")
+			GameState.notify("Nhấn chuột phải (hoặc E): %s." % obj.prompt)
 			return
 		obj.interact()
 		return
@@ -193,6 +203,7 @@ func spawn_weed(cell: Vector2i) -> void:
 		return
 	var s := Sprite2D.new()
 	s.texture = WEEDS_TEX
+	s.material = snow_material # snowed over in winter
 	s.hframes = 3
 	s.frame = _rng.randi() % 3
 	s.flip_h = _rng.randf() < 0.5
@@ -587,10 +598,8 @@ func _build_presentation() -> void:
 	add_child(_soil_fx)
 	move_child(_soil_fx, entities.get_index())
 
-	var snow := ShaderMaterial.new()
-	snow.shader = SNOW_SHADER
-	ground.material = snow
-	get_node("GroundDecor").material = snow
+	ground.material = snow_material
+	get_node("GroundDecor").material = snow_material
 	_ice = Node2D.new()
 	_ice.name = "Ice"
 	add_child(_ice)
@@ -619,6 +628,9 @@ func _build_presentation() -> void:
 		day_cycle.add_window(r)
 	for lamp in town.lamps:
 		day_cycle.add_lamp(lamp, lamp.global_position + Vector2(4.5, -20))
+	for lantern: Node2D in town.festival_lanterns():
+		town.add_festival_node("riddles", day_cycle.add_glow(lantern.global_position + Vector2(0, -15), 26.0,
+			Color(1.0, 0.45, 0.3), 0.9, 0.2))
 	for g in map.glows:
 		day_cycle.add_glow(g[0], g[1], Color(1.0, 0.75, 0.4), 0.85, 0.2)
 	for p in cave.lanterns:

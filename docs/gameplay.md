@@ -125,7 +125,7 @@ Khi ngủ, cây được tưới hôm đó lớn thêm 1 ngày, sau đó mọi �
 - Đêm cuối mùa, cây trái mùa ngoài trời héo chết (đất cuốc vẫn còn); cây trong nhà kính không sao.
 - Cửa hàng chỉ bán hạt của mùa hiện tại; mùa Đông không có hạt nào.
 - Ánh sáng ngoài trời đổi màu theo mùa: Hạ hơi vàng, Thu ấm cam, Đông lạnh xanh.
-- **Mùa Đông:** tuyết phủ cỏ và tán cây (shader `snow.gdshaderinc`: điểm ảnh xanh lá thành tuyết; đất, gỗ, đá giữ màu). Các con suối đóng băng: không câu cá, không múc nước ở suối; sông lớn vẫn chảy.
+- **Mùa Đông:** tuyết phủ cỏ, cỏ dại và tán cây (shader `snow.gdshaderinc`: điểm ảnh xanh lá thành tuyết; đất, gỗ, đá giữ màu). Các con suối đóng băng: không câu cá, không múc nước ở suối; sông lớn vẫn chảy.
 
 ## Thời tiết
 
@@ -241,31 +241,34 @@ Số liệu ở `WorldDB.RESOURCES`. Mỗi nhát tốn thể lực; dùng sai c�
 
 ### Dân làng
 
-6 người (dữ liệu `scripts/data/town_db.gd`), đi lại quanh chỗ quen trong giờ của họ, ngoài giờ thì ở nhà (không thấy):
+6 người (dữ liệu `scripts/data/town_db.gd`). Mỗi người có **lịch trình theo giờ**: bước ra từ cửa nhà, đi theo đường phố/quảng trường (tìm đường A*, không xuyên đài phun nước, ghế) tới chỗ của từng khung giờ rồi tản bộ quanh đó; tới giờ về thì đi bộ về cửa và vào nhà (không thấy nữa). Khi người chơi không ở làng, họ có mặt luôn ở đúng chỗ theo giờ.
 
-| Người | Giờ ra ngoài | Sinh nhật | Thích nhất | Ghét |
-|---|---|---|---|---|
-| Ông Ba (trưởng làng) | 8–19 | Xuân 20 | bí ngô, cá tầm vàng | xơ cỏ, đá |
-| Bà Sáu (tạp hóa) | 8–18 | Hạ 6 | dâu tây, hành rừng | than, nhựa cây |
-| Chú Tư (thợ rèn) | 8–17 | Thu 9 | quặng đồng, than | cúc dại, dâu tây |
-| Cô Lan (quán cơm) | 9–22 | Đông 14 | cá lóc, cà chua | quả thông, quặng đồng |
-| Anh Bảy (thợ mộc) | 8–18 | Xuân 8 | nhựa cây, hạt dẻ | cá trê, trứng |
-| Bé Na | 9–18 | Hạ 22 | mâm xôi, dâu tây, dưa lưới | đá, than, xơ cỏ |
+| Người | Nhà | Lịch trong ngày | Sinh nhật | Thích nhất | Ghét |
+|---|---|---|---|---|---|
+| Ông Ba (trưởng làng) | cạnh Trại Gà | 8 quảng trường · 11 trước trại gà · 15 ghế quảng trường · 19 về | Xuân 20 | bí ngô, cá tầm vàng | xơ cỏ, đá |
+| Bà Sáu (tạp hóa) | Tạp Hóa | 8 trước tiệm · 13 quảng trường · 16 trước tiệm · 18 về | Hạ 6 | dâu tây, hành rừng | than, nhựa cây |
+| Chú Tư (thợ rèn) | Lò Rèn | 8 trước lò · 12 quảng trường · 14 trước lò · 17 về | Thu 9 | quặng đồng, than | cúc dại, dâu tây |
+| Cô Lan (quán cơm) | Quán Cơm | 9 trước quán · 14 quảng trường · 16 trước quán · 22 về | Đông 14 | cá lóc, cà chua | quả thông, quặng đồng |
+| Anh Bảy (thợ mộc) | Xưởng Mộc | 8 trước xưởng · 12 quảng trường · 13 trước xưởng · 18 về | Xuân 8 | nhựa cây, hạt dẻ | cá trê, trứng |
+| Bé Na | Quán Cơm | 9 quảng trường · 12 phố Đông · 15 quảng trường · 18 về | Hạ 22 | mâm xôi, dâu tây, dưa lưới | đá, than, xơ cỏ |
 
 - Đứng trước mặt, bấm E: **trò chuyện** (+20 điểm, mỗi ngày một lần). Lời thoại đổi theo số tim (0, 3, 6).
 - Cầm vật phẩm (không phải công cụ) rồi bấm E: **tặng quà**, mỗi người một món/ngày. Rất thích +80, thích +45, bình thường +20, ghét −40. Quà đúng sinh nhật ×8.
 - 250 điểm = 1 tim, tối đa 10 tim. Xem tim và sinh nhật trong sổ tay (K).
 
-### Lễ hội
+### Lễ hội (theo Tết Việt)
 
-Cả làng tụ quanh đài phun nước, quảng trường treo cờ cả ngày. Trò chuyện với Ông Ba trong giờ hội để nhận quà (mỗi năm một lần):
+Ngày lễ: quảng trường treo cờ cả ngày; trong giờ hội cả làng tụ quanh đài phun nước. Nói chuyện với Ông Ba để nhận quà hội (mỗi năm một lần) và tham gia trò chơi (nếu có). Giải thưởng trò chơi mỗi năm một lần. Ngày lễ luôn nắng. Trò có giờ (tìm bánh trôi, bắt sâu) dừng đồng hồ; HUD hiện điểm và thời gian; rời làng là kết thúc.
 
-| Ngày | Lễ hội | Giờ | Quà |
-|---|---|---|---|
-| Xuân 13 | Hội Hoa Xuân | 9–15 | 5 hạt dưa lưới |
-| Hạ 11 | Lễ Hội Câu Cá | 9–15 | 3 cơm cá kho |
-| Thu 16 | Hội Mùa Màng | 9–15 | 5 hạt bí ngô |
-| Đông 25 | Đêm Thả Đèn | 17–23 | 10 trà gừng |
+| Ngày | Lễ hội | Giờ | Quà của Ông Ba | Trò chơi | Giải |
+|---|---|---|---|---|---|
+| Xuân 1 | Tết Nguyên Đán | 9–15 | 2 bánh chưng | **Lì xì**: lần đầu chào mỗi người được 50G + 25G/tim. **Bầu cua tôm cá** ở quầy trong quảng trường: đặt 100G vào 1 trong 6 ô, 3 xúc xắc, mỗi con trúng được thêm 100G | — |
+| Xuân 13 | Tết Thanh Minh | 9–15 | 3 bánh trôi | **Tìm bánh trôi**: 16 cái giấu quanh làng, 50 giây, chạm vào là nhặt | ≥10: 10 hạt dâu tây |
+| Hạ 5 | Tết Đoan Ngọ (giết sâu bọ) | 7–13 | 2 rượu nếp | **Bắt sâu**: sâu bò ra trên quảng trường (tối đa 5 con, mỗi con 3,5 giây), 40 giây | ≥12: 5 hạt dưa lưới |
+| Thu 15 | Tết Trung Thu | 18–23 | 2 bánh trung thu | **Đố đèn**: 5 lồng đèn sáng quanh quảng trường, mỗi đèn một câu đố dân gian, chọn 1 trong 3 đáp án | đúng cả 5: 500G |
+| Đông 23 | Tiễn Ông Táo | 9–15 | 5 trà gừng | **Thả cá chép** ở đài phun nước (cầm cá chép, bấm E): mỗi con +10 tình bạn với cả làng | con thứ 3: 3 cơm cá kho |
+
+Món ăn lễ hội (không bán ở tiệm): bánh chưng +300 thể lực, bánh trôi +100, rượu nếp +125, bánh trung thu +250.
 
 ## Câu cá
 

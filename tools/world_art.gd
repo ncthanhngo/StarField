@@ -44,6 +44,9 @@ func make_all() -> void:
 	_save(_cobble(), "cobble.png")
 	_save(_twig(), "twig.png")
 	_save(_bunting(), "bunting.png")
+	_save(_lantern(), "lantern.png")
+	_save(_bug(), "bug.png")
+	_save(_stall(), "stall.png")
 	_save(_ice(), "ice.png")
 	_save(_large_stump(), "large_stump.png")
 
@@ -641,6 +644,45 @@ func _bunting() -> Image:
 	return img
 
 
+## 12x20 red paper lantern hanging from a short string (Mid-Autumn riddles).
+func _lantern() -> Image:
+	var img := _img(12, 20)
+	g._rect(img, 6, 0, 1, 5, Color("5a4030"))
+	g._ellipse(img, 6, 11, 5, 5.5, Color("d83a2a"))
+	g._ellipse(img, 5, 10, 2.5, 3.5, Color("f06a4a"))
+	g._rect(img, 3, 5, 7, 1, Color("e8b83a"))
+	g._rect(img, 3, 16, 7, 1, Color("e8b83a"))
+	g._rect(img, 6, 17, 1, 3, Color("e8b83a"))
+	outline(img)
+	return img
+
+
+## 10x6 green caterpillar (Đoan Ngọ bug hunt).
+func _bug() -> Image:
+	var img := _img(10, 6)
+	for i in 4:
+		g._disc(img, 2 + i * 2, 3, 1.8, Color("6ab83a") if i % 2 == 0 else Color("4e9a2a"))
+	g._px(img, 8, 2, Color.BLACK)
+	g._px(img, 9, 1, Color("3a2a1a"))
+	outline(img)
+	return img
+
+
+## 32x24 game stall: a table with a red cloth and the six-picture board.
+func _stall() -> Image:
+	var img := _img(32, 24)
+	g._rect(img, 2, 10, 28, 10, Color("c83a2a"))
+	g._rect(img, 2, 10, 28, 2, Color("e85a4a"))
+	g._rect(img, 3, 20, 2, 4, WOOD_DARK)
+	g._rect(img, 27, 20, 2, 4, WOOD_DARK)
+	g._rect(img, 6, 2, 20, 9, Color("f0e0b0"))
+	var cols := [Color("e8b83a"), Color("c84a3a"), Color("3a8ac8"), Color("e07a5a"), Color("4a9a4a"), Color("8a5aa8")]
+	for i in 6:
+		g._disc(img, 9 + (i % 3) * 7, 4.5 + (i / 3) * 4, 1.6, cols[i])
+	outline(img)
+	return img
+
+
 ## 16x16 tileable creek ice: pale blue with white streaks and a few cracks.
 func _ice() -> Image:
 	var img := _img(16, 16)
@@ -810,6 +852,29 @@ func draw_icon(c: Image, idx: int) -> void:
 			g._ellipse(c, 8, 9.5, 4.5, 2, Color("a87048"))
 			g._line(c, 13, 8, 15, 5, LEAF_DARK)
 			g._px(c, 5, 10, Color("6a4028"))
+		44: # bánh chưng: square, leaf-green, tied with bamboo strings
+			g._rect(c, 2, 3, 12, 11, Color("3a7a3a"))
+			g._rect(c, 3, 4, 10, 9, Color("4e9a48"))
+			g._rect(c, 2, 8, 12, 1, Color("e8d8a0"))
+			g._rect(c, 7, 3, 1, 11, Color("e8d8a0"))
+			g._px(c, 4, 5, Color("6ab85a"))
+		45: # bánh trôi: three white balls on a little plate
+			g._ellipse(c, 8, 13, 6.5, 2, Color("c8d8e8"))
+			for p in [Vector2(5, 10), Vector2(11, 10), Vector2(8, 7)]:
+				g._disc(c, p.x, p.y, 3, Color("f4f0e6"))
+				g._px(c, int(p.x) - 1, int(p.y) - 1, Color.WHITE)
+			g._px(c, 8, 6, Color("b88a3a"))
+		46: # rượu nếp: a clay jar
+			g._ellipse(c, 8, 10, 5, 4.5, Color("a8643a"))
+			g._rect(c, 6, 3, 4, 4, Color("8a4a28"))
+			g._rect(c, 5, 2, 6, 2, Color("e8d8a0"))
+			g._px(c, 6, 9, Color("c88a5a"))
+		47: # bánh trung thu: a golden mooncake with a pattern
+			g._disc(c, 8, 8.5, 6, Color("c88a3a"))
+			g._disc(c, 8, 8.5, 4.5, Color("e0a850"))
+			g._rect(c, 6, 8, 5, 1, Color("a86a28"))
+			g._rect(c, 8, 6, 1, 5, Color("a86a28"))
+			g._px(c, 5, 5, Color("f4c878"))
 		27: # ginger tea
 			g._rect(c, 4, 6, 8, 8, Color("f0ece0"))
 			g._rect(c, 5, 7, 6, 3, Color("c88a3a"))

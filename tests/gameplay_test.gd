@@ -837,28 +837,129 @@ func _test_weather_and_villagers(main: Node, farm, gs, gt, spot: Vector2i) -> vo
 	pr.check_achievements()
 	check(pr.hearts("be_na") == 5 and pr.unlocked.has("best_friend"), "5 hearts: the Best Friend achievement")
 
+	print("[schedules]")
+	var hud = main.get_node("HUD")
+	var sau = town.villagers.ba_sau
+	town.refresh(3, 7.0)
+	check(not sau.present, "before 8:00 Bà Sáu is still at home")
+	town.refresh(3, 8.5)
+	check(sau.present and sau.position == town.spot(Vector2i(13, 11)), "at 8:00 she stands outside her shop")
+	town.refresh(3, 13.5)
+	check(sau.position == town.spot(Vector2i(18, 17)), "after lunch she is in the square")
+	var route: Array = town.path(sau.position, town.door_of("ba_sau"))
+	var on_streets := route.size() > 5
+	for p in route:
+		on_streets = on_streets and town.walkable(Vector2i(((p - town.position) / 16.0).floor()))
+	check(on_streets, "the way home follows streets and the square (%d steps)" % route.size())
+	check(not town.walkable(Vector2i(23, 15)) and not town.walkable(Vector2i(19, 14)), "nobody walks through the fountain or benches")
+	town.refresh(3, 18.2, true)
+	check(sau.present and sau.is_walking(), "at 18:00 she walks home")
+	for i in 400:
+		sau._physics_process(0.05)
+		if not sau.present: break
+	check(not sau.present and sau.position == town.spot(town.door_of("ba_sau")), "she goes in at her door")
+	town.refresh(4, 9.5, true)
+	check(sau.present and sau.is_walking() and sau.position == town.spot(town.door_of("ba_sau")),
+		"next morning she steps out of her door")
+
 	print("[festival]")
-	gt.day = 13 # spring 13: flower festival
+	gt.day = 13 # spring 13: Thanh Minh
 	town.refresh(13, 7.0)
 	check(town.festival_decor[0].visible and not town.villagers.ong_ba.present, "flags are up before the festival starts")
 	town.refresh(13, 10.0)
 	var host = town.villagers.ong_ba
-	check(host.present and host.position.distance_to(town._spot(town.FESTIVAL_SPOTS[0])) < 1.0,
+	check(host.present and host.position.distance_to(town.spot(town.FESTIVAL_SPOTS[0])) < 1.0,
 		"during the festival everyone gathers in the square")
 	for i in gs.slots.size():
 		if gs.slots[i] != null and gs.slots[i].id == "hoe":
 			gs.select(i)
 	gt.total_minutes = 10 * 60
-	var seeds: int = gs.count_of("melon_seed")
+	var games = farm.games
+	var cakes: int = gs.count_of("banh_troi")
 	farm.social.interact(host)
-	check(gs.count_of("melon_seed") == seeds + 5 and pr.unlocked.has("festival"), "the host hands out the festival prize")
-	main.get_node("HUD")._close_modal()
+	check(gs.count_of("banh_troi") == cakes + 3 and pr.unlocked.has("festival"), "the host hands out the festival gift")
+	check(hud._modal == hud._choice, "the host offers the bánh trôi hunt")
+	hud._choice.chosen.emit("start")
+	await process_frame
+	check(games.game == "hunt" and games._targets.size() == games.HUNT_COUNT and gt.paused,
+		"the hunt starts: cakes hidden around town, clock stopped")
+	for i in 10:
+		games.collect(games._targets[0])
+	var strawberry_seeds: int = gs.count_of("strawberry_seed")
+	games.finish()
+	check(games.game == "" and not gt.paused and gs.count_of("strawberry_seed") == strawberry_seeds + 10,
+		"10 cakes found: the prize")
+	hud._close_modal()
 	pr.talked.erase("ong_ba")
 	farm.social.interact(host)
-	check(gs.count_of("melon_seed") == seeds + 5, "the prize is given once a year")
-	main.get_node("HUD")._close_modal()
+	check(gs.count_of("banh_troi") == cakes + 3 and not games.can_start() and hud._modal == hud._dialogue,
+		"gift and game once a year")
+	hud._close_modal()
 	town.refresh(14, 10.0)
 	check(not town.festival_decor[0].visible, "the flags come down the next day")
+
+	print("[festival games]")
+	gt.day = 28 + 5 # Đoan Ngọ
+	gt.total_minutes = 8 * 60
+	town.refresh(gt.day, 8.0)
+	check(games.can_start(), "Đoan Ngọ has the bug hunt")
+	games.start()
+	farm.player.global_position = town.spot(Vector2i(24, 9))
+	games._process(0.8)
+	check(games._targets.size() == 1 and town.SQUARE.has_point(Vector2i(((games._targets[0].node.position - town.position) / 16.0).floor())),
+		"caterpillars crawl out on the square")
+	games._process(games.BUG_LIFE + 0.1)
+	check(games._targets.size() <= 1 and games.score == 0, "an uncaught caterpillar gets away")
+	var melon: int = gs.count_of("melon_seed")
+	games.time_left = 0.01
+	games._process(0.05)
+	check(games.game == "" and gs.count_of("melon_seed") == melon, "time up with too few bugs: no prize")
+	hud._close_modal()
+
+	gt.day = 1 # Tết
+	town.refresh(1, 10.0)
+	gt.total_minutes = 10 * 60
+	gs.add_gold(1000)
+	var g1: int = gs.gold
+	check(games.play_bau_cua("cua", ["cua", "ca", "cua"]) == 300 and gs.gold == g1 + 200, "bầu cua: two crabs pay double")
+	hud._close_modal()
+	games.play_bau_cua("bau", ["ca", "ga", "nai"])
+	check(gs.gold == g1 + 100, "bầu cua: a miss loses the bet")
+	hud._close_modal()
+	pr.talked.erase("anh_bay")
+	var g2: int = gs.gold
+	farm.social.interact(town.villagers.anh_bay)
+	check(gs.gold == g2 + TDB.LUCKY_MONEY + TDB.LUCKY_MONEY_PER_HEART * pr.hearts("anh_bay"), "Tết: lucky money when greeting")
+	hud._close_modal()
+
+	gt.day = 2 * 28 + 15 # Trung Thu
+	town.refresh(gt.day, 19.0)
+	gt.total_minutes = 19 * 60
+	check(town.props.lanterns.size() == TDB.RIDDLES.size() and town._prop_nodes.riddles[0].visible, "lanterns hang on Trung Thu")
+	var g3: int = gs.gold
+	for i in TDB.RIDDLES.size():
+		games.answer_riddle(i, TDB.RIDDLES[i][2])
+		hud._close_modal()
+	check(gs.gold == g3 + 500, "all riddles right: 500G")
+
+	gt.day = 3 * 28 + 23 # Ông Táo
+	town.refresh(gt.day, 10.0)
+	gt.total_minutes = 10 * 60
+	gs.add_item("fish_carp", 3)
+	for i in gs.slots.size():
+		if gs.slots[i] != null and gs.slots[i].id == "fish_carp":
+			gs.swap(i, 8)
+			break
+	gs.select(8)
+	var meals: int = gs.count_of("fish_rice")
+	var fr: int = pr.friendship.get("chu_tu", 0)
+	for i in 3:
+		games.release_carp()
+		hud._close_modal()
+	check(gs.count_of("fish_carp") == 0 and gs.count_of("fish_rice") == meals + 3 and pr.friendship.chu_tu == fr + 30,
+		"three carp released: friendship with all and the prize")
+	check(farm.weeds.is_empty() or farm.weeds.values()[0].material == farm.snow_material, "weeds get snow in winter")
+	town.refresh(gt.day + 1, 10.0)
 
 	var SG = load("res://scripts/save_game.gd")
 	var snap = str_to_var(var_to_str(SG.capture(farm)))

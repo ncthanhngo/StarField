@@ -28,6 +28,8 @@ func ask(title: String, subtitle: String, options: Array) -> void:
 		s.text = subtitle
 		s.add_theme_font_size_override("font_size", 8)
 		s.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		s.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		s.custom_minimum_size = Vector2(300, 0)
 		_box.add_child(s)
 	var first: Button = null
 	for o: Array in options:

@@ -23,7 +23,7 @@
 - `scripts/save_game.gd`: lưu/tải mỗi đêm (GameState, ngày, ô đất, cỏ, tài nguyên, chuồng gà, đồ hái lượm, Progress); test tắt `Backend.enabled` và `main.show_title`
 - Mùa: `GameTime.season()` (28 ngày/mùa), `ItemDB.CROPS[*].seasons`, `ShopDB.stock_for`; `forage.gd` đồ hái lượm theo mùa
 - Thời tiết: `GameTime.weather_for(day)` (tất định, không lưu), mưa tưới ở `Farm.apply_weather`; tuyết mùa Đông = global shader `snow_cover` (`snow.gdshaderinc`), băng suối `Farm.is_frozen`; `weather_fx.gd` hạt mưa/tuyết
-- Dân làng/lễ hội: dữ liệu `scripts/data/town_db.gd`; `scenes/npc/villager.gd` (sheet nông dân đổi màu), `social.gd` (nói chuyện, tặng quà, quà lễ hội); tình bạn lưu trong `Progress`; `town_area.refresh` xếp người theo giờ
+- Dân làng/lễ hội: dữ liệu `scripts/data/town_db.gd` (lịch trình, lễ hội Việt, câu đố); `scenes/npc/villager.gd` (sheet nông dân đổi màu, đi theo đường), `social.gd` (nói chuyện, tặng quà, lì xì, quà hội), `festival_games.gd` (bầu cua, tìm bánh trôi, bắt sâu, đố đèn, thả cá chép); `town_area.refresh` + `path` (AStarGrid2D đường phố); tình bạn/giải lưu trong `Progress`
 - Kỹ năng/nghề/thành tựu: dữ liệu `scripts/data/skill_db.gd`, trạng thái + hiệu ứng ở autoload `Progress`; UI `journal_panel.gd` (phím K), `choice_panel.gd` (màn tiêu đề, chọn nghề)
 - `scripts/autoload/`: `Progress` (XP, nghề, thống kê, thành tựu), `Backend` (lưu trữ/mạng), `GameTime` (giờ, ngày), `GameState` (Gold, thể lực, túi đồ), `Sfx` (phát âm thanh, âm nền); công thức tổng hợp âm ở `scripts/audio/sound_bank.gd`
 - `scripts/data/item_db.gd`: số liệu vật phẩm, cây trồng, cá, đồ ăn; `shop_db.gd`: các cửa hàng (giờ mở, hàng bán, dịch vụ: gà, nâng cấp công cụ); `scenes/ui/shop_panel.gd` hiển thị bất kỳ cửa hàng nào
