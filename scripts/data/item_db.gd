@@ -66,6 +66,9 @@ const ITEMS := {
 	"coal": {"name": "Than", "type": TYPE_MATERIAL, "icon": 26, "sell": 15, "price": 60},
 	"quartz": {"name": "Thạch anh", "type": TYPE_MATERIAL, "icon": 62, "sell": 50},
 	"amethyst": {"name": "Thạch anh tím", "type": TYPE_MATERIAL, "icon": 63, "sell": 120},
+	# Picked up on the sand at the ferry landing (Forage).
+	"vo_so": {"name": "Vỏ sò", "type": TYPE_MATERIAL, "icon": 64, "sell": 25},
+	"con_hen": {"name": "Con hến", "type": TYPE_MATERIAL, "icon": 65, "sell": 35},
 
 	"ginger_tea": {"name": "Trà gừng", "type": TYPE_FOOD, "icon": 27, "sell": 10, "price": 30, "energy": 75},
 	"bread": {"name": "Bánh mì", "type": TYPE_FOOD, "icon": 28, "sell": 20, "price": 60, "energy": 150},

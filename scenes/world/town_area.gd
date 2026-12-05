@@ -13,6 +13,10 @@ extends Zone
 ## Vu Lan lanterns work there like on the farm's river (its cells join map.river/fishable).
 
 const SIZE := Vector2i(48, 38)
+## The player reached the lane south (to the ferry landing).
+signal ferry_reached
+
+const SIGN_TEX: Texture2D = preload("res://assets/sprites/signpost.png")
 const SHOPS_TEX: Texture2D = preload("res://assets/sprites/town_shops.png")
 const FOUNTAIN_TEX: Texture2D = preload("res://assets/sprites/fountain.png")
 const BENCH_TEX: Texture2D = preload("res://assets/sprites/bench.png")
@@ -64,6 +68,8 @@ var building_doors: Dictionary = {} # BUILDINGS id -> Interactable
 var window_rects: Array[Rect2] = []
 var lamps: Array[Sprite2D] = []
 var exit_hint: Array = []
+var south_hint: Array = [] # [world pos, text] at the lane down to the ferry
+var south_spot := Vector2.ZERO # where the player arrives back from the ferry
 var villagers: Dictionary = {} # id -> Villager
 var festival_decor: Array[Sprite2D] = []
 ## Festival props: "stall" / "carp" -> Interactable, "lanterns" -> Array of Interactable.
@@ -89,6 +95,7 @@ func _init() -> void:
 func build(map: MapBuilder, ground: TileMapLayer) -> void:
 	var paths: Dictionary = {}
 	_mark_path(paths, Rect2i(LANE_COL - 1, 0, 2, STREETS[0]))
+	_mark_path(paths, Rect2i(LANE_COL - 1, STREETS[2], 2, SIZE.y - STREETS[2]))
 	for row in STREETS:
 		_mark_path(paths, Rect2i(3, row, SIZE.x - 6, 2))
 	_mark_path(paths, Rect2i(3, STREETS[0], 2, STREETS[2] - STREETS[0]))
@@ -109,6 +116,8 @@ func build(map: MapBuilder, ground: TileMapLayer) -> void:
 		lamps.append(sprite)
 		_taken[c] = true
 	_make_pond(map)
+	_mark(Rect2i(LANE_COL + 1, 1, 1, 1))
+	_mark(Rect2i(LANE_COL + 1, SIZE.y - 3, 1, 1))
 	_plant_trees(map)
 	_make_festival_props(map)
 	_build_grid()
@@ -129,6 +138,17 @@ func build(map: MapBuilder, ground: TileMapLayer) -> void:
 	add_edges(SIZE)
 	add_exit(Rect2((LANE_COL - 1) * TILE, 0, 32, 8))
 	exit_hint = [position + Vector2(LANE_COL * TILE, 16), "Lối về → Nông trại (đi tiếp về phía Bắc)"]
+	var south := Area2D.new()
+	south.name = "SouthExit"
+	south.collision_layer = 0
+	south.collision_mask = 2
+	add_rect_shape(south, Rect2((LANE_COL - 1) * TILE, SIZE.y * TILE - 8, 32, 8))
+	south.body_entered.connect(func(_b: Node2D) -> void: ferry_reached.emit())
+	add_child(south)
+	south_hint = [position + Vector2(LANE_COL * TILE, SIZE.y * TILE - 16), "Lối ra → Bến Đò (đi tiếp về phía Nam)"]
+	south_spot = position + Vector2(LANE_COL * TILE, SIZE.y * TILE - 26)
+	for c in [Vector2i(LANE_COL + 1, 1), Vector2i(LANE_COL + 1, SIZE.y - 3)]:
+		map.add_prop("Signpost", SIGN_TEX, _world(c) + Vector2(8, 15), Rect2(-3, -4, 6, 4), Rect2(), 8.0)
 
 
 ## Who is out and where for `day` at `hour`. With `walk`, villagers walk to new spots (the

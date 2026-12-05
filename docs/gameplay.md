@@ -97,6 +97,13 @@ Bố cục kiểu "trang trại ven sông": con sông lớn chia đôi Bắc/Nam
 - **Cây đa** (bờ nam, cạnh đường lớn): ngồi nghỉ dưới gốc hồi 60 thể lực, mỗi ngày một lần.
 - Trang trại lúc đầu đầy đá, cành khô, gốc cây, cây non và cỏ dại để dọn và khai thác.
 
+## Bến Đò
+
+- Từ đình làng đi theo lối xuống phía Nam (có biển chỉ đường) là tới **Bến Đò** (`scenes/world/ferry_area.gd`): bãi đất ven sông lớn, cầu tàu gỗ và con đò neo bên cạnh.
+- Câu cá được từ bờ và từ cầu tàu (cá sông).
+- Mỗi sáng sóng đánh **vỏ sò** (25G) và **con hến** (35G) lên bãi, tối đa 8 món, có quanh năm.
+- **Quán nước**: trà đá 30G, hồi 50 thể lực.
+
 ## Mỏ nhiều tầng
 
 - Hang là tầng 1 của mỏ, sâu 20 tầng (`scenes/world/mine.gd`). Mỗi hòn đá đập vỡ có cơ hội lộ ra **thang xuống**; hòn cuối cùng của tầng chắc chắn có thang. Xuống tầng thì tầng mới đầy đá, mỗi tầng thêm 1 hòn.

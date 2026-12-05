@@ -1115,6 +1115,7 @@ func _test_weather_and_villagers(main: Node, farm, gs, gt, spot: Vector2i) -> vo
 	await _test_landmarks(farm, gs, gt)
 	_test_town_buildings(farm, gs, gt)
 	await _test_mine(farm, gs)
+	await _test_ferry(farm, gs)
 	gt.day = 1
 	farm.go_to("farm")
 
@@ -1365,4 +1366,31 @@ func _test_mine(farm, gs) -> void:
 	farm.resources.on_new_day()
 	farm.mine.reset()
 	check(farm.mine.level() == 1, "the mine is back to floor 1 in the morning")
+	farm.go_to("farm")
+
+
+# --- bến đò --------------------------------------------------------------------------
+
+func _test_ferry(farm, gs) -> void:
+	print("[ferry landing]")
+	var ferry = farm.ferry
+	farm.go_to("town")
+	farm.go_to("ferry")
+	await physics_frame
+	check(farm.zone == "ferry" and ferry.bounds.has_point(farm.player.global_position), "the lane south of the village leads to the ferry")
+	var origin := Vector2i(ferry.position / 16)
+	var pier_end: Vector2i = origin + ferry.PIER.position + Vector2i(0, ferry.PIER.size.y - 1)
+	var reach := _reachable(farm, ferry.entry_spot, Rect2i(origin, ferry.SIZE))
+	check(reach.has(pier_end), "you can walk to the end of the pier")
+	check(farm.is_fishable(pier_end + Vector2i(0, 1)) and farm.is_fishable(origin + Vector2i(5, 18)), "fish bite off the pier and the bank")
+	var shells := 0
+	for c in ferry.shore_cells:
+		if farm.forage.at(c) in ["vo_so", "con_hen"]:
+			shells += 1
+	check(shells > 0, "shells and clams wash up on the sand")
+	gs.set_energy(100)
+	gs.add_gold(100)
+	check(ferry.buy_tea() and gs.energy == 100 + ferry.TEA_ENERGY, "iced tea at the hut restores energy")
+	farm.go_to("town")
+	check(farm.zone == "town" and farm.player.global_position == farm.town.south_spot, "back up the lane into the village")
 	farm.go_to("farm")

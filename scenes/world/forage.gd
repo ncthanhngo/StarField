@@ -8,10 +8,15 @@ const FARM_DAILY := 2
 const FOREST_DAILY := 4
 const FARM_MAX := 6
 const FOREST_MAX := 14
+const SHORE_DAILY := 3
+const SHORE_MAX := 8
+const SHORE_POOL := ["vo_so", "vo_so", "con_hen"]
 
 var items: Dictionary = {} # cell -> {"id": String, "node": Sprite2D, "forest": bool}
 var _farm: Farm
 var _forest_cells: Array[Vector2i] = []
+## Sand at the ferry landing (FerryArea): shells and clams wash up there all year.
+var shore_cells: Array[Vector2i] = []
 var _rng := RandomNumberGenerator.new()
 
 
@@ -39,6 +44,7 @@ func grow(season: String) -> void:
 	_scatter(_farm_cells(), FARM_DAILY, FARM_MAX, pool, false)
 	_scatter(_forest_cells.filter(func(c: Vector2i) -> bool: return _farm.resources.at(c) == null),
 		FOREST_DAILY, FOREST_MAX, pool, true)
+	_scatter(shore_cells.duplicate(), SHORE_DAILY, SHORE_MAX, SHORE_POOL, true)
 
 
 ## Picks up the forage on `cell`. Returns false when there is none.
@@ -94,7 +100,7 @@ func _take(cell: Vector2i) -> void:
 func _scatter(cells: Array, daily: int, cap: int, pool: Array, forest: bool) -> void:
 	var have := 0
 	for f: Dictionary in items.values():
-		if f.forest == forest:
+		if f.forest == forest and (f.id in SHORE_POOL) == (pool == SHORE_POOL):
 			have += 1
 	for i in mini(daily, cap - have):
 		if cells.is_empty():

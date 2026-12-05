@@ -53,6 +53,7 @@ func make_all() -> void:
 	_save(_large_stump(), "large_stump.png")
 	load("res://tools/farm_props_art.gd").new(self).make_all()
 	load("res://tools/town_buildings_art.gd").new(self).make_all()
+	load("res://tools/ferry_art.gd").new(self).make_all()
 
 
 func _save(img: Image, file: String) -> void:
@@ -1044,6 +1045,17 @@ func draw_icon(c: Image, idx: int) -> void:
 				g._rect(c, x, 8 - h, 1, h * 2 + 1, col.darkened(0.15))
 			g._px(c, 3 - int(long), 7, Color.BLACK)
 			g._rect(c, 6, 5, 3, 1, col.darkened(0.3))
+		64: # scallop shell
+			g._ellipse(c, 8, 8, 6, 5, Color("f0c8a8"))
+			g._rect(c, 2, 9, 13, 5, Color(0, 0, 0, 0))
+			g._ellipse(c, 8, 9, 6, 2, Color("f0c8a8"))
+			for x in [4, 7, 10]:
+				g._line(c, 8, 12, x, 4, Color("d09070"))
+			g._rect(c, 6, 11, 5, 3, Color("d09070"))
+		65: # river clam
+			g._ellipse(c, 8, 9, 6, 4.5, Color("5a5040"))
+			g._ellipse(c, 8, 8, 5, 3, Color("7a7058"))
+			g._rect(c, 4, 9, 9, 1, Color("3a3428"))
 		62: # quartz
 			g._rect(c, 5, 5, 3, 9, Color("e8e8f8"))
 			g._rect(c, 8, 3, 3, 11, Color("ffffff"))

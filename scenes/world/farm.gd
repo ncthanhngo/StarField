@@ -49,6 +49,7 @@ var coop: CoopInterior
 var cave: CaveInterior
 var forest: ForestArea
 var town: TownArea
+var ferry: FerryArea
 var zones: Dictionary = {} # zone id -> Zone
 var zone := "farm"
 ## In a room (house, greenhouse, coop, cave); false on the farm and in the forest.
@@ -120,6 +121,7 @@ func _ready() -> void:
 	forage = Forage.new()
 	forage.name = "Forage"
 	add_child(forage)
+	forage.shore_cells = ferry.shore_cells
 	forage.setup(self, forest.free_cells)
 	interior.bed.interacted.connect(func() -> void: sleep_requested.emit())
 	for id in map.doors:
@@ -157,6 +159,8 @@ func _ready() -> void:
 		zones[id].exit_reached.connect(_on_zone_exit.bind(id))
 	map.shipping_bin.interacted.connect(_on_ship)
 	map.mailbox.interacted.connect(_read_mail)
+	ferry.tea.interacted.connect(ferry.buy_tea)
+	town.ferry_reached.connect(func() -> void: if zone == "town": travel_requested.emit("ferry", true))
 	services = TownServices.new(self)
 	for id: String in town.building_doors:
 		town.building_doors[id].interacted.connect(services.use.bind(id))
@@ -503,6 +507,8 @@ func go_to(target: String) -> void:
 		_set_zone("farm", map.return_spots.get(zone, map.home_spot), facing)
 	elif target == "town" and zone.begins_with("shop_"): # out of a shop onto its street
 		_set_zone("town", town.door_spot(zone.trim_prefix("shop_")), Vector2i.DOWN)
+	elif target == "town" and zone == "ferry":
+		_set_zone("town", town.south_spot, Vector2i.UP)
 	else:
 		if target == "cave" and zone == "farm":
 			mine.reset()
@@ -578,7 +584,7 @@ func _on_zone_exit(id: String) -> void:
 	var z: Zone = zones[id]
 	if not z.outdoor:
 		Sfx.play("door")
-	travel_requested.emit("town" if id.begins_with("shop_") else "farm", z.outdoor)
+	travel_requested.emit("town" if id.begins_with("shop_") or id == "ferry" else "farm", z.outdoor)
 
 
 # --- map bounds & camera -----------------------------------------------------
@@ -648,17 +654,19 @@ func _build_zones() -> void:
 	cave = CaveInterior.new()
 	forest = ForestArea.new()
 	town = TownArea.new()
+	ferry = FerryArea.new()
 	var rooms: Array[Zone] = []
 	for id: String in TownArea.SHOP_FRAMES:
 		var room := ShopInterior.new(id)
 		town.shop_rooms[id] = room
 		rooms.append(room)
-	for z: Zone in [interior, greenhouse, coop, cave, forest, town] + rooms:
+	for z: Zone in [interior, greenhouse, coop, cave, forest, town, ferry] + rooms:
 		zones[z.zone_id] = z
 		add_child(z)
 		move_child(z, entities.get_index())
 	forest.build(map, ground)
 	town.build(map, ground)
+	ferry.build(map, ground)
 
 
 ## What to tell the player about the spot in front of them (HUD prompt), or "".
@@ -680,7 +688,7 @@ func prompt_text() -> String:
 		return "[C] Nhặt trứng"
 	if forage.at(cell) != "":
 		return "[C] Nhặt %s" % ItemDB.get_item_name(forage.at(cell))
-	var hints: Array = map.hints + [forest.exit_hint, town.exit_hint]
+	var hints: Array = map.hints + [forest.exit_hint, town.exit_hint, town.south_hint, ferry.exit_hint]
 	for h in hints:
 		if player.global_position.distance_to(h[0]) < 40.0:
 			return h[1]

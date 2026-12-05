@@ -1,0 +1,153 @@
+class_name FerryArea
+extends Zone
+## Bến đò, the old ferry landing south of the village: a lane down from the đình, a sandy
+## bank along a wide river, a plank pier with the ferry boat moored beside it, and a
+## thatched tea hut. Fishing works from the bank and the pier (its water joins map.river /
+## fishable); shells and clams wash up on the sand each morning (Forage.shore_cells).
+
+const SIZE := Vector2i(40, 24)
+const BOAT_TEX: Texture2D = preload("res://assets/sprites/ferry_boat.png")
+const HUT_TEX: Texture2D = preload("res://assets/sprites/tea_hut.png")
+const SIGN_TEX: Texture2D = preload("res://assets/sprites/signpost.png")
+const LANE_COL := 20 # the lane from the village runs in columns 19 and 20
+const SAND := Rect2i(2, 12, 36, 4)
+const WATER_ROW := 16
+const PIER := Rect2i(19, 16, 2, 4)
+const HUT_CELL := Vector2i(9, 11) # bottom-centre of the hut
+const TEA_PRICE := 30
+const TEA_ENERGY := 50
+
+var exit_hint: Array = []
+var shore_cells: Array[Vector2i] = [] # sand cells (world) where shells wash up
+var tea: Interactable
+var _taken: Dictionary = {}
+var _rng := RandomNumberGenerator.new()
+
+
+func _init() -> void:
+	super("ferry")
+	outdoor = true
+	bounds = Rect2(position, Vector2(SIZE * TILE))
+	entry_spot = position + Vector2(LANE_COL * TILE, 28)
+	_rng.seed = 8383
+
+
+func build(map: MapBuilder, ground: TileMapLayer) -> void:
+	var origin := Vector2i(position / TILE)
+	var paths: Dictionary = {}
+	for r in [Rect2i(LANE_COL - 1, 0, 2, SAND.position.y), SAND]:
+		for y in range(r.position.y, r.end.y):
+			for x in range(r.position.x, r.end.x):
+				paths[origin + Vector2i(x, y)] = true
+				_taken[Vector2i(x, y)] = true
+	paint_ground(map, ground, SIZE, paths)
+	_make_river(map, origin)
+	for x in range(SAND.position.x, SAND.end.x):
+		for y in range(SAND.position.y + 1, SAND.end.y):
+			if absi(x - LANE_COL) > 2:
+				shore_cells.append(origin + Vector2i(x, y))
+	# the boat beside the pier, the tea hut on the bank, a signpost by the lane
+	var boat := Sprite2D.new()
+	boat.texture = BOAT_TEX
+	boat.position = position + Vector2((PIER.end.x + 2) * TILE, (WATER_ROW + 2) * TILE + 4)
+	boat.material = map.sway(0.3)
+	map._entities.add_child(boat)
+	var hut := map.add_prop("TeaHut", HUT_TEX, _world(HUT_CELL) + Vector2(8, 15), Rect2(-26, -20, 52, 18), Rect2(), 56.0)
+	tea = map._add_interactable(hut, "Quán nước: trà đá %dG (+%d thể lực)" % [TEA_PRICE, TEA_ENERGY], Vector2(0, -4), Vector2(48, 12))
+	tea.needs_interact = true
+	_mark(Rect2i(HUT_CELL.x - 2, HUT_CELL.y - 3, 5, 4))
+	map.add_prop("Signpost", SIGN_TEX, _world(Vector2i(LANE_COL + 1, 2)) + Vector2(8, 15), Rect2(-3, -4, 6, 4), Rect2(), 8.0)
+	_mark(Rect2i(LANE_COL + 1, 2, 1, 1))
+	_plant_trees(map)
+	for i in 30:
+		var c := Vector2i(_rng.randi_range(1, SIZE.x - 2), _rng.randi_range(1, SAND.position.y - 1))
+		if not _taken.has(c):
+			map._ground_decal(DecorCatalog.pick(DecorCatalog.FLOWERS if i % 3 == 0 else DecorCatalog.TUFTS, _rng),
+				_world(c) + Vector2(8, 14))
+	add_edges(SIZE)
+	add_exit(Rect2((LANE_COL - 1) * TILE, 0, 32, 8))
+	exit_hint = [position + Vector2(LANE_COL * TILE, 16), "Lối về → Làng Bến Sông (đi tiếp về phía Bắc)"]
+
+
+## Sells a glass of iced tea for energy. Returns false without the money.
+func buy_tea() -> bool:
+	if not GameState.spend_gold(TEA_PRICE):
+		GameState.notify("Không đủ %dG mua trà đá." % TEA_PRICE)
+		Sfx.play("error")
+		return false
+	GameState.add_energy(TEA_ENERGY)
+	Sfx.play("eat")
+	GameState.notify("Ly trà đá mát lạnh bên sông (+%d thể lực)." % TEA_ENERGY)
+	return true
+
+
+## Wide river across the bottom (beyond the zone's sides too), pier planks into it.
+func _make_river(map: MapBuilder, origin: Vector2i) -> void:
+	var water: Dictionary = {}
+	for y in range(WATER_ROW, SIZE.y + 2):
+		for x in range(-2, SIZE.x + 2):
+			water[origin + Vector2i(x, y)] = true
+	var body := StaticBody2D.new()
+	body.name = "River"
+	add_child(body)
+	for c: Vector2i in water:
+		var local := c - origin
+		map.river[c] = true
+		if PIER.has_point(local):
+			map.bridge_cells[c] = true
+			map._bridge.set_cell(c, MapBuilder.SRC_CAMPING, MapBuilder.T_BRIDGE[local.x - PIER.position.x])
+			continue
+		var t := map._autotile(c, water)
+		map._water.set_cell(c, MapBuilder.SRC_WATER_CORNERS if t[0] else MapBuilder.SRC_WATER, t[1])
+		if local.x >= 0 and local.x < SIZE.x and local.y < SIZE.y:
+			add_rect_shape(body, Rect2(Vector2(local * TILE), Vector2(TILE, TILE)))
+		var open := true
+		for d in [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]:
+			open = open and water.has(c + d)
+		if open:
+			map.fishable[c] = true
+	for y in range(WATER_ROW, SIZE.y):
+		for x in range(SIZE.x):
+			_taken[Vector2i(x, y)] = true
+
+
+func _plant_trees(map: MapBuilder) -> void:
+	var cells: Array[Vector2i] = []
+	for y in range(1, SAND.position.y):
+		for x in range(-1, SIZE.x + 1):
+			cells.append(Vector2i(x, y))
+	map._shuffle(cells)
+	for local in cells:
+		var edge := mini(local.x, SIZE.x - 1 - local.x)
+		if _rng.randf() > (0.75 if edge < 2 or local.y < 2 else 0.1):
+			continue
+		var spec := DecorCatalog.pick_tree(_rng)
+		var tex := DecorCatalog.tex(spec[0])
+		var w := ceili(tex.get_width() / float(TILE))
+		var h := ceili(tex.get_height() / float(TILE))
+		var base := Rect2i(local.x - w / 2, local.y - h / 2, w, h / 2 + 1)
+		if _hits(base) or base.end.y > SAND.position.y:
+			continue
+		var trunk_w: float = spec[2]
+		var tree := map.add_prop("Tree", tex, _world(local) + Vector2(8, 14), Rect2(-trunk_w * 0.5, -10, trunk_w, 8),
+			Rect2(), tex.get_width() * 0.62)
+		(tree.get_node("Sprite") as Sprite2D).material = map.sway(1.4 if h >= 4 else 0.9)
+		_mark(base)
+
+
+func _world(local: Vector2i) -> Vector2:
+	return position + Vector2(local * TILE)
+
+
+func _mark(r: Rect2i) -> void:
+	for y in range(r.position.y, r.end.y):
+		for x in range(r.position.x, r.end.x):
+			_taken[Vector2i(x, y)] = true
+
+
+func _hits(r: Rect2i) -> bool:
+	for y in range(r.position.y, r.end.y):
+		for x in range(r.position.x, r.end.x):
+			if _taken.has(Vector2i(x, y)):
+				return true
+	return false
