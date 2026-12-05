@@ -1113,6 +1113,7 @@ func _test_weather_and_villagers(main: Node, farm, gs, gt, spot: Vector2i) -> vo
 	check(gs.count_of("hoa_dang") == 0, "a lantern released on the village pond")
 	await _test_menu_and_crafting(main, farm, gs)
 	await _test_landmarks(farm, gs, gt)
+	_test_town_buildings(farm, gs, gt)
 	gt.day = 1
 	farm.go_to("farm")
 
@@ -1281,3 +1282,33 @@ func _test_landmarks(farm, gs, gt) -> void:
 	farm._rest_at_banyan()
 	check(gs.energy == 100 + farm.BANYAN_REST, "resting under the banyan gives energy once a day")
 	main.get_node("HUD")._close_modal()
+
+
+# --- the third street: clinic, school, đình, homes ---------------------------------------
+
+func _test_town_buildings(farm, gs, gt) -> void:
+	print("[town buildings]")
+	var town = farm.town
+	var TA = load("res://scenes/world/town_area.gd")
+	var reach := _reachable(farm, town.door_spot("general"), Rect2i(Vector2i(town.position / 16), town.SIZE))
+	var all_reach := true
+	for id in TA.BUILDINGS:
+		var door: Vector2i = TA.BUILDINGS[id].door
+		all_reach = all_reach and reach.has(Vector2i(town.position / 16) + door) and town.walkable(door)
+	check(all_reach, "every new building's door can be reached on foot")
+	check(town.path(town.spot(Vector2i(24, 2)), TA.BUILDINGS.school.door).size() > 10, "villagers can walk to the school")
+	town.refresh(6, 9.0)
+	check(not town.villagers.co_hanh.present and town.villagers.co_hanh.door_cell == TA.BUILDINGS.school.door,
+		"Cô Hạnh teaches at the school in the morning")
+	check(not town.villagers.be_na.present and town.villagers.be_na.door_cell == TA.BUILDINGS.school.door, "and Bé Na is in class")
+	town.refresh(6, 22.0)
+	check(town.villagers.ong_nam.door_cell == TA.BUILDINGS.nam_house.door, "Ông Năm sleeps in his own house")
+	town.refresh(6, 8.0)
+	check(town.villagers.ong_nam.present, "and comes out again in the morning")
+	var TS = load("res://scenes/world/town_services.gd")
+	var board: String = TS.board_text(10)
+	check(board.contains("Thanh Minh") and board.contains("Ngày mai"), "the đình notice board lists the next festival and the weather")
+	gs.set_energy(10)
+	gs.add_gold(1000)
+	var gold: int = gs.gold
+	check(farm.services.heal() and gs.energy == gs.MAX_ENERGY and gs.gold == gold - TS.CLINIC_FEE, "the clinic restores energy for a fee")

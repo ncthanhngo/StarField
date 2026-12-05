@@ -297,6 +297,15 @@ Ngày lễ: quảng trường treo cờ cả ngày; trong giờ hội cả làng
 
 Món ăn lễ hội (không bán ở tiệm): bánh chưng +300 thể lực, bánh trôi +100, rượu nếp +125, bánh trung thu +250. Đèn hoa đăng chỉ thả được vào tối Vu Lan.
 
+### Đường thứ ba
+
+Phía Nam quảng trường có thêm một con đường với các công trình của làng (`TownArea.BUILDINGS`, `scenes/world/town_services.gd`):
+
+- **Trạm y tế** (9:00–17:00): khám 150G, hồi đầy thể lực.
+- **Lớp học**: Cô Hạnh dạy và Bé Na đi học buổi sáng (8:00–12:00, chiều Cô Hạnh quay lại lớp tới 15:00).
+- **Đình làng**: điểm nhấn của làng. Bảng tin ghi thời tiết ngày mai, lễ hội sắp tới và sinh nhật dân làng trong tuần.
+- **Nhà Ông Năm, nhà Cô Hạnh**: tối về nhà riêng. Gõ cửa khi họ ở nhà thì họ trả lời.
+
 ## Câu cá
 
 1. Cầm cần câu, quay mặt về phía sông hoặc suối (trong vòng 6 ô). Giữ nút hành động: nhân vật cầm cần bằng hai tay và vung cần ra sau, một thanh lực bên cạnh nhấp nhô lên xuống. Thả nút để quăng (tốn 20 thể lực). Lực càng cao thì phao bay càng xa, từ 1 đến 6 ô, dừng ở ô nước xa nhất trong tầm.

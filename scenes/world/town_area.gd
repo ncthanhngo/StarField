@@ -2,7 +2,9 @@ class_name TownArea
 extends Zone
 ## Làng Bến Sông, the village south of the farm. Painted onto the farm's ground layer far
 ## off the map: a lane in from the north, a main street with three shops, a cobbled square
-## with a fountain and benches, a second street with two more shops, lamps, a ring of trees.
+## with a fountain and benches, a second street with two more shops, a third street with
+## the clinic, the school, the communal hall (đình) and two villagers' homes (BUILDINGS),
+## lamps, a ring of trees.
 ## Shop doors open that shop's window (ShopDB) during its opening hours. Villagers
 ## (TownDB) follow their daily schedules along the streets (`path`, an A* grid of street
 ## and square cells); on festival days they gather around the fountain, the square is hung
@@ -10,7 +12,7 @@ extends Zone
 ## The village pond west of the square has a plank dock: fishing, watering-can refills and
 ## Vu Lan lanterns work there like on the farm's river (its cells join map.river/fishable).
 
-const SIZE := Vector2i(48, 26)
+const SIZE := Vector2i(48, 38)
 const SHOPS_TEX: Texture2D = preload("res://assets/sprites/town_shops.png")
 const FOUNTAIN_TEX: Texture2D = preload("res://assets/sprites/fountain.png")
 const BENCH_TEX: Texture2D = preload("res://assets/sprites/bench.png")
@@ -19,6 +21,17 @@ const LAMP_TEX: Texture2D = preload("res://assets/sprites/lamp_post.png")
 const BUNTING_TEX: Texture2D = preload("res://assets/sprites/bunting.png")
 const STALL_TEX: Texture2D = preload("res://assets/sprites/stall.png")
 const LANTERN_TEX: Texture2D = preload("res://assets/sprites/lantern.png")
+const BUILDINGS_TEX: Texture2D = preload("res://assets/sprites/town_buildings.png")
+const DINH_TEX: Texture2D = preload("res://assets/sprites/dinh.png")
+## Buildings on the third street: door cell (local, as in DOORS) and frame of
+## town_buildings.png (the đình has its own sprite). Villagers go in by `goal_door`.
+const BUILDINGS := {
+	"clinic": {"door": Vector2i(8, 32), "frame": 0, "name": "Trạm y tế"},
+	"school": {"door": Vector2i(16, 32), "frame": 1, "name": "Lớp học"},
+	"dinh": {"door": Vector2i(24, 32), "frame": -1, "name": "Đình làng"},
+	"nam_house": {"door": Vector2i(33, 32), "frame": 2, "name": "Nhà Ông Năm"},
+	"hanh_house": {"door": Vector2i(40, 32), "frame": 3, "name": "Nhà Cô Hạnh"},
+}
 ## Festival props (local cells): the bầu cua stall, riddle lanterns, the carp-release spot.
 const STALL_CELL := Vector2i(16, 16)
 const LANTERN_CELLS: Array[Vector2i] = [Vector2i(18, 13), Vector2i(30, 13), Vector2i(18, 20), Vector2i(30, 20),
@@ -40,12 +53,14 @@ const DOORS := {
 	"carpenter": Vector2i(10, 21), "diner": Vector2i(38, 21),
 }
 const LANE_COL := 24 # the lane from the farm runs in columns 23 and 24
-const STREETS: Array[int] = [10, 21] # rows of the two streets (2 rows each)
+const STREETS: Array[int] = [10, 21, 32] # rows of the three streets (2 rows each)
 const SQUARE := Rect2i(16, 12, 16, 9)
-const LAMPS: Array[Vector2i] = [Vector2i(15, 9), Vector2i(33, 9), Vector2i(14, 23), Vector2i(34, 23)]
+const LAMPS: Array[Vector2i] = [Vector2i(15, 9), Vector2i(33, 9), Vector2i(14, 23), Vector2i(34, 23),
+	Vector2i(12, 34), Vector2i(20, 34), Vector2i(29, 34), Vector2i(37, 34)]
 const BENCHES: Array[Vector2i] = [Vector2i(19, 14), Vector2i(29, 14), Vector2i(19, 19), Vector2i(29, 19)]
 
 var doors: Dictionary = {} # shop id -> Interactable
+var building_doors: Dictionary = {} # BUILDINGS id -> Interactable
 var window_rects: Array[Rect2] = []
 var lamps: Array[Sprite2D] = []
 var exit_hint: Array = []
@@ -76,12 +91,14 @@ func build(map: MapBuilder, ground: TileMapLayer) -> void:
 	_mark_path(paths, Rect2i(LANE_COL - 1, 0, 2, STREETS[0]))
 	for row in STREETS:
 		_mark_path(paths, Rect2i(3, row, SIZE.x - 6, 2))
-	_mark_path(paths, Rect2i(3, STREETS[0], 2, STREETS[1] - STREETS[0]))
-	_mark_path(paths, Rect2i(SIZE.x - 5, STREETS[0], 2, STREETS[1] - STREETS[0]))
+	_mark_path(paths, Rect2i(3, STREETS[0], 2, STREETS[2] - STREETS[0]))
+	_mark_path(paths, Rect2i(SIZE.x - 5, STREETS[0], 2, STREETS[2] - STREETS[0]))
 	paint_ground(map, ground, SIZE, paths)
 	_make_square(map)
 	for id in DOORS:
 		_make_shop(map, id)
+	for id in BUILDINGS:
+		_make_building(map, id)
 	for c in LAMPS:
 		var lamp := map.add_prop("LampPost", LAMP_TEX, _world(c) + Vector2(8, 15), Rect2(-3, -4, 6, 4),
 			Rect2(0, 0, 16, 32), 10.0)
@@ -145,11 +162,11 @@ func refresh(day: int, hour: float, walk := false) -> void:
 				v.walk_to(door_of(id), true, indoor_spot(id))
 			else:
 				v.place_inside(indoor_spot(id))
-		elif g is String: # home
+		elif g is String: # home, school, ...
 			if out_walking:
-				v.walk_to(door_of(id), true)
+				v.walk_to(goal_door(id, g), true)
 			else:
-				v.go_inside()
+				v.go_inside(goal_door(id, g))
 		elif walk:
 			v.walk_to(g)
 		else:
@@ -168,6 +185,16 @@ func spot(local: Vector2i) -> Vector2:
 
 func door_of(villager: String) -> Vector2i:
 	return DOORS[TownDB.VILLAGERS[villager].house]
+
+
+## The door `villager` goes in by for a schedule place: "home" (their own house if they
+## have one, else their shop) or a BUILDINGS id.
+func goal_door(villager: String, goal: String) -> Vector2i:
+	var data: Dictionary = TownDB.VILLAGERS[villager]
+	var place: String = data.get("home", data.house) if goal == "home" else goal
+	if BUILDINGS.has(place):
+		return BUILDINGS[place].door
+	return DOORS[data.house]
 
 
 ## Where `villager` stands inside their shop: keepers behind the counter, others by the door.
@@ -215,7 +242,7 @@ func _build_grid() -> void:
 	_grid.update()
 	_grid.fill_solid_region(_grid.region, true)
 	var open: Array[Rect2i] = [Rect2i(LANE_COL - 1, 0, 2, STREETS[0]), SQUARE,
-		Rect2i(3, STREETS[0], 2, STREETS[1] - STREETS[0]), Rect2i(SIZE.x - 5, STREETS[0], 2, STREETS[1] - STREETS[0]),
+		Rect2i(3, STREETS[0], 2, STREETS[2] - STREETS[0]), Rect2i(SIZE.x - 5, STREETS[0], 2, STREETS[2] - STREETS[0]),
 		Rect2i(LANE_COL - 1, STREETS[0], 2, SQUARE.position.y - STREETS[0]),
 		Rect2i(LANE_COL - 1, SQUARE.end.y, 2, STREETS[1] - SQUARE.end.y)]
 	for row in STREETS:
@@ -339,6 +366,29 @@ func _make_shop(map: MapBuilder, id: String) -> void:
 		window_rects.append(Rect2(foot + Vector2(18, -17), Vector2(8, 7))) # the forge
 	_mark(Rect2i(door_cell.x - 3, door_cell.y - 5, 6, 5))
 	for dx in [-2, 1]:
+		map._ground_decal(DecorCatalog.pick(DecorCatalog.FLOWERS, _rng), foot + Vector2(dx * 16 + 8, -2))
+
+
+## A clinic, school, cottage (80x80 frame) or the đình (128x96) above the third street.
+func _make_building(map: MapBuilder, id: String) -> void:
+	var b: Dictionary = BUILDINGS[id]
+	var door_cell: Vector2i = b.door
+	var foot := _world(door_cell)
+	var prop: StaticBody2D
+	if b.frame < 0:
+		prop = map.add_prop("Dinh", DINH_TEX, foot, Rect2(-58, -40, 116, 38), Rect2(), 120.0)
+		_mark(Rect2i(door_cell.x - 4, door_cell.y - 6, 8, 6))
+		for wx in [-38, 28]:
+			window_rects.append(Rect2(foot + Vector2(wx, -40), Vector2(10, 12)))
+	else:
+		prop = map.add_prop("Building", BUILDINGS_TEX, foot, Rect2(-37, -42, 74, 39), Rect2(b.frame * 80, 0, 80, 80), 90.0)
+		_mark(Rect2i(door_cell.x - 3, door_cell.y - 5, 6, 5))
+		for wx in [-26, 12]:
+			window_rects.append(Rect2(foot + Vector2(wx + 2, -30), Vector2(8, 7)))
+	var door := map._add_interactable(prop, b.name, Vector2(0, -6), Vector2(16, 12))
+	door.needs_interact = true
+	building_doors[id] = door
+	for dx in [-3, 2]:
 		map._ground_decal(DecorCatalog.pick(DecorCatalog.FLOWERS, _rng), foot + Vector2(dx * 16 + 8, -2))
 
 

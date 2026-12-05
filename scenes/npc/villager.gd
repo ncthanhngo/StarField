@@ -20,6 +20,8 @@ var town: TownArea
 var _spot_cell := Vector2i.ZERO
 var _path: Array[Vector2] = []
 var _going_in := false
+## The door they went in by (local cell); they come back out there.
+var door_cell := Vector2i(-1, -1)
 var _inside_spot := Vector2.INF # where to stand once in (INF: out of sight)
 var _wait := 0.0
 var _facing := Vector2i.DOWN
@@ -76,10 +78,12 @@ func place(cell: Vector2i) -> void:
 func walk_to(cell: Vector2i, inside := false, inside_spot := Vector2.INF) -> void:
 	if not present or indoors:
 		indoors = false
-		position = town.spot(town.door_of(id))
+		position = town.spot(door_cell if door_cell.x >= 0 else town.door_of(id))
 		set_present(true)
 	_spot_cell = cell
 	_going_in = inside
+	if inside:
+		door_cell = cell
 	_inside_spot = inside_spot
 	_path = town.path(position, cell)
 	_wait = 0.0
@@ -90,17 +94,19 @@ func place_inside(spot: Vector2) -> void:
 	_path.clear()
 	_going_in = false
 	indoors = true
+	door_cell = town.door_of(id)
 	position = spot
 	_facing = Vector2i.DOWN
 	set_present(true)
 
 
-## Goes in (out of sight) at once.
-func go_inside() -> void:
+## Goes in (out of sight) at once, by `door` (local cell; default: their shop's).
+func go_inside(door := Vector2i(-1, -1)) -> void:
 	_path.clear()
 	_going_in = false
 	indoors = false
-	position = town.spot(town.door_of(id))
+	door_cell = door if door.x >= 0 else town.door_of(id)
+	position = town.spot(door_cell)
 	set_present(false)
 
 

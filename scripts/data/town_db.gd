@@ -10,9 +10,11 @@ const TALK_POINTS := 20
 const GIFT_POINTS := {"love": 80, "like": 45, "neutral": 20, "hate": -40}
 const BIRTHDAY_FACTOR := 8
 
-## house: the shop (TownArea.DOORS) they live in. schedule: [hour, place] in order; place is
+## house: the shop (TownArea.DOORS) they live or work in; home: their own house
+## (TownArea.BUILDINGS), if any. schedule: [hour, place] in order; place is
 ## a local street / square cell, "shop" (inside their house: keepers behind the counter,
-## others at the front) or "home" (in, out of sight). They walk between places.
+## others at the front), "home" (in, out of sight) or a TownArea.BUILDINGS id such as
+## "school" (in there). They walk between places.
 ## look: colours swapped onto the farmer sheet (hair, shirt, trousers).
 ## lines: by hearts reached (0, 3, 6): the day picks one.
 const VILLAGERS := {
@@ -68,7 +70,8 @@ const VILLAGERS := {
 			6: ["Em muốn sửa gì ở trang trại cứ gọi anh.",
 			"Có em làm bạn, anh thấy làng này vui hơn."]}},
 	"be_na": {"name": "Bé Na", "role": "cô bé trong làng", "house": "diner",
-		"schedule": [[9, Vector2i(28, 18)], [12, Vector2i(41, 11)], [15, Vector2i(21, 17)], [18, "shop"], [21, "home"]],
+		"schedule": [[8, "school"], [12, Vector2i(41, 11)], [15, Vector2i(21, 17)], [16, Vector2i(10, 33)],
+			[18, "shop"], [21, "home"]],
 		"look": [Color("2a1a10"), Color("e86a9a"), Color("3a6aaa")], "birthday": ["summer", 22],
 		"love": ["wild_berry", "strawberry", "melon"], "like": ["wild_daisy", "bread", "corn"], "hate": ["stone", "coal", "fiber"],
 		"lines": {0: ["Anh chị có thấy con bướm nào bay qua đây không?",
@@ -77,7 +80,7 @@ const VILLAGERS := {
 			"Em vẽ con gà nhà anh chị nè, đẹp không?"],
 			6: ["Lớn lên em cũng muốn làm nông giống anh chị!",
 			"Anh chị là bạn thân nhất của em đó."]}},
-	"ong_nam": {"name": "Ông Năm", "role": "ông lão câu cá", "house": "carpenter",
+	"ong_nam": {"name": "Ông Năm", "role": "ông lão câu cá", "house": "carpenter", "home": "nam_house",
 		"schedule": [[6, Vector2i(9, 13)], [11, Vector2i(19, 13)], [13, Vector2i(10, 13)], [18, "home"]],
 		"look": [Color("e8e8e8"), Color("5a7a9a"), Color("4a4038")], "birthday": ["fall", 24],
 		"love": ["fish_golden", "fish_snakehead"], "like": ["fish_carp", "ruou_nep", "ginger_tea"], "hate": ["wild_daisy", "fiber"],
@@ -87,9 +90,9 @@ const VILLAGERS := {
 			"Thằng Bảy nhà ông suốt ngày đục đẽo, chẳng chịu ngồi câu với ông."],
 			6: ["Cái cần trúc này ông dùng bốn chục năm rồi. Sau này ông để lại cho cháu.",
 			"Ngồi câu với cháu, ông thấy như trẻ lại."]}},
-	"co_hanh": {"name": "Cô Hạnh", "role": "cô giáo làng", "house": "general",
-		"schedule": [[7, Vector2i(14, 11)], [8, Vector2i(26, 18)], [12, "shop"], [14, Vector2i(33, 22)],
-			[17, Vector2i(20, 18)], [20, "home"]],
+	"co_hanh": {"name": "Cô Hạnh", "role": "cô giáo làng", "house": "general", "home": "hanh_house",
+		"schedule": [[7, Vector2i(14, 11)], [8, "school"], [12, "shop"], [13, "school"], [15, Vector2i(33, 22)],
+			[17, Vector2i(20, 18)], [18, Vector2i(26, 33)], [20, "home"]],
 		"look": [Color("1a1010"), Color("f0f0f8"), Color("2a3a6a")], "birthday": ["winter", 5],
 		"love": ["wild_daisy", "banh_trung_thu"], "like": ["tomato", "egg", "bread"], "hate": ["coal", "fish_catfish"],
 		"lines": {0: ["Chào bạn! Mình dạy ở lớp học của làng. Bọn trẻ quý bạn lắm đó.",

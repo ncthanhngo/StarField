@@ -58,6 +58,7 @@ var tools := FarmTools.new(self)
 var social := Social.new(self)
 var games: FestivalGames
 var placeables: Placeables
+var services: TownServices
 var _mail_day := 0 # last day letters were delivered
 var _rested_day := 0 # last day the player rested under the banyan
 var _open_chest := Vector2i(-9999, -9999) # cell of the chest showing its open lid
@@ -151,6 +152,9 @@ func _ready() -> void:
 		zones[id].exit_reached.connect(_on_zone_exit.bind(id))
 	map.shipping_bin.interacted.connect(_on_ship)
 	map.mailbox.interacted.connect(_read_mail)
+	services = TownServices.new(self)
+	for id: String in town.building_doors:
+		town.building_doors[id].interacted.connect(services.use.bind(id))
 	map.well.interacted.connect(tools.refill_from_well)
 	map.banyan.interacted.connect(_rest_at_banyan)
 	map.shop.interacted.connect(_open_shop.bind("seeds"))
