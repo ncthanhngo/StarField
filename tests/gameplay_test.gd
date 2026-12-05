@@ -429,6 +429,7 @@ func _test_seasons_and_skills(main: Node, farm, gs, gt, spot: Vector2i) -> void:
 	check(pr.level("foraging") == 10 and pr.has("gardener") and pr.unlocked.has("skill_max"),
 		"skills, professions and achievements are saved")
 	pr.load_state(saved_progress)
+	await _test_weather_and_villagers(main, farm, gs, gt, spot)
 
 	print("RESULT: %s (%d failures)" % ["PASS" if fails == 0 else "FAIL", fails])
 	quit(fails)
@@ -737,3 +738,132 @@ func _reachable(farm, from: Vector2, area := Rect2i()) -> Dictionary:
 			seen[n] = true
 			todo.append(n)
 	return seen
+
+
+# --- weather, winter, villagers, festivals ---------------------------------------
+
+func _test_weather_and_villagers(main: Node, farm, gs, gt, spot: Vector2i) -> void:
+	var pr = root.get_node("Progress")
+	var TDB = load("res://scripts/data/town_db.gd")
+	print("[weather]")
+	check(gt.weather_for(1) == "sunny" and gt.weather_for(13) == "sunny", "day 1 and festival days are fine")
+	var wet := 0
+	var winter_rain := false
+	for d in range(2, 113):
+		var w: String = gt.weather_for(d)
+		check(w == gt.weather_for(d), "weather is fixed per day") if d == 2 else null
+		if w != "sunny": wet += 1
+		if gt.season(d) == "winter" and w == "rain": winter_rain = true
+		if gt.season(d) != "winter" and w == "snow": winter_rain = true
+	check(wet > 10 and wet < 60 and not winter_rain, "some wet days a year; snow only in winter (%d)" % wet)
+	if farm.plots[spot].crop != "":
+		farm.clear_plot(spot)
+		farm.restore_plot(spot, "", 0, false, 0)
+	farm.plant(spot, "turnip")
+	farm.plots[spot].watered = false
+	gt.weather = "sunny"
+	farm.apply_weather()
+	check(not farm.plots[spot].watered, "sunny days leave the soil dry")
+	gt.weather = "rain"
+	farm.apply_weather()
+	check(farm.plots[spot].watered, "rain waters the crops")
+	gt.weather = "sunny"
+
+	print("[winter]")
+	var creek: Vector2i = farm.map.creek_cells.keys()[0]
+	var open_river := Vector2i(-1, -1)
+	for c in farm.map.fishable:
+		if not farm.map.creek_cells.has(c):
+			open_river = c
+			break
+	gt.day = 1
+	check(not farm.is_frozen(creek), "creeks flow in spring")
+	gt.day = 3 * 28 + 2
+	check(farm.is_frozen(creek) and not farm.is_fishable(creek), "creeks freeze in winter: no fishing there")
+	check(open_river != Vector2i(-1, -1) and farm.is_fishable(open_river), "the big river stays open in winter")
+	await process_frame
+	check(farm._ice.visible, "ice shows on the creeks in winter")
+	gt.day = 1
+	await process_frame
+	check(not farm._ice.visible, "no ice in spring")
+
+	print("[villagers]")
+	var town = farm.town
+	check(town.villagers.size() == 6, "six villagers live in town")
+	town.refresh(2, 10.0)
+	check(town.villagers.ba_sau.present, "Bà Sáu is out at 10:00")
+	town.refresh(2, 21.0)
+	check(not town.villagers.ba_sau.present and town.villagers.co_lan.present, "at 21:00 only the diner's cook is out")
+	town.refresh(2, 10.0)
+	gt.day = 2
+	farm.go_to("town")
+	for i in gs.slots.size():
+		if gs.slots[i] != null and gs.slots[i].id == "hoe":
+			gs.select(i)
+	var said := [""]
+	farm.dialogue_requested.connect(func(_who: String, text: String) -> void: said[0] = text)
+	var v = town.villagers.ba_sau
+	pr.friendship.erase("ba_sau")
+	pr.talked.erase("ba_sau")
+	pr.gifted.erase("ba_sau")
+	farm.social.interact(v)
+	check(said[0] != "" and pr.friendship.ba_sau == TDB.TALK_POINTS, "talking raises friendship")
+	main.get_node("HUD")._close_modal()
+	farm.social.interact(v)
+	check(pr.friendship.ba_sau == TDB.TALK_POINTS, "only the first talk of the day counts")
+	main.get_node("HUD")._close_modal()
+	gs.add_item("strawberry", 2)
+	for i in gs.slots.size():
+		if gs.slots[i] != null and gs.slots[i].id == "strawberry":
+			gs.swap(i, 8)
+			break
+	gs.select(8)
+	var berries: int = gs.count_of("strawberry")
+	farm.social.interact(v)
+	check(pr.friendship.ba_sau == TDB.TALK_POINTS + TDB.GIFT_POINTS.love and gs.count_of("strawberry") == berries - 1,
+		"a loved gift: big friendship boost, item given away")
+	main.get_node("HUD")._close_modal()
+	farm.social.interact(v)
+	check(gs.count_of("strawberry") == berries - 1, "one gift a day")
+	main.get_node("HUD")._close_modal()
+	check(TDB.taste("ba_sau", "coal") == "hate" and TDB.taste("ba_sau", "wood") == "neutral", "tastes: hated and neutral")
+	var bday: int = 28 + 6 # Bà Sáu: summer 6
+	check(TDB.birthday_of(bday) == "ba_sau", "birthdays come from the calendar")
+	gt.day = bday
+	var f0: int = pr.friendship.ba_sau
+	pr.give_gift("ba_sau", "turnip")
+	check(pr.friendship.ba_sau == f0 + TDB.GIFT_POINTS.like * TDB.BIRTHDAY_FACTOR, "birthday gifts count 8x")
+	pr.friendship["be_na"] = 5 * TDB.POINTS_PER_HEART
+	pr.check_achievements()
+	check(pr.hearts("be_na") == 5 and pr.unlocked.has("best_friend"), "5 hearts: the Best Friend achievement")
+
+	print("[festival]")
+	gt.day = 13 # spring 13: flower festival
+	town.refresh(13, 7.0)
+	check(town.festival_decor[0].visible and not town.villagers.ong_ba.present, "flags are up before the festival starts")
+	town.refresh(13, 10.0)
+	var host = town.villagers.ong_ba
+	check(host.present and host.position.distance_to(town._spot(town.FESTIVAL_SPOTS[0])) < 1.0,
+		"during the festival everyone gathers in the square")
+	for i in gs.slots.size():
+		if gs.slots[i] != null and gs.slots[i].id == "hoe":
+			gs.select(i)
+	gt.total_minutes = 10 * 60
+	var seeds: int = gs.count_of("melon_seed")
+	farm.social.interact(host)
+	check(gs.count_of("melon_seed") == seeds + 5 and pr.unlocked.has("festival"), "the host hands out the festival prize")
+	main.get_node("HUD")._close_modal()
+	pr.talked.erase("ong_ba")
+	farm.social.interact(host)
+	check(gs.count_of("melon_seed") == seeds + 5, "the prize is given once a year")
+	main.get_node("HUD")._close_modal()
+	town.refresh(14, 10.0)
+	check(not town.festival_decor[0].visible, "the flags come down the next day")
+
+	var SG = load("res://scripts/save_game.gd")
+	var snap = str_to_var(var_to_str(SG.capture(farm)))
+	pr.friendship.clear()
+	SG.apply(farm, snap)
+	check(pr.hearts("be_na") == 5 and pr.friendship.has("ba_sau"), "friendship is saved")
+	gt.day = 1
+	farm.go_to("farm")

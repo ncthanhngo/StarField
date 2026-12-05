@@ -106,6 +106,7 @@ var lamps: Array[Sprite2D] = [] # lamp posts (2 frames: off, on)
 var meadow: Array[Vector2i] = [] # open grass cells, for butterflies and fireflies
 var bridge_cells: Dictionary = {} # cell -> true, for wooden footsteps
 var islands: Dictionary = {} # land cells of the small river islands
+var creek_cells: Dictionary = {} # open creek water (freezes in winter), set when painting
 var _island_bridges: Dictionary = {} # cell -> plank column (0 or 1)
 var path_cells: Dictionary = {}
 
@@ -344,6 +345,8 @@ func _paint() -> void:
 			bridge_cells[cell] = true
 			_bridge.set_cell(cell, SRC_CAMPING, T_BRIDGE[_island_bridges[cell]])
 			continue
+		if cell.y < river_top.get(cell.x, 0) and not _on_creek_bridge(cell):
+			creek_cells[cell] = true
 		if _on_creek_bridge(cell):
 			# Same planks turned sideways (transposed) for the east-west crossing.
 			bridge_cells[cell] = true
@@ -612,6 +615,7 @@ func _ground_decal(file: String, foot: Vector2) -> void:
 	s.centered = false
 	s.position = foot.round()
 	s.offset = Vector2(-tex.get_width() / 2, -tex.get_height())
+	s.use_parent_material = true # snow in winter
 	_decor.add_child(s)
 	var cell := Vector2i(floori(foot.x / TILE), floori((foot.y - 1.0) / TILE))
 	if not decals_at.has(cell):

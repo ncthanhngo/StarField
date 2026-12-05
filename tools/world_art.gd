@@ -43,6 +43,8 @@ func make_all() -> void:
 	_save(_bench(), "bench.png")
 	_save(_cobble(), "cobble.png")
 	_save(_twig(), "twig.png")
+	_save(_bunting(), "bunting.png")
+	_save(_ice(), "ice.png")
 	_save(_large_stump(), "large_stump.png")
 
 
@@ -614,6 +616,42 @@ func _cobble() -> Image:
 				for xx in range(1, 7):
 					img.set_pixel((x + xx) % 32, row * 8 + yy, c)
 			img.set_pixel((x + 2) % 32, row * 8 + 2, c.lightened(0.15))
+	return img
+
+
+# --- festivals and winter --------------------------------------------------------
+
+## 64x32: two poles with a sagging string of little flags between them.
+func _bunting() -> Image:
+	var img := _img(64, 32)
+	for x in [1, 61]:
+		g._rect(img, x, 4, 2, 28, WOOD_DARK)
+		g._rect(img, x, 4, 1, 28, WOOD)
+	var colors := [Color("e04a4a"), Color("f2c94c"), Color("4a9ae0"), Color("6ccf4a"), Color("e86a9a")]
+	for x in range(3, 61):
+		var t := (x - 3) / 58.0
+		var y := 6 + roundi(sin(t * PI) * 7.0)
+		g._px(img, x, y, Color("5a4030"))
+		if (x - 3) % 6 == 2:
+			var c: Color = colors[((x - 3) / 6) % colors.size()]
+			for dy in 5:
+				for dx in range(-2 + dy / 2, 3 - dy / 2):
+					g._px(img, x + dx, y + 1 + dy, c)
+	outline(img)
+	return img
+
+
+## 16x16 tileable creek ice: pale blue with white streaks and a few cracks.
+func _ice() -> Image:
+	var img := _img(16, 16)
+	img.fill(Color("bcdcf0"))
+	for i in 6:
+		var y := rng.randi_range(0, 15)
+		var x := rng.randi_range(0, 10)
+		g._line(img, x, y, x + rng.randi_range(3, 6), y, Color("e8f4fc"))
+	g._line(img, 3, 12, 7, 9, Color("94bcd8"))
+	g._line(img, 7, 9, 9, 10, Color("94bcd8"))
+	g._line(img, 11, 3, 13, 6, Color("94bcd8"))
 	return img
 
 

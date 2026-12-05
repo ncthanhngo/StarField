@@ -31,6 +31,7 @@ var _shop: ShopPanel
 var _confirm: PanelContainer
 var _journal: JournalPanel
 var _choice: ChoicePanel
+var _dialogue: DialogueBox
 var _confirm_label: Label
 var _confirm_action: Callable
 var _modal: Control
@@ -69,6 +70,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	if _modal != null:
 		if event.is_action_pressed("ui_cancel") or (_modal == _inventory and event.is_action_pressed("inventory")) \
 				or (_modal == _journal and event.is_action_pressed("journal")):
+			_close_modal()
+			get_viewport().set_input_as_handled()
+		elif _modal == _dialogue and (event.is_action_pressed("interact") or event.is_action_pressed("ui_accept")
+				or event.is_action_pressed("use_tool")):
 			_close_modal()
 			get_viewport().set_input_as_handled()
 		elif _modal == _confirm and (event.is_action_pressed("interact") or event.is_action_pressed("ui_accept")):
@@ -132,6 +137,11 @@ func confirm(question: String, on_yes: Callable) -> void:
 	_confirm_label.text = question
 	_confirm_action = on_yes
 	_open_modal(_confirm)
+
+
+func say(speaker: String, text: String) -> void:
+	_dialogue.show_line(speaker, text)
+	_open_modal(_dialogue)
 
 
 func open_journal() -> void:
@@ -320,6 +330,7 @@ func _build_panels() -> void:
 	_inventory = InventoryPanel.new()
 	_journal = JournalPanel.new()
 	_choice = ChoicePanel.new()
+	_dialogue = DialogueBox.new()
 	_shop = ShopPanel.new()
 	_shop.closed.connect(_close_modal)
 	_confirm = PanelContainer.new()
@@ -339,7 +350,7 @@ func _build_panels() -> void:
 	no.pressed.connect(_close_modal)
 	buttons.add_child(no)
 
-	for panel: Control in [_inventory, _shop, _confirm, _journal, _choice]:
+	for panel: Control in [_inventory, _shop, _confirm, _journal, _choice, _dialogue]:
 		var center := CenterContainer.new()
 		center.set_anchors_preset(Control.PRESET_FULL_RECT)
 		center.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -364,7 +375,8 @@ func _select(i: int) -> void:
 
 
 func _update_clock() -> void:
-	_clock_label.text = "%s %d · %s" % [GameTime.season_name(), GameTime.day_of_season(), GameTime.get_phase_name()]
+	_clock_label.text = "%s %d · %s · %s" % [GameTime.season_name(), GameTime.day_of_season(),
+		GameTime.get_phase_name(), GameTime.weather_name()]
 	_time_label.text = GameTime.get_time_string()
 	_dial.queue_redraw()
 

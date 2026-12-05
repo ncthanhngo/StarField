@@ -51,7 +51,7 @@ const RESOURCE_XP := {
 }
 
 ## stat: counter in Progress.stats; goal: value to reach. "skill_max" counts skills at
-## level 10; "hens" and "year" read the game state.
+## level 10; "hens" and "year" read the game state; "met" / "best_hearts" read friendship.
 const ACHIEVEMENTS := [
 	{"id": "first_harvest", "name": "Mùa đầu tiên", "info": "Thu hoạch nông sản đầu tiên.", "stat": "harvested", "goal": 1},
 	{"id": "harvest_100", "name": "Tay làm hàm nhai", "info": "Thu hoạch 100 nông sản.", "stat": "harvested", "goal": 100},
@@ -68,6 +68,9 @@ const ACHIEVEMENTS := [
 	{"id": "full_coop", "name": "Gà đầy chuồng", "info": "Nuôi đủ 4 con gà.", "stat": "hens", "goal": 4},
 	{"id": "skill_max", "name": "Bậc thầy", "info": "Đưa một kỹ năng lên cấp 10.", "stat": "skill_max", "goal": 1},
 	{"id": "one_year", "name": "Bốn mùa trôi qua", "info": "Sống trọn một năm ở nông trại.", "stat": "year", "goal": 2},
+	{"id": "met_all", "name": "Người quen", "info": "Trò chuyện với cả 6 dân làng.", "stat": "met", "goal": 6},
+	{"id": "best_friend", "name": "Tri kỷ", "info": "Đạt 5 tim với một dân làng.", "stat": "best_hearts", "goal": 5},
+	{"id": "festival", "name": "Vui hội", "info": "Dự một lễ hội của làng.", "stat": "festivals", "goal": 1},
 ]
 
 

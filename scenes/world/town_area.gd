@@ -3,7 +3,9 @@ extends Zone
 ## Làng Bến Sông, the village south of the farm. Painted onto the farm's ground layer far
 ## off the map: a lane in from the north, a main street with three shops, a cobbled square
 ## with a fountain and benches, a second street with two more shops, lamps, a ring of trees.
-## Shop doors open that shop's window (ShopDB) during its opening hours.
+## Shop doors open that shop's window (ShopDB) during its opening hours. Villagers
+## (TownDB) wander near their homes in their hours; on festival days they gather around
+## the fountain and the square is hung with flags.
 
 const SIZE := Vector2i(48, 26)
 const SHOPS_TEX: Texture2D = preload("res://assets/sprites/town_shops.png")
@@ -11,6 +13,12 @@ const FOUNTAIN_TEX: Texture2D = preload("res://assets/sprites/fountain.png")
 const BENCH_TEX: Texture2D = preload("res://assets/sprites/bench.png")
 const COBBLE_TEX: Texture2D = preload("res://assets/sprites/cobble.png")
 const LAMP_TEX: Texture2D = preload("res://assets/sprites/lamp_post.png")
+const BUNTING_TEX: Texture2D = preload("res://assets/sprites/bunting.png")
+## Where villagers stand during a festival (local cells around the fountain).
+const FESTIVAL_SPOTS: Array[Vector2i] = [Vector2i(24, 14), Vector2i(20, 16), Vector2i(28, 16), Vector2i(21, 19),
+	Vector2i(27, 19), Vector2i(24, 20)]
+## Flag strings over the square (local cell of the left pole).
+const BUNTINGS: Array[Vector2i] = [Vector2i(16, 12), Vector2i(28, 12), Vector2i(16, 20), Vector2i(28, 20)]
 ## Frame order of town_shops.png.
 const SHOP_FRAMES := ["general", "blacksmith", "carpenter", "ranch", "diner"]
 ## shop id -> door cell (local; the door's bottom-centre is that cell's top-left corner).
@@ -28,6 +36,10 @@ var doors: Dictionary = {} # shop id -> Interactable
 var window_rects: Array[Rect2] = []
 var lamps: Array[Sprite2D] = []
 var exit_hint: Array = []
+var villagers: Dictionary = {} # id -> Villager
+var festival_decor: Array[Sprite2D] = []
+var _day := -1
+var _at_festival := false
 var _taken: Dictionary = {} # local cells kept free of trees
 var _rng := RandomNumberGenerator.new()
 
@@ -61,9 +73,54 @@ func build(map: MapBuilder, ground: TileMapLayer) -> void:
 		lamps.append(sprite)
 		_taken[c] = true
 	_plant_trees(map)
+	for id in TownDB.VILLAGER_ORDER:
+		var v := Villager.new()
+		v.setup(id, _spot(TownDB.VILLAGERS[id].home))
+		map._entities.add_child(v)
+		v.set_present(false)
+		villagers[id] = v
+	for c in BUNTINGS:
+		var s := Sprite2D.new()
+		s.texture = BUNTING_TEX
+		s.centered = false
+		s.offset = Vector2(0, -32)
+		s.position = _world(c) + Vector2(0, 2)
+		s.visible = false
+		map._entities.add_child(s)
+		festival_decor.append(s)
 	add_edges(SIZE)
 	add_exit(Rect2((LANE_COL - 1) * TILE, 0, 32, 8))
 	exit_hint = [position + Vector2(LANE_COL * TILE, 16), "Lối về → Nông trại (đi tiếp về phía Bắc)"]
+
+
+## Who is out and where, for `day` at `hour`. Cheap when nothing changed.
+func refresh(day: int, hour: float) -> void:
+	var fest := TownDB.festival(day)
+	var at_fest: bool = not fest.is_empty() and hour >= fest.hours[0] and hour < fest.hours[1]
+	if day != _day or at_fest != _at_festival:
+		_day = day
+		_at_festival = at_fest
+		for s in festival_decor:
+			s.visible = not fest.is_empty()
+		var i := 0
+		for id in TownDB.VILLAGER_ORDER:
+			var spot: Vector2i = FESTIVAL_SPOTS[i] if at_fest else TownDB.VILLAGERS[id].home
+			villagers[id].go_home(_spot(spot))
+			i += 1
+	for v: Villager in villagers.values():
+		var h: Array = v.data.hours
+		var out: bool = at_fest or (hour >= h[0] and hour < h[1])
+		if out != v.present:
+			v.set_present(out)
+
+
+func is_festival_now(day: int, hour: float) -> bool:
+	var fest := TownDB.festival(day)
+	return not fest.is_empty() and hour >= fest.hours[0] and hour < fest.hours[1]
+
+
+func _spot(local: Vector2i) -> Vector2:
+	return _world(local) + Vector2(8, 14)
 
 
 func _mark_path(paths: Dictionary, r: Rect2i) -> void:

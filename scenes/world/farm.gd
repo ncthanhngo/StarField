@@ -13,12 +13,16 @@ signal sleep_requested
 ## The player opened a door or walked into an exit: go to zone `target` ("farm" = back
 ## outside). `ask`: confirm first (map exits, the cave).
 signal travel_requested(target: String, ask: bool)
+## A villager says something (talking, a gift, a festival prize).
+signal dialogue_requested(speaker: String, text: String)
 ## A shop door (or the farm's seed stall) was opened during opening hours.
 signal shop_requested(shop_id: String)
 
 const TILE := MapBuilder.TILE
 const CROPS_TEX: Texture2D = preload("res://assets/sprites/crops.png")
 const WEEDS_TEX: Texture2D = preload("res://assets/sprites/weeds.png")
+const ICE_TEX: Texture2D = preload("res://assets/sprites/ice.png")
+const SNOW_SHADER: Shader = preload("res://scenes/fx/snow.gdshader")
 
 ## Door panel in house.png pixels, darkened while the door stands open.
 const HOUSE_DOOR_OPENING := Rect2(33, 142, 11, 28)
@@ -46,6 +50,9 @@ var zone := "farm"
 var inside := false
 var resources: ResourceField
 var tools := FarmTools.new(self)
+var social := Social.new(self)
+var weather_fx: WeatherFx
+var _ice: Node2D # creek ice, shown in winter
 var livestock: Livestock
 var forage: Forage
 var greenhouse_beds: Dictionary = {} # cell -> true
@@ -108,6 +115,9 @@ func _ready() -> void:
 				travel_requested.emit(id, true))
 	for id in town.doors:
 		town.doors[id].interacted.connect(_open_shop.bind(id))
+	for v: Villager in town.villagers.values():
+		v.area.interacted.connect(social.interact.bind(v))
+	GameTime.day_started.connect(func(_d: int) -> void: apply_weather())
 	for id in zones:
 		zones[id].exit_reached.connect(_on_zone_exit.bind(id))
 	map.shipping_bin.interacted.connect(_on_ship)
@@ -128,6 +138,10 @@ func _process(delta: float) -> void:
 	else:
 		cursor.hide_cursor()
 	_ambient_effects(delta)
+	town.refresh(GameTime.day, GameTime.get_day_hour())
+	var winter := GameTime.season() == "winter"
+	if _ice.visible != winter:
+		_ice.visible = winter
 
 
 # --- player actions --------------------------------------------------------
@@ -363,7 +377,21 @@ func _refresh_plot(cell: Vector2i) -> void:
 # --- fishing helpers -------------------------------------------------------
 
 func is_fishable(cell: Vector2i) -> bool:
-	return map.fishable.has(cell)
+	return map.fishable.has(cell) and not is_frozen(cell)
+
+
+## Creek water is frozen over in winter (the big river stays open).
+func is_frozen(cell: Vector2i) -> bool:
+	return GameTime.season() == "winter" and map.creek_cells.has(cell)
+
+
+## Rain waters every outdoor plot (the greenhouse is watered anyway).
+func apply_weather() -> void:
+	if GameTime.weather != "rain":
+		return
+	for cell: Vector2i in plots:
+		if not greenhouse_beds.has(cell) and not plots[cell].watered:
+			water_cell(cell)
 
 
 func cell_center(cell: Vector2i) -> Vector2:
@@ -559,10 +587,30 @@ func _build_presentation() -> void:
 	add_child(_soil_fx)
 	move_child(_soil_fx, entities.get_index())
 
+	var snow := ShaderMaterial.new()
+	snow.shader = SNOW_SHADER
+	ground.material = snow
+	get_node("GroundDecor").material = snow
+	_ice = Node2D.new()
+	_ice.name = "Ice"
+	add_child(_ice)
+	move_child(_ice, entities.get_index())
+	for cell: Vector2i in map.creek_cells:
+		var s := Sprite2D.new()
+		s.texture = ICE_TEX
+		s.centered = false
+		s.position = Vector2(cell * TILE)
+		_ice.add_child(s)
+	_ice.visible = false
+
 	day_cycle = DayCycle.new()
 	day_cycle.name = "DayCycle"
 	add_child(day_cycle)
 	day_cycle.setup(daylight)
+	weather_fx = WeatherFx.new()
+	weather_fx.name = "WeatherFx"
+	add_child(weather_fx)
+	weather_fx.setup(day_cycle)
 	for r in map.window_rects:
 		day_cycle.add_window(r)
 	for lamp in map.lamps:

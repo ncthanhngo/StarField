@@ -13,6 +13,7 @@ func _ready() -> void:
 	farm.sleep_requested.connect(_ask_sleep)
 	farm.travel_requested.connect(_travel)
 	farm.shop_requested.connect(hud.open_shop)
+	farm.dialogue_requested.connect(hud.say)
 	farm.fishing.fish_caught.connect(hud.show_catch)
 	GameTime.day_ended.connect(func(_day: int) -> void: sleep(true))
 	GameState.collapsed.connect(sleep.bind(true))
@@ -35,6 +36,7 @@ func _title() -> void:
 func _greet(resumed: bool) -> void:
 	var start := "Chơi tiếp" if resumed else "Bắt đầu"
 	hud.toast("%s: %s. Chúc một ngày làm nông vui vẻ! (K: sổ tay)" % [start, GameTime.date_text()])
+	_announce_day()
 
 
 func _process(_delta: float) -> void:
@@ -102,3 +104,21 @@ func sleep(passed_out: bool) -> void:
 	var rest := "Thể lực đã hồi đầy!" if wake >= GameState.MAX_ENERGY else "Ngủ chưa đủ, thể lực %d/%d." % [
 		wake, GameState.MAX_ENERGY]
 	hud.toast(note + sold + "%s bắt đầu. %s Đã lưu game." % [GameTime.date_text(), rest])
+	_announce_day()
+
+
+## Morning news: rain, a festival in town, a villager's birthday.
+func _announce_day() -> void:
+	var news: Array[String] = []
+	if GameTime.weather == "rain":
+		news.append("Trời mưa: cây ngoài trời đã được tưới.")
+	elif GameTime.weather == "snow":
+		news.append("Tuyết rơi.")
+	var fest := TownDB.festival(GameTime.day)
+	if not fest.is_empty():
+		news.append("Hôm nay có %s ở làng (%d:00–%d:00)!" % [fest.name, fest.hours[0], fest.hours[1]])
+	var bday := TownDB.birthday_of(GameTime.day)
+	if bday != "":
+		news.append("Hôm nay là sinh nhật %s." % TownDB.VILLAGERS[bday].name)
+	if not news.is_empty():
+		GameState.notify(" ".join(news))

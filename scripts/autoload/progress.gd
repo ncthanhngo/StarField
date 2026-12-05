@@ -1,6 +1,6 @@
 extends Node
 ## The player's long-term progress: skill XP and levels, chosen professions, life-time
-## stats and unlocked achievements (data in SkillDB). Also answers what the professions
+## stats, unlocked achievements (data in SkillDB) and friendship with villagers (TownDB). Also answers what the professions
 ## and levels change: energy costs, sell prices, drops, double harvests.
 
 signal leveled_up(skill: String, level: int)
@@ -14,6 +14,10 @@ var pending: Array = []
 var stats: Dictionary = {} # counter -> int
 var crop_kinds: Dictionary = {} # crop -> true, every crop ever planted
 var unlocked: Dictionary = {} # achievement id -> day unlocked
+var friendship: Dictionary = {} # villager -> points (0..TownDB max)
+var talked: Dictionary = {} # villager -> last day talked to
+var gifted: Dictionary = {} # villager -> last day given a gift
+var festival_prizes: Dictionary = {} # "festival id:year" -> true
 var _rng := RandomNumberGenerator.new()
 
 
@@ -30,6 +34,10 @@ func reset() -> void:
 	stats.clear()
 	crop_kinds.clear()
 	unlocked.clear()
+	friendship.clear()
+	talked.clear()
+	gifted.clear()
+	festival_prizes.clear()
 	_rng.randomize()
 
 
@@ -114,6 +122,40 @@ func rare_fish_bonus() -> float:
 	return 0.35 if has("rare_hunter") else 0.0
 
 
+# --- friendship ----------------------------------------------------------------
+
+func hearts(villager: String) -> int:
+	return mini(friendship.get(villager, 0) / TownDB.POINTS_PER_HEART, TownDB.MAX_HEARTS)
+
+
+func add_friendship(villager: String, points: int) -> void:
+	var top := TownDB.POINTS_PER_HEART * TownDB.MAX_HEARTS
+	friendship[villager] = clampi(friendship.get(villager, 0) + points, 0, top)
+	_check_achievements()
+
+
+## Talking once a day raises friendship. Returns false if already talked today.
+func talk(villager: String) -> bool:
+	if talked.get(villager, 0) == GameTime.day:
+		return false
+	talked[villager] = GameTime.day
+	add_friendship(villager, TownDB.TALK_POINTS)
+	return true
+
+
+## One gift a day per villager. Returns the taste ("love", ...), or "" if already gifted.
+func give_gift(villager: String, item: String) -> String:
+	if gifted.get(villager, 0) == GameTime.day:
+		return ""
+	gifted[villager] = GameTime.day
+	var taste := TownDB.taste(villager, item)
+	var points: int = TownDB.GIFT_POINTS[taste]
+	if TownDB.birthday_of(GameTime.day) == villager:
+		points *= TownDB.BIRTHDAY_FACTOR
+	add_friendship(villager, points)
+	return taste
+
+
 # --- stats & achievements ---------------------------------------------------
 
 func add_stat(stat: String, amount := 1) -> void:
@@ -136,6 +178,13 @@ func stat_value(stat: String) -> int:
 			return GameTime.year()
 		"skill_max":
 			return SkillDB.SKILL_ORDER.filter(func(s: String) -> bool: return level(s) >= SkillDB.MAX_LEVEL).size()
+		"met":
+			return talked.size()
+		"best_hearts":
+			var best := 0
+			for v: String in friendship:
+				best = maxi(best, hearts(v))
+			return best
 	return stats.get(stat, 0)
 
 
@@ -157,7 +206,9 @@ func check_achievements() -> void:
 
 func save_state() -> Dictionary:
 	return {"xp": xp.duplicate(), "professions": professions.duplicate(), "pending": pending.duplicate(true),
-		"stats": stats.duplicate(), "crop_kinds": crop_kinds.duplicate(), "unlocked": unlocked.duplicate()}
+		"stats": stats.duplicate(), "crop_kinds": crop_kinds.duplicate(), "unlocked": unlocked.duplicate(),
+		"friendship": friendship.duplicate(), "talked": talked.duplicate(), "gifted": gifted.duplicate(),
+		"festival_prizes": festival_prizes.duplicate()}
 
 
 func load_state(s: Dictionary) -> void:
@@ -168,3 +219,7 @@ func load_state(s: Dictionary) -> void:
 	stats = s.stats.duplicate()
 	crop_kinds = s.crop_kinds.duplicate()
 	unlocked = s.unlocked.duplicate()
+	friendship = s.friendship.duplicate()
+	talked = s.talked.duplicate()
+	gifted = s.gifted.duplicate()
+	festival_prizes = s.festival_prizes.duplicate()

@@ -1,0 +1,78 @@
+class_name Social
+extends RefCounted
+## What happens when the player presses E at a villager: with an item in hand (not a
+## tool) it becomes a gift, otherwise they talk. On a festival day the host (Ông Ba)
+## hands out the festival's prize once. Replies go out through Farm.dialogue_requested.
+
+const HOST := "ong_ba"
+
+var farm: Farm # a Node: no reference cycle with this RefCounted
+
+
+func _init(owner_farm: Farm) -> void:
+	farm = owner_farm
+
+
+func interact(v: Villager) -> void:
+	v.look_at_point(farm.player.global_position)
+	var held := GameState.selected_id()
+	if held != "" and ItemDB.get_type(held) != ItemDB.TYPE_TOOL:
+		_gift(v, held)
+	else:
+		_talk(v)
+
+
+func _talk(v: Villager) -> void:
+	var first := Progress.talk(v.id)
+	var text := _line(v.id)
+	if v.id == HOST and farm.town.is_festival_now(GameTime.day, GameTime.get_day_hour()):
+		text = _festival_prize()
+	elif TownDB.birthday_of(GameTime.day) == v.id:
+		text = "Hôm nay là sinh nhật %s đó! %s" % [v.data.name, text]
+	Sfx.play("talk")
+	if first:
+		farm.fx.float_text(v.global_position + Vector2(0, -34), "+%d" % TownDB.TALK_POINTS, Color("ff9ac0"))
+	farm.dialogue_requested.emit(v.data.name, text)
+
+
+func _gift(v: Villager, item: String) -> void:
+	var taste := Progress.give_gift(v.id, item)
+	if taste == "":
+		farm.dialogue_requested.emit(v.data.name, "Hôm nay con/cháu tặng rồi mà. Để mai nhé!")
+		return
+	GameState.remove_at(GameState.selected, 1)
+	var reply: String = TownDB.GIFT_REPLIES[taste] % v.data.name
+	if TownDB.birthday_of(GameTime.day) == v.id:
+		reply += " Lại đúng ngày sinh nhật nữa chứ!"
+	Sfx.play("coin" if taste in ["love", "like"] else "error")
+	farm.fx.float_text(v.global_position + Vector2(0, -34), "%+d" % (TownDB.GIFT_POINTS[taste] *
+		(TownDB.BIRTHDAY_FACTOR if TownDB.birthday_of(GameTime.day) == v.id else 1)),
+		Color("ff9ac0") if taste != "hate" else Color("9a9aa8"))
+	farm.dialogue_requested.emit(v.data.name, reply)
+
+
+## The day's line, from the highest heart tier reached.
+func _line(id: String) -> String:
+	var lines: Dictionary = TownDB.VILLAGERS[id].lines
+	var tier := 0
+	for t: int in lines:
+		if Progress.hearts(id) >= t:
+			tier = maxi(tier, t)
+	var pool: Array = lines[tier]
+	return pool[(GameTime.day + id.length()) % pool.size()]
+
+
+func _festival_prize() -> String:
+	var fest := TownDB.festival(GameTime.day)
+	var key := "%s:%d" % [fest.id, GameTime.year()]
+	if Progress.festival_prizes.has(key):
+		return "Chúc cháu vui hội %s! Nhớ ghé quầy hàng nhé." % fest.name
+	var item: String = fest.reward[0]
+	var count: int = fest.reward[1]
+	if not GameState.can_fit(item):
+		return "Túi cháu đầy rồi, dọn bớt rồi quay lại nhận quà hội nhé."
+	Progress.festival_prizes[key] = true
+	GameState.add_item(item, count)
+	Progress.add_stat("festivals")
+	return "Chào mừng tới %s! %s Quà của làng tặng cháu: %d %s." % [fest.name, fest.info, count,
+		ItemDB.get_item_name(item)]

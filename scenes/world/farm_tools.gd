@@ -81,7 +81,11 @@ func _use_scythe(cell: Vector2i) -> void:
 ## Waters tilled soil (one can-load per cell) or, facing water, fills the can up.
 func _use_watering_can(cell: Vector2i) -> void:
 	if farm.map.river.has(cell) and not farm.map.bridge_cells.has(cell):
-		_refill_can(cell)
+		if farm.is_frozen(cell):
+			GameState.notify("Suối đóng băng rồi. Ra sông lớn mà múc nước.")
+			Sfx.play("error")
+		else:
+			_refill_can(cell)
 		return
 	if not farm.plots.has(cell):
 		GameState.notify("Hãy tưới lên ô đất đã cuốc.")

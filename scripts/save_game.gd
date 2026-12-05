@@ -75,6 +75,7 @@ static func apply(farm: Farm, state: Dictionary) -> void:
 		farm.spawn_weed(cell)
 	for p: Array in state.plots:
 		farm.restore_plot(p[0], p[1], p[2], p[3], p[4])
+	farm.apply_weather()
 	farm.livestock.load_state(state.livestock)
 	farm.forage.load_state(state.forage)
 	Progress.load_state(state.progress)

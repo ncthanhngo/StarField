@@ -1,6 +1,7 @@
 class_name JournalPanel
 extends PanelContainer
-## Journal (K): skill levels, XP and professions on the left, achievements on the right.
+## Journal (K): skill levels, XP and professions, villagers' hearts and the festival
+## calendar on the left; achievements on the right.
 ## Rebuilt from Progress each time it opens.
 
 const DIM := Color("8a7a66")
@@ -13,8 +14,9 @@ func _ready() -> void:
 	var cols := HBoxContainer.new()
 	cols.add_theme_constant_override("separation", 10)
 	add_child(cols)
-	_skills = _column(cols, "Kỹ năng", 190)
+	_skills = _column(cols, "Kỹ năng", 230)
 	_achievements = _column(cols, "Thành tựu", 250)
+	_achievements.add_theme_constant_override("separation", 1)
 
 
 func open() -> void:
@@ -31,6 +33,21 @@ func open() -> void:
 		_achievements.add_child(_label("%s %s — %s%s" % ["●" if got else "○", a.name, a.info, progress], 7,
 			UiSkin.WOOD_DARK if got else DIM))
 	(_achievements.get_child(0) as Label).text = "Thành tựu (%d/%d)" % [done, SkillDB.ACHIEVEMENTS.size()]
+	_skills.add_child(_label("Dân làng", 10, UiSkin.WOOD_DARK))
+	for id in TownDB.VILLAGER_ORDER:
+		var v: Dictionary = TownDB.VILLAGERS[id]
+		var h := Progress.hearts(id)
+		var today := ""
+		if Progress.talked.get(id, 0) == GameTime.day:
+			today += " · đã chào"
+		if Progress.gifted.get(id, 0) == GameTime.day:
+			today += " · đã tặng quà"
+		_skills.add_child(_label("%s %s  %d/%d tim · SN %s %d%s" % [v.name, "●".repeat(h) + "○".repeat(TownDB.MAX_HEARTS - h),
+			h, TownDB.MAX_HEARTS, GameTime.season_name(v.birthday[0]), v.birthday[1], today], 7, UiSkin.WOOD_DARK))
+	var fests: Array[String] = []
+	for f: Dictionary in TownDB.FESTIVALS:
+		fests.append("%s %d: %s" % [GameTime.season_name(f.season), f.day, f.name])
+	_skills.add_child(_label("Lễ hội: " + " · ".join(fests), 7, DIM))
 	_skills.add_child(_label("Esc / K để đóng", 7, DIM))
 
 

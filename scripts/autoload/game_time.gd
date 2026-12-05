@@ -13,10 +13,15 @@ const DAY_END_HOUR := 26 # 2:00 AM next day
 const DAYS_PER_SEASON := 28
 const SEASONS: Array[String] = ["spring", "summer", "fall", "winter"]
 const SEASON_NAMES := {"spring": "Xuân", "summer": "Hạ", "fall": "Thu", "winter": "Đông"}
+## Chance of a wet day by season (snow in winter, rain otherwise).
+const WEATHER_CHANCE := {"spring": 0.2, "summer": 0.12, "fall": 0.25, "winter": 0.35}
+const WEATHER_NAMES := {"sunny": "Nắng", "rain": "Mưa", "snow": "Tuyết"}
 
 var day := 1
 var total_minutes := DAY_START_HOUR * 60
 var paused := false
+## Today's weather: "sunny", "rain" or "snow" (weather_for(day)).
+var weather := "sunny"
 
 var _accum := 0.0
 
@@ -40,6 +45,7 @@ func advance(minutes: int) -> void:
 
 func start_new_day() -> void:
 	day += 1
+	weather = weather_for(day)
 	total_minutes = DAY_START_HOUR * 60
 	_accum = 0.0
 	paused = false
@@ -60,6 +66,22 @@ func get_time_string() -> String:
 
 
 ## Hours since midnight of the current day, may exceed 24 after midnight.
+## Weather is fixed per day (seeded by the day number): no state to save, same in tests.
+## The first day and festival days are always fine.
+func weather_for(d: int) -> String:
+	if d == 1 or not TownDB.festival(d).is_empty():
+		return "sunny"
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(d * 7919 + 17)
+	if rng.randf() < WEATHER_CHANCE[season(d)]:
+		return "snow" if season(d) == "winter" else "rain"
+	return "sunny"
+
+
+func weather_name() -> String:
+	return WEATHER_NAMES[weather]
+
+
 ## Season of `for_day` (default: today), e.g. "spring".
 func season(for_day := -1) -> String:
 	var d := day if for_day < 0 else for_day

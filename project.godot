@@ -138,6 +138,13 @@ hotbar_prev={
 ]
 }
 
+[shader_globals]
+
+snow_cover={
+"type": "float",
+"value": 0.0
+}
+
 [layer_names]
 
 2d_physics/layer_1="world"

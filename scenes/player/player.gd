@@ -30,7 +30,7 @@ var _tool: ToolSwing
 
 
 func _ready() -> void:
-	sprite.sprite_frames = _build_frames()
+	sprite.sprite_frames = build_frames(SHEET)
 	_play_anim(false)
 	FxTextures.add_shadow(self, 14.0)
 	_tool = ToolSwing.new()
@@ -115,7 +115,9 @@ func _to_cardinal(v: Vector2) -> Vector2i:
 	return Vector2i(0, int(signf(v.y)))
 
 
-func _build_frames() -> SpriteFrames:
+## Idle and walk animations ("idle_0".."walk_3", by DIR_INDEX) from a character sheet laid
+## out like SHEET. Villagers use it with recoloured copies of the sheet.
+static func build_frames(sheet: Texture2D) -> SpriteFrames:
 	var frames := SpriteFrames.new()
 	frames.remove_animation("default")
 	for kind in ANIM_ROWS:
@@ -125,7 +127,7 @@ func _build_frames() -> SpriteFrames:
 			frames.set_animation_speed(anim, 10.0 if kind == "walk" else 6.0)
 			for i in FRAMES_PER_DIR:
 				var tex := AtlasTexture.new()
-				tex.atlas = SHEET
+				tex.atlas = sheet
 				var col: int = dir * FRAMES_PER_DIR + i
 				tex.region = Rect2(Vector2(col, ANIM_ROWS[kind]) * Vector2(FRAME_SIZE), FRAME_SIZE)
 				frames.add_frame(anim, tex)

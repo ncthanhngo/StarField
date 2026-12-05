@@ -74,6 +74,8 @@ func make(sound: String) -> Array:
 			return [_concat([_tone(700, 520, 0.05, "square", 0.3), _silence(0.03), _tone(760, 560, 0.06, "square", 0.3)]), -16.0]
 		"egg":
 			return [_concat([_tone(660, 880, 0.06, "sine", 0.6), _tone(990, 1100, 0.08, "sine", 0.5)]), -10.0]
+		"talk":
+			return [_concat([_tone(620, 760, 0.05, "triangle", 0.35), _tone(760, 680, 0.06, "triangle", 0.3)]), -12.0]
 		"eat":
 			return [_concat([_noise(0.05, 1800, 700, 0.5), _silence(0.05), _noise(0.05, 1600, 600, 0.5), _tone(520, 780, 0.1, "sine", 0.4)]), -10.0]
 		"lid_close":

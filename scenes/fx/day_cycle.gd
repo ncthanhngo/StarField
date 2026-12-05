@@ -19,7 +19,8 @@ const KEYS := [
 
 const DARK_TINT := Color(0.56, 0.5, 0.64)
 const SEASON_TINTS := {"spring": Color.WHITE, "summer": Color(1.0, 0.97, 0.86), "fall": Color(1.0, 0.82, 0.62),
-	"winter": Color(0.74, 0.84, 1.0)}
+	"winter": Color(0.88, 0.92, 1.0)}
+const WEATHER_TINTS := {"sunny": Color.WHITE, "rain": Color(0.72, 0.76, 0.86), "snow": Color(0.9, 0.92, 1.0)}
 
 ## 0 in daylight, 1 at full night.
 var night := 0.0
@@ -28,6 +29,7 @@ var dark := false
 ## Outdoors the light takes the season's colour (rooms keep plain lamplight).
 var outdoor := true
 
+var _snow := 0.0
 var _modulate: CanvasModulate
 var _layer: CanvasLayer
 var _hour := 6.0
@@ -96,7 +98,12 @@ func _apply(blend: float) -> void:
 	var target := GameTime.get_day_hour()
 	# Follow game time smoothly (it advances in 10-minute steps); snap on big jumps (new day).
 	_hour = target if absf(target - _hour) > 1.0 else lerpf(_hour, target, blend)
-	_modulate.color = DARK_TINT if dark else tint_at(_hour) * (SEASON_TINTS[GameTime.season()] if outdoor else Color.WHITE)
+	var sky: Color = SEASON_TINTS[GameTime.season()] * WEATHER_TINTS[GameTime.weather] if outdoor else Color.WHITE
+	_modulate.color = DARK_TINT if dark else tint_at(_hour) * sky
+	var snow := 1.0 if GameTime.season() == "winter" else 0.0
+	if snow != _snow:
+		_snow = snow
+		RenderingServer.global_shader_parameter_set("snow_cover", snow)
 	night = clampf((_hour - 18.2) / 2.0, 0.0, 1.0)
 	var lit := 1.0 if dark else night
 	for g in _glows:

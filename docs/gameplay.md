@@ -1,4 +1,4 @@
-# Gameplay: trồng trọt, câu cá, khai thác, chăn nuôi, thị trấn, mùa vụ và kỹ năng
+# Gameplay: trồng trọt, câu cá, khai thác, chăn nuôi, thị trấn, mùa vụ, thời tiết, dân làng và kỹ năng
 
 ## Điều khiển
 
@@ -8,7 +8,7 @@
 | C / Space / chuột trái / E / chuột phải | Dùng vật phẩm đang cầm (C giống Stardew: cuốc, tưới, rìu, cuốc chim, liềm, quăng cần, giật câu, giữ để kéo cá), hoặc tương tác với vật trước mặt (thùng bán, quầy hạt giống, giường, máng ăn, cửa chuồng gà, cây chín, trứng). Cầm đồ ăn thì bấm để ăn. Cửa nhà, nhà kính, chuồng gà, hang và cửa tiệm trong làng chỉ mở bằng chuột phải hoặc E |
 | 1–9 / lăn chuột / click ô | Chọn ô trên thanh công cụ |
 | I / Tab | Mở túi đồ (click 2 ô để đổi chỗ) |
-| K | Sổ tay: kỹ năng, nghề, thành tựu |
+| K | Sổ tay: kỹ năng, nghề, dân làng (tim, sinh nhật), lịch lễ hội, thành tựu |
 | Esc | Đóng bảng |
 
 Khi mở game: màn hình tiêu đề "Nông Trại Bến Sông" với **Chơi tiếp** (nếu có bản lưu, ghi mùa/ngày/năm và vàng) và **Chơi mới**. Chơi mới không xóa bản lưu cũ ngay; bản lưu chỉ bị ghi đè khi ngủ đêm đầu tiên.
@@ -124,7 +124,14 @@ Khi ngủ, cây được tưới hôm đó lớn thêm 1 ngày, sau đó mọi �
 - Mỗi loại cây chỉ gieo ngoài trời được trong mùa của nó (xem bảng). Nhà kính trồng được mọi cây, mọi mùa.
 - Đêm cuối mùa, cây trái mùa ngoài trời héo chết (đất cuốc vẫn còn); cây trong nhà kính không sao.
 - Cửa hàng chỉ bán hạt của mùa hiện tại; mùa Đông không có hạt nào.
-- Ánh sáng ngoài trời đổi màu theo mùa: Hạ hơi vàng, Thu ấm cam, Đông lạnh xanh (chỉ đổi màu, chưa có tuyết).
+- Ánh sáng ngoài trời đổi màu theo mùa: Hạ hơi vàng, Thu ấm cam, Đông lạnh xanh.
+- **Mùa Đông:** tuyết phủ cỏ và tán cây (shader `snow.gdshaderinc`: điểm ảnh xanh lá thành tuyết; đất, gỗ, đá giữ màu). Các con suối đóng băng: không câu cá, không múc nước ở suối; sông lớn vẫn chảy.
+
+## Thời tiết
+
+- Mỗi ngày có thời tiết cố định theo số ngày (`GameTime.weather_for`, không cần lưu): Nắng, Mưa (Xuân 20%, Hạ 12%, Thu 25%) hoặc Tuyết (Đông 35%). Ngày đầu tiên và ngày lễ hội luôn nắng.
+- **Trời mưa tự tưới mọi luống ngoài trời** ngay đầu ngày; sáng sớm có thông báo. Đồng hồ ghi thời tiết ("Xuân 5 · Sáng · Mưa").
+- Mưa/tuyết rơi (hạt) chỉ hiện ngoài trời; trời mưa ánh sáng tối và xám hơn.
 
 ## Đồ hái lượm
 
@@ -161,7 +168,7 @@ Số liệu ở `scripts/data/skill_db.gd`, trạng thái ở autoload `Progress
 
 ## Thành tựu
 
-15 thành tựu, mở khóa có thông báo, xem trong sổ tay (K) kèm tiến độ: thu hoạch đầu tiên / 100 nông sản, trồng đủ 8 loại cây, cá đầu tiên / 50 cá, câu được cá tầm vàng, chặt 25 cây, đập 50 đá, nhặt 30 đồ hái lượm, kiếm 1.000 / 10.000 / 100.000G từ thùng bán, nuôi đủ 4 gà, một kỹ năng cấp 10, sống trọn một năm.
+18 thành tựu, mở khóa có thông báo, xem trong sổ tay (K) kèm tiến độ: thu hoạch đầu tiên / 100 nông sản, trồng đủ 8 loại cây, cá đầu tiên / 50 cá, câu được cá tầm vàng, chặt 25 cây, đập 50 đá, nhặt 30 đồ hái lượm, kiếm 1.000 / 10.000 / 100.000G từ thùng bán, nuôi đủ 4 gà, một kỹ năng cấp 10, sống trọn một năm, trò chuyện với cả 6 dân làng, 5 tim với một người, dự một lễ hội.
 
 ## Nhà kính
 
@@ -231,6 +238,34 @@ Số liệu ở `WorldDB.RESOURCES`. Mỗi nhát tốn thể lực; dùng sai c�
 - **Nâng cấp công cụ:** mỗi nhát tính 2 (cây lớn còn 5 nhát, tảng đá 4 nhát).
 - **Gà mua thêm** về ngay chuồng gà ở trang trại.
 - Quầy hạt giống ở trang trại vẫn bán hạt, mở cả ngày.
+
+### Dân làng
+
+6 người (dữ liệu `scripts/data/town_db.gd`), đi lại quanh chỗ quen trong giờ của họ, ngoài giờ thì ở nhà (không thấy):
+
+| Người | Giờ ra ngoài | Sinh nhật | Thích nhất | Ghét |
+|---|---|---|---|---|
+| Ông Ba (trưởng làng) | 8–19 | Xuân 20 | bí ngô, cá tầm vàng | xơ cỏ, đá |
+| Bà Sáu (tạp hóa) | 8–18 | Hạ 6 | dâu tây, hành rừng | than, nhựa cây |
+| Chú Tư (thợ rèn) | 8–17 | Thu 9 | quặng đồng, than | cúc dại, dâu tây |
+| Cô Lan (quán cơm) | 9–22 | Đông 14 | cá lóc, cà chua | quả thông, quặng đồng |
+| Anh Bảy (thợ mộc) | 8–18 | Xuân 8 | nhựa cây, hạt dẻ | cá trê, trứng |
+| Bé Na | 9–18 | Hạ 22 | mâm xôi, dâu tây, dưa lưới | đá, than, xơ cỏ |
+
+- Đứng trước mặt, bấm E: **trò chuyện** (+20 điểm, mỗi ngày một lần). Lời thoại đổi theo số tim (0, 3, 6).
+- Cầm vật phẩm (không phải công cụ) rồi bấm E: **tặng quà**, mỗi người một món/ngày. Rất thích +80, thích +45, bình thường +20, ghét −40. Quà đúng sinh nhật ×8.
+- 250 điểm = 1 tim, tối đa 10 tim. Xem tim và sinh nhật trong sổ tay (K).
+
+### Lễ hội
+
+Cả làng tụ quanh đài phun nước, quảng trường treo cờ cả ngày. Trò chuyện với Ông Ba trong giờ hội để nhận quà (mỗi năm một lần):
+
+| Ngày | Lễ hội | Giờ | Quà |
+|---|---|---|---|
+| Xuân 13 | Hội Hoa Xuân | 9–15 | 5 hạt dưa lưới |
+| Hạ 11 | Lễ Hội Câu Cá | 9–15 | 3 cơm cá kho |
+| Thu 16 | Hội Mùa Màng | 9–15 | 5 hạt bí ngô |
+| Đông 25 | Đêm Thả Đèn | 17–23 | 10 trà gừng |
 
 ## Câu cá
 
