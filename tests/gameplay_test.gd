@@ -1085,6 +1085,9 @@ func _test_weather_and_villagers(main: Node, farm, gs, gt, spot: Vector2i) -> vo
 	check(gs.count_of("luoi_cau_dong") == 1 and last.begins_with("Nhận được"), "6 hearts: Ông Năm's scene gives his copper hook")
 	check(pr.rare_fish_bonus() == bonus0 + 0.2, "the copper hook in the bag helps with rare fish")
 	gs.remove_item("luoi_cau_dong", 1)
+	pr.friendship["ong_nam"] = 9 * TDB.POINTS_PER_HEART
+	check(pr.next_heart_event() == ["ong_nam", 9], "9 hearts unlock a third scene")
+	pr.heart_events["ong_nam:9"] = true
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 3
 	var pond_fish := {}

@@ -267,7 +267,7 @@ Số liệu ở `WorldDB.RESOURCES`. Mỗi nhát tốn thể lực; dùng sai c�
 
 **Ao làng:** bên trái quảng trường, dưới phố Bắc, có bến gỗ chạy xuống ao. Câu cá, múc nước tưới và thả đèn hoa đăng ở ao như ở sông; mùa Đông ao đóng băng. Cá ở ao khác sông: ao có cá rô, **cá diếc** (35G), **cá trắm** (80G, hiếm), cá trê, cá lóc; không có cá chép và cá tầm vàng (chỉ ở sông).
 
-**Sự kiện theo tim:** đạt 3 tim và 6 tim với một người, lần sau bước vào làng sẽ xem một đoạn chuyện ngắn với họ (mỗi đoạn một lần, lưu trong `Progress.heart_events`). Nội dung ở `TownDB.HEART_EVENTS`; lời dẫn truyện hiện chữ nghiêng, không có tên. Cảnh 6 tim tặng quà thật vào túi (`TownDB.HEART_GIFTS`): Ông Ba nón lá, Bà Sáu 5 kẹo lạc (+60 thể lực), Chú Tư 5 quặng đồng, Cô Lan 3 canh chua (+250), Anh Bảy hộp gỗ khắc cá, Bé Na bức tranh, Ông Năm **lưỡi câu đồng** (để trong túi: dễ câu cá hiếm hơn), Cô Hạnh sổ tay hoa cúc.
+**Sự kiện theo tim:** đạt 3, 6 và 9 tim với một người, lần sau bước vào làng sẽ xem một đoạn chuyện ngắn với họ (mỗi đoạn một lần, lưu trong `Progress.heart_events`). Nội dung ở `TownDB.HEART_EVENTS`; lời dẫn truyện hiện chữ nghiêng, không có tên. Cảnh 6 tim tặng quà thật vào túi (`TownDB.HEART_GIFTS`): Ông Ba nón lá, Bà Sáu 5 kẹo lạc (+60 thể lực), Chú Tư 5 quặng đồng, Cô Lan 3 canh chua (+250), Anh Bảy hộp gỗ khắc cá, Bé Na bức tranh, Ông Năm **lưỡi câu đồng** (để trong túi: dễ câu cá hiếm hơn), Cô Hạnh sổ tay hoa cúc.
 
 **Bên trong tiệm:** cửa tiệm (E) dẫn vào phòng của tiệm khi đang mở cửa (đóng cửa thì báo giờ mở). Trong phòng: kệ hàng, quầy ngang giữa phòng. Đứng trước nửa trái quầy, bấm E: nói chuyện / tặng quà cho chủ tiệm (nếu đang đứng quầy); trước hộp tiền bên phải: mở bảng mua bán. Ra cửa dưới cùng để về đường làng, ngay trước cửa tiệm.
 

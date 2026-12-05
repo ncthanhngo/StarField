@@ -107,53 +107,69 @@ const HEART_GIFTS := {
 	"anh_bay": ["hop_go", 1], "be_na": ["buc_tranh", 1], "ong_nam": ["luoi_cau_dong", 1], "co_hanh": ["so_tay", 1],
 }
 
-## Heart events: reaching 3 / 6 hearts with someone plays a short scene the next time the
+## Heart events: reaching 3 / 6 / 9 hearts with someone plays a short scene the next time the
 ## player walks into town (once each). Lines: [speaker id ("" = narration), text].
-const HEART_LEVELS: Array[int] = [3, 6]
+const HEART_LEVELS: Array[int] = [3, 6, 9]
 const HEART_EVENTS := {
 	"ong_ba": {
 		3: [["", "Ông Ba đứng trước trại gà, tay cầm cuốn sổ cũ."], ["ong_ba", "Cháu lại đây. Đây là sổ ghi chép trang trại ven sông từ thời ông nội cháu."],
 			["ong_ba", "Ngày ấy cả làng sống nhờ mảnh đất đó. Ông mừng vì nó lại xanh tươi."]],
 		6: [["ong_ba", "Cháu này, làng họp và quyết định rồi: cháu là người của làng Bến Sông."],
 			["", "Ông Ba bắt tay bạn thật chặt. Bà Sáu đứng cạnh cười hiền."], ["ong_ba", "Có việc gì khó cứ tìm ông."],
-			["ong_ba", "Cầm lấy chiếc nón lá này. Người làng Bến Sông ai cũng có một chiếc."]]},
+			["ong_ba", "Cầm lấy chiếc nón lá này. Người làng Bến Sông ai cũng có một chiếc."]],
+		9: [["", "Chiều muộn, Ông Ba ngồi một mình bên đài phun nước."], ["ong_ba", "Ông già rồi. Làng cần người trẻ đứng ra lo việc chung."],
+			["ong_ba", "Ông muốn hỏi cháu: mai này cháu giúp ông giữ lấy làng Bến Sông nhé?"], ["", "Bạn gật đầu. Ông Ba cười, mắt rưng rưng."]]},
 	"ba_sau": {
 		3: [["ba_sau", "Con ơi, bà có gói hạt giống cũ lắm, từ hồi bà còn con gái."], ["ba_sau", "Bà cất mãi không nỡ gieo. Giờ thấy con chăm vườn, bà yên tâm rồi."],
 			["", "Bà Sáu kể chuyện mùa màng ngày xưa tới tận trưa."]],
 		6: [["ba_sau", "Hồi chồng bà mất, bà tưởng không giữ nổi tiệm này."], ["ba_sau", "Giờ có con Hạnh, có con nữa, bà thấy đủ đầy rồi."],
-			["", "Bà Sáu dúi vào tay bạn một gói kẹo lạc, nhất định không cho từ chối."]]},
+			["", "Bà Sáu dúi vào tay bạn một gói kẹo lạc, nhất định không cho từ chối."]],
+		9: [["ba_sau", "Con ngồi đây với bà chút. Bà kể con nghe chuyện cái tiệm này."], ["ba_sau", "Ông nhà bà dựng nó bằng tay, từng tấm ván một."],
+			["ba_sau", "Bà dặn con Hạnh rồi: sau này nhà bà có gì, cũng có phần của con."], ["", "Bà Sáu nắm tay bạn thật lâu."]]},
 	"chu_tu": {
 		3: [["", "Tiếng búa của Chú Tư vang khắp phố."], ["chu_tu", "Lại xem này. Lưỡi rìu phải tôi ba lần nước mới bền."],
 			["chu_tu", "Nghề rèn khó, nhưng nhìn người ta dùng đồ mình làm thì vui lắm."]],
 		6: [["chu_tu", "Chú chưa kể ai nghe: hồi trẻ chú bỏ làng lên phố, rồi lại quay về."], ["chu_tu", "Đi xa mới biết, lò lửa nhà mình ấm nhất."],
 			["", "Chú Tư im lặng nhìn ngọn lửa một lúc lâu."],
-			["chu_tu", "Đây, mấy cục quặng đồng tốt nhất chú để dành. Cháu cầm mà rèn đồ."]]},
+			["chu_tu", "Đây, mấy cục quặng đồng tốt nhất chú để dành. Cháu cầm mà rèn đồ."]],
+		9: [["", "Lò rèn đỏ lửa giữa đêm. Chú Tư đang rèn một thứ gì đó rất cẩn thận."], ["chu_tu", "Xong rồi. Cái móc treo nón này chú rèn cho nhà cháu."],
+			["chu_tu", "Chú không giỏi nói. Nhưng cháu là người chú quý nhất làng."]]},
 	"co_lan": {
 		3: [["co_lan", "Con nếm thử nồi canh chua này coi, cô nấu bằng cà chua nhà con đó."], ["", "Canh chua thơm lừng, chua ngọt vừa miệng."],
 			["co_lan", "Ngon hả? Vậy từ nay quán cô có món mới: canh chua vườn sông!"]],
 		6: [["co_lan", "Bé Na nó cứ nhắc con hoài. Cô cảm ơn con đã thương con bé."], ["co_lan", "Ba nó đi biển xa, hai mẹ con nương nhau mà sống."],
 			["co_lan", "Có con, quán cô ấm cúng hơn nhiều."],
-			["co_lan", "Mang mấy tô canh chua về mà ăn cho khỏe nghe con."]]},
+			["co_lan", "Mang mấy tô canh chua về mà ăn cho khỏe nghe con."]],
+		9: [["co_lan", "Hôm nay quán đóng cửa sớm. Cô nấu một mâm cơm, chỉ có cô, bé Na với con."], ["", "Ba người ăn cơm, nói chuyện tới khuya."],
+			["co_lan", "Từ nay con cứ coi quán này như bếp nhà mình nghe con."]]},
 	"anh_bay": {
 		3: [["anh_bay", "Em nhìn cái ghế này coi, gỗ thông trong rừng đó."], ["anh_bay", "Anh định làm cho đủ ghế quanh đài phun nước, để người già có chỗ ngồi."],
 			["", "Anh Bảy cười, tay vẫn đều đều bào gỗ."]],
 		6: [["anh_bay", "Ba anh cứ muốn anh đi câu với ổng, mà anh mê làm mộc hơn."], ["anh_bay", "Em chịu khó ngồi câu với ổng giùm anh nhé. Ổng vui lắm đó."],
-			["", "Anh Bảy đưa bạn một chiếc hộp gỗ nhỏ khắc hình con cá."]]},
+			["", "Anh Bảy đưa bạn một chiếc hộp gỗ nhỏ khắc hình con cá."]],
+		9: [["anh_bay", "Anh làm xong rồi nè: dãy ghế quanh đài phun nước, đủ cho cả làng."], ["anh_bay", "Cái ghế đầu tiên anh khắc tên em lên đó."],
+			["", "Trên lưng ghế có dòng chữ khắc nhỏ: \"Người bạn của làng Bến Sông\"."]]},
 	"be_na": {
 		3: [["be_na", "Anh chị ơi, em bắt được con bướm vàng nè! Ủa... nó bay mất rồi."], ["", "Bé Na chạy lon ton quanh đài phun nước."],
 			["be_na", "Mai anh chị dẫn em đi bắt bướm ở trang trại nha!"]],
 		6: [["be_na", "Em vẽ tặng anh chị nè: trang trại, con gà, với anh chị đang tưới cây."], ["", "Bức tranh nguệch ngoạc nhưng rực rỡ sắc màu."],
-			["be_na", "Lớn lên em sẽ làm nông giỏi như anh chị!"]]},
+			["be_na", "Lớn lên em sẽ làm nông giỏi như anh chị!"]],
+		9: [["be_na", "Anh chị ơi, hôm nay cô Hạnh cho cả lớp viết về người mình thương nhất."], ["be_na", "Em viết về mẹ, về ông Năm... với anh chị nữa!"],
+			["", "Bé Na đọc to bài văn. Cả quán cơm vỗ tay rộn ràng."]]},
 	"ong_nam": {
 		3: [["", "Ông Năm giật cần, một con cá lóc quẫy nước trắng xóa."], ["ong_nam", "Thấy chưa! Ngồi đủ lâu thì cá tự tìm tới."],
 			["ong_nam", "Cháu ngồi xuống đây. Câu cá là học cách chờ đợi."]],
 		6: [["ong_nam", "Năm xưa lũ lớn, ông ngồi trên mái nhà ba ngày, tay vẫn ôm cái cần này."], ["ong_nam", "Sông cho mình cá, cũng có lúc lấy đi nhiều thứ. Phải biết ơn mà sống."],
-			["", "Ông Năm trao cho bạn một lưỡi câu đồng sáng bóng."]]},
+			["", "Ông Năm trao cho bạn một lưỡi câu đồng sáng bóng."]],
+		9: [["ong_nam", "Sáng nay ông thấy một con cá tầm vàng quẫy ngoài sông lớn."], ["ong_nam", "Cả đời ông chưa câu được nó. Ông nghĩ cháu sẽ làm được."],
+			["ong_nam", "Nếu có ngày đó, nhớ kể ông nghe nhé."], ["", "Ông Năm nhìn mặt nước, cười hiền như trẻ nhỏ."]]},
 	"co_hanh": {
 		3: [["", "Tiếng trẻ con đọc bài vang ra từ lớp học."], ["co_hanh", "Bạn nghe không? Hôm nay tụi nhỏ học bài về mùa màng, có nhắc trang trại của bạn đó."],
 			["co_hanh", "Tụi nhỏ còn bảo lớn lên muốn trồng dưa lưới giống bạn."]],
 		6: [["co_hanh", "Mình từng muốn lên thành phố dạy học. Nhưng rồi mình ở lại."], ["co_hanh", "Nhìn làng mình đổi khác từng ngày, mình biết mình chọn đúng."],
-			["", "Cô Hạnh tặng bạn một cuốn sổ tay bìa hoa cúc."]]},
+			["", "Cô Hạnh tặng bạn một cuốn sổ tay bìa hoa cúc."]],
+		9: [["co_hanh", "Lớp học vừa có thêm ba em nhỏ từ làng bên chuyển về."], ["co_hanh", "Các em bảo nghe nói làng mình đẹp lắm, có trang trại ven sông xanh tốt."],
+			["co_hanh", "Bạn biết không, chính bạn làm làng mình đổi khác đó."], ["", "Cô Hạnh mỉm cười, nắng chiều rọi qua ô cửa lớp."]]},
 }
 
 const GIFT_REPLIES := {
