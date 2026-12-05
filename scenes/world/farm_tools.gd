@@ -16,6 +16,9 @@ func _init(owner_farm: Farm) -> void:
 
 
 func use(id: String, cell: Vector2i) -> void:
+	if id == "hoa_dang":
+		farm.games.release_lantern(cell)
+		return
 	match ItemDB.get_type(id):
 		ItemDB.TYPE_TOOL:
 			match id:

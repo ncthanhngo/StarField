@@ -50,6 +50,8 @@ var festival_decor: Array[Sprite2D] = []
 var props: Dictionary = {}
 var _prop_nodes: Dictionary = {} # game id -> Array of nodes shown on that festival
 var _grid := AStarGrid2D.new()
+## shop id -> ShopInterior (set by Farm once the rooms exist).
+var shop_rooms: Dictionary = {}
 var _day := -1
 var _at_festival := false
 var _taken: Dictionary = {} # local cells kept free of trees
@@ -131,8 +133,14 @@ func refresh(day: int, hour: float, walk := false) -> void:
 		if typeof(g) == typeof(v.goal) and g == v.goal:
 			continue
 		v.goal = g
-		if g is String: # home
-			if walk and v.present:
+		var out_walking: bool = walk and v.present and not v.indoors
+		if g is String and g == "shop":
+			if out_walking:
+				v.walk_to(door_of(id), true, indoor_spot(id))
+			else:
+				v.place_inside(indoor_spot(id))
+		elif g is String: # home
+			if out_walking:
 				v.walk_to(door_of(id), true)
 			else:
 				v.go_inside()
@@ -154,6 +162,25 @@ func spot(local: Vector2i) -> Vector2:
 
 func door_of(villager: String) -> Vector2i:
 	return DOORS[TownDB.VILLAGERS[villager].house]
+
+
+## Where `villager` stands inside their shop: keepers behind the counter, others by the door.
+func indoor_spot(villager: String) -> Vector2:
+	var room: ShopInterior = shop_rooms[TownDB.VILLAGERS[villager].house]
+	return room.keeper_spot if TownDB.VILLAGERS[villager].get("keeper", false) else room.guest_spot
+
+
+## The villager standing inside `shop_id` behind its counter, or null.
+func keeper_in(shop_id: String) -> Villager:
+	for v: Villager in villagers.values():
+		if v.indoors and v.data.house == shop_id and v.data.get("keeper", false):
+			return v
+	return null
+
+
+## Where the player comes out of a shop: just below its door.
+func door_spot(shop_id: String) -> Vector2:
+	return _world(DOORS[shop_id]) + Vector2(0, 14)
 
 
 func walkable(local: Vector2i) -> bool:

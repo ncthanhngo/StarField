@@ -1,8 +1,8 @@
 class_name Villager
 extends CharacterBody2D
 ## A villager in town. Follows their TownDB schedule: steps out of their door, walks the
-## streets (TownArea.path) to each spot of the day and strolls around it, walks home and
-## goes in at night. On festival days they gather in the square. Facing them and pressing
+## streets (TownArea.path) to each spot of the day and strolls around it, goes into their
+## shop (standing behind the counter, see ShopInterior) and walks home at night. On festival days they gather in the square. Facing them and pressing
 ## E talks or, with an item in hand, gives it as a gift (Social, via `area`).
 ## Looks: the farmer sheet with hair, shirt and trousers recoloured (TownDB look).
 
@@ -13,12 +13,14 @@ var id := ""
 var data: Dictionary = {}
 var area := Interactable.new()
 var present := false
+var indoors := false # standing inside their shop
 ## Schedule goal (a local town cell, or "home"); TownArea.refresh sets it.
 var goal: Variant = null
 var town: TownArea
 var _spot_cell := Vector2i.ZERO
 var _path: Array[Vector2] = []
 var _going_in := false
+var _inside_spot := Vector2.INF # where to stand once in (INF: out of sight)
 var _wait := 0.0
 var _facing := Vector2i.DOWN
 var _sprite := AnimatedSprite2D.new()
@@ -61,28 +63,43 @@ func setup(villager_id: String, owner_town: TownArea) -> void:
 func place(cell: Vector2i) -> void:
 	_path.clear()
 	_going_in = false
+	indoors = false
 	_spot_cell = cell
 	position = town.spot(cell)
 	_wait = _rng.randf_range(0.5, 3.0)
 	set_present(true)
 
 
-## Walks along the streets to `cell`; with `inside`, goes in through the door on arrival.
-## Steps out of their door first if they were indoors.
-func walk_to(cell: Vector2i, inside := false) -> void:
-	if not present:
+## Walks along the streets to `cell`; with `inside`, goes in through the door on arrival
+## (to stand at `inside_spot` in the shop, or out of sight). Steps out of their door first
+## if they were in.
+func walk_to(cell: Vector2i, inside := false, inside_spot := Vector2.INF) -> void:
+	if not present or indoors:
+		indoors = false
 		position = town.spot(town.door_of(id))
 		set_present(true)
 	_spot_cell = cell
 	_going_in = inside
+	_inside_spot = inside_spot
 	_path = town.path(position, cell)
 	_wait = 0.0
+
+
+## Stands at `spot` inside their shop (world position), facing the room.
+func place_inside(spot: Vector2) -> void:
+	_path.clear()
+	_going_in = false
+	indoors = true
+	position = spot
+	_facing = Vector2i.DOWN
+	set_present(true)
 
 
 ## Goes in (out of sight) at once.
 func go_inside() -> void:
 	_path.clear()
 	_going_in = false
+	indoors = false
 	position = town.spot(town.door_of(id))
 	set_present(false)
 
@@ -110,7 +127,13 @@ func _physics_process(delta: float) -> void:
 		return
 	if _path.is_empty():
 		if _going_in:
-			go_inside()
+			if _inside_spot == Vector2.INF:
+				go_inside()
+			else:
+				place_inside(_inside_spot)
+			return
+		if indoors:
+			_play(false)
 			return
 		_wait -= delta
 		_play(false)

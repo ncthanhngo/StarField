@@ -652,15 +652,27 @@ func _test_town(main: Node, farm, gs) -> void:
 	gt.total_minutes = 20 * 60
 	town.doors["general"].interact()
 	check(opened[0] == "", "the general store is closed at 20:00")
+	var went := [""]
+	farm.travel_requested.connect(func(target: String, _ask: bool) -> void: went[0] = target)
 	town.doors["diner"].interact()
-	check(opened[0] == "diner", "the diner is open in the evening")
+	check(went[0] == "shop_diner", "the diner's door leads inside in the evening")
+	farm.go_to("shop_diner")
+	var diner = farm.zones["shop_diner"]
+	check(farm.zone == "shop_diner" and diner.bounds.has_point(farm.player.global_position), "inside the diner")
+	diner.register.interact()
+	check(opened[0] == "diner", "the cash box opens the diner's window")
 	main.get_node("HUD")._close_modal()
+	farm.go_to("town")
+	check(farm.zone == "town" and farm.player.global_position == town.door_spot("diner"), "leaving puts you outside its door")
 	gt.total_minutes = 10 * 60
 	town.doors["general"].interact()
-	check(opened[0] == "general", "the general store opens in the morning")
+	check(went[0] == "shop_general", "the general store opens in the morning")
+	farm.go_to("shop_general")
+	farm.zones["shop_general"].register.interact()
 	var shop = main.get_node("HUD")._shop
-	check(shop.shop_id == "general", "the shop window shows that shop's stock")
+	check(opened[0] == "general" and shop.shop_id == "general", "the shop window shows that shop's stock")
 	main.get_node("HUD")._close_modal()
+	farm.go_to("town")
 
 	gs.add_gold(5000)
 	var g0: int = gs.gold
@@ -844,23 +856,43 @@ func _test_weather_and_villagers(main: Node, farm, gs, gt, spot: Vector2i) -> vo
 	check(not sau.present, "before 8:00 Bà Sáu is still at home")
 	town.refresh(3, 8.5)
 	check(sau.present and sau.position == town.spot(Vector2i(13, 11)), "at 8:00 she stands outside her shop")
-	town.refresh(3, 13.5)
-	check(sau.position == town.spot(Vector2i(18, 17)), "after lunch she is in the square")
+	town.refresh(3, 10.0)
+	var room = farm.zones["shop_general"]
+	check(sau.indoors and sau.position == room.keeper_spot and town.keeper_in("general") == sau,
+		"in shop hours she stands behind her counter")
+	gt.day = 3
+	gt.total_minutes = 10 * 60
+	farm.go_to("shop_general")
+	farm.player.global_position = room.position + Vector2(72, 92)
+	farm.player.face(Vector2i.UP)
+	for i in 3:
+		await physics_frame
+	check(farm.prompt_text().contains("Bà Sáu"), "facing the counter: talk to the keeper")
+	farm.go_to("town")
+	town.refresh(3, 17.5)
+	check(not sau.indoors and sau.position == town.spot(Vector2i(18, 17)), "after closing she sits in the square")
 	var route: Array = town.path(sau.position, town.door_of("ba_sau"))
 	var on_streets := route.size() > 5
 	for p in route:
 		on_streets = on_streets and town.walkable(Vector2i(((p - town.position) / 16.0).floor()))
 	check(on_streets, "the way home follows streets and the square (%d steps)" % route.size())
 	check(not town.walkable(Vector2i(23, 15)) and not town.walkable(Vector2i(19, 14)), "nobody walks through the fountain or benches")
-	town.refresh(3, 18.2, true)
-	check(sau.present and sau.is_walking(), "at 18:00 she walks home")
+	town.refresh(3, 19.2, true)
+	check(sau.present and sau.is_walking(), "at 19:00 she walks home")
 	for i in 400:
 		sau._physics_process(0.05)
 		if not sau.present: break
 	check(not sau.present and sau.position == town.spot(town.door_of("ba_sau")), "she goes in at her door")
-	town.refresh(4, 9.5, true)
+	town.refresh(4, 8.2, true)
 	check(sau.present and sau.is_walking() and sau.position == town.spot(town.door_of("ba_sau")),
 		"next morning she steps out of her door")
+	for i in 100:
+		sau._physics_process(0.05)
+	town.refresh(4, 9.1, true)
+	for i in 400:
+		sau._physics_process(0.05)
+		if sau.indoors: break
+	check(sau.indoors and sau.position == room.keeper_spot, "at 9:00 she walks back in to open the shop")
 
 	print("[festival]")
 	gt.day = 13 # spring 13: Thanh Minh
@@ -931,6 +963,43 @@ func _test_weather_and_villagers(main: Node, farm, gs, gt, spot: Vector2i) -> vo
 	farm.social.interact(town.villagers.anh_bay)
 	check(gs.gold == g2 + TDB.LUCKY_MONEY + TDB.LUCKY_MONEY_PER_HEART * pr.hearts("anh_bay"), "Tết: lucky money when greeting")
 	hud._close_modal()
+
+	gt.day = 28 + 26 # Vu Lan
+	gt.total_minutes = 18 * 60
+	town.refresh(gt.day, 18.0)
+	for i in gs.slots.size():
+		if gs.slots[i] != null and gs.slots[i].id == "hoe":
+			gs.select(i)
+	pr.festival_prizes.clear()
+	pr.talked.erase("ong_ba")
+	farm.social.interact(town.villagers.ong_ba)
+	check(gs.count_of("hoa_dang") == 5, "Vu Lan: Ông Ba gives five lotus lanterns")
+	hud._close_modal()
+	farm.go_to("farm")
+	for i in gs.slots.size():
+		if gs.slots[i] != null and gs.slots[i].id == "hoa_dang":
+			gs.swap(i, 8)
+			break
+	gs.select(8)
+	var water := Vector2i(-1, -1)
+	for c in farm.map.fishable:
+		if not farm.map.creek_cells.has(c):
+			water = c
+			break
+	farm.tools.use("hoa_dang", Vector2i(30, 12))
+	check(gs.count_of("hoa_dang") == 5, "lanterns go on water only")
+	gt.total_minutes = 15 * 60
+	farm.tools.use("hoa_dang", water)
+	check(gs.count_of("hoa_dang") == 5, "not before dusk")
+	gt.total_minutes = 19 * 60
+	var troi: int = gs.count_of("banh_troi")
+	var fn: int = pr.friendship.get("be_na", 0)
+	for i in 5:
+		farm.tools.use("hoa_dang", water)
+	check(gs.count_of("hoa_dang") == 0 and gs.count_of("banh_troi") == troi + 3 and pr.friendship.be_na == fn + 50,
+		"five lanterns on the river: friendship and the prize")
+	hud._close_modal()
+	farm.go_to("town")
 
 	gt.day = 2 * 28 + 15 # Trung Thu
 	town.refresh(gt.day, 19.0)

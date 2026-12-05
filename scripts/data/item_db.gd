@@ -71,6 +71,8 @@ const ITEMS := {
 	"banh_troi": {"name": "Bánh trôi", "type": TYPE_FOOD, "icon": 45, "sell": 40, "energy": 100},
 	"ruou_nep": {"name": "Rượu nếp", "type": TYPE_FOOD, "icon": 46, "sell": 60, "energy": 125},
 	"banh_trung_thu": {"name": "Bánh trung thu", "type": TYPE_FOOD, "icon": 47, "sell": 100, "energy": 250},
+	# Vu Lan: released on the farm's river (FestivalGames.release_lantern).
+	"hoa_dang": {"name": "Đèn hoa đăng", "type": TYPE_MATERIAL, "icon": 48, "sell": 5},
 }
 
 ## days: watered days from seed to ripe. regrow: days to ripen again after harvest (0 = single harvest).

@@ -70,12 +70,19 @@ const ZONE_ORIGINS := {
 	"cave": Vector2(4624, 64),
 	"forest": Vector2(5760, 0),
 	"town": Vector2(6720, 0),
+	"shop_general": Vector2(1600, 1100),
+	"shop_blacksmith": Vector2(2208, 1100),
+	"shop_carpenter": Vector2(2816, 1100),
+	"shop_ranch": Vector2(3424, 1100),
+	"shop_diner": Vector2(4032, 1100),
 }
 ## The lane south from the shop road to the town exit runs in columns x-1 and x.
 const TOWN_EXIT_COL := 26
 const ZONE_NAMES := {
 	"farm": "Nông trại", "house": "Nhà", "greenhouse": "Nhà kính", "coop": "Chuồng gà",
 	"cave": "Hang đá", "forest": "Rừng Thông", "town": "Làng Bến Sông",
+	"shop_general": "Tạp Hóa Bà Sáu", "shop_blacksmith": "Lò Rèn Đá Đỏ", "shop_carpenter": "Xưởng Mộc Gió Tây",
+	"shop_ranch": "Trại Gà Đồi Cỏ", "shop_diner": "Quán Cơm Ven Sông",
 }
 
 

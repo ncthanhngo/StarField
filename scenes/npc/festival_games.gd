@@ -5,6 +5,7 @@ extends Node
 ## - hunt (Thanh Minh): find the bánh trôi hidden around town before time runs out.
 ## - bugs (Đoan Ngọ): catch the caterpillars that crawl out on the square.
 ## - riddles (Trung Thu): answer the riddle on each lantern.
+## - hoa_dang (Vu Lan): release the paper lotus lanterns on the farm's river at night.
 ## - carp (Ông Táo): release carp at the fountain to send the Kitchen Gods off.
 ## Timed games pause the clock; touching a target collects it. Each game's prize is won once
 ## a year (Progress.festival_prizes). Results are told through Farm.dialogue_requested.
@@ -25,6 +26,7 @@ var score := 0
 var time_left := 0.0
 var riddles_done: Dictionary = {} # lantern index -> answered right
 var carp_released := 0
+var lanterns_released := 0
 var _day := -1
 var _targets: Array[Dictionary] = [] # {"node": Sprite2D, "life": float}
 var _spawn := 0.0
@@ -51,6 +53,7 @@ func _process(delta: float) -> void:
 		_day = GameTime.day
 		riddles_done.clear()
 		carp_released = 0
+		lanterns_released = 0
 	if game == "":
 		return
 	if _farm.zone != "town":
@@ -253,6 +256,58 @@ func release_carp() -> void:
 	if carp_released == fest.goal:
 		text += " " + _give_prize(fest)
 	_farm.dialogue_requested.emit("Tiễn ông Táo", text)
+
+
+# --- Vu Lan lanterns ----------------------------------------------------------------
+
+## Uses the lantern in hand on `cell`: on Vu Lan evening, facing open river water, it
+## floats away downstream. Friendship with everyone; the last of the five wins the prize.
+func release_lantern(cell: Vector2i) -> void:
+	var fest := festival()
+	if fest.is_empty() or fest.game != "hoa_dang":
+		GameState.notify("Đèn hoa đăng để thả vào tối Lễ Vu Lan (Hạ 26).")
+		return
+	if GameTime.get_day_hour() < fest.hours[0]:
+		GameState.notify("Đợi trời tối (%d:00) hãy thả đèn." % fest.hours[0])
+		return
+	var map := _farm.map
+	if _farm.zone != "farm" or not map.river.has(cell) or map.bridge_cells.has(cell) or _farm.is_frozen(cell):
+		GameState.notify("Đứng bên bờ sông, quay mặt ra mặt nước rồi thả đèn.")
+		return
+	GameState.remove_at(GameState.selected, 1)
+	lanterns_released += 1
+	for id in TownDB.VILLAGER_ORDER:
+		Progress.add_friendship(id, 10)
+	Progress.add_stat("lanterns")
+	Sfx.play("splash")
+	_float_lantern(_farm.cell_center(cell), _farm.player.facing)
+	if lanterns_released == fest.goal:
+		_farm.dialogue_requested.emit(fest.name, "Năm ngọn đèn trôi xa trên sông, mang theo lòng nhớ ông bà. " +
+			_give_prize(fest))
+	else:
+		GameState.notify("Đã thả %d/%d đèn hoa đăng." % [lanterns_released, fest.goal])
+
+
+## Presentation: set out on the water in front of the player, the lantern drifts along the
+## river (across the way they face), glowing, and fades out.
+func _float_lantern(at: Vector2, facing: Vector2i) -> void:
+	at += Vector2(facing) * 8.0
+	var along := Vector2(absf(facing.y), absf(facing.x)) # vertical facing -> drift east, else south
+	var s := Sprite2D.new()
+	s.texture = ItemDB.get_icon("hoa_dang")
+	s.position = at
+	var halo := Sprite2D.new()
+	halo.texture = FxTextures.glow()
+	halo.scale = Vector2.ONE * 0.7
+	halo.modulate = Color(1.0, 0.7, 0.4, 0.8)
+	halo.material = DayCycle._additive()
+	halo.show_behind_parent = true
+	s.add_child(halo)
+	_farm.entities.add_child(s)
+	var tw := s.create_tween()
+	tw.tween_property(s, "position", at + along * _rng.randf_range(140, 200) + Vector2(facing) * _rng.randf_range(0, 6), 30.0)
+	tw.parallel().tween_property(s, "modulate:a", 0.0, 6.0).set_delay(24.0)
+	tw.tween_callback(s.queue_free)
 
 
 # --- shared -----------------------------------------------------------------------

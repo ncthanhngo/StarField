@@ -60,11 +60,12 @@ func _travel(target: String, ask: bool) -> void:
 
 func _do_travel(target: String) -> void:
 	GameState.ui_open = true
+	var from: String = farm.zone
 	await hud.fade(true)
 	farm.go_to(target)
 	await hud.fade(false)
 	GameState.ui_open = false
-	if target != "farm" and target != "house":
+	if target != "farm" and target != "house" and not from.begins_with("shop_"):
 		hud.toast(WorldDB.zone_name(target))
 
 

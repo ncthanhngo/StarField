@@ -37,6 +37,7 @@ func make_all() -> void:
 	_save(_chicken(), "chicken.png")
 	_save(_greenhouse_inside(), "greenhouse_inside.png")
 	_save(_coop_inside(), "coop_inside.png")
+	_save(_shop_insides(), "shop_inside.png")
 	_save(_cave_inside(), "cave_inside.png")
 	_save(_town_shops(), "town_shops.png")
 	_save(_fountain(), "fountain.png")
@@ -442,6 +443,79 @@ func _coop_inside() -> Image:
 	g._rect(img, 20, 8, 18, 12, Color("9fd8ec"))
 	g._rect(img, 28, 8, 1, 12, FRAME)
 	return img
+
+
+## Five 192x144 shop rooms side by side (TownArea.SHOP_FRAMES order: general, blacksmith,
+## carpenter, ranch, diner): back wall with shelves, a counter across the middle
+## (Rect 48,64 96x16) with the keeper's side behind it, the door gap at the bottom.
+func _shop_insides() -> Image:
+	var img := _img(960, 144)
+	var themes := [
+		{"floor": Color("b08a5a"), "wall": Color("d8c49a"), "goods": [Color("e8c860"), Color("c84a3a"), Color("6ab83a")]},
+		{"floor": Color("6a6670"), "wall": Color("8a6a5a"), "goods": [Color("9aa4ae"), Color("c8d0d8"), Color("d87a3a")]},
+		{"floor": Color("c09a62"), "wall": Color("b8a07a"), "goods": [Color("8b5a2b"), Color("b67c42"), Color("6a4a2a")]},
+		{"floor": Color("a07848"), "wall": Color("c8b080"), "goods": [Color("e8c860"), Color("f4f0e6"), Color("c8a040")]},
+		{"floor": Color("9a5a3a"), "wall": Color("e0c8a0"), "goods": [Color("e85a3a"), Color("f4f0e6"), Color("4e9a48")]},
+	]
+	for i in 5:
+		var room := _img(192, 144)
+		_shop_room(room, i, themes[i])
+		img.blit_rect(room, Rect2i(0, 0, 192, 144), Vector2i(i * 192, 0))
+	return img
+
+
+func _shop_room(img: Image, kind: int, t: Dictionary) -> void:
+	img.fill(Color("1b1420"))
+	_planks(img, Rect2i(16, 32, 160, 96), t.floor, 8)
+	_planks(img, Rect2i(16, 0, 160, 32), t.wall, 8)
+	g._rect(img, 16, 30, 160, 2, t.wall.darkened(0.35))
+	_planks(img, Rect2i(0, 0, 16, 144), t.wall.darkened(0.4), 8)
+	_planks(img, Rect2i(176, 0, 16, 144), t.wall.darkened(0.4), 8)
+	_planks(img, Rect2i(16, 128, 160, 16), t.wall.darkened(0.4), 8)
+	g._rect(img, 80, 128, 32, 16, t.floor)
+	g._rect(img, 80, 140, 32, 4, Color("e8d8b0"))
+	# Shelves on the back wall with goods in the theme's colours.
+	for sx in [24, 128]:
+		g._rect(img, sx, 4, 40, 26, WOOD_DARK)
+		for row in 3:
+			var y := 6 + row * 8
+			g._rect(img, sx + 1, y + 6, 38, 2, WOOD)
+			for k in 5:
+				var col: Color = t.goods[(k + row + kind) % 3]
+				g._rect(img, sx + 3 + k * 7, y + 1, 5, 5, col)
+				g._px(img, sx + 3 + k * 7, y + 1, col.lightened(0.3))
+	# A window between the shelves.
+	g._rect(img, 80, 6, 32, 18, FRAME)
+	g._rect(img, 82, 8, 28, 14, Color("9fd8ec"))
+	g._rect(img, 95, 8, 2, 14, FRAME)
+	# Counter: wooden top, darker front; a cash box on the right half.
+	g._rect(img, 48, 64, 96, 16, WOOD_DARK)
+	g._rect(img, 49, 65, 94, 5, WOOD_HI)
+	_planks(img, Rect2i(49, 70, 94, 9), WOOD, 3)
+	g._rect(img, 116, 58, 14, 8, Color("5a3a20"))
+	g._rect(img, 118, 59, 10, 3, Color("e8c860"))
+	# A rug by the door and a theme prop in the front-right corner.
+	g._rect(img, 72, 104, 48, 18, Color("8a3a4a"))
+	g._rect(img, 74, 106, 44, 14, Color("b85a5a"))
+	match kind:
+		1: # blacksmith: anvil and a glowing forge
+			g._rect(img, 148, 92, 20, 8, Color("4a4a52"))
+			g._rect(img, 152, 100, 12, 10, Color("3a3a42"))
+			g._rect(img, 24, 36, 18, 16, Color("5a4a4a"))
+			g._rect(img, 27, 40, 12, 8, Color("f08a3a"))
+		3: # ranch: hay bales
+			for p in [Vector2i(146, 98), Vector2i(156, 108)]:
+				g._rect(img, p.x, p.y, 16, 12, Color("c8a040"))
+				g._rect(img, p.x, p.y, 16, 2, Color("e8c860"))
+		4: # diner: a little table with stools
+			g._rect(img, 140, 96, 24, 14, WOOD)
+			g._rect(img, 140, 96, 24, 3, WOOD_HI)
+			g._rect(img, 144, 112, 6, 6, WOOD_DARK)
+			g._rect(img, 156, 112, 6, 6, WOOD_DARK)
+		_: # crates
+			g._rect(img, 148, 96, 18, 16, WOOD)
+			g._rect(img, 148, 96, 18, 2, WOOD_HI)
+			g._line(img, 148, 96, 165, 111, WOOD_DARK)
 
 
 ## 256x192: rough rock walls, dark floor, timber supports, daylight at the exit.
@@ -875,6 +949,14 @@ func draw_icon(c: Image, idx: int) -> void:
 			g._rect(c, 6, 8, 5, 1, Color("a86a28"))
 			g._rect(c, 8, 6, 1, 5, Color("a86a28"))
 			g._px(c, 5, 5, Color("f4c878"))
+		48: # đèn hoa đăng: a pink paper lotus with a candle
+			g._ellipse(c, 8, 12, 6.5, 2.5, Color("5aa04a"))
+			for p in [Vector2(4, 9), Vector2(12, 9), Vector2(8, 8)]:
+				g._ellipse(c, p.x, p.y, 2.5, 3.5, Color("f08aa8"))
+			g._ellipse(c, 8, 10, 3, 2.5, Color("f8b8c8"))
+			g._rect(c, 7, 4, 2, 4, Color("f4f0e6"))
+			g._px(c, 7, 2, Color("ffd040"))
+			g._px(c, 8, 3, Color("ff9a30"))
 		27: # ginger tea
 			g._rect(c, 4, 6, 8, 8, Color("f0ece0"))
 			g._rect(c, 5, 7, 6, 3, Color("c88a3a"))

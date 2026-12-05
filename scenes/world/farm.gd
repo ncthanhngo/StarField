@@ -120,7 +120,10 @@ func _ready() -> void:
 			if zone == "farm":
 				travel_requested.emit(id, true))
 	for id in town.doors:
-		town.doors[id].interacted.connect(_open_shop.bind(id))
+		town.doors[id].interacted.connect(_enter_shop.bind(id))
+		var room: ShopInterior = town.shop_rooms[id]
+		room.register.interacted.connect(_open_shop.bind(id))
+		room.talk.interacted.connect(_talk_at_counter.bind(id))
 	for v: Villager in town.villagers.values():
 		v.area.interacted.connect(social.interact.bind(v))
 	games = FestivalGames.new()
@@ -429,6 +432,8 @@ func go_to(target: String) -> void:
 	if target == "farm":
 		var facing: Vector2i = {"forest": Vector2i.LEFT, "town": Vector2i.UP}.get(zone, Vector2i.DOWN)
 		_set_zone("farm", map.return_spots.get(zone, map.home_spot), facing)
+	elif target == "town" and zone.begins_with("shop_"): # out of a shop onto its street
+		_set_zone("town", town.door_spot(zone.trim_prefix("shop_")), Vector2i.DOWN)
 	else:
 		var z: Zone = zones[target]
 		var facing: Vector2i = {"forest": Vector2i.RIGHT, "town": Vector2i.DOWN}.get(target, Vector2i.UP)
@@ -454,6 +459,24 @@ func _open_shop(id: String) -> void:
 	if id != "seeds":
 		Sfx.play("door")
 	shop_requested.emit(id)
+
+
+## Shop doors in town lead inside while the shop is open.
+func _enter_shop(id: String) -> void:
+	if not ShopDB.is_open(id, GameTime.get_day_hour()):
+		GameState.notify("%s đã đóng cửa. Giờ mở cửa: %s." % [ShopDB.shop(id).name, ShopDB.hours_text(id)])
+		Sfx.play("error")
+		return
+	Sfx.play("door")
+	travel_requested.emit("shop_" + id, false)
+
+
+func _talk_at_counter(id: String) -> void:
+	var keeper := town.keeper_in(id)
+	if keeper == null:
+		GameState.notify("Quầy không có ai.")
+		return
+	social.interact(keeper)
 
 
 func _open_door(id: String) -> void:
@@ -484,7 +507,7 @@ func _on_zone_exit(id: String) -> void:
 	var z: Zone = zones[id]
 	if not z.outdoor:
 		Sfx.play("door")
-	travel_requested.emit("farm", z.outdoor)
+	travel_requested.emit("town" if id.begins_with("shop_") else "farm", z.outdoor)
 
 
 # --- map bounds & camera -----------------------------------------------------
@@ -554,7 +577,12 @@ func _build_zones() -> void:
 	cave = CaveInterior.new()
 	forest = ForestArea.new()
 	town = TownArea.new()
-	for z: Zone in [interior, greenhouse, coop, cave, forest, town]:
+	var rooms: Array[Zone] = []
+	for id: String in TownArea.SHOP_FRAMES:
+		var room := ShopInterior.new(id)
+		town.shop_rooms[id] = room
+		rooms.append(room)
+	for z: Zone in [interior, greenhouse, coop, cave, forest, town] + rooms:
 		zones[z.zone_id] = z
 		add_child(z)
 		move_child(z, entities.get_index())
@@ -566,6 +594,9 @@ func _build_zones() -> void:
 func prompt_text() -> String:
 	var obj := player.get_facing_interactable()
 	if obj != null:
+		if zone.begins_with("shop_") and obj == zones[zone].talk:
+			var keeper := town.keeper_in(zone.trim_prefix("shop_"))
+			return "[E] Nói chuyện với %s" % keeper.data.name if keeper != null else "Quầy không có ai"
 		return "[E] " + obj.prompt
 	if zone == "house":
 		return ""
