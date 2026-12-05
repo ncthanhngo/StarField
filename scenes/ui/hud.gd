@@ -1,19 +1,30 @@
 class_name Hud
 extends CanvasLayer
-## HUD built in code: day/time/gold/energy on top, hotbar at the bottom,
-## toasts, interaction prompt, inventory, shop, confirm dialog and sleep fade.
+## HUD built in code with the wooden UiSkin: clock dial + gold (top right), energy gauge
+## (bottom right), hotbar with tooltips, toasts, interaction prompt, catch popup,
+## inventory, shop, confirm dialog and sleep fade.
 
 const COIN_REGION := Rect2(0, 64, 16, 16) # coin in objects.png
 
 var _root: Control
 var _clock_label: Label
+var _time_label: Label
+var _dial: HudWidgets.ClockDial
 var _gold_label: Label
-var _energy_bar: ProgressBar
+var _energy: HudWidgets.EnergyGauge
 var _hotbar: Array[ItemSlot] = []
-var _item_label: Label
+var _hotbar_panel: PanelContainer
+var _tooltip: PanelContainer
+var _tooltip_name: Label
+var _tooltip_info: Label
+var _tooltip_tween: Tween
+var _hovered := -1
 var _prompt_label: Label
-var _toast: Label
+var _toast: PanelContainer
+var _toast_label: Label
 var _toast_tween: Tween
+var _catch_popup: HudWidgets.CatchPopup
+var _shown_gold := 0
 var _fade: ColorRect
 var _inventory: InventoryPanel
 var _shop: ShopPanel
@@ -27,7 +38,7 @@ func _ready() -> void:
 	_root = Control.new()
 	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_root.theme = _make_theme()
+	_root.theme = UiSkin.theme()
 	add_child(_root)
 	_build_top_bar()
 	_build_hotbar()
@@ -38,13 +49,17 @@ func _ready() -> void:
 	GameState.gold_changed.connect(func(_g: int) -> void: _update_gold())
 	GameState.energy_changed.connect(func(_e: int, _m: int) -> void: _update_energy())
 	GameState.inventory_changed.connect(_refresh_hotbar)
-	GameState.selected_changed.connect(func(_i: int) -> void: _refresh_hotbar())
+	GameState.selected_changed.connect(func(_i: int) -> void: _on_selected())
 	GameState.notified.connect(toast)
+	_shown_gold = GameState.gold
 	_update_clock()
 	_update_gold()
 	_update_energy()
 	_refresh_hotbar()
 
+
+func _process(_delta: float) -> void:
+	_dial.queue_redraw()
 
 func _unhandled_input(event: InputEvent) -> void:
 	if _modal != null:
@@ -77,13 +92,23 @@ func _unhandled_input(event: InputEvent) -> void:
 # --- public API ------------------------------------------------------------
 
 func toast(text: String) -> void:
-	_toast.text = text
+	_toast_label.text = text
+	_toast.reset_size()
+	_toast.position.x = roundf((_root.size.x - _toast.size.x) * 0.5)
 	_toast.modulate.a = 1.0
+	_toast.scale = Vector2(1.0, 0.6)
+	_toast.pivot_offset = _toast.size * 0.5
 	if _toast_tween:
 		_toast_tween.kill()
 	_toast_tween = create_tween()
+	_toast_tween.tween_property(_toast, "scale", Vector2.ONE, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	_toast_tween.tween_interval(2.2)
 	_toast_tween.tween_property(_toast, "modulate:a", 0.0, 0.6)
+
+
+## Celebration card for a landed fish.
+func show_catch(id: String, size_cm: int) -> void:
+	_catch_popup.show_fish(id, size_cm)
 
 
 func set_prompt(text: String) -> void:
@@ -134,45 +159,33 @@ func _confirm_yes() -> void:
 
 # --- building ---------------------------------------------------------------
 
-func _make_theme() -> Theme:
-	var t := Theme.new()
-	t.default_font_size = 10
-	var panel := StyleBoxFlat.new()
-	panel.bg_color = Color(0.23, 0.15, 0.08, 0.92)
-	panel.border_color = Color("c8a46a")
-	panel.set_border_width_all(2)
-	panel.set_corner_radius_all(3)
-	panel.set_content_margin_all(6)
-	t.set_stylebox("panel", "PanelContainer", panel)
-	var btn := StyleBoxFlat.new()
-	btn.bg_color = Color("8b5a2b")
-	btn.border_color = Color("3b2614")
-	btn.set_border_width_all(1)
-	btn.set_corner_radius_all(2)
-	btn.set_content_margin_all(3)
-	var btn_hover := btn.duplicate()
-	btn_hover.bg_color = Color("a8753d")
-	t.set_stylebox("normal", "Button", btn)
-	t.set_stylebox("hover", "Button", btn_hover)
-	t.set_stylebox("pressed", "Button", btn)
-	t.set_stylebox("focus", "Button", StyleBoxEmpty.new())
-	t.set_font_size("font_size", "Button", 9)
-	t.set_color("font_color", "Label", Color("fff2d6"))
-	return t
-
-
 func _build_top_bar() -> void:
-	var left := PanelContainer.new()
-	left.position = Vector2(4, 4)
-	left.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_root.add_child(left)
-	var lbox := VBoxContainer.new()
-	lbox.add_theme_constant_override("separation", 0)
-	left.add_child(lbox)
+	var panel := PanelContainer.new()
+	panel.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	panel.position = Vector2(-124, 4)
+	panel.custom_minimum_size = Vector2(120, 0)
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(panel)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 1)
+	panel.add_child(box)
+	var top := HBoxContainer.new()
+	top.add_theme_constant_override("separation", 4)
+	box.add_child(top)
+	_dial = HudWidgets.ClockDial.new()
+	top.add_child(_dial)
+	var texts := VBoxContainer.new()
+	texts.add_theme_constant_override("separation", -2)
+	top.add_child(texts)
 	_clock_label = Label.new()
-	lbox.add_child(_clock_label)
+	_clock_label.add_theme_font_size_override("font_size", 9)
+	texts.add_child(_clock_label)
+	_time_label = Label.new()
+	_time_label.add_theme_font_size_override("font_size", 11)
+	texts.add_child(_time_label)
 	var gold_row := HBoxContainer.new()
-	lbox.add_child(gold_row)
+	gold_row.alignment = BoxContainer.ALIGNMENT_END
+	box.add_child(gold_row)
 	var coin := TextureRect.new()
 	var coin_tex := AtlasTexture.new()
 	coin_tex.atlas = preload("res://assets/sprites/objects.png")
@@ -180,62 +193,76 @@ func _build_top_bar() -> void:
 	coin.texture = coin_tex
 	gold_row.add_child(coin)
 	_gold_label = Label.new()
+	_gold_label.add_theme_font_size_override("font_size", 11)
 	gold_row.add_child(_gold_label)
 
-	var right := PanelContainer.new()
-	right.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	right.position = Vector2(-114, 4)
-	right.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_root.add_child(right)
-	var rbox := VBoxContainer.new()
-	rbox.add_theme_constant_override("separation", 1)
-	right.add_child(rbox)
-	var title := Label.new()
-	title.text = "Thể lực"
-	rbox.add_child(title)
-	_energy_bar = ProgressBar.new()
-	_energy_bar.custom_minimum_size = Vector2(96, 10)
-	_energy_bar.max_value = GameState.MAX_ENERGY
-	_energy_bar.show_percentage = false
-	var bg := StyleBoxFlat.new()
-	bg.bg_color = Color("2a1a0e")
-	var fill := StyleBoxFlat.new()
-	fill.bg_color = Color("6ccf4a")
-	_energy_bar.add_theme_stylebox_override("background", bg)
-	_energy_bar.add_theme_stylebox_override("fill", fill)
-	rbox.add_child(_energy_bar)
+	_energy = HudWidgets.EnergyGauge.new()
+	_energy.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	_energy.position = Vector2(-22, -82)
+	_root.add_child(_energy)
 
 
 func _build_hotbar() -> void:
+	_hotbar_panel = PanelContainer.new()
+	_hotbar_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(_hotbar_panel)
 	var bar := HBoxContainer.new()
 	bar.add_theme_constant_override("separation", 2)
-	bar.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	var width := GameState.HOTBAR_SIZE * (ItemSlot.SLOT_SIZE.x + 2)
-	bar.position = Vector2(-width * 0.5, -ItemSlot.SLOT_SIZE.y - 6)
-	_root.add_child(bar)
+	_hotbar_panel.add_child(bar)
 	for i in GameState.HOTBAR_SIZE:
 		var slot := ItemSlot.new(i)
 		slot.hotkey = str(i + 1)
 		slot.clicked.connect(_select)
+		slot.hovered.connect(_on_slot_hovered)
 		bar.add_child(slot)
 		_hotbar.append(slot)
-	_item_label = _make_centered_label(-ItemSlot.SLOT_SIZE.y - 22)
-	_item_label.add_theme_font_size_override("font_size", 9)
+	_root.resized.connect(_layout_hotbar)
+	_layout_hotbar.call_deferred()
+
+	_tooltip = PanelContainer.new()
+	_tooltip.add_theme_stylebox_override("panel", UiSkin.panel())
+	_tooltip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(_tooltip)
+	var tbox := VBoxContainer.new()
+	tbox.add_theme_constant_override("separation", -2)
+	_tooltip.add_child(tbox)
+	_tooltip_name = Label.new()
+	_tooltip_name.add_theme_font_size_override("font_size", 10)
+	tbox.add_child(_tooltip_name)
+	_tooltip_info = Label.new()
+	_tooltip_info.add_theme_font_size_override("font_size", 8)
+	_tooltip_info.add_theme_color_override("font_color", UiSkin.WOOD_DARK)
+	tbox.add_child(_tooltip_info)
+	_tooltip.modulate.a = 0.0
+
+
+## Keeps the hotbar centred at the bottom whatever the window size.
+func _layout_hotbar() -> void:
+	_hotbar_panel.reset_size()
+	_hotbar_panel.position = ((_root.size - _hotbar_panel.size) * Vector2(0.5, 1.0) - Vector2(0, 3)).round()
 
 
 func _build_messages() -> void:
-	_prompt_label = _make_centered_label(-ItemSlot.SLOT_SIZE.y - 36)
+	_prompt_label = _make_centered_label(-ItemSlot.SLOT_SIZE.y - 34)
 	_prompt_label.add_theme_color_override("font_color", Color("ffe38a"))
 	set_prompt("")
-	_toast = Label.new()
-	_toast.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	_toast.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_toast.position = Vector2(-200, 46)
-	_toast.size = Vector2(400, 16)
-	_toast.add_theme_constant_override("outline_size", 4)
-	_toast.add_theme_color_override("font_outline_color", Color("2a1a0e"))
+	_toast = PanelContainer.new()
+	_toast.position = Vector2(0, 40)
+	_toast.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_toast.modulate.a = 0.0
 	_root.add_child(_toast)
+	_toast_label = Label.new()
+	_toast_label.add_theme_font_size_override("font_size", 9)
+	_toast.add_child(_toast_label)
+
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	center.offset_bottom = -60
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(center)
+	_catch_popup = HudWidgets.CatchPopup.new()
+	_catch_popup.custom_minimum_size = Vector2(120, 0)
+	center.add_child(_catch_popup)
 
 
 func _make_centered_label(y_from_bottom: float) -> Label:
@@ -245,7 +272,8 @@ func _make_centered_label(y_from_bottom: float) -> Label:
 	l.position = Vector2(-150, y_from_bottom)
 	l.size = Vector2(300, 14)
 	l.add_theme_constant_override("outline_size", 4)
-	l.add_theme_color_override("font_outline_color", Color("2a1a0e"))
+	l.add_theme_color_override("font_outline_color", UiSkin.OUTLINE)
+	l.add_theme_color_override("font_color", UiSkin.CREAM)
 	_root.add_child(l)
 	return l
 
@@ -296,23 +324,79 @@ func _select(i: int) -> void:
 
 
 func _update_clock() -> void:
-	_clock_label.text = "Day %d · %s %s" % [GameTime.day, GameTime.get_phase_name(), GameTime.get_time_string()]
+	_clock_label.text = "Ngày %d · %s" % [GameTime.day, GameTime.get_phase_name()]
+	_time_label.text = GameTime.get_time_string()
+	_dial.queue_redraw()
 
 
+## Gold counts up/down to the new value instead of jumping.
 func _update_gold() -> void:
-	_gold_label.text = "%d Gold" % GameState.gold
+	var tw := create_tween()
+	tw.tween_method(_set_gold_text, _shown_gold, GameState.gold, 0.4)
+	_shown_gold = GameState.gold
+	if is_instance_valid(_gold_label):
+		_gold_label.pivot_offset = _gold_label.size * 0.5
+		_gold_label.scale = Vector2(1.25, 1.25)
+		tw.parallel().tween_property(_gold_label, "scale", Vector2.ONE, 0.25)
+
+
+func _set_gold_text(value: int) -> void:
+	_gold_label.text = "%d G" % value
 
 
 func _update_energy() -> void:
-	_energy_bar.value = GameState.energy
-	var fill: StyleBoxFlat = _energy_bar.get_theme_stylebox("fill")
-	var ratio := float(GameState.energy) / GameState.MAX_ENERGY
-	fill.bg_color = Color("e04a3a").lerp(Color("6ccf4a"), ratio)
+	_energy.ratio = float(GameState.energy) / GameState.MAX_ENERGY
 
 
 func _refresh_hotbar() -> void:
 	for slot in _hotbar:
 		slot.selected = slot.index == GameState.selected
 		slot.queue_redraw()
-	var id := GameState.selected_id()
-	_item_label.text = ItemDB.get_item_name(id) if id != "" else ""
+	_update_tooltip()
+
+
+func _on_selected() -> void:
+	_refresh_hotbar()
+	# Briefly show what was picked, even without hovering.
+	_show_tooltip_for(GameState.selected, 1.4)
+
+
+func _on_slot_hovered(i: int, inside: bool) -> void:
+	_hovered = i if inside else -1
+	_update_tooltip()
+
+
+func _update_tooltip() -> void:
+	if _hovered >= 0:
+		_show_tooltip_for(_hovered, 0.0)
+	elif _tooltip_tween == null or not _tooltip_tween.is_running():
+		_tooltip.modulate.a = 0.0
+
+
+## Shows name and sell price of slot `i` above it; hide_after > 0 fades it out later.
+func _show_tooltip_for(i: int, hide_after: float) -> void:
+	var s: Variant = GameState.get_slot(i)
+	if s == null:
+		_tooltip.modulate.a = 0.0
+		return
+	var id: String = s.id
+	_tooltip_name.text = ItemDB.get_item_name(id)
+	var price := ItemDB.sell_price(id)
+	match ItemDB.get_type(id):
+		ItemDB.TYPE_TOOL:
+			_tooltip_info.text = "Công cụ"
+		ItemDB.TYPE_SEED:
+			_tooltip_info.text = "Hạt giống · bán %d G" % price
+		_:
+			_tooltip_info.text = "Giá bán: %d G" % price
+	_tooltip.reset_size()
+	var slot := _hotbar[i]
+	_tooltip.global_position = Vector2(slot.global_position.x + slot.size.x * 0.5 - _tooltip.size.x * 0.5,
+		_hotbar_panel.global_position.y - _tooltip.size.y - 2).round()
+	_tooltip.modulate.a = 1.0
+	if _tooltip_tween:
+		_tooltip_tween.kill()
+	if hide_after > 0.0:
+		_tooltip_tween = create_tween()
+		_tooltip_tween.tween_interval(hide_after)
+		_tooltip_tween.tween_property(_tooltip, "modulate:a", 0.0, 0.3)

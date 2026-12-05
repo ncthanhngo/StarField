@@ -2,7 +2,10 @@ class_name Player
 extends CharacterBody2D
 ## Top-down farmer. Moves in 4 directions and reports action presses to the world.
 
-signal action_pressed
+## interact: true for E / right mouse button, false for the tool button (C / Space / left mouse).
+signal action_pressed(interact: bool)
+## Emitted every few steps while walking; the world plays a sound and kicks up dust.
+signal stepped(feet: Vector2)
 
 ## LimeZu character sheet: row 1 = idle, row 2 = walk; 6 frames per direction
 ## in the order right, up, left, down.
@@ -12,11 +15,15 @@ const FRAMES_PER_DIR := 6
 const ANIM_ROWS := {"idle": 1, "walk": 2}
 const DIR_INDEX := {Vector2i.RIGHT: 0, Vector2i.UP: 1, Vector2i.LEFT: 2, Vector2i.DOWN: 3}
 const TILE := 16
+const STEP_DISTANCE := 15.0
 
 @export var speed := 80.0
 
 ## Last movement direction; picks the tile in front of the player.
 var facing := Vector2i.DOWN
+
+var _step_accum := 0.0
+var _tool: ToolSwing
 
 @onready var sprite: AnimatedSprite2D = $AnimatedSprite2D
 @onready var interact_area: Area2D = $InteractArea
@@ -25,6 +32,9 @@ var facing := Vector2i.DOWN
 func _ready() -> void:
 	sprite.sprite_frames = _build_frames()
 	_play_anim(false)
+	FxTextures.add_shadow(self, 14.0)
+	_tool = ToolSwing.new()
+	add_child(_tool)
 
 
 func _physics_process(_delta: float) -> void:
@@ -36,15 +46,23 @@ func _physics_process(_delta: float) -> void:
 		facing = _to_cardinal(input)
 	_play_anim(input != Vector2.ZERO)
 	interact_area.position = Vector2(facing) * 10.0 + Vector2(0, -4)
+	var before := global_position
 	move_and_slide()
+	_step_accum += global_position.distance_to(before)
+	if _step_accum >= STEP_DISTANCE:
+		_step_accum = 0.0
+		stepped.emit(global_position)
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if GameState.ui_open:
 		return
-	if event.is_action_pressed("use_tool") or event.is_action_pressed("interact"):
+	if event.is_action_pressed("interact"):
 		get_viewport().set_input_as_handled()
-		action_pressed.emit()
+		action_pressed.emit(true)
+	elif event.is_action_pressed("use_tool"):
+		get_viewport().set_input_as_handled()
+		action_pressed.emit(false)
 
 
 ## Grid cell directly in front of the player's feet.
@@ -70,6 +88,19 @@ func play_use_animation() -> void:
 	var tw := create_tween()
 	sprite.scale = Vector2(1.15, 0.85)
 	tw.tween_property(sprite, "scale", Vector2.ONE, 0.15)
+
+
+## Swings the tool for item `id` and leans the body into it. Returns the swing duration.
+func play_tool(id: String) -> float:
+	var tw := create_tween()
+	var lean := Vector2(facing) * 1.5
+	tw.tween_property(sprite, "position", -lean * 0.5 + Vector2(0, -1), 0.08)
+	tw.parallel().tween_property(sprite, "scale", Vector2(0.92, 1.08), 0.08)
+	tw.tween_property(sprite, "position", lean, 0.08)
+	tw.parallel().tween_property(sprite, "scale", Vector2(1.12, 0.9), 0.08)
+	tw.tween_property(sprite, "position", Vector2.ZERO, 0.14)
+	tw.parallel().tween_property(sprite, "scale", Vector2.ONE, 0.14)
+	return _tool.play(id, facing)
 
 
 func _play_anim(moving: bool) -> void:

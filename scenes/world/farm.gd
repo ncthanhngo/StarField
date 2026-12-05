@@ -1,95 +1,110 @@
 class_name Farm
 extends Node2D
-## Farm map. Builds tiles and props in code, owns soil and crop state,
+## Farm map. Builds tiles and props in code, owns soil, weed and crop state,
 ## and routes the player's action button to objects, crops, tools or fishing.
+## Any free grass can be tilled once its weeds are cleared; soil left idle turns green
+## and returns to grass, and weeds keep spreading over empty grass day by day.
+## Presentation (particles, lighting, water, wildlife, cursor) lives in scenes/fx and is
+## only triggered from here; game state always changes immediately.
 
 signal sleep_requested
+## The player opened the house door (inside = true) or walked out of the house.
+signal travel_requested(inside: bool)
 signal shop_requested
 
-const TILE := 16
-const MAP_SIZE := Vector2i(48, 32)
-
-# LimeZu sheets (git-ignored, see tools/import_limezu_assets.sh) + generated soil/crops.
-const TERRAIN: Texture2D = preload("res://assets/limezu/terrain.png")
-const CAMPING: Texture2D = preload("res://assets/limezu/camping.png")
-const WATER_TEX: Texture2D = preload("res://assets/limezu/water.png")
-const SHOP_TEX: Texture2D = preload("res://assets/limezu/shop.png")
-const CART_TEX: Texture2D = preload("res://assets/limezu/shipping_cart.png")
-const FISH_CRATE_TEX: Texture2D = preload("res://assets/limezu/fish_crate.png")
-const TREE_TEXES: Array[Texture2D] = [preload("res://assets/limezu/tree_1.png"), preload("res://assets/limezu/tree_2.png")]
-const FARM_TILES: Texture2D = preload("res://assets/tilesets/farm_tiles.png")
+const TILE := MapBuilder.TILE
 const CROPS_TEX: Texture2D = preload("res://assets/sprites/crops.png")
+const WEEDS_TEX: Texture2D = preload("res://assets/sprites/weeds.png")
 
-const SRC_TERRAIN := 0
-const SRC_FARM := 1
-const SRC_WATER := 2
-const SRC_CAMPING := 3
-const T_GRASS := Vector2i(1, 7)
-const T_DIRT := Vector2i(1, 31) # farmable soil
-const T_PATH := Vector2i(9, 31)
-const T_TILLED := Vector2i(0, 0)
-const T_WET := Vector2i(1, 0)
-# Water autotile (3x3, 8 animation frames laid out every 3 columns).
-const W_BANK_N := Vector2i(1, 0)
-const W_WATER := Vector2i(1, 1)
-const W_BANK_S := Vector2i(1, 2)
-const WATER_FRAMES := 8
-const T_BRIDGE: Array[Vector2i] = [Vector2i(3, 16), Vector2i(4, 16)]
-const HOUSE_REGION := Rect2(48, 656, 80, 112) # cabin in camping.png
-
-const RIVER_TOP := 17 # north bank row; water rows follow, south bank at RIVER_TOP + 4
-const BRIDGE_COLS: Array[int] = [23, 24]
-const FARM_RECT := Rect2i(13, 4, 20, 9)
-const HOUSE_DOOR_CELL := Vector2i(6, 8)
-
+## Door panel in house.png pixels, darkened while the door stands open.
+const HOUSE_DOOR_OPENING := Rect2(33, 142, 11, 28)
 const ENERGY_HOE := 2
 const ENERGY_WATER := 2
+const ENERGY_WEED := 1
+## Empty soil that is neither planted nor watered for this many days becomes grass again.
+const SOIL_REVERT_DAYS := 3
+const REVERTED_WEED_CHANCE := 0.5
+const WEED_SPREAD_GARDEN := 0.03 # daily chance per free garden cell
+const WEED_SPREAD_MEADOW := 0.004 # daily chance per other free grass cell
 
-## Vector2i -> {"watered": bool, "crop": String, "growth": int, "sprite": Sprite2D}
+var map := MapBuilder.new()
+var fx: Fx
+var water_fx: WaterFx
+var day_cycle: DayCycle
+var cursor: TileCursor
+var soil_view: SoilRenderer
+var interior: HouseInterior
+var inside := false
+var _soil_fx: Node2D # tile pops and wet fades, drawn above the soil and below entities
+var _rng := RandomNumberGenerator.new()
+var _smoke_timer := 0.0
+var _glint_timer := 0.0
+## Vector2i -> {"watered": bool, "crop": String, "growth": int, "idle": int, "sprite": Sprite2D}
+## idle: days the empty soil was left unplanted and unwatered.
 var plots: Dictionary = {}
+## Vector2i -> Sprite2D
+var weeds: Dictionary = {}
 
 @onready var ground: TileMapLayer = $Ground
 @onready var water: TileMapLayer = $Water
-@onready var soil: TileMapLayer = $Soil
 @onready var bridge: TileMapLayer = $Bridge
 @onready var entities: Node2D = $Entities
 @onready var player: Player = $Entities/Player
 @onready var fishing: Fishing = $Fishing
-@onready var cursor: Line2D = $Cursor
 @onready var daylight: CanvasModulate = $Daylight
 
 
 func _ready() -> void:
-	var tileset := _build_tileset()
-	for layer in [ground, water, soil, bridge]:
-		layer.tile_set = tileset
-	_build_map()
-	_build_props()
+	var decor := Node2D.new()
+	decor.name = "GroundDecor"
+	add_child(decor)
+	move_child(decor, entities.get_index())
+	map.build(ground, water, bridge, entities, decor)
+	_rng.seed = 4242
+	_build_presentation()
+	for cell in map.weed_cells:
+		spawn_weed(cell)
+	interior = HouseInterior.new()
+	interior.name = "HouseInterior"
+	add_child(interior)
+	move_child(interior, entities.get_index())
+	interior.bed.interacted.connect(func() -> void: sleep_requested.emit())
+	interior.exit_reached.connect(_on_house_exit)
+	map.door.interacted.connect(_open_house_door)
+	map.shipping_bin.interacted.connect(_on_ship)
+	map.shop.interacted.connect(func() -> void: shop_requested.emit())
 	_build_bounds()
 	_fit_camera()
 	player.action_pressed.connect(_on_player_action)
+	player.stepped.connect(_on_player_stepped)
 	fishing.setup(self, player)
-	GameTime.time_changed.connect(func(_d: int, _h: int, _m: int) -> void: _update_daylight())
-	_update_daylight()
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	var cell := player.get_target_cell()
 	var show := not GameState.is_input_locked() and _in_map(cell)
-	cursor.visible = show
 	if show:
-		cursor.position = Vector2(cell * TILE)
+		cursor.visible = true
+		cursor.aim(cell, _cursor_hint(cell))
+	else:
+		cursor.hide_cursor()
+	_ambient_effects(delta)
 
 
 # --- player actions --------------------------------------------------------
 
-func _on_player_action() -> void:
+func _on_player_action(interact: bool) -> void:
 	if fishing.is_active():
 		fishing.on_action()
 		return
 	var obj := player.get_facing_interactable()
 	if obj != null:
+		if obj.needs_interact and not interact:
+			GameState.notify("Nhấn chuột phải (hoặc E) để mở cửa.")
+			return
 		obj.interact()
+		return
+	if inside:
 		return
 	var cell := player.get_target_cell()
 	if plots.has(cell) and is_ripe(cell):
@@ -107,7 +122,7 @@ func _use_item(id: String, cell: Vector2i) -> void:
 				"watering_can":
 					_use_watering_can(cell)
 				"fishing_rod":
-					fishing.try_cast()
+					fishing.start_charge()
 		ItemDB.TYPE_SEED:
 			_use_seed(id, cell)
 		ItemDB.TYPE_CROP, ItemDB.TYPE_FISH:
@@ -115,16 +130,23 @@ func _use_item(id: String, cell: Vector2i) -> void:
 
 
 func _use_hoe(cell: Vector2i) -> void:
+	if weeds.has(cell):
+		if not GameState.use_energy(ENERGY_WEED):
+			return
+		clear_weed(cell)
+		player.play_tool("hoe")
+		_after(0.14, _weed_impact.bind(cell))
+		return
 	if not can_till(cell):
 		if not plots.has(cell):
-			GameState.notify("Chỉ cuốc được trên khu đất trồng.")
+			GameState.notify("Chỉ cuốc được trên bãi cỏ trống.")
 			Sfx.play("error")
 		return
 	if not GameState.use_energy(ENERGY_HOE):
 		return
 	till(cell)
-	player.play_use_animation()
-	Sfx.play("hoe")
+	player.play_tool("hoe")
+	_after(0.14, _hoe_impact.bind(cell))
 
 
 func _use_watering_can(cell: Vector2i) -> void:
@@ -137,34 +159,73 @@ func _use_watering_can(cell: Vector2i) -> void:
 	if not GameState.use_energy(ENERGY_WATER):
 		return
 	water_cell(cell)
-	player.play_use_animation()
+	player.play_tool("watering_can")
 	Sfx.play("water")
+	_wet_fade(cell)
+	fx.water_drops(cell_center(cell))
+	Fx.bounce(plots[cell].sprite, 0.15)
 
 
 func _use_seed(seed_id: String, cell: Vector2i) -> void:
+	if weeds.has(cell):
+		GameState.notify("Dùng cuốc dọn cỏ dại trước đã.")
+		Sfx.play("error")
+		return
 	if not plots.has(cell) or plots[cell].crop != "":
 		GameState.notify("Gieo hạt lên ô đất đã cuốc còn trống.")
 		Sfx.play("error")
 		return
 	plant(cell, ItemDB.get_item(seed_id).crop)
+	plots[cell].idle = 0
 	GameState.remove_at(GameState.selected, 1)
-	player.play_use_animation()
+	player.play_tool(seed_id)
 	Sfx.play("plant")
+	fx.dirt(cell_center(cell) + Vector2(0, 3))
+	Fx.bounce(plots[cell].sprite, 0.35)
 
 
 # --- farming state ---------------------------------------------------------
 
+## Free grass that may become soil (weeds must be cleared first).
 func is_farmland(cell: Vector2i) -> bool:
-	return ground.get_cell_source_id(cell) == SRC_TERRAIN and ground.get_cell_atlas_coords(cell) == T_DIRT
+	return map.tillable.has(cell)
 
 
 func can_till(cell: Vector2i) -> bool:
-	return is_farmland(cell) and not plots.has(cell)
+	return is_farmland(cell) and not plots.has(cell) and not weeds.has(cell)
 
 
 func till(cell: Vector2i) -> void:
-	plots[cell] = {"watered": false, "crop": "", "growth": 0, "sprite": null}
+	plots[cell] = {"watered": false, "crop": "", "growth": 0, "idle": 0, "sprite": null}
+	_set_decals_visible(cell, false)
 	_refresh_plot(cell)
+
+
+func spawn_weed(cell: Vector2i) -> void:
+	if weeds.has(cell) or plots.has(cell) or not is_farmland(cell):
+		return
+	var s := Sprite2D.new()
+	s.texture = WEEDS_TEX
+	s.hframes = 3
+	s.frame = _rng.randi() % 3
+	s.flip_h = _rng.randf() < 0.5
+	s.position = cell_center(cell) + Vector2(_rng.randi_range(-2, 2), 7)
+	s.offset = Vector2(0, -8)
+	entities.add_child(s)
+	weeds[cell] = s
+
+
+func clear_weed(cell: Vector2i) -> void:
+	if weeds.has(cell):
+		weeds[cell].queue_free()
+		weeds.erase(cell)
+
+
+## Empty soil goes back to grass.
+func revert_to_grass(cell: Vector2i) -> void:
+	plots.erase(cell)
+	soil_view.erase_soil(cell)
+	_set_decals_visible(cell, true)
 
 
 func water_cell(cell: Vector2i) -> void:
@@ -182,6 +243,7 @@ func plant(cell: Vector2i, crop: String) -> void:
 	s.position = Vector2(cell * TILE) + Vector2(8, 14)
 	s.offset = Vector2(0, -6)
 	entities.add_child(s)
+	FxTextures.add_shadow(s, 10.0, Vector2(0, 1))
 	p.sprite = s
 	_refresh_plot(cell)
 
@@ -200,7 +262,10 @@ func harvest(cell: Vector2i) -> void:
 		return
 	GameState.add_item(data.produce, data.yield)
 	GameState.notify("+%d %s" % [data.yield, ItemDB.get_item_name(data.produce)])
+	fx.fly_item(ItemDB.get_icon(data.produce), cell_center(cell) + Vector2(0, -4), player, "+%d" % data.yield)
+	fx.leaves(cell_center(cell))
 	if data.regrow > 0:
+		Fx.bounce(p.sprite, 0.3)
 		p.growth = data.days - data.regrow
 	else:
 		p.sprite.queue_free()
@@ -212,14 +277,38 @@ func harvest(cell: Vector2i) -> void:
 	_refresh_plot(cell)
 
 
-## Watered crops grow one day; watering resets for the new day.
+## Watered crops grow one day; watering resets for the new day. Empty soil that was
+## left alone greens over and finally returns to grass; weeds spread over free grass.
 func advance_day() -> void:
+	var reverted: Array[Vector2i] = []
 	for cell in plots:
 		var p: Dictionary = plots[cell]
 		if p.crop != "" and p.watered and not is_ripe(cell):
 			p.growth += 1
+		if p.crop != "" or p.watered:
+			p.idle = 0
+		else:
+			p.idle += 1
 		p.watered = false
-		_refresh_plot(cell)
+		if p.idle >= SOIL_REVERT_DAYS:
+			reverted.append(cell)
+		else:
+			_refresh_plot(cell)
+	for cell in reverted:
+		revert_to_grass(cell)
+		if _rng.randf() < REVERTED_WEED_CHANCE:
+			spawn_weed(cell)
+	_spread_weeds()
+
+
+func _spread_weeds() -> void:
+	var player_cell := Vector2i(floori(player.global_position.x / TILE), floori(player.global_position.y / TILE))
+	for cell in map.tillable:
+		if plots.has(cell) or weeds.has(cell) or cell == player_cell:
+			continue
+		var chance := WEED_SPREAD_GARDEN if map.garden.has(cell) else WEED_SPREAD_MEADOW
+		if _rng.randf() < chance:
+			spawn_weed(cell)
 
 
 func crop_stage(cell: Vector2i) -> int:
@@ -234,7 +323,7 @@ func crop_stage(cell: Vector2i) -> int:
 
 func _refresh_plot(cell: Vector2i) -> void:
 	var p: Dictionary = plots[cell]
-	soil.set_cell(cell, SRC_FARM, T_WET if p.watered else T_TILLED)
+	soil_view.set_soil(cell, p.watered, mini(p.idle, 2))
 	if p.sprite != null:
 		var row: int = ItemDB.CROPS[p.crop].row
 		p.sprite.texture.region = Rect2(crop_stage(cell) * TILE, row * TILE, TILE, TILE)
@@ -243,7 +332,7 @@ func _refresh_plot(cell: Vector2i) -> void:
 # --- fishing helpers -------------------------------------------------------
 
 func is_fishable(cell: Vector2i) -> bool:
-	return water.get_cell_source_id(cell) == SRC_WATER and water.get_cell_atlas_coords(cell) == W_WATER
+	return map.fishable.has(cell)
 
 
 func cell_center(cell: Vector2i) -> Vector2:
@@ -252,184 +341,51 @@ func cell_center(cell: Vector2i) -> Vector2:
 
 # --- day/night & sleep -----------------------------------------------------
 
+## Wakes the player up next to the bed.
 func place_player_at_home() -> void:
-	player.global_position = cell_center(HOUSE_DOOR_CELL + Vector2i.DOWN) + Vector2(0, 4)
+	enter_house(interior.bed_spot, Vector2i.DOWN)
+
+
+func enter_house(spot := Vector2.INF, facing := Vector2i.UP) -> void:
+	inside = true
+	player.global_position = interior.entry_spot if spot == Vector2.INF else spot
+	player.face(facing)
+	_fit_camera()
+
+
+func leave_house() -> void:
+	inside = false
+	player.global_position = map.home_spot
 	player.face(Vector2i.DOWN)
-	player.get_node("Camera2D").reset_smoothing()
+	_fit_camera()
 
 
-func _update_daylight() -> void:
-	var h := GameTime.get_day_hour()
-	var day := Color.WHITE
-	var dusk := Color(1.0, 0.82, 0.7)
-	var night := Color(0.45, 0.5, 0.78)
-	if h < 17.0:
-		daylight.color = day
-	elif h < 19.0:
-		daylight.color = day.lerp(dusk, (h - 17.0) / 2.0)
-	elif h < 21.0:
-		daylight.color = dusk.lerp(night, (h - 19.0) / 2.0)
-	else:
-		daylight.color = night
+## The door swings open (a dark doorway shows for a moment) before the screen fades.
+func _open_house_door() -> void:
+	Sfx.play("door")
+	var opening := ColorRect.new()
+	opening.color = Color("1b1420")
+	opening.position = MapBuilder.HOUSE_ORIGIN + HOUSE_DOOR_OPENING.position
+	opening.size = HOUSE_DOOR_OPENING.size
+	opening.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(opening)
+	move_child(opening, entities.get_index() + 1)
+	_after(0.9, opening.queue_free)
+	travel_requested.emit(true)
 
 
-# --- map building ----------------------------------------------------------
-
-func _build_tileset() -> TileSet:
-	var ts := TileSet.new()
-	ts.tile_size = Vector2i(TILE, TILE)
-	ts.add_physics_layer()
-	ts.set_physics_layer_collision_layer(0, 1)
-	ts.set_physics_layer_collision_mask(0, 0)
-
-	var terrain := _add_atlas(ts, TERRAIN, SRC_TERRAIN)
-	for c in [T_GRASS, T_DIRT, T_PATH]:
-		terrain.create_tile(c)
-
-	var farm := _add_atlas(ts, FARM_TILES, SRC_FARM)
-	farm.create_tile(T_TILLED)
-	farm.create_tile(T_WET)
-
-	var water_src := _add_atlas(ts, WATER_TEX, SRC_WATER)
-	for c in [W_BANK_N, W_WATER, W_BANK_S]:
-		water_src.create_tile(c)
-		water_src.set_tile_animation_columns(c, 0)
-		water_src.set_tile_animation_separation(c, Vector2i(2, 0))
-		water_src.set_tile_animation_frames_count(c, WATER_FRAMES)
-		for f in WATER_FRAMES:
-			water_src.set_tile_animation_frame_duration(c, f, 0.18)
-		_make_solid(water_src, c)
-
-	var camping := _add_atlas(ts, CAMPING, SRC_CAMPING)
-	for c in T_BRIDGE:
-		camping.create_tile(c)
-	return ts
+func _on_house_exit() -> void:
+	if inside:
+		Sfx.play("door")
+		travel_requested.emit(false)
 
 
-func _add_atlas(ts: TileSet, tex: Texture2D, id: int) -> TileSetAtlasSource:
-	var src := TileSetAtlasSource.new()
-	src.texture = tex
-	src.texture_region_size = Vector2i(TILE, TILE)
-	ts.add_source(src, id)
-	return src
-
-
-func _make_solid(src: TileSetAtlasSource, coord: Vector2i) -> void:
-	var data := src.get_tile_data(coord, 0)
-	data.add_collision_polygon(0)
-	var h := TILE * 0.5
-	data.set_collision_polygon_points(0, 0, PackedVector2Array([
-		Vector2(-h, -h), Vector2(h, -h), Vector2(h, h), Vector2(-h, h)]))
-
-
-func _build_map() -> void:
-	for y in MAP_SIZE.y:
-		for x in MAP_SIZE.x:
-			ground.set_cell(Vector2i(x, y), SRC_TERRAIN, T_GRASS)
-
-	for y in range(FARM_RECT.position.y, FARM_RECT.end.y):
-		for x in range(FARM_RECT.position.x, FARM_RECT.end.x):
-			ground.set_cell(Vector2i(x, y), SRC_TERRAIN, T_DIRT)
-
-	# Paths: house door -> farm road -> bridge, and bridge -> shop.
-	_path_rect(Rect2i(HOUSE_DOOR_CELL.x, HOUSE_DOOR_CELL.y + 1, 1, 14 - HOUSE_DOOR_CELL.y))
-	_path_rect(Rect2i(HOUSE_DOOR_CELL.x, 14, BRIDGE_COLS[1] - HOUSE_DOOR_CELL.x + 1, 1))
-	_path_rect(Rect2i(BRIDGE_COLS[0], 14, 2, 3))
-	_path_rect(Rect2i(BRIDGE_COLS[0], RIVER_TOP + 5, 2, 6))
-	_path_rect(Rect2i(BRIDGE_COLS[0], RIVER_TOP + 10, 10, 1))
-
-	# River flowing west to east; banks are the autotile's top/bottom rows.
-	for x in MAP_SIZE.x:
-		for i in 5:
-			var cell := Vector2i(x, RIVER_TOP + i)
-			if x in BRIDGE_COLS:
-				bridge.set_cell(cell, SRC_CAMPING, T_BRIDGE[BRIDGE_COLS.find(x)])
-			elif i == 0:
-				water.set_cell(cell, SRC_WATER, W_BANK_N)
-			elif i == 4:
-				water.set_cell(cell, SRC_WATER, W_BANK_S)
-			else:
-				water.set_cell(cell, SRC_WATER, W_WATER)
-
-
-func _path_rect(r: Rect2i) -> void:
-	for y in range(r.position.y, r.end.y):
-		for x in range(r.position.x, r.end.x):
-			ground.set_cell(Vector2i(x, y), SRC_TERRAIN, T_PATH)
-
-
-func _build_props() -> void:
-	# House: wooden cabin, door and steps centered above HOUSE_DOOR_CELL + 1.
-	var house_foot := Vector2(HOUSE_DOOR_CELL.x * TILE + 8, (HOUSE_DOOR_CELL.y + 1) * TILE)
-	var house := _add_prop("House", CAMPING, HOUSE_REGION, house_foot, Rect2(-40, -84, 80, 80))
-	var door := _add_interactable(house, "Cửa nhà: Đi ngủ", Vector2(0, -8), Vector2(16, 14))
-	door.interacted.connect(func() -> void: sleep_requested.emit())
-
-	# Shipping cart beside the house.
-	var cart_foot := Vector2(10 * TILE + 8, (HOUSE_DOOR_CELL.y + 1) * TILE)
-	var cart := _add_prop("ShippingBin", CART_TEX, Rect2(), cart_foot, Rect2(-14, -14, 28, 12))
-	_add_interactable(cart, "Thùng bán hàng", Vector2(0, -8), Vector2(30, 18)).interacted.connect(_on_ship)
-
-	# Seed shop on the south bank.
-	var shop_foot := Vector2(30 * TILE, (RIVER_TOP + 10) * TILE)
-	var shop := _add_prop("SeedShop", SHOP_TEX, Rect2(), shop_foot, Rect2(-40, -60, 80, 56))
-	_add_interactable(shop, "Cửa hàng hạt giống", Vector2(0, -2), Vector2(70, 10)).interacted.connect(
-		func() -> void: shop_requested.emit())
-
-	_add_prop("FishCrate", FISH_CRATE_TEX, Rect2(), Vector2(21 * TILE, 16 * TILE), Rect2(-12, -10, 24, 8))
-
-	var trees: Array[Vector2i] = [
-		Vector2i(11, 3), Vector2i(36, 4), Vector2i(42, 8), Vector2i(46, 3), Vector2i(39, 14),
-		Vector2i(2, 15), Vector2i(4, 27), Vector2i(11, 30), Vector2i(17, 26), Vector2i(40, 26),
-		Vector2i(46, 30), Vector2i(36, 31), Vector2i(2, 31)]
-	for i in trees.size():
-		var foot := Vector2(trees[i] * TILE) + Vector2(8, 16)
-		_add_prop("Tree%d" % i, TREE_TEXES[i % TREE_TEXES.size()], Rect2(), foot, Rect2(-8, -14, 16, 10))
-
-
-## Adds a y-sorted sprite whose bottom-center sits at `foot`, with a solid body.
-## An empty region uses the whole texture.
-func _add_prop(prop_name: String, tex: Texture2D, region: Rect2, foot: Vector2, body: Rect2) -> StaticBody2D:
-	var prop := StaticBody2D.new()
-	prop.name = prop_name
-	prop.position = foot
-	var sprite := Sprite2D.new()
-	sprite.texture = tex
-	if region.has_area():
-		sprite.region_enabled = true
-		sprite.region_rect = region
-	else:
-		region = Rect2(Vector2.ZERO, tex.get_size())
-	sprite.centered = false
-	sprite.offset = Vector2(-region.size.x * 0.5, -region.size.y)
-	prop.add_child(sprite)
-	var shape := CollisionShape2D.new()
-	var rect := RectangleShape2D.new()
-	rect.size = body.size
-	shape.shape = rect
-	shape.position = body.position + body.size * 0.5
-	prop.add_child(shape)
-	entities.add_child(prop)
-	return prop
-
-
-func _add_interactable(parent: Node2D, prompt: String, offset: Vector2, size: Vector2) -> Interactable:
-	var area := Interactable.new()
-	area.prompt = prompt
-	area.position = offset
-	var shape := CollisionShape2D.new()
-	var rect := RectangleShape2D.new()
-	rect.size = size
-	shape.shape = rect
-	area.add_child(shape)
-	parent.add_child(area)
-	return area
-
+# --- map bounds & camera -----------------------------------------------------
 
 func _build_bounds() -> void:
 	var body := StaticBody2D.new()
 	body.name = "Bounds"
-	var px := Vector2(MAP_SIZE * TILE)
+	var px := Vector2(MapBuilder.SIZE * TILE)
 	for r in [Rect2(-16, -16, px.x + 32, 16), Rect2(-16, px.y, px.x + 32, 16),
 			Rect2(-16, 0, 16, px.y), Rect2(px.x, 0, 16, px.y)]:
 		var shape := CollisionShape2D.new()
@@ -441,23 +397,186 @@ func _build_bounds() -> void:
 	add_child(body)
 
 
+## Outdoors the camera stays inside the map; indoors the small room is centred on screen.
 func _fit_camera() -> void:
 	var cam: Camera2D = player.get_node("Camera2D")
-	cam.limit_left = 0
-	cam.limit_top = 0
-	cam.limit_right = MAP_SIZE.x * TILE
-	cam.limit_bottom = MAP_SIZE.y * TILE
+	var area := Rect2(Vector2.ZERO, Vector2(MapBuilder.SIZE * TILE))
+	if inside:
+		var view := get_viewport_rect().size / cam.zoom
+		area = Rect2(interior.bounds.get_center() - view * 0.5, view)
+	cam.limit_left = floori(area.position.x)
+	cam.limit_top = floori(area.position.y)
+	cam.limit_right = ceili(area.end.x)
+	cam.limit_bottom = ceili(area.end.y)
+	cam.reset_smoothing()
 
 
 func _in_map(cell: Vector2i) -> bool:
-	return Rect2i(Vector2i.ZERO, MAP_SIZE).has_point(cell)
+	return Rect2i(Vector2i.ZERO, MapBuilder.SIZE).has_point(cell)
 
 
 func _on_ship() -> void:
 	var id := GameState.selected_id()
 	var earned := GameState.sell_selected()
+	_open_bin_lid()
 	if earned > 0:
 		GameState.notify("Đã bán %s: +%d Gold" % [ItemDB.get_item_name(id), earned])
 		Sfx.play("coin")
+		var lid := map.shipping_bin_sprite.global_position + Vector2(0, -20)
+		fx.sparkle(lid, 6)
+		fx.float_text(lid, "+%d G" % earned, Color("ffe066"))
 	else:
 		GameState.notify("Chọn nông sản hoặc cá trên thanh công cụ để bán.")
+
+
+# --- presentation ------------------------------------------------------------
+
+func _build_presentation() -> void:
+	# Soil draws above the grass detail and ground decor, below everything that y-sorts.
+	soil_view = SoilRenderer.new()
+	soil_view.name = "Soil"
+	add_child(soil_view)
+	move_child(soil_view, entities.get_index())
+	_soil_fx = Node2D.new()
+	_soil_fx.name = "SoilFx"
+	add_child(_soil_fx)
+	move_child(_soil_fx, entities.get_index())
+
+	day_cycle = DayCycle.new()
+	day_cycle.name = "DayCycle"
+	add_child(day_cycle)
+	day_cycle.setup(daylight)
+	for r in map.window_rects:
+		day_cycle.add_window(r)
+	for lamp in map.lamps:
+		day_cycle.add_lamp(lamp, lamp.global_position + Vector2(4.5, -20))
+
+	water_fx = WaterFx.new()
+	water_fx.name = "WaterFx"
+	water_fx.day_cycle = day_cycle
+	add_child(water_fx)
+	move_child(water_fx, water.get_index() + 1)
+	water_fx.setup(map)
+
+	cursor = TileCursor.new()
+	cursor.name = "Cursor"
+	add_child(cursor)
+	move_child(cursor, entities.get_index())
+
+	fx = Fx.new()
+	fx.name = "Fx"
+	add_child(fx)
+
+	var life := AmbientLife.new()
+	life.name = "AmbientLife"
+	add_child(life)
+	life.setup(map, day_cycle)
+
+
+## What the held item would do on `cell`, for the cursor tint. Read-only.
+func _cursor_hint(cell: Vector2i) -> TileCursor.Hint:
+	if plots.has(cell) and is_ripe(cell):
+		return TileCursor.Hint.VALID
+	var id := GameState.selected_id()
+	match ItemDB.get_type(id):
+		ItemDB.TYPE_TOOL:
+			match id:
+				"hoe":
+					if can_till(cell) or weeds.has(cell):
+						return TileCursor.Hint.VALID
+					return TileCursor.Hint.NEUTRAL if plots.has(cell) else TileCursor.Hint.INVALID
+				"watering_can":
+					if plots.has(cell):
+						return TileCursor.Hint.NEUTRAL if plots[cell].watered else TileCursor.Hint.VALID
+					return TileCursor.Hint.INVALID
+				"fishing_rod":
+					return TileCursor.Hint.VALID if fishing.can_cast() else TileCursor.Hint.NEUTRAL
+		ItemDB.TYPE_SEED:
+			return TileCursor.Hint.VALID if plots.has(cell) and plots[cell].crop == "" and not weeds.has(cell) \
+				else TileCursor.Hint.INVALID
+	return TileCursor.Hint.NEUTRAL
+
+
+func _hoe_impact(cell: Vector2i) -> void:
+	Sfx.play("hoe")
+	fx.dirt(cell_center(cell) + Vector2(0, 2))
+	if plots.has(cell):
+		_tile_overlay(cell, soil_view.make_texture(cell, false, 0), true)
+
+
+func _weed_impact(cell: Vector2i) -> void:
+	Sfx.play("weed")
+	fx.leaves(cell_center(cell) + Vector2(0, 4))
+	fx.dust(cell_center(cell) + Vector2(0, 6))
+
+
+## Fades the dry soil out over the freshly watered tile.
+func _wet_fade(cell: Vector2i) -> void:
+	_tile_overlay(cell, soil_view.make_texture(cell, false, mini(plots[cell].idle, 2)), false)
+
+
+func _tile_overlay(cell: Vector2i, tex: Texture2D, pop: bool) -> void:
+	var s := Sprite2D.new()
+	s.texture = tex
+	s.position = cell_center(cell)
+	_soil_fx.add_child(s)
+	var tw := s.create_tween()
+	if pop:
+		s.scale = Vector2(1.3, 0.75)
+		tw.tween_property(s, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+	else:
+		tw.tween_property(s, "modulate:a", 0.0, 0.5)
+	tw.tween_callback(s.queue_free)
+
+
+func _open_bin_lid() -> void:
+	Sfx.play("lid")
+	map.shipping_bin_sprite.frame = 1
+	Fx.bounce(map.shipping_bin_sprite, 0.08)
+	_after(0.7, _close_bin_lid)
+
+
+func _close_bin_lid() -> void:
+	map.shipping_bin_sprite.frame = 0
+	Sfx.play("lid_close")
+
+
+func _on_player_stepped(feet: Vector2) -> void:
+	var cell := Vector2i(floori(feet.x / TILE), floori((feet.y - 2.0) / TILE))
+	if inside or map.bridge_cells.has(cell):
+		Sfx.play("step_wood")
+	elif map.path_cells.has(cell) or plots.has(cell):
+		Sfx.play("step_dirt")
+		fx.dust(feet)
+	else:
+		Sfx.play("step_grass")
+
+
+## Chimney smoke, glints on wet soil, and the river's loudness near the player.
+func _ambient_effects(delta: float) -> void:
+	_smoke_timer -= delta
+	if _smoke_timer <= 0.0:
+		_smoke_timer = randf_range(0.35, 0.6)
+		fx.smoke(map.chimney_top + Vector2(randf_range(-2, 2), 0))
+	_glint_timer -= delta
+	if _glint_timer <= 0.0:
+		_glint_timer = 0.25
+		var wet: Array = []
+		for c in plots:
+			if plots[c].watered:
+				wet.append(c)
+		if not wet.is_empty():
+			fx.sparkle(cell_center(wet[randi() % wet.size()]))
+	var col := clampi(floori(player.global_position.x / TILE), 0, MapBuilder.SIZE.x - 1)
+	var row := player.global_position.y / TILE
+	var dist: float = maxf(0.0, maxf(map.river_top[col] - row, row - map.river_bottom[col]))
+	Sfx.set_ambience(0.0 if inside else clampf(1.0 - dist / 8.0, 0.0, 1.0), day_cycle.night, inside)
+
+
+func _after(seconds: float, callback: Callable) -> void:
+	get_tree().create_timer(seconds).timeout.connect(callback)
+
+
+func _set_decals_visible(cell: Vector2i, shown: bool) -> void:
+	for d: Sprite2D in map.decals_at.get(cell, []):
+		d.visible = shown

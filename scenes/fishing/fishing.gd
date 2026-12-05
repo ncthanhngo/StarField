@@ -1,13 +1,19 @@
 class_name Fishing
 extends Node2D
-## Fishing flow: cast -> wait -> bite ("!") -> hook within the window -> reel mini-game.
-## Draws the rod, line and bobber in world space.
+## Fishing flow: hold to charge -> release to cast -> wait -> bite ("!") -> hook within the
+## window -> reel mini-game. A stronger cast lands further out, where heavier and rarer fish
+## bite more often. The rod is drawn in the player's hands (RodPose); line, bobber and the
+## power bar are drawn here in world space.
 
-enum State { IDLE, CASTING, WAITING, BITE, MINIGAME }
+## Emitted when a fish is landed and fits in the bag; size in centimetres (presentation only).
+signal fish_caught(id: String, size_cm: int)
 
-const CAST_RANGE := 4
+enum State { IDLE, CASTING, WAITING, BITE, MINIGAME, CHARGING }
+
+const CAST_RANGE := 6 # cells in front of the player at full power
+const CHARGE_SPEED := 0.85 # power bar sweeps 0 -> 1 -> 0 this many times per second
 const ENERGY_CAST := 4
-const BITE_WINDOW := 0.9
+const BITE_WINDOW := 1.3
 const WAIT_RANGE := Vector2(1.5, 5.0)
 const ALERT_REGION := Rect2(32, 128, 16, 16) # "!" bubble in objects.png
 
@@ -23,6 +29,11 @@ var _timer := 0.0
 var _anim_t := 0.0
 var _fish: Dictionary = {}
 var _tween: Tween
+var _ripple_timer := 0.0
+var _power := 0.0
+var _charge_t := 0.0
+var _reach := 0.0 # 0..1, how far out the bobber landed
+var _rod := RodPose.new()
 
 @onready var alert: Sprite2D = $Alert
 @onready var minigame: FishingMinigame = $MinigameLayer/Minigame
@@ -41,30 +52,68 @@ func _ready() -> void:
 func setup(farm_node: Farm, player_node: Player) -> void:
 	farm = farm_node
 	player = player_node
+	player.add_child(_rod)
 
 
 func is_active() -> bool:
 	return state != State.IDLE
 
 
-## Casts toward the river in front of the player, if any is within range.
-func try_cast() -> void:
-	var target: Variant = _find_water_target()
+## True when the player faces water within casting range (used for the cursor hint).
+func can_cast() -> bool:
+	return _find_water_target() != null
+
+
+## Starts charging a cast: the player holds the button while the power bar swings.
+func start_charge() -> void:
+	if _find_water_target(1.0) == null:
+		_no_water()
+		return
+	GameState.fishing = true
+	state = State.CHARGING
+	_charge_t = 0.0
+	_power = 0.0
+	_show_rod()
+
+
+## Casts toward the river in front of the player. power 0..1 sets the distance.
+func try_cast(power := 1.0) -> void:
+	var target: Variant = _find_water_target(power)
 	if target == null:
-		GameState.notify("Hãy đứng gần sông và quay mặt về phía nước.")
-		Sfx.play("error")
+		_no_water()
+		_reset()
 		return
 	if not GameState.use_energy(ENERGY_CAST):
+		_reset()
 		return
 	GameState.fishing = true
 	state = State.CASTING
-	player.play_use_animation()
+	_show_rod()
 	Sfx.play("cast")
-	_cast_from = _rod_tip()
+	var feet := player.global_position
 	_cast_to = farm.cell_center(target)
+	_reach = clampf((feet.distance_to(_cast_to) / 16.0 - 1.0) / (CAST_RANGE - 1.0), 0.0, 1.0)
+	if _tween:
+		_tween.kill()
 	_tween = create_tween()
-	_tween.tween_method(_set_cast_progress, 0.0, 1.0, 0.45)
-	_tween.tween_callback(_on_landed)
+	_tween.tween_property(_rod, "wind", -0.25, 0.1).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_tween.tween_property(_rod, "wind", 0.0, 0.2)
+	_cast_from = _rod.tip_global()
+	var flight := create_tween()
+	flight.tween_method(_set_cast_progress, 0.0, 1.0, 0.3 + 0.2 * _reach)
+	flight.tween_callback(_on_landed)
+
+
+func _no_water() -> void:
+	GameState.notify("Hãy đứng gần sông và quay mặt về phía nước.")
+	Sfx.play("error")
+
+
+func _show_rod() -> void:
+	_rod.set_facing(player.facing)
+	_rod.toward = Vector2(player.facing)
+	_rod.pull = 0.0
+	_rod.visible = true
 
 
 func on_action() -> void:
@@ -75,6 +124,7 @@ func on_action() -> void:
 			alert.visible = false
 			state = State.MINIGAME
 			Sfx.play("reel")
+			farm.fx.splash(_bobber, 8)
 			minigame.start(_fish)
 
 
@@ -91,8 +141,19 @@ func _process(delta: float) -> void:
 		return
 	_anim_t += delta
 	match state:
+		State.CHARGING:
+			_charge_t += delta
+			_power = 1.0 - absf(fmod(_charge_t * CHARGE_SPEED * 2.0, 2.0) - 1.0)
+			_rod.wind = _power
+			_rod.queue_redraw()
+			if not (Input.is_action_pressed("use_tool") or Input.is_action_pressed("interact")):
+				try_cast(_power)
 		State.WAITING:
 			_timer -= delta
+			_ripple_timer -= delta
+			if _ripple_timer <= 0.0:
+				_ripple_timer = 1.1
+				farm.fx.ripple(_bobber + Vector2(0, 1), 8.0, 1.4)
 			if _timer <= 0.0:
 				_start_bite()
 		State.BITE:
@@ -100,6 +161,19 @@ func _process(delta: float) -> void:
 			if _timer <= 0.0:
 				_finish("Cá ăn mồi rồi bỏ đi mất...")
 	alert.global_position = player.global_position + Vector2(0, -40 - absf(sin(_anim_t * 12.0)) * 3.0)
+	if state == State.MINIGAME and fmod(_anim_t, 0.5) < delta:
+		farm.fx.ripple(_bobber + Vector2(0, 1), 6.0, 0.6)
+	# The rod bends toward the fish while it pulls.
+	match state:
+		State.BITE:
+			_rod.pull = 3.0 + sin(_anim_t * 30.0)
+		State.MINIGAME:
+			_rod.pull = 5.0 + sin(_anim_t * 12.0) * 1.5
+		_:
+			_rod.pull = 0.0
+	if state != State.CHARGING:
+		_rod.toward = (_bobber - _rod.tip_global()).normalized()
+	_rod.queue_redraw()
 	queue_redraw()
 
 
@@ -111,8 +185,11 @@ func _set_cast_progress(t: float) -> void:
 func _on_landed() -> void:
 	state = State.WAITING
 	_timer = rng.randf_range(WAIT_RANGE.x, WAIT_RANGE.y)
-	_fish = ItemDB.roll_fish(rng)
+	_fish = ItemDB.roll_fish(rng, _reach)
+	_ripple_timer = 0.4
 	Sfx.play("splash")
+	farm.fx.splash(_bobber)
+	farm.water_fx.lure(_bobber)
 
 
 func _start_bite() -> void:
@@ -120,6 +197,11 @@ func _start_bite() -> void:
 	_timer = BITE_WINDOW
 	alert.visible = true
 	Sfx.play("bite")
+	farm.fx.shake(player.get_node("Camera2D"), 1.5, 0.25)
+	farm.fx.splash(_bobber, 10)
+	alert.scale = Vector2(0.3, 1.6)
+	var tw := alert.create_tween()
+	tw.tween_property(alert, "scale", Vector2.ONE, 0.35).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
 
 
 func _on_minigame_finished(success: bool) -> void:
@@ -129,6 +211,9 @@ func _on_minigame_finished(success: bool) -> void:
 			GameState.notify("Túi đầy! %s đã nhảy về sông." % ItemDB.get_item_name(id))
 		else:
 			GameState.notify("Bắt được %s! Giá bán: %d Gold" % [ItemDB.get_item_name(id), ItemDB.sell_price(id)])
+			farm.fx.splash(_bobber, 14)
+			farm.fx.fly_item(ItemDB.get_icon(id), _bobber, player)
+			fish_caught.emit(id, ItemDB.roll_fish_size(id, rng, _reach))
 		Sfx.play("catch")
 	else:
 		GameState.notify("Cá đã thoát mất!")
@@ -144,26 +229,27 @@ func _finish(message: String) -> void:
 func _reset() -> void:
 	state = State.IDLE
 	alert.visible = false
+	_rod.visible = false
+	_rod.wind = 0.0
+	if farm:
+		farm.water_fx.lure(Vector2.INF)
 	GameState.fishing = false
 	queue_redraw()
 
 
-func _find_water_target() -> Variant:
+## The furthest water cell the cast reaches with this power (at least the nearest water
+## cell in front); null when there is no water within full range.
+func _find_water_target(power := 1.0) -> Variant:
 	var feet := Vector2i(floori(player.global_position.x / 16.0), floori((player.global_position.y - 2.0) / 16.0))
+	var reach := lerpf(1.0, CAST_RANGE, clampf(power, 0.0, 1.0))
+	var best: Variant = null
 	for k in range(1, CAST_RANGE + 1):
 		var cell := feet + player.facing * k
-		if farm.is_fishable(cell):
-			var further := cell + player.facing
-			return further if farm.is_fishable(further) else cell
-	return null
-
-
-func _hand() -> Vector2:
-	return player.global_position + Vector2(player.facing) * 4.0 + Vector2(0, -12)
-
-
-func _rod_tip() -> Vector2:
-	return player.global_position + Vector2(player.facing) * 14.0 + Vector2(0, -26)
+		if not farm.is_fishable(cell):
+			continue
+		if best == null or k <= reach + 0.5:
+			best = cell
+	return best
 
 
 func _bobber_offset() -> Vector2:
@@ -180,19 +266,60 @@ func _bobber_offset() -> Vector2:
 func _draw() -> void:
 	if state == State.IDLE:
 		return
-	var hand := to_local(_hand())
-	var tip := to_local(_rod_tip())
+	var tip := to_local(_rod.tip_global())
+	if state == State.CHARGING:
+		_draw_power_bar()
+		var hang := tip + Vector2(0, 7)
+		draw_line(tip, hang, Color(1, 1, 1, 0.9), 1.0)
+		_draw_bobber(hang)
+		return
 	var bob := to_local(_bobber + _bobber_offset())
-	draw_line(hand, tip, Color("8b5a2b"), 1.5)
-	# Line sags a little between the rod tip and the bobber.
-	var sag := tip.lerp(bob, 0.5) + Vector2(0, 8)
-	var pts := PackedVector2Array()
-	for i in 13:
-		var t := i / 12.0
-		pts.append(tip.lerp(sag, t).lerp(sag.lerp(bob, t), t))
-	draw_polyline(pts, Color(1, 1, 1, 0.85), 1.0)
+	# Line: a cubic Bezier that sags while slack and straightens under tension.
+	var sag := 10.0
+	match state:
+		State.CASTING:
+			sag = 4.0
+		State.BITE:
+			sag = 1.5 + sin(_anim_t * 40.0)
+		State.MINIGAME:
+			sag = 0.5
+	var c1 := tip.lerp(bob, 0.33) + Vector2(0, sag)
+	var c2 := tip.lerp(bob, 0.7) + Vector2(0, sag * 0.9)
+	_draw_curve([tip, c1, c2, bob], Color(0, 0, 0, 0.18), 1.0, Vector2(1, 1))
+	_draw_curve([tip, c1, c2, bob], Color(1, 1, 1, 0.9), 1.0)
 	if state != State.CASTING:
 		var r := 4.0 + fmod(_anim_t * 4.0, 4.0)
 		draw_arc(bob + Vector2(0, 1), r, 0, TAU, 16, Color(1, 1, 1, 0.5 - r / 16.0), 1.0)
+	_draw_bobber(bob)
+
+
+## Bobber: red top, white band, with a dark rim so it reads on bright water.
+func _draw_bobber(bob: Vector2) -> void:
+	draw_circle(bob, 3.2, Color("2a1a0e"))
 	draw_circle(bob, 2.5, Color("e03c3c"))
-	draw_circle(bob + Vector2(0, -1), 1.2, Color.WHITE)
+	draw_rect(Rect2(bob + Vector2(-2.5, 0), Vector2(5, 1.5)), Color.WHITE)
+	draw_rect(Rect2(bob + Vector2(-1, -2.5), Vector2(1, 1)), Color(1, 1, 1, 0.8))
+
+
+## Vertical bar beside the player, opposite the rod: fills with power, green (near) to red (far).
+func _draw_power_bar() -> void:
+	var side := 1.0 if player.facing == Vector2i.LEFT else -1.0
+	var base := to_local(player.global_position) + Vector2(side * 13.0 - 3.0, -34.0)
+	var h := 28.0
+	draw_rect(Rect2(base - Vector2(1, 1), Vector2(8, h + 2)), UiSkin.OUTLINE)
+	draw_rect(Rect2(base, Vector2(6, h)), UiSkin.WOOD_DARK)
+	var fill := roundf(h * _power)
+	var col := Color("6ccf4a").lerp(Color("f2c94c"), minf(_power * 2.0, 1.0)).lerp(Color("e0553c"), maxf(_power * 2.0 - 1.0, 0.0))
+	draw_rect(Rect2(base + Vector2(1, h - fill), Vector2(4, fill)), col)
+	draw_rect(Rect2(base + Vector2(1, h - fill), Vector2(4, 1)), Color(1, 1, 1, 0.6))
+
+
+func _draw_curve(points: Array, color: Color, width: float, shift := Vector2.ZERO) -> void:
+	var pts := PackedVector2Array()
+	for i in 17:
+		var t := i / 16.0
+		var u := 1.0 - t
+		var p: Vector2 = points[0] * u * u * u + points[1] * 3.0 * u * u * t \
+			+ points[2] * 3.0 * u * t * t + points[3] * t * t * t
+		pts.append(p + shift)
+	draw_polyline(pts, color, width)

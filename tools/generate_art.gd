@@ -1,11 +1,17 @@
 extends SceneTree
-## Generates the art no asset pack covers: tilled soil tiles, crop growth stages
-## and item icons. Output is deterministic and fully original.
+## Generates the art no asset pack covers: crop growth stages, item icons and a few
+## props (shipping bin, chimney, lamp post, lily pads, weeds). Tilled soil is drawn at
+## runtime by scenes/world/soil_renderer.gd.
+## Output is deterministic and fully original.
 ## Run: $GODOT --headless --path . --script res://tools/generate_art.gd
 
-const OUT_TILES := "res://assets/tilesets/farm_tiles.png"
 const OUT_CROPS := "res://assets/sprites/crops.png"
 const OUT_ITEMS := "res://assets/sprites/items.png"
+const OUT_BIN := "res://assets/sprites/shipping_bin.png" # 2 frames 32x32: closed, open
+const OUT_CHIMNEY := "res://assets/sprites/chimney.png" # 16x24
+const OUT_LAMP := "res://assets/sprites/lamp_post.png" # 2 frames 16x32: off, on
+const OUT_LILY := "res://assets/sprites/lily_pads.png" # 3 frames 16x16
+const OUT_WEEDS := "res://assets/sprites/weeds.png" # 3 frames 16x16
 
 const OUTLINE := Color(0.13, 0.1, 0.08)
 const LEAF := Color("5cb83a")
@@ -18,9 +24,9 @@ var rng := RandomNumberGenerator.new()
 
 func _init() -> void:
 	rng.seed = 42
-	_make_tiles()
 	_make_crops()
 	_make_items()
+	_make_props()
 	print("Art generated.")
 	quit()
 
@@ -90,22 +96,6 @@ func _outline(img: Image, ox: int, oy: int) -> void:
 					break
 	for m in marks:
 		img.set_pixelv(m, OUTLINE)
-
-
-# --- tiles: 0 tilled dry, 1 tilled wet ------------------------------------
-
-func _make_tiles() -> void:
-	var img := Image.create_empty(32, 16, false, Image.FORMAT_RGBA8)
-	_tilled(img, 0, Color("7a4f2c"), Color("5e3b1f"), Color("8c5d36"))
-	_tilled(img, 16, Color("4f3320"), Color("3a2416"), Color("5c3c26"))
-	img.save_png(OUT_TILES)
-
-
-func _tilled(img: Image, ox: int, base: Color, furrow: Color, ridge: Color) -> void:
-	_speckle(img, ox, 0, base, base.darkened(0.08), 0.15)
-	for y in [3, 7, 11, 15]:
-		_rect(img, ox, y, 16, 1, furrow)
-		_rect(img, ox, y - 1, 16, 1, ridge)
 
 
 # --- crops: row = crop, column = stage (seed, sprout, growing, ripe) --------
@@ -257,3 +247,133 @@ func _draw_item(c: Image, idx: int) -> void:
 			if idx == 16:
 				_px(c, 8, 7, Color.WHITE)
 				_px(c, 9, 7, Color.WHITE)
+
+
+# --- props -----------------------------------------------------------------
+
+func _make_props() -> void:
+	_make_shipping_bin()
+	_make_chimney()
+	_make_lamp_post()
+	_make_lily_pads()
+	_make_weeds()
+
+
+func _make_shipping_bin() -> void:
+	var img := Image.create_empty(64, 32, false, Image.FORMAT_RGBA8)
+	var dark := Color("3b2614")
+	var plank := Color("9a6533")
+	var plank_hi := Color("b67c42")
+	var metal := Color("6f7480")
+	for f in 2:
+		var ox := f * 32
+		# Box body (rows 14..30).
+		_rect(img, ox + 2, 14, 28, 17, dark)
+		for row in 3:
+			var y := 15 + row * 5
+			_rect(img, ox + 3, y, 26, 4, plank if row % 2 == 0 else plank.darkened(0.08))
+			_rect(img, ox + 3, y, 26, 1, plank_hi)
+		_rect(img, ox + 3, 29, 26, 1, plank.darkened(0.3))
+		_rect(img, ox + 6, 15, 2, 15, metal)
+		_rect(img, ox + 24, 15, 2, 15, metal)
+		_rect(img, ox + 6, 15, 1, 15, metal.lightened(0.3))
+		_rect(img, ox + 24, 15, 1, 15, metal.lightened(0.3))
+		if f == 0:
+			# Closed lid sits on top.
+			_rect(img, ox + 1, 9, 30, 6, dark)
+			_rect(img, ox + 2, 10, 28, 4, plank_hi)
+			_rect(img, ox + 2, 13, 28, 1, plank.darkened(0.2))
+			_rect(img, ox + 14, 12, 4, 3, Color("e0b040"))
+		else:
+			# Open: dark inside, lid tilted back.
+			_rect(img, ox + 3, 12, 26, 3, Color("24160b"))
+			_rect(img, ox + 2, 2, 28, 9, dark)
+			_rect(img, ox + 3, 3, 26, 7, plank.darkened(0.12))
+			_rect(img, ox + 3, 3, 26, 1, plank_hi)
+			_rect(img, ox + 14, 8, 4, 2, Color("e0b040"))
+	img.save_png(OUT_BIN)
+
+
+func _make_chimney() -> void:
+	var img := Image.create_empty(16, 24, false, Image.FORMAT_RGBA8)
+	var mortar := Color("5a3c34")
+	_rect(img, 2, 4, 12, 20, Color("2a1a14"))
+	_rect(img, 3, 5, 10, 19, mortar)
+	for row in 6:
+		var y := 5 + row * 3
+		var shift := 0 if row % 2 == 0 else 2
+		for col in 3:
+			var x := 3 + col * 4 + shift - (2 if shift > 0 and col == 0 else 0)
+			_rect(img, x, y, 3, 2, Color("a4503a").lightened(rng.randf_range(-0.08, 0.1)))
+	_rect(img, 1, 2, 14, 4, Color("2a1a14"))
+	_rect(img, 2, 3, 12, 2, Color("7c7c86"))
+	_rect(img, 2, 3, 12, 1, Color("a4a4ae"))
+	img.save_png(OUT_CHIMNEY)
+
+
+func _make_lamp_post() -> void:
+	var img := Image.create_empty(32, 32, false, Image.FORMAT_RGBA8)
+	for f in 2:
+		var ox := f * 16
+		_rect(img, ox + 7, 8, 3, 24, Color("3b2614"))
+		_rect(img, ox + 8, 8, 1, 24, Color("8b5a2b"))
+		_rect(img, ox + 5, 30, 7, 2, Color("3b2614"))
+		_rect(img, ox + 9, 6, 5, 2, Color("3b2614"))
+		# Lantern hanging from the arm.
+		_rect(img, ox + 10, 8, 5, 7, Color("23232b"))
+		var glass := Color("ffd27a") if f == 1 else Color("8a9aa8")
+		_rect(img, ox + 11, 9, 3, 5, glass)
+		if f == 1:
+			_px(img, ox + 12, 11, Color("fff6d8"))
+		_rect(img, ox + 10, 15, 5, 1, Color("23232b"))
+	img.save_png(OUT_LAMP)
+
+
+func _make_lily_pads() -> void:
+	var img := Image.create_empty(48, 16, false, Image.FORMAT_RGBA8)
+	var pad := Color("4f9a3c")
+	for f in 3:
+		var ox := f * 16
+		var cx := ox + 8.0
+		var r := 5.5 if f != 1 else 4.5
+		_ellipse(img, cx, 9.0, r, r * 0.7, Color("2d5e2a"))
+		_ellipse(img, cx, 8.6, r - 0.8, r * 0.7 - 0.8, pad)
+		_ellipse(img, cx - 1.0, 8.0, r * 0.45, r * 0.25, pad.lightened(0.2))
+		# Notch cut toward the centre.
+		_line(img, int(cx), 9, int(cx + r), 7, Color(0, 0, 0, 0))
+		_line(img, int(cx), 9, int(cx + r), 8, Color(0, 0, 0, 0))
+		if f == 2:
+			_disc(img, cx - 1.0, 7.0, 2.2, Color("f2a6c8"))
+			_disc(img, cx - 1.0, 6.5, 1.2, Color("fde0ec"))
+			_px(img, int(cx - 1.0), 7, Color("f7d24a"))
+	img.save_png(OUT_LILY)
+
+
+## Weed clumps: spiky blades, a flowering one and a broad-leaf one.
+func _make_weeds() -> void:
+	var img := Image.create_empty(48, 16, false, Image.FORMAT_RGBA8)
+	var dark := Color("2f5e24")
+	var mid := Color("4d8a2e")
+	var tip := Color("8cc04a")
+	for f in 3:
+		var ox := f * 16
+		var blades := 7 if f != 2 else 4
+		for i in blades:
+			var x0 := ox + 3 + int(i * 10.0 / blades) + rng.randi_range(0, 1)
+			var top := rng.randi_range(3, 8)
+			var lean := rng.randi_range(-2, 2)
+			_line(img, x0, 15, x0 + lean, top, dark)
+			_line(img, x0 + 1, 15, x0 + lean + 1, top + 1, mid)
+			_px(img, x0 + lean, top, tip)
+		if f == 1:
+			for k in 3:
+				var fx := ox + rng.randi_range(4, 11)
+				var fy := rng.randi_range(4, 8)
+				_px(img, fx, fy, Color("f7e05a"))
+				_px(img, fx + 1, fy, Color("f2c94c"))
+		if f == 2:
+			_ellipse(img, ox + 5.5, 11.0, 3.5, 2.2, mid)
+			_ellipse(img, ox + 10.5, 10.0, 3.5, 2.2, mid.darkened(0.1))
+			_ellipse(img, ox + 8.0, 7.5, 3.0, 2.0, tip.darkened(0.15))
+		_rect(img, ox + 3, 15, 10, 1, Color(0.12, 0.2, 0.08, 0.6))
+	img.save_png(OUT_WEEDS)

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cu5t2qtwqbduy"
-path="res://.godot/imported/farm_tiles.png-8be915ceaa5865fa226d66fd86e5b157.ctex"
+uid="uid://d1um3o03d603t"
+path="res://.godot/imported/lamp_post.png-baed61c65b41cb6d6f03f34e95eeec82.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/tilesets/farm_tiles.png"
-dest_files=["res://.godot/imported/farm_tiles.png-8be915ceaa5865fa226d66fd86e5b157.ctex"]
+source_file="res://assets/sprites/lamp_post.png"
+dest_files=["res://.godot/imported/lamp_post.png-baed61c65b41cb6d6f03f34e95eeec82.ctex"]
 
 [params]
 

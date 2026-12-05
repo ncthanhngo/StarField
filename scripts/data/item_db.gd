@@ -44,13 +44,16 @@ const CROPS := {
 
 ## weight: relative chance. difficulty: 0..1 (fish speed and progress loss).
 ## motion: smooth (drifts), dart (sudden jumps), sinker (stays low, bursts up).
+## size: length range in cm and rarity label, shown in the catch popup only.
 const FISH := [
-	{"id": "fish_perch", "weight": 40, "difficulty": 0.25, "motion": "smooth"},
-	{"id": "fish_carp", "weight": 30, "difficulty": 0.4, "motion": "smooth"},
-	{"id": "fish_catfish", "weight": 15, "difficulty": 0.55, "motion": "sinker"},
-	{"id": "fish_snakehead", "weight": 10, "difficulty": 0.7, "motion": "dart"},
-	{"id": "fish_golden", "weight": 5, "difficulty": 0.9, "motion": "dart"},
+	{"id": "fish_perch", "weight": 40, "difficulty": 0.25, "motion": "smooth", "size": [12, 28], "rarity": 0},
+	{"id": "fish_carp", "weight": 30, "difficulty": 0.4, "motion": "smooth", "size": [25, 60], "rarity": 0},
+	{"id": "fish_catfish", "weight": 15, "difficulty": 0.55, "motion": "sinker", "size": [30, 80], "rarity": 1},
+	{"id": "fish_snakehead", "weight": 10, "difficulty": 0.7, "motion": "dart", "size": [35, 90], "rarity": 1},
+	{"id": "fish_golden", "weight": 5, "difficulty": 0.9, "motion": "dart", "size": [60, 140], "rarity": 2},
 ]
+const RARITY_NAMES := ["Thường", "Hiếm", "Huyền thoại"]
+const RARITY_COLORS := [Color("e9d3a4"), Color("7ec8ff"), Color("ffd24a")]
 
 const SHOP_STOCK := ["turnip_seed", "potato_seed", "strawberry_seed", "tomato_seed"]
 
@@ -87,13 +90,41 @@ static func get_icon(id: String) -> Texture2D:
 	return _icons[id]
 
 
-static func roll_fish(rng: RandomNumberGenerator) -> Dictionary:
-	var total := 0
+## reach 0..1: how far out the bobber landed. Far casts make rarer fish more likely
+## (uncommon x2, rare x3 at full reach).
+static func roll_fish(rng: RandomNumberGenerator, reach := 0.0) -> Dictionary:
+	var total := 0.0
 	for f in FISH:
-		total += f.weight
-	var roll := rng.randi_range(1, total)
+		total += _fish_weight(f, reach)
+	var roll := rng.randf() * total
 	for f in FISH:
-		roll -= f.weight
-		if roll <= 0:
+		roll -= _fish_weight(f, reach)
+		if roll <= 0.0:
 			return f
 	return FISH[0]
+
+
+static func _fish_weight(f: Dictionary, reach: float) -> float:
+	return f.weight * (1.0 + reach * f.rarity)
+
+
+static func get_fish(id: String) -> Dictionary:
+	for f in FISH:
+		if f.id == id:
+			return f
+	return {}
+
+
+static func roll_fish_size(id: String, rng: RandomNumberGenerator, reach := 0.0) -> int:
+	var f := get_fish(id)
+	if f.is_empty():
+		return 0
+	# Bias toward the middle of the range; big ones are rarer. Far casts shift the roll up.
+	var t := (rng.randf() + rng.randf()) * 0.5
+	t = lerpf(t, 1.0 - (1.0 - t) * (1.0 - t), reach)
+	return roundi(lerpf(f.size[0], f.size[1], t))
+
+
+## Rough weight of a fish of this length (grams ~ 0.012 x cm^3).
+static func fish_weight_kg(size_cm: int) -> float:
+	return 0.012 * pow(size_cm, 3.0) / 1000.0
