@@ -2,7 +2,7 @@ class_name Player
 extends CharacterBody2D
 ## Top-down farmer. Moves in 4 directions and reports action presses to the world.
 
-## interact: true for E / right mouse button, false for the tool button (C / Space / left mouse).
+## interact: true for X / right mouse button, false for the tool button (C / Space / left mouse).
 signal action_pressed(interact: bool)
 ## Emitted every few steps while walking; the world plays a sound and kicks up dust.
 signal stepped(feet: Vector2)

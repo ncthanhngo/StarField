@@ -1108,5 +1108,111 @@ func _test_weather_and_villagers(main: Node, farm, gs, gt, spot: Vector2i) -> vo
 	gs.select(8)
 	farm.tools.use("hoa_dang", pond_cells[0])
 	check(gs.count_of("hoa_dang") == 0, "a lantern released on the village pond")
+	await _test_menu_and_crafting(main, farm, gs)
 	gt.day = 1
+	farm.go_to("farm")
+
+
+# --- game menu, crafting, chests, keepsakes, fish collection -------------------------
+
+func _free_cell_near(farm, from: Vector2) -> Vector2i:
+	var c0: Vector2i = farm.player.get_target_cell()
+	for r in range(1, 12):
+		for dy in range(-r, r + 1):
+			for dx in range(-r, r + 1):
+				var c: Vector2i = Vector2i((from / 16).floor()) + Vector2i(dx, dy)
+				if farm.placeables.can_place(c) and c != c0:
+					return c
+	return Vector2i(-1, -1)
+
+
+func _test_menu_and_crafting(main: Node, farm, gs) -> void:
+	var hud = main.get_node("HUD")
+	var pr = root.get_node("Progress")
+	print("[menu & keys]")
+	var keys := func(action: String) -> Array:
+		return InputMap.action_get_events(action).filter(func(e): return e is InputEventKey).map(
+			func(e): return e.physical_keycode)
+	check(KEY_E in keys.call("inventory") and not KEY_E in keys.call("interact") and KEY_X in keys.call("interact"),
+		"E opens the menu, X interacts (like Stardew)")
+	hud._close_modal()
+	var ev := InputEventAction.new()
+	ev.action = "inventory"
+	ev.pressed = true
+	hud._unhandled_input(ev)
+	check(hud._modal == hud._menu and hud._menu.current == "bag", "E opens the game menu on the bag")
+	for t in ["craft", "skills", "social", "collection", "bag"]:
+		hud._menu.show_tab(t)
+		await process_frame
+	check(hud._menu.pages.collection.get_parent() != null and hud._menu.current == "bag", "every menu tab opens")
+	hud._unhandled_input(ev)
+	check(hud._modal == null, "E again closes it")
+
+	print("[crafting & chests]")
+	farm.go_to("farm")
+	farm.player.global_position = farm.map.home_spot
+	await physics_frame
+	var CDB = load("res://scripts/data/craft_db.gd")
+	gs.remove_item("wood", gs.count_of("wood"))
+	check(not CDB.can_craft("chest"), "a chest needs 50 wood")
+	gs.add_item("wood", 50)
+	check(CDB.craft("chest") and gs.count_of("chest") == 1 and gs.count_of("wood") == 0, "craft a chest from 50 wood")
+	for i in gs.slots.size():
+		if gs.slots[i] != null and gs.slots[i].id == "chest":
+			gs.swap(i, 8)
+			break
+	gs.select(8)
+	await physics_frame
+	var cell: Vector2i = _free_cell_near(farm, farm.player.global_position)
+	farm.tools.use("chest", cell)
+	check(farm.placeables.at(cell) == "chest" and gs.count_of("chest") == 0, "the chest is set down on the farm")
+	check(not farm.map.tillable.has(cell), "no tilling under a chest")
+	await physics_frame
+	check(not farm.placeables.can_place(cell), "nothing else fits on that cell")
+	gs.add_item("stone", 10)
+	var stones: int = gs.count_of("stone")
+	farm.placeables.objects[cell].node.find_children("*", "Area2D", true, false)[0].interact()
+	check(hud._modal == hud._chest, "the chest opens its window")
+	for i in gs.slots.size():
+		if gs.slots[i] != null and gs.slots[i].id == "stone":
+			farm.placeables.transfer(cell, true, i)
+	var chest_items: Array = farm.placeables.objects[cell].items
+	var in_chest := 0
+	for x in chest_items:
+		if x != null and x.id == "stone": in_chest += x.count
+	check(gs.count_of("stone") == 0 and in_chest == stones, "stones go into the chest")
+	hud._close_modal()
+	farm.tools._use_breaker("axe", cell)
+	check(farm.placeables.at(cell) == "chest", "a full chest cannot be picked up")
+	var SG = load("res://scripts/save_game.gd")
+	var snap = str_to_var(var_to_str(SG.capture(farm)))
+	farm.placeables.load_state([])
+	check(farm.placeables.at(cell) == "", "cleared")
+	SG.apply(farm, snap)
+	check(farm.placeables.at(cell) == "chest" and farm.placeables.objects[cell].items.any(
+		func(x): return x != null and x.id == "stone"), "chests and their contents are saved")
+	for i in farm.placeables.objects[cell].items.size():
+		farm.placeables.transfer(cell, false, i)
+	farm.tools._use_breaker("axe", cell)
+	check(farm.placeables.at(cell) == "" and gs.count_of("chest") == 1 and gs.count_of("stone") >= 10,
+		"an empty chest goes back into the bag")
+
+	print("[keepsakes & collection]")
+	farm.go_to("house")
+	await physics_frame
+	gs.add_item("non_la", 1)
+	for i in gs.slots.size():
+		if gs.slots[i] != null and gs.slots[i].id == "non_la":
+			gs.swap(i, 8)
+			break
+	gs.select(8)
+	var spot: Vector2i = _free_cell_near(farm, farm.zones.house.entry_spot)
+	farm.tools.use("non_la", spot)
+	check(spot != Vector2i(-1, -1) and farm.placeables.at(spot) == "non_la", "a keepsake can be set out in the house")
+	farm.tools._use_breaker("pickaxe", spot)
+	check(gs.count_of("non_la") == 1, "and picked up again")
+	pr.fish_log.clear()
+	pr.note_fish("fish_diec", 18)
+	pr.note_fish("fish_diec", 22)
+	check(pr.fish_log.fish_diec.count == 2 and pr.fish_log.fish_diec.best == 22, "the collection logs catches and the biggest")
 	farm.go_to("farm")

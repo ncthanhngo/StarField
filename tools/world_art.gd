@@ -45,6 +45,7 @@ func make_all() -> void:
 	_save(_cobble(), "cobble.png")
 	_save(_twig(), "twig.png")
 	_save(_bunting(), "bunting.png")
+	_save(_placeables(), "placeables.png")
 	_save(_lantern(), "lantern.png")
 	_save(_bug(), "bug.png")
 	_save(_stall(), "stall.png")
@@ -718,6 +719,40 @@ func _bunting() -> Image:
 	return img
 
 
+## Ground sprites of crafted things, 16x32 frames: chest (closed, open), torch, fence post
+## (joins left/right drawn by the post itself), stone path.
+func _placeables() -> Image:
+	var img := _img(80, 32)
+	# chest closed (0) and open (1)
+	for f in 2:
+		var ox := f * 16
+		g._rect(img, ox + 1, 18, 14, 13, WOOD_DARK)
+		g._rect(img, ox + 2, 19, 12, 11, WOOD)
+		g._rect(img, ox + 2, 24, 12, 1, WOOD_DARK)
+		if f == 0:
+			g._rect(img, ox + 2, 19, 12, 5, WOOD_HI)
+			g._rect(img, ox + 7, 22, 2, 4, Color("e8c860"))
+		else:
+			g._rect(img, ox + 2, 13, 12, 6, WOOD_HI)
+			g._rect(img, ox + 3, 19, 10, 4, Color("3a2614"))
+	# torch (2)
+	g._rect(img, 32 + 7, 16, 2, 15, WOOD)
+	g._rect(img, 32 + 6, 14, 4, 3, WOOD_DARK)
+	g._disc(img, 32 + 8, 11, 3, Color("ff9a30"))
+	g._disc(img, 32 + 8, 10.5, 1.6, Color("ffe080"))
+	# fence (3)
+	g._rect(img, 48 + 6, 16, 4, 15, WOOD)
+	g._rect(img, 48 + 6, 16, 4, 2, WOOD_HI)
+	g._rect(img, 48 + 0, 20, 16, 2, WOOD_HI)
+	g._rect(img, 48 + 0, 26, 16, 2, WOOD_HI)
+	outline(img, Rect2i(0, 0, 64, 32))
+	# stone path (4): flat stones filling the tile's lower half
+	for p in [Vector3(68, 20, 3.5), Vector3(75, 22, 3.2), Vector3(70, 27, 3.5), Vector3(76, 28, 2.8)]:
+		g._ellipse(img, p.x, p.y, p.z, p.z * 0.8, Color("a8a4a0"))
+		g._px(img, int(p.x) - 1, int(p.y) - 1, Color("c8c4c0"))
+	return img
+
+
 ## 12x20 red paper lantern hanging from a short string (Mid-Autumn riddles).
 func _lantern() -> Image:
 	var img := _img(12, 20)
@@ -1007,6 +1042,24 @@ func draw_icon(c: Image, idx: int) -> void:
 				g._rect(c, x, 8 - h, 1, h * 2 + 1, col.darkened(0.15))
 			g._px(c, 3 - int(long), 7, Color.BLACK)
 			g._rect(c, 6, 5, 3, 1, col.darkened(0.3))
+		58: # chest
+			g._rect(c, 2, 4, 12, 10, WOOD)
+			g._rect(c, 2, 4, 12, 4, WOOD_HI)
+			g._rect(c, 2, 8, 12, 1, WOOD_DARK)
+			g._rect(c, 7, 7, 2, 3, Color("e8c860"))
+		59: # torch
+			g._rect(c, 7, 6, 2, 9, WOOD)
+			g._disc(c, 8, 4.5, 2.5, Color("ff9a30"))
+			g._disc(c, 8, 4, 1.3, Color("ffe080"))
+		60: # wooden fence
+			g._rect(c, 2, 3, 3, 11, WOOD)
+			g._rect(c, 11, 3, 3, 11, WOOD)
+			g._rect(c, 2, 6, 12, 2, WOOD_HI)
+			g._rect(c, 2, 10, 12, 2, WOOD_HI)
+		61: # stone path
+			g._ellipse(c, 5, 5, 3.5, 3, Color("a8a4a0"))
+			g._ellipse(c, 11, 7, 3.5, 3, Color("989490"))
+			g._ellipse(c, 7, 11.5, 4, 3, Color("b0aca8"))
 		27: # ginger tea
 			g._rect(c, 4, 6, 8, 8, Color("f0ece0"))
 			g._rect(c, 5, 7, 6, 3, Color("c88a3a"))

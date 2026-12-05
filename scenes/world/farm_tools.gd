@@ -19,6 +19,9 @@ func use(id: String, cell: Vector2i) -> void:
 	if id == "hoa_dang":
 		farm.games.release_lantern(cell)
 		return
+	if CraftDB.PLACEABLE.has(id):
+		farm.placeables.place_selected(cell)
+		return
 	match ItemDB.get_type(id):
 		ItemDB.TYPE_TOOL:
 			match id:
@@ -61,6 +64,9 @@ func _use_hoe(cell: Vector2i) -> void:
 
 ## Axe and pickaxe: trees and rocks first; the axe also hacks through weeds.
 func _use_breaker(tool: String, cell: Vector2i) -> void:
+	if farm.placeables.pick_up(cell):
+		farm.player.play_tool(tool)
+		return
 	if farm.resources.hit(cell, tool):
 		return
 	if tool == "axe" and farm.weeds.has(cell):

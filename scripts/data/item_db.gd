@@ -84,6 +84,11 @@ const ITEMS := {
 	"luoi_cau_dong": {"name": "Lưỡi câu đồng", "type": TYPE_MATERIAL, "icon": 54, "sell": 1,
 		"info": "Mang trong túi: dễ câu được cá hiếm hơn."},
 	"so_tay": {"name": "Sổ tay hoa cúc", "type": TYPE_MATERIAL, "icon": 55, "sell": 1},
+	# Crafted (CraftDB) and set down on the ground (Placeables).
+	"chest": {"name": "Rương gỗ", "type": TYPE_MATERIAL, "icon": 58, "sell": 0},
+	"torch": {"name": "Đuốc", "type": TYPE_MATERIAL, "icon": 59, "sell": 1},
+	"wood_fence": {"name": "Hàng rào gỗ", "type": TYPE_MATERIAL, "icon": 60, "sell": 1},
+	"stone_path": {"name": "Lối đá", "type": TYPE_MATERIAL, "icon": 61, "sell": 0},
 }
 
 ## days: watered days from seed to ripe. regrow: days to ripen again after harvest (0 = single harvest).

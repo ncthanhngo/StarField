@@ -5,7 +5,7 @@ extends Area2D
 signal interacted
 
 @export var prompt := ""
-## Only the interact action (E / right mouse button) triggers it, not the tool button.
+## Only the interact action (X / right mouse button) triggers it, not the tool button.
 @export var needs_interact := false
 
 

@@ -67,6 +67,11 @@ func add_glow(pos: Vector2, radius: float, color: Color, strength := 0.8, min_ni
 	return s
 
 
+func remove_glow(node: Sprite2D) -> void:
+	_glows.assign(_glows.filter(func(g: Dictionary) -> bool: return g.node != node))
+	node.queue_free()
+
+
 ## Lit window pane: a warm rectangle (world rect) plus a soft halo around it.
 func add_window(rect: Rect2) -> void:
 	var pane := Sprite2D.new()

@@ -5,10 +5,11 @@
 | Phím | Tác dụng |
 |---|---|
 | WASD / mũi tên | Di chuyển 4 hướng |
-| C / Space / chuột trái / E / chuột phải | Dùng vật phẩm đang cầm (C giống Stardew: cuốc, tưới, rìu, cuốc chim, liềm, quăng cần, giật câu, giữ để kéo cá), hoặc tương tác với vật trước mặt (thùng bán, quầy hạt giống, giường, máng ăn, cửa chuồng gà, cây chín, trứng). Cầm đồ ăn thì bấm để ăn. Cửa nhà, nhà kính, chuồng gà, hang và cửa tiệm trong làng chỉ mở bằng chuột phải hoặc E |
+| C / Space / chuột trái | Dùng vật phẩm đang cầm (cuốc, tưới, rìu, cuốc chim, liềm, quăng cần, giật câu, giữ để kéo cá; ăn đồ ăn; đặt rương/đồ trang trí xuống ô trước mặt), hoặc thao tác với vật trước mặt (thùng bán, quầy hạt giống, giường, máng ăn, cây chín, trứng) |
+| X / chuột phải | Tương tác (giống Stardew): mở cửa, vào tiệm, nói chuyện / tặng quà, mở rương, quầy hàng, lồng đèn |
+| E / I / Tab | Mở **menu** (giống Stardew): Túi đồ · Chế tạo · Kỹ năng · Dân làng · Bộ sưu tập |
+| K | Mở menu ở trang Kỹ năng |
 | 1–9 / lăn chuột / click ô | Chọn ô trên thanh công cụ |
-| I / Tab | Mở túi đồ (click 2 ô để đổi chỗ) |
-| K | Sổ tay: kỹ năng, nghề, dân làng (tim, sinh nhật), lịch lễ hội, thành tựu |
 | Esc | Đóng bảng |
 
 Khi mở game: màn hình tiêu đề "Nông Trại Bến Sông" với **Chơi tiếp** (nếu có bản lưu, ghi mùa/ngày/năm và vàng) và **Chơi mới**. Chơi mới không xóa bản lưu cũ ngay; bản lưu chỉ bị ghi đè khi ngủ đêm đầu tiên.
@@ -88,6 +89,16 @@ Bố cục kiểu "trang trại ven sông": con sông lớn chia đôi Bắc/Nam
   - Bước chân phát âm khác nhau trên cỏ, đất và cầu gỗ.
   - Có tiếng cuốc, tưới, phao rơi tõm, guồng cần câu, chặt gỗ, cây đổ, cuốc chim gõ đá, đá vỡ, liềm, gà cục tác, nhặt trứng, cùng nhạc hiệu khi bắt cá và khi sang ngày mới. Chạy headless (test) thì không phát âm thanh.
   - Âm nền nhẹ nhàng: một đoạn nhạc nền chậm (hợp âm êm và giai điệu kiểu kalimba), tiếng chim ban ngày, tiếng dế về đêm, tiếng suối nhỏ chỉ nghe rõ khi đứng gần sông. Vào nhà thì âm ngoài trời nhỏ lại.
+
+## Chế tạo, rương và đồ trang trí
+
+- Menu (E) → **Chế tạo**: **Rương gỗ** (50 gỗ, làm được ngay từ đầu game), **Đuốc** (1 gỗ + 2 nhựa cây, sáng về đêm), **Hàng rào gỗ** (2 gỗ), **Lối đá** (1 đá, lát phẳng dưới chân). Dữ liệu ở `scripts/data/craft_db.gd`.
+- Cầm đồ chế tạo (hoặc đồ kỷ niệm: nón lá, hộp gỗ, tranh, sổ tay) rồi bấm C vào ô trống trước mặt để đặt xuống, trên trang trại hoặc sàn nhà. Đất có đồ đặt thì không cuốc được. Rìu / cuốc chim nhặt lại (rương phải trống).
+- Rương: X để mở, 27 ô. Click một ô để chuyển cả chồng giữa rương và túi. Rương, đồ bên trong và mọi đồ đã đặt được lưu.
+
+## Bộ sưu tập
+
+Menu → **Bộ sưu tập**: mọi loại cá, nơi sống (sông / ao làng), độ hiếm; cá đã câu hiện số lần câu và cỡ lớn nhất, chưa câu thì hiện bóng đen "???".
 
 ## Trồng trọt
 

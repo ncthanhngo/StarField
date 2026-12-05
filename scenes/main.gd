@@ -14,6 +14,7 @@ func _ready() -> void:
 	farm.travel_requested.connect(_travel)
 	farm.shop_requested.connect(hud.open_shop)
 	farm.dialogue_requested.connect(hud.say)
+	farm.chest_requested.connect(func(cell: Vector2i) -> void: hud.open_chest(farm.placeables, cell))
 	farm.choice_requested.connect(func(title: String, text: String, options: Array, done: Callable) -> void:
 		done.call(await hud.ask(title, text, options)))
 	farm.games.status_changed.connect(hud.set_game_status)

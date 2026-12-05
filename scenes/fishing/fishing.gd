@@ -213,7 +213,9 @@ func _on_minigame_finished(success: bool) -> void:
 			GameState.notify("Bắt được %s! Giá bán: %d Gold" % [ItemDB.get_item_name(id), ItemDB.sell_price(id)])
 			farm.fx.splash(_bobber, 14)
 			farm.fx.fly_item(ItemDB.get_icon(id), _bobber, player)
-			fish_caught.emit(id, ItemDB.roll_fish_size(id, rng, _reach))
+			var size_cm := ItemDB.roll_fish_size(id, rng, _reach)
+			Progress.note_fish(id, size_cm)
+			fish_caught.emit(id, size_cm)
 			Progress.add_stat("fish")
 			if id == "fish_golden":
 				Progress.add_stat("golden_fish")

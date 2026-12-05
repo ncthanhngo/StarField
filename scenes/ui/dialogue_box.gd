@@ -1,6 +1,6 @@
 class_name DialogueBox
 extends PanelContainer
-## A villager's line: their name on top, the text below. Closed with E / Esc (HUD).
+## A villager's line: their name on top, the text below. Closed with X / C / Esc (HUD).
 
 var _name := Label.new()
 var _text := Label.new()
@@ -18,7 +18,7 @@ func _ready() -> void:
 	_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(_text)
 	var hint := Label.new()
-	hint.text = "(E) tiếp tục"
+	hint.text = "(X) tiếp tục"
 	hint.add_theme_font_size_override("font_size", 7)
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	box.add_child(hint)

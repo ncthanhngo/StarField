@@ -33,6 +33,8 @@ var _journal: JournalPanel
 var _choice: ChoicePanel
 var _dialogue: DialogueBox
 var _game_status: Label
+var _menu: GameMenu
+var _chest: ChestPanel
 
 ## A villager's line (say) was closed.
 signal dialogue_closed
@@ -72,8 +74,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	if _modal == _choice:
 		return # must pick an option
 	if _modal != null:
-		if event.is_action_pressed("ui_cancel") or (_modal == _inventory and event.is_action_pressed("inventory")) \
-				or (_modal == _journal and event.is_action_pressed("journal")):
+		if event.is_action_pressed("ui_cancel") or (_modal == _menu and event.is_action_pressed("inventory")) \
+				or (_modal == _menu and event.is_action_pressed("journal")) \
+				or (_modal == _chest and event.is_action_pressed("interact")):
 			_close_modal()
 			get_viewport().set_input_as_handled()
 		elif _modal == _dialogue and (event.is_action_pressed("interact") or event.is_action_pressed("ui_accept")
@@ -96,8 +99,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("hotbar_prev"):
 		_select(posmod(GameState.selected - 1, GameState.HOTBAR_SIZE))
 	elif event.is_action_pressed("inventory"):
-		_open_modal(_inventory)
-		_inventory.open()
+		open_menu("bag")
 	elif event.is_action_pressed("journal"):
 		open_journal()
 	else:
@@ -162,9 +164,19 @@ func say(speaker: String, text: String) -> void:
 	_open_modal(_dialogue)
 
 
+## The game menu (E) on `tab`.
+func open_menu(tab: String) -> void:
+	_open_modal(_menu)
+	_menu.open(tab)
+
+
+func open_chest(placeables: Placeables, cell: Vector2i) -> void:
+	_open_modal(_chest)
+	_chest.open(placeables, cell)
+
+
 func open_journal() -> void:
-	_journal.open()
-	_open_modal(_journal)
+	open_menu("skills")
 
 
 ## Title screen over the farm. `save_info` describes the saved game ("" = none).
@@ -359,10 +371,10 @@ func _make_centered_label(y_from_bottom: float) -> Label:
 
 
 func _build_panels() -> void:
-	_inventory = InventoryPanel.new()
-	_journal = JournalPanel.new()
 	_choice = ChoicePanel.new()
 	_dialogue = DialogueBox.new()
+	_menu = GameMenu.new()
+	_chest = ChestPanel.new()
 	_shop = ShopPanel.new()
 	_shop.closed.connect(_close_modal)
 	_confirm = PanelContainer.new()
@@ -374,7 +386,7 @@ func _build_panels() -> void:
 	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
 	cbox.add_child(buttons)
 	var yes := Button.new()
-	yes.text = "Có (E)"
+	yes.text = "Có (X)"
 	yes.pressed.connect(_confirm_yes)
 	buttons.add_child(yes)
 	var no := Button.new()
@@ -382,13 +394,15 @@ func _build_panels() -> void:
 	no.pressed.connect(_close_modal)
 	buttons.add_child(no)
 
-	for panel: Control in [_inventory, _shop, _confirm, _journal, _choice, _dialogue]:
+	for panel: Control in [_menu, _shop, _confirm, _choice, _dialogue, _chest]:
 		var center := CenterContainer.new()
 		center.set_anchors_preset(Control.PRESET_FULL_RECT)
 		center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_root.add_child(center)
 		center.add_child(panel)
 		panel.hide()
+	_inventory = _menu.pages.bag
+	_journal = _menu.pages.skills
 
 	_fade = ColorRect.new()
 	_fade.set_anchors_preset(Control.PRESET_FULL_RECT)

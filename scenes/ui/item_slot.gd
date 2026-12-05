@@ -9,6 +9,8 @@ signal hovered(index: int, inside: bool)
 const SLOT_SIZE := Vector2(22, 22)
 
 var index := 0
+## Slots to show (an Array of {"id", "count"} or null); empty: the player's bag.
+var store: Array = []
 var hotkey := ""
 var selected := false:
 	set(v):
@@ -55,7 +57,7 @@ func _draw() -> void:
 	var lift := -1.0 if selected else 0.0
 	var r := Rect2(Vector2(0, lift), size)
 	UiSkin.draw_slot(self, r, selected, _hover)
-	var s: Variant = GameState.get_slot(index)
+	var s: Variant = store[index] if not store.is_empty() else GameState.get_slot(index)
 	if s != null:
 		# Freshly selected items do a small hop.
 		var hop := -sin(_pop * PI) * 3.0

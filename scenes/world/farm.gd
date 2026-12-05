@@ -17,6 +17,8 @@ signal travel_requested(target: String, ask: bool)
 signal dialogue_requested(speaker: String, text: String)
 ## A question with buttons (options: [[key, text, note], ...]); `done` gets the key picked.
 signal choice_requested(title: String, text: String, options: Array, done: Callable)
+## A placed chest was opened (Placeables).
+signal chest_requested(cell: Vector2i)
 ## A shop door (or the farm's seed stall) was opened during opening hours.
 signal shop_requested(shop_id: String)
 
@@ -54,6 +56,8 @@ var resources: ResourceField
 var tools := FarmTools.new(self)
 var social := Social.new(self)
 var games: FestivalGames
+var placeables: Placeables
+var _open_chest := Vector2i(-9999, -9999) # cell of the chest showing its open lid
 ## Snow over grass, ground decals and weeds in winter (snow.gdshader).
 var snow_material := ShaderMaterial.new()
 var weather_fx: WeatherFx
@@ -130,6 +134,15 @@ func _ready() -> void:
 	games.name = "FestivalGames"
 	add_child(games)
 	games.setup(self)
+	placeables = Placeables.new()
+	placeables.name = "Placeables"
+	add_child(placeables)
+	placeables.setup(self)
+	placeables.chest_opened.connect(func(cell: Vector2i) -> void:
+		placeables.set_open(cell, true)
+		_open_chest = cell
+		Sfx.play("lid")
+		chest_requested.emit(cell))
 	GameTime.day_started.connect(func(_d: int) -> void: apply_weather())
 	for id in zones:
 		zones[id].exit_reached.connect(_on_zone_exit.bind(id))
@@ -152,6 +165,9 @@ func _process(delta: float) -> void:
 		cursor.hide_cursor()
 	_ambient_effects(delta)
 	town.refresh(GameTime.day, GameTime.get_day_hour(), zone == "town")
+	if _open_chest.x != -9999 and not GameState.ui_open:
+		placeables.set_open(_open_chest, false)
+		_open_chest = Vector2i(-9999, -9999)
 	var winter := GameTime.season() == "winter"
 	if _ice.visible != winter:
 		_ice.visible = winter
@@ -166,7 +182,7 @@ func _on_player_action(interact: bool) -> void:
 	var obj := player.get_facing_interactable()
 	if obj != null:
 		if obj.needs_interact and not interact:
-			GameState.notify("Nhấn chuột phải (hoặc E): %s." % obj.prompt)
+			GameState.notify("Nhấn chuột phải (hoặc X): %s." % obj.prompt)
 			return
 		obj.interact()
 		return
@@ -596,8 +612,8 @@ func prompt_text() -> String:
 	if obj != null:
 		if zone.begins_with("shop_") and obj == zones[zone].talk:
 			var keeper := town.keeper_in(zone.trim_prefix("shop_"))
-			return "[E] Nói chuyện với %s" % keeper.data.name if keeper != null else "Quầy không có ai"
-		return "[E] " + obj.prompt
+			return "[X] Nói chuyện với %s" % keeper.data.name if keeper != null else "Quầy không có ai"
+		return "[X] " + obj.prompt
 	if zone == "house":
 		return ""
 	var cell := player.get_target_cell()

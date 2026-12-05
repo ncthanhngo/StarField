@@ -19,6 +19,7 @@ var talked: Dictionary = {} # villager -> last day talked to
 var gifted: Dictionary = {} # villager -> last day given a gift
 var festival_prizes: Dictionary = {} # "festival id:year" -> true
 var heart_events: Dictionary = {} # "villager:hearts" -> true, scenes already seen
+var fish_log: Dictionary = {} # fish id -> {"count": int, "best": int (cm)}
 var _rng := RandomNumberGenerator.new()
 
 
@@ -40,6 +41,7 @@ func reset() -> void:
 	gifted.clear()
 	festival_prizes.clear()
 	heart_events.clear()
+	fish_log.clear()
 	_rng.randomize()
 
 
@@ -174,6 +176,14 @@ func add_stat(stat: String, amount := 1) -> void:
 	_check_achievements()
 
 
+## A fish landed: counts it and keeps the biggest size (collection page).
+func note_fish(id: String, size_cm: int) -> void:
+	var rec: Dictionary = fish_log.get(id, {"count": 0, "best": 0})
+	rec.count += 1
+	rec.best = maxi(rec.best, size_cm)
+	fish_log[id] = rec
+
+
 func note_planted(crop: String) -> void:
 	crop_kinds[crop] = true
 	_check_achievements()
@@ -219,7 +229,8 @@ func save_state() -> Dictionary:
 	return {"xp": xp.duplicate(), "professions": professions.duplicate(), "pending": pending.duplicate(true),
 		"stats": stats.duplicate(), "crop_kinds": crop_kinds.duplicate(), "unlocked": unlocked.duplicate(),
 		"friendship": friendship.duplicate(), "talked": talked.duplicate(), "gifted": gifted.duplicate(),
-		"festival_prizes": festival_prizes.duplicate(), "heart_events": heart_events.duplicate()}
+		"festival_prizes": festival_prizes.duplicate(), "heart_events": heart_events.duplicate(),
+		"fish_log": fish_log.duplicate(true)}
 
 
 func load_state(s: Dictionary) -> void:
@@ -235,3 +246,4 @@ func load_state(s: Dictionary) -> void:
 	gifted = s.gifted.duplicate()
 	festival_prizes = s.festival_prizes.duplicate()
 	heart_events = s.get("heart_events", {}).duplicate()
+	fish_log = s.get("fish_log", {}).duplicate(true)
