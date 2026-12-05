@@ -53,6 +53,8 @@ const ITEMS := {
 	"fish_catfish": {"name": "Cá trê", "type": TYPE_FISH, "icon": 14, "sell": 65},
 	"fish_snakehead": {"name": "Cá lóc", "type": TYPE_FISH, "icon": 15, "sell": 90},
 	"fish_golden": {"name": "Cá tầm vàng", "type": TYPE_FISH, "icon": 16, "sell": 200},
+	"fish_diec": {"name": "Cá diếc", "type": TYPE_FISH, "icon": 56, "sell": 35},
+	"fish_tram": {"name": "Cá trắm", "type": TYPE_FISH, "icon": 57, "sell": 80},
 
 	"wood": {"name": "Gỗ", "type": TYPE_MATERIAL, "icon": 19, "sell": 2, "price": 10},
 	"stone": {"name": "Đá", "type": TYPE_MATERIAL, "icon": 20, "sell": 2, "price": 10},
@@ -73,6 +75,15 @@ const ITEMS := {
 	"banh_trung_thu": {"name": "Bánh trung thu", "type": TYPE_FOOD, "icon": 47, "sell": 100, "energy": 250},
 	# Vu Lan: released on the farm's river (FestivalGames.release_lantern).
 	"hoa_dang": {"name": "Đèn hoa đăng", "type": TYPE_MATERIAL, "icon": 48, "sell": 5},
+	# Gifts from the villagers' 6-heart scenes (TownDB.HEART_GIFTS).
+	"non_la": {"name": "Nón lá của làng", "type": TYPE_MATERIAL, "icon": 49, "sell": 1},
+	"keo_lac": {"name": "Kẹo lạc", "type": TYPE_FOOD, "icon": 50, "sell": 15, "energy": 60},
+	"canh_chua": {"name": "Canh chua vườn sông", "type": TYPE_FOOD, "icon": 51, "sell": 80, "energy": 250},
+	"hop_go": {"name": "Hộp gỗ khắc cá", "type": TYPE_MATERIAL, "icon": 52, "sell": 1},
+	"buc_tranh": {"name": "Tranh của Bé Na", "type": TYPE_MATERIAL, "icon": 53, "sell": 1},
+	"luoi_cau_dong": {"name": "Lưỡi câu đồng", "type": TYPE_MATERIAL, "icon": 54, "sell": 1,
+		"info": "Mang trong túi: dễ câu được cá hiếm hơn."},
+	"so_tay": {"name": "Sổ tay hoa cúc", "type": TYPE_MATERIAL, "icon": 55, "sell": 1},
 }
 
 ## days: watered days from seed to ripe. regrow: days to ripen again after harvest (0 = single harvest).
@@ -101,11 +112,14 @@ const FORAGE := {
 ## size: length range in cm and rarity label, shown in the catch popup only.
 const FISH := [
 	{"id": "fish_perch", "weight": 40, "difficulty": 0.25, "motion": "smooth", "size": [12, 28], "rarity": 0},
-	{"id": "fish_carp", "weight": 30, "difficulty": 0.4, "motion": "smooth", "size": [25, 60], "rarity": 0},
+	{"id": "fish_carp", "weight": 30, "difficulty": 0.4, "motion": "smooth", "size": [25, 60], "rarity": 0, "where": ["river"]},
 	{"id": "fish_catfish", "weight": 15, "difficulty": 0.55, "motion": "sinker", "size": [30, 80], "rarity": 1},
 	{"id": "fish_snakehead", "weight": 10, "difficulty": 0.7, "motion": "dart", "size": [35, 90], "rarity": 1},
-	{"id": "fish_golden", "weight": 5, "difficulty": 0.9, "motion": "dart", "size": [60, 140], "rarity": 2},
+	{"id": "fish_golden", "weight": 5, "difficulty": 0.9, "motion": "dart", "size": [60, 140], "rarity": 2, "where": ["river"]},
+	{"id": "fish_diec", "weight": 35, "difficulty": 0.3, "motion": "smooth", "size": [10, 25], "rarity": 0, "where": ["pond"]},
+	{"id": "fish_tram", "weight": 12, "difficulty": 0.6, "motion": "sinker", "size": [40, 100], "rarity": 1, "where": ["pond"]},
 ]
+## "where": the waters a fish lives in ("river" on the farm, "pond" in town); default both.
 const RARITY_NAMES := ["Thường", "Hiếm", "Huyền thoại"]
 const RARITY_COLORS := [Color("e9d3a4"), Color("7ec8ff"), Color("ffd24a")]
 
@@ -157,16 +171,17 @@ static func get_icon(id: String) -> Texture2D:
 
 ## reach 0..1: how far out the bobber landed. Far casts make rarer fish more likely
 ## (uncommon x2, rare x3 at full reach).
-static func roll_fish(rng: RandomNumberGenerator, reach := 0.0) -> Dictionary:
+static func roll_fish(rng: RandomNumberGenerator, reach := 0.0, place := "river") -> Dictionary:
+	var pool := FISH.filter(func(f: Dictionary) -> bool: return place in f.get("where", ["river", "pond"]))
 	var total := 0.0
-	for f in FISH:
+	for f in pool:
 		total += _fish_weight(f, reach)
 	var roll := rng.randf() * total
-	for f in FISH:
+	for f in pool:
 		roll -= _fish_weight(f, reach)
 		if roll <= 0.0:
 			return f
-	return FISH[0]
+	return pool[0]
 
 
 static func _fish_weight(f: Dictionary, reach: float) -> float:

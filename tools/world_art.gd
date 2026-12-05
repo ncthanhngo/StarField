@@ -957,6 +957,56 @@ func draw_icon(c: Image, idx: int) -> void:
 			g._rect(c, 7, 4, 2, 4, Color("f4f0e6"))
 			g._px(c, 7, 2, Color("ffd040"))
 			g._px(c, 8, 3, Color("ff9a30"))
+		49: # nón lá: a conical leaf hat
+			for y in range(4, 12):
+				var hw := (y - 3) * 0.85
+				g._rect(c, roundi(8 - hw), y, roundi(hw * 2), 1, Color("e8d8a0") if y % 2 else Color("d8c488"))
+			g._rect(c, 1, 12, 14, 1, Color("b8a068"))
+			g._line(c, 5, 12, 8, 15, Color("c84a3a"))
+		50: # kẹo lạc: peanut brittle bars in paper
+			g._rect(c, 2, 6, 12, 7, Color("f0e8d0"))
+			g._rect(c, 3, 7, 10, 5, Color("c8883a"))
+			for p in [Vector2i(5, 8), Vector2i(8, 9), Vector2i(11, 8), Vector2i(6, 10)]:
+				g._px(c, p.x, p.y, Color("f0d090"))
+		51: # canh chua: a bowl of sour soup
+			g._ellipse(c, 8, 10, 6.5, 4, Color("f4f0e6"))
+			g._ellipse(c, 8, 8.5, 5.5, 2, Color("e89a3a"))
+			g._px(c, 6, 8, Color("e04a3a"))
+			g._px(c, 10, 8, Color("4e9a48"))
+			g._px(c, 7, 4, Color(1, 1, 1, 0.6))
+			g._px(c, 10, 3, Color(1, 1, 1, 0.6))
+		52: # hộp gỗ khắc cá: a small carved box
+			g._rect(c, 2, 5, 12, 9, WOOD)
+			g._rect(c, 2, 5, 12, 3, WOOD_HI)
+			g._ellipse(c, 7, 11, 3, 1.5, WOOD_DARK)
+			g._px(c, 11, 11, WOOD_DARK)
+		53: # bức tranh của Bé Na: a child's drawing
+			g._rect(c, 2, 2, 12, 12, Color("f4f0e6"))
+			g._rect(c, 2, 11, 12, 3, Color("6ab83a"))
+			g._disc(c, 11, 5, 2, Color("f2c94c"))
+			g._rect(c, 4, 7, 4, 4, Color("e04a4a"))
+			g._px(c, 5, 6, Color("e04a4a"))
+		54: # lưỡi câu đồng: a copper fish hook
+			g._line(c, 9, 2, 9, 11, Color("d88a4a"))
+			g._line(c, 9, 11, 6, 13, Color("d88a4a"))
+			g._line(c, 6, 13, 4, 10, Color("d88a4a"))
+			g._px(c, 9, 2, Color("f0b070"))
+			g._px(c, 4, 9, Color("f0b070"))
+		55: # sổ tay hoa cúc: a notebook with a daisy
+			g._rect(c, 3, 2, 10, 12, Color("4a7ab8"))
+			g._rect(c, 3, 2, 2, 12, Color("2a4a7a"))
+			g._disc(c, 9, 8, 2.2, Color("f4f0e6"))
+			g._px(c, 9, 8, Color("f2c94c"))
+		56, 57: # pond fish: cá diếc (silver), cá trắm (olive, long)
+			var col: Color = Color("b8c0b0") if idx == 56 else Color("6a7a4a")
+			var long := 1.0 if idx == 57 else 0.0
+			g._ellipse(c, 7, 8, 5 + long, 3 - long * 0.5, col)
+			g._ellipse(c, 7, 9.5, 4 + long, 1.2, col.lightened(0.35))
+			for x in range(11 + int(long), 15):
+				var h := x - 10 - int(long)
+				g._rect(c, x, 8 - h, 1, h * 2 + 1, col.darkened(0.15))
+			g._px(c, 3 - int(long), 7, Color.BLACK)
+			g._rect(c, 6, 5, 3, 1, col.darkened(0.3))
 		27: # ginger tea
 			g._rect(c, 4, 6, 8, 8, Color("f0ece0"))
 			g._rect(c, 5, 7, 6, 3, Color("c88a3a"))

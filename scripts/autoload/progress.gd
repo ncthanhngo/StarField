@@ -119,9 +119,9 @@ func double_forage() -> bool:
 	return has("gatherer") and _rng.randf() < 0.2
 
 
-## Extra pull toward rare fish (ItemDB.roll_fish reach).
+## Extra pull toward rare fish (ItemDB.roll_fish reach): Rare Hunter, the copper hook in the bag.
 func rare_fish_bonus() -> float:
-	return 0.35 if has("rare_hunter") else 0.0
+	return (0.35 if has("rare_hunter") else 0.0) + (0.2 if GameState.count_of("luoi_cau_dong") > 0 else 0.0)
 
 
 # --- friendship ----------------------------------------------------------------

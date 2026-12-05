@@ -78,7 +78,12 @@ func play_heart_event() -> bool:
 	if ev.is_empty():
 		return false
 	Progress.heart_events["%s:%d" % ev] = true
-	for line: Array in TownDB.HEART_EVENTS[ev[0]][ev[1]]:
+	var lines: Array = TownDB.HEART_EVENTS[ev[0]][ev[1]].duplicate()
+	if ev[1] == 6 and TownDB.HEART_GIFTS.has(ev[0]):
+		var gift: Array = TownDB.HEART_GIFTS[ev[0]]
+		GameState.add_item(gift[0], gift[1])
+		lines.append(["", "Nhận được: %d %s." % [gift[1], ItemDB.get_item_name(gift[0])]])
+	for line: Array in lines:
 		var who: String = TownDB.VILLAGERS[line[0]].name if line[0] != "" else ""
 		hud.say(who, line[1])
 		await hud.dialogue_closed

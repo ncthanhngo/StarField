@@ -1067,6 +1067,35 @@ func _test_weather_and_villagers(main: Node, farm, gs, gt, spot: Vector2i) -> vo
 		await process_frame
 	check(lines == TDB.HEART_EVENTS.ong_nam[3].size() and pr.heart_events.has("ong_nam:3"), "3 hearts: Ông Năm's scene plays")
 	check(pr.next_heart_event().is_empty(), "each scene plays once")
+	pr.friendship["ong_nam"] = 6 * TDB.POINTS_PER_HEART
+	var bonus0: float = pr.rare_fish_bonus()
+	main.play_heart_event()
+	await process_frame
+	var last := ""
+	var named_first := false
+	var narration_unnamed := false
+	for i in 20:
+		if hud._modal == hud._dialogue:
+			last = hud._dialogue._text.text
+			if i == 0: named_first = hud._dialogue._name.visible
+			if last.begins_with("Nhận được"): narration_unnamed = not hud._dialogue._name.visible
+			hud._close_modal()
+		await process_frame
+	check(named_first and narration_unnamed, "spoken lines show the name, narration does not")
+	check(gs.count_of("luoi_cau_dong") == 1 and last.begins_with("Nhận được"), "6 hearts: Ông Năm's scene gives his copper hook")
+	check(pr.rare_fish_bonus() == bonus0 + 0.2, "the copper hook in the bag helps with rare fish")
+	gs.remove_item("luoi_cau_dong", 1)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 3
+	var pond_fish := {}
+	var river_fish := {}
+	for i in 400:
+		pond_fish[DB.roll_fish(rng, 1.0, "pond").id] = true
+		river_fish[DB.roll_fish(rng, 1.0, "river").id] = true
+	check(pond_fish.has("fish_diec") and pond_fish.has("fish_tram") and not pond_fish.has("fish_carp")
+		and not pond_fish.has("fish_golden"), "the pond has its own fish: cá diếc, cá trắm")
+	check(not river_fish.has("fish_diec") and not river_fish.has("fish_tram") and river_fish.has("fish_golden"),
+		"pond fish are not in the river")
 	pr.friendship = saved_fr
 	gt.day = 28 + 26 # Vu Lan: lanterns also go on the village pond
 	gt.total_minutes = 19 * 60

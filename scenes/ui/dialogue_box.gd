@@ -4,6 +4,7 @@ extends PanelContainer
 
 var _name := Label.new()
 var _text := Label.new()
+var _italic_font: FontVariation
 
 
 func _ready() -> void:
@@ -23,6 +24,23 @@ func _ready() -> void:
 	box.add_child(hint)
 
 
+## An empty `speaker` is narration: no name, slanted muted text.
 func show_line(speaker: String, text: String) -> void:
 	_name.text = speaker
+	_name.visible = speaker != ""
 	_text.text = text
+	if speaker == "":
+		_text.add_theme_color_override("font_color", Color("7a5a3a"))
+		_text.add_theme_font_override("font", _italic())
+	else:
+		_text.remove_theme_color_override("font_color")
+		_text.remove_theme_font_override("font")
+
+
+## The theme's font, slanted (made once, from the un-overridden font).
+func _italic() -> FontVariation:
+	if _italic_font == null:
+		_italic_font = FontVariation.new()
+		_italic_font.base_font = _text.get_theme_font("font")
+		_italic_font.variation_transform = Transform2D(Vector2(1, 0), Vector2(0.22, 1), Vector2.ZERO)
+	return _italic_font

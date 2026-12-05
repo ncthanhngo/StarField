@@ -101,6 +101,12 @@ const VILLAGERS := {
 }
 const VILLAGER_ORDER: Array[String] = ["ong_ba", "ba_sau", "chu_tu", "co_lan", "anh_bay", "be_na", "ong_nam", "co_hanh"]
 
+## What the 6-heart scenes hand over (put in the bag when the scene starts).
+const HEART_GIFTS := {
+	"ong_ba": ["non_la", 1], "ba_sau": ["keo_lac", 5], "chu_tu": ["copper_ore", 5], "co_lan": ["canh_chua", 3],
+	"anh_bay": ["hop_go", 1], "be_na": ["buc_tranh", 1], "ong_nam": ["luoi_cau_dong", 1], "co_hanh": ["so_tay", 1],
+}
+
 ## Heart events: reaching 3 / 6 hearts with someone plays a short scene the next time the
 ## player walks into town (once each). Lines: [speaker id ("" = narration), text].
 const HEART_LEVELS: Array[int] = [3, 6]
@@ -109,7 +115,8 @@ const HEART_EVENTS := {
 		3: [["", "Ông Ba đứng trước trại gà, tay cầm cuốn sổ cũ."], ["ong_ba", "Cháu lại đây. Đây là sổ ghi chép trang trại ven sông từ thời ông nội cháu."],
 			["ong_ba", "Ngày ấy cả làng sống nhờ mảnh đất đó. Ông mừng vì nó lại xanh tươi."]],
 		6: [["ong_ba", "Cháu này, làng họp và quyết định rồi: cháu là người của làng Bến Sông."],
-			["", "Ông Ba bắt tay bạn thật chặt. Bà Sáu đứng cạnh cười hiền."], ["ong_ba", "Có việc gì khó cứ tìm ông."]]},
+			["", "Ông Ba bắt tay bạn thật chặt. Bà Sáu đứng cạnh cười hiền."], ["ong_ba", "Có việc gì khó cứ tìm ông."],
+			["ong_ba", "Cầm lấy chiếc nón lá này. Người làng Bến Sông ai cũng có một chiếc."]]},
 	"ba_sau": {
 		3: [["ba_sau", "Con ơi, bà có gói hạt giống cũ lắm, từ hồi bà còn con gái."], ["ba_sau", "Bà cất mãi không nỡ gieo. Giờ thấy con chăm vườn, bà yên tâm rồi."],
 			["", "Bà Sáu kể chuyện mùa màng ngày xưa tới tận trưa."]],
@@ -119,12 +126,14 @@ const HEART_EVENTS := {
 		3: [["", "Tiếng búa của Chú Tư vang khắp phố."], ["chu_tu", "Lại xem này. Lưỡi rìu phải tôi ba lần nước mới bền."],
 			["chu_tu", "Nghề rèn khó, nhưng nhìn người ta dùng đồ mình làm thì vui lắm."]],
 		6: [["chu_tu", "Chú chưa kể ai nghe: hồi trẻ chú bỏ làng lên phố, rồi lại quay về."], ["chu_tu", "Đi xa mới biết, lò lửa nhà mình ấm nhất."],
-			["", "Chú Tư im lặng nhìn ngọn lửa một lúc lâu."]]},
+			["", "Chú Tư im lặng nhìn ngọn lửa một lúc lâu."],
+			["chu_tu", "Đây, mấy cục quặng đồng tốt nhất chú để dành. Cháu cầm mà rèn đồ."]]},
 	"co_lan": {
 		3: [["co_lan", "Con nếm thử nồi canh chua này coi, cô nấu bằng cà chua nhà con đó."], ["", "Canh chua thơm lừng, chua ngọt vừa miệng."],
 			["co_lan", "Ngon hả? Vậy từ nay quán cô có món mới: canh chua vườn sông!"]],
 		6: [["co_lan", "Bé Na nó cứ nhắc con hoài. Cô cảm ơn con đã thương con bé."], ["co_lan", "Ba nó đi biển xa, hai mẹ con nương nhau mà sống."],
-			["co_lan", "Có con, quán cô ấm cúng hơn nhiều."]]},
+			["co_lan", "Có con, quán cô ấm cúng hơn nhiều."],
+			["co_lan", "Mang mấy tô canh chua về mà ăn cho khỏe nghe con."]]},
 	"anh_bay": {
 		3: [["anh_bay", "Em nhìn cái ghế này coi, gỗ thông trong rừng đó."], ["anh_bay", "Anh định làm cho đủ ghế quanh đài phun nước, để người già có chỗ ngồi."],
 			["", "Anh Bảy cười, tay vẫn đều đều bào gỗ."]],
