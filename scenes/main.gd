@@ -67,6 +67,22 @@ func _do_travel(target: String) -> void:
 	GameState.ui_open = false
 	if target != "farm" and target != "house" and not from.begins_with("shop_"):
 		hud.toast(WorldDB.zone_name(target))
+	if target == "town":
+		await play_heart_event()
+
+
+## Plays the next unlocked heart scene (TownDB.HEART_EVENTS), line by line. It counts as
+## seen at once. Returns false when there is none.
+func play_heart_event() -> bool:
+	var ev := Progress.next_heart_event()
+	if ev.is_empty():
+		return false
+	Progress.heart_events["%s:%d" % ev] = true
+	for line: Array in TownDB.HEART_EVENTS[ev[0]][ev[1]]:
+		var who: String = TownDB.VILLAGERS[line[0]].name if line[0] != "" else ""
+		hud.say(who, line[1])
+		await hud.dialogue_closed
+	return true
 
 
 func _ask_sleep() -> void:

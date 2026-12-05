@@ -77,8 +77,75 @@ const VILLAGERS := {
 			"Em vẽ con gà nhà anh chị nè, đẹp không?"],
 			6: ["Lớn lên em cũng muốn làm nông giống anh chị!",
 			"Anh chị là bạn thân nhất của em đó."]}},
+	"ong_nam": {"name": "Ông Năm", "role": "ông lão câu cá", "house": "carpenter",
+		"schedule": [[6, Vector2i(9, 13)], [11, Vector2i(19, 13)], [13, Vector2i(10, 13)], [18, "home"]],
+		"look": [Color("e8e8e8"), Color("5a7a9a"), Color("4a4038")], "birthday": ["fall", 24],
+		"love": ["fish_golden", "fish_snakehead"], "like": ["fish_carp", "ruou_nep", "ginger_tea"], "hate": ["wild_daisy", "fiber"],
+		"lines": {0: ["Suỵt... nói khẽ thôi, cá nó nghe đấy.",
+			"Ao làng này nhỏ mà cá lóc to lắm, cháu thử câu xem."],
+			3: ["Bí quyết câu cá à? Kiên nhẫn. Cá không vội, mình càng không được vội.",
+			"Thằng Bảy nhà ông suốt ngày đục đẽo, chẳng chịu ngồi câu với ông."],
+			6: ["Cái cần trúc này ông dùng bốn chục năm rồi. Sau này ông để lại cho cháu.",
+			"Ngồi câu với cháu, ông thấy như trẻ lại."]}},
+	"co_hanh": {"name": "Cô Hạnh", "role": "cô giáo làng", "house": "general",
+		"schedule": [[7, Vector2i(14, 11)], [8, Vector2i(26, 18)], [12, "shop"], [14, Vector2i(33, 22)],
+			[17, Vector2i(20, 18)], [20, "home"]],
+		"look": [Color("1a1010"), Color("f0f0f8"), Color("2a3a6a")], "birthday": ["winter", 5],
+		"love": ["wild_daisy", "banh_trung_thu"], "like": ["tomato", "egg", "bread"], "hate": ["coal", "fish_catfish"],
+		"lines": {0: ["Chào bạn! Mình dạy ở lớp học của làng. Bọn trẻ quý bạn lắm đó.",
+			"Hôm nay lớp học về các mùa trong năm. Bạn biết mùa nào trồng dưa lưới không?"],
+			3: ["Bé Na khoe với mình là được bạn cho quả mâm xôi. Bạn tốt bụng thật.",
+			"Mẹ mình cứ khen hạt giống bạn trồng tốt. Mẹ ít khi khen ai lắm."],
+			6: ["Có hôm nào bạn rảnh, ghé lớp kể cho bọn trẻ nghe chuyện làm nông nhé.",
+			"Mình nghĩ làng mình may mắn khi có bạn về đây."]}},
 }
-const VILLAGER_ORDER: Array[String] = ["ong_ba", "ba_sau", "chu_tu", "co_lan", "anh_bay", "be_na"]
+const VILLAGER_ORDER: Array[String] = ["ong_ba", "ba_sau", "chu_tu", "co_lan", "anh_bay", "be_na", "ong_nam", "co_hanh"]
+
+## Heart events: reaching 3 / 6 hearts with someone plays a short scene the next time the
+## player walks into town (once each). Lines: [speaker id ("" = narration), text].
+const HEART_LEVELS: Array[int] = [3, 6]
+const HEART_EVENTS := {
+	"ong_ba": {
+		3: [["", "Ông Ba đứng trước trại gà, tay cầm cuốn sổ cũ."], ["ong_ba", "Cháu lại đây. Đây là sổ ghi chép trang trại ven sông từ thời ông nội cháu."],
+			["ong_ba", "Ngày ấy cả làng sống nhờ mảnh đất đó. Ông mừng vì nó lại xanh tươi."]],
+		6: [["ong_ba", "Cháu này, làng họp và quyết định rồi: cháu là người của làng Bến Sông."],
+			["", "Ông Ba bắt tay bạn thật chặt. Bà Sáu đứng cạnh cười hiền."], ["ong_ba", "Có việc gì khó cứ tìm ông."]]},
+	"ba_sau": {
+		3: [["ba_sau", "Con ơi, bà có gói hạt giống cũ lắm, từ hồi bà còn con gái."], ["ba_sau", "Bà cất mãi không nỡ gieo. Giờ thấy con chăm vườn, bà yên tâm rồi."],
+			["", "Bà Sáu kể chuyện mùa màng ngày xưa tới tận trưa."]],
+		6: [["ba_sau", "Hồi chồng bà mất, bà tưởng không giữ nổi tiệm này."], ["ba_sau", "Giờ có con Hạnh, có con nữa, bà thấy đủ đầy rồi."],
+			["", "Bà Sáu dúi vào tay bạn một gói kẹo lạc, nhất định không cho từ chối."]]},
+	"chu_tu": {
+		3: [["", "Tiếng búa của Chú Tư vang khắp phố."], ["chu_tu", "Lại xem này. Lưỡi rìu phải tôi ba lần nước mới bền."],
+			["chu_tu", "Nghề rèn khó, nhưng nhìn người ta dùng đồ mình làm thì vui lắm."]],
+		6: [["chu_tu", "Chú chưa kể ai nghe: hồi trẻ chú bỏ làng lên phố, rồi lại quay về."], ["chu_tu", "Đi xa mới biết, lò lửa nhà mình ấm nhất."],
+			["", "Chú Tư im lặng nhìn ngọn lửa một lúc lâu."]]},
+	"co_lan": {
+		3: [["co_lan", "Con nếm thử nồi canh chua này coi, cô nấu bằng cà chua nhà con đó."], ["", "Canh chua thơm lừng, chua ngọt vừa miệng."],
+			["co_lan", "Ngon hả? Vậy từ nay quán cô có món mới: canh chua vườn sông!"]],
+		6: [["co_lan", "Bé Na nó cứ nhắc con hoài. Cô cảm ơn con đã thương con bé."], ["co_lan", "Ba nó đi biển xa, hai mẹ con nương nhau mà sống."],
+			["co_lan", "Có con, quán cô ấm cúng hơn nhiều."]]},
+	"anh_bay": {
+		3: [["anh_bay", "Em nhìn cái ghế này coi, gỗ thông trong rừng đó."], ["anh_bay", "Anh định làm cho đủ ghế quanh đài phun nước, để người già có chỗ ngồi."],
+			["", "Anh Bảy cười, tay vẫn đều đều bào gỗ."]],
+		6: [["anh_bay", "Ba anh cứ muốn anh đi câu với ổng, mà anh mê làm mộc hơn."], ["anh_bay", "Em chịu khó ngồi câu với ổng giùm anh nhé. Ổng vui lắm đó."],
+			["", "Anh Bảy đưa bạn một chiếc hộp gỗ nhỏ khắc hình con cá."]]},
+	"be_na": {
+		3: [["be_na", "Anh chị ơi, em bắt được con bướm vàng nè! Ủa... nó bay mất rồi."], ["", "Bé Na chạy lon ton quanh đài phun nước."],
+			["be_na", "Mai anh chị dẫn em đi bắt bướm ở trang trại nha!"]],
+		6: [["be_na", "Em vẽ tặng anh chị nè: trang trại, con gà, với anh chị đang tưới cây."], ["", "Bức tranh nguệch ngoạc nhưng rực rỡ sắc màu."],
+			["be_na", "Lớn lên em sẽ làm nông giỏi như anh chị!"]]},
+	"ong_nam": {
+		3: [["", "Ông Năm giật cần, một con cá lóc quẫy nước trắng xóa."], ["ong_nam", "Thấy chưa! Ngồi đủ lâu thì cá tự tìm tới."],
+			["ong_nam", "Cháu ngồi xuống đây. Câu cá là học cách chờ đợi."]],
+		6: [["ong_nam", "Năm xưa lũ lớn, ông ngồi trên mái nhà ba ngày, tay vẫn ôm cái cần này."], ["ong_nam", "Sông cho mình cá, cũng có lúc lấy đi nhiều thứ. Phải biết ơn mà sống."],
+			["", "Ông Năm trao cho bạn một lưỡi câu đồng sáng bóng."]]},
+	"co_hanh": {
+		3: [["", "Tiếng trẻ con đọc bài vang ra từ lớp học."], ["co_hanh", "Bạn nghe không? Hôm nay tụi nhỏ học bài về mùa màng, có nhắc trang trại của bạn đó."],
+			["co_hanh", "Tụi nhỏ còn bảo lớn lên muốn trồng dưa lưới giống bạn."]],
+		6: [["co_hanh", "Mình từng muốn lên thành phố dạy học. Nhưng rồi mình ở lại."], ["co_hanh", "Nhìn làng mình đổi khác từng ngày, mình biết mình chọn đúng."],
+			["", "Cô Hạnh tặng bạn một cuốn sổ tay bìa hoa cúc."]]},
+}
 
 const GIFT_REPLIES := {
 	"love": "Ôi, đúng thứ %s thích nhất! Cảm ơn nhiều lắm!",

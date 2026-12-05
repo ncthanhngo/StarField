@@ -168,7 +168,7 @@ Số liệu ở `scripts/data/skill_db.gd`, trạng thái ở autoload `Progress
 
 ## Thành tựu
 
-18 thành tựu, mở khóa có thông báo, xem trong sổ tay (K) kèm tiến độ: thu hoạch đầu tiên / 100 nông sản, trồng đủ 8 loại cây, cá đầu tiên / 50 cá, câu được cá tầm vàng, chặt 25 cây, đập 50 đá, nhặt 30 đồ hái lượm, kiếm 1.000 / 10.000 / 100.000G từ thùng bán, nuôi đủ 4 gà, một kỹ năng cấp 10, sống trọn một năm, trò chuyện với cả 6 dân làng, 5 tim với một người, dự một lễ hội.
+18 thành tựu, mở khóa có thông báo, xem trong sổ tay (K) kèm tiến độ: thu hoạch đầu tiên / 100 nông sản, trồng đủ 8 loại cây, cá đầu tiên / 50 cá, câu được cá tầm vàng, chặt 25 cây, đập 50 đá, nhặt 30 đồ hái lượm, kiếm 1.000 / 10.000 / 100.000G từ thùng bán, nuôi đủ 4 gà, một kỹ năng cấp 10, sống trọn một năm, trò chuyện với cả 8 dân làng, 5 tim với một người, dự một lễ hội.
 
 ## Nhà kính
 
@@ -241,7 +241,7 @@ Số liệu ở `WorldDB.RESOURCES`. Mỗi nhát tốn thể lực; dùng sai c�
 
 ### Dân làng
 
-6 người (dữ liệu `scripts/data/town_db.gd`). Mỗi người có **lịch trình theo giờ**: bước ra từ cửa nhà, đi theo đường phố/quảng trường (tìm đường A*, không xuyên đài phun nước, ghế) tới chỗ của từng khung giờ rồi tản bộ quanh đó; trong giờ mở cửa thì **đứng sau quầy trong tiệm**; tới giờ về thì đi bộ về cửa và vào nhà (không thấy nữa). Khi người chơi không ở làng, họ có mặt luôn ở đúng chỗ theo giờ.
+8 người (dữ liệu `scripts/data/town_db.gd`). Mỗi người có **lịch trình theo giờ**: bước ra từ cửa nhà, đi theo đường phố/quảng trường (tìm đường A*, không xuyên đài phun nước, ghế) tới chỗ của từng khung giờ rồi tản bộ quanh đó; trong giờ mở cửa thì **đứng sau quầy trong tiệm**; tới giờ về thì đi bộ về cửa và vào nhà (không thấy nữa). Khi người chơi không ở làng, họ có mặt luôn ở đúng chỗ theo giờ.
 
 | Người | Nhà / tiệm | Lịch trong ngày | Sinh nhật | Thích nhất | Ghét |
 |---|---|---|---|---|---|
@@ -251,6 +251,12 @@ Số liệu ở `WorldDB.RESOURCES`. Mỗi nhát tốn thể lực; dùng sai c�
 | Cô Lan (quán cơm) | Quán Cơm | 9 quảng trường · 10 đứng quầy · 23 về | Đông 14 | cá lóc, cà chua | quả thông, quặng đồng |
 | Anh Bảy (thợ mộc) | Xưởng Mộc | 8 trước xưởng · 9 đứng quầy · 17 quảng trường · 19 về | Xuân 8 | nhựa cây, hạt dẻ | cá trê, trứng |
 | Bé Na | Quán Cơm | 9 quảng trường · 12 phố Đông · 15 quảng trường · 18 ngồi ở quán · 21 về | Hạ 22 | mâm xôi, dâu tây, dưa lưới | đá, than, xơ cỏ |
+| Ông Năm (ông lão câu cá) | Xưởng Mộc | 6 câu cá trên bến ao · 11 ghế quảng trường · 13 bến ao · 18 về | Thu 24 | cá tầm vàng, cá lóc | cúc dại, xơ cỏ |
+| Cô Hạnh (cô giáo) | Tạp Hóa | 7 trước tiệm · 8 quảng trường · 12 ghé tiệm mẹ · 14 phố Nam · 17 quảng trường · 20 về | Đông 5 | cúc dại, bánh trung thu | than, cá trê |
+
+**Ao làng:** bên trái quảng trường, dưới phố Bắc, có bến gỗ chạy xuống ao. Câu cá, múc nước tưới và thả đèn hoa đăng ở ao như ở sông; mùa Đông ao đóng băng.
+
+**Sự kiện theo tim:** đạt 3 tim và 6 tim với một người, lần sau bước vào làng sẽ xem một đoạn chuyện ngắn với họ (mỗi đoạn một lần, lưu trong `Progress.heart_events`). Nội dung ở `TownDB.HEART_EVENTS`.
 
 **Bên trong tiệm:** cửa tiệm (E) dẫn vào phòng của tiệm khi đang mở cửa (đóng cửa thì báo giờ mở). Trong phòng: kệ hàng, quầy ngang giữa phòng. Đứng trước nửa trái quầy, bấm E: nói chuyện / tặng quà cho chủ tiệm (nếu đang đứng quầy); trước hộp tiền bên phải: mở bảng mua bán. Ra cửa dưới cùng để về đường làng, ngay trước cửa tiệm.
 
@@ -267,7 +273,7 @@ Ngày lễ: quảng trường treo cờ cả ngày; trong giờ hội cả làng
 | Xuân 1 | Tết Nguyên Đán | 9–15 | 2 bánh chưng | **Lì xì**: lần đầu chào mỗi người được 50G + 25G/tim. **Bầu cua tôm cá** ở quầy trong quảng trường: đặt 100G vào 1 trong 6 ô, 3 xúc xắc, mỗi con trúng được thêm 100G | — |
 | Xuân 13 | Tết Thanh Minh | 9–15 | 3 bánh trôi | **Tìm bánh trôi**: 16 cái giấu quanh làng, 50 giây, chạm vào là nhặt | ≥10: 10 hạt dâu tây |
 | Hạ 5 | Tết Đoan Ngọ (giết sâu bọ) | 7–13 | 2 rượu nếp | **Bắt sâu**: sâu bò ra trên quảng trường (tối đa 5 con, mỗi con 3,5 giây), 40 giây | ≥12: 5 hạt dưa lưới |
-| Hạ 26 | Lễ Vu Lan | 17–23 | 5 đèn hoa đăng | **Thả đèn hoa đăng**: về trang trại, đứng bờ sông quay mặt ra nước, dùng đèn trên tay (từ 17:00); đèn trôi theo dòng và sáng lung linh. Mỗi đèn +10 tình bạn với cả làng | đèn thứ 5: 3 bánh trôi |
+| Hạ 26 | Lễ Vu Lan | 17–23 | 5 đèn hoa đăng | **Thả đèn hoa đăng**: đứng bờ sông, suối (trang trại) hoặc ao làng, quay mặt ra nước, dùng đèn trên tay (từ 17:00); đèn trôi theo dòng và sáng lung linh. Mỗi đèn +10 tình bạn với cả làng | đèn thứ 5: 3 bánh trôi |
 | Thu 15 | Tết Trung Thu | 18–23 | 2 bánh trung thu | **Đố đèn**: 5 lồng đèn sáng quanh quảng trường, mỗi đèn một câu đố dân gian, chọn 1 trong 3 đáp án | đúng cả 5: 500G |
 | Đông 23 | Tiễn Ông Táo | 9–15 | 5 trà gừng | **Thả cá chép** ở đài phun nước (cầm cá chép, bấm E): mỗi con +10 tình bạn với cả làng | con thứ 3: 3 cơm cá kho |
 

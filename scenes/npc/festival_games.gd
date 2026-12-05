@@ -271,8 +271,8 @@ func release_lantern(cell: Vector2i) -> void:
 		GameState.notify("Đợi trời tối (%d:00) hãy thả đèn." % fest.hours[0])
 		return
 	var map := _farm.map
-	if _farm.zone != "farm" or not map.river.has(cell) or map.bridge_cells.has(cell) or _farm.is_frozen(cell):
-		GameState.notify("Đứng bên bờ sông, quay mặt ra mặt nước rồi thả đèn.")
+	if not _farm.zone in ["farm", "town"] or not map.river.has(cell) or map.bridge_cells.has(cell) or _farm.is_frozen(cell):
+		GameState.notify("Đứng bên bờ sông, suối hay ao làng, quay mặt ra mặt nước rồi thả đèn.")
 		return
 	GameState.remove_at(GameState.selected, 1)
 	lanterns_released += 1
@@ -280,7 +280,7 @@ func release_lantern(cell: Vector2i) -> void:
 		Progress.add_friendship(id, 10)
 	Progress.add_stat("lanterns")
 	Sfx.play("splash")
-	_float_lantern(_farm.cell_center(cell), _farm.player.facing)
+	_float_lantern(_farm.cell_center(cell), _farm.player.facing, 50.0 if _farm.zone == "town" else 170.0)
 	if lanterns_released == fest.goal:
 		_farm.dialogue_requested.emit(fest.name, "Năm ngọn đèn trôi xa trên sông, mang theo lòng nhớ ông bà. " +
 			_give_prize(fest))
@@ -290,7 +290,7 @@ func release_lantern(cell: Vector2i) -> void:
 
 ## Presentation: set out on the water in front of the player, the lantern drifts along the
 ## river (across the way they face), glowing, and fades out.
-func _float_lantern(at: Vector2, facing: Vector2i) -> void:
+func _float_lantern(at: Vector2, facing: Vector2i, distance: float) -> void:
 	at += Vector2(facing) * 8.0
 	var along := Vector2(absf(facing.y), absf(facing.x)) # vertical facing -> drift east, else south
 	var s := Sprite2D.new()
@@ -305,7 +305,7 @@ func _float_lantern(at: Vector2, facing: Vector2i) -> void:
 	s.add_child(halo)
 	_farm.entities.add_child(s)
 	var tw := s.create_tween()
-	tw.tween_property(s, "position", at + along * _rng.randf_range(140, 200) + Vector2(facing) * _rng.randf_range(0, 6), 30.0)
+	tw.tween_property(s, "position", at + along * distance * _rng.randf_range(0.8, 1.2) + Vector2(facing) * _rng.randf_range(0, 6), 30.0)
 	tw.parallel().tween_property(s, "modulate:a", 0.0, 6.0).set_delay(24.0)
 	tw.tween_callback(s.queue_free)
 

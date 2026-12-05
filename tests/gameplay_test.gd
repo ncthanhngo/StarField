@@ -801,7 +801,7 @@ func _test_weather_and_villagers(main: Node, farm, gs, gt, spot: Vector2i) -> vo
 
 	print("[villagers]")
 	var town = farm.town
-	check(town.villagers.size() == 6, "six villagers live in town")
+	check(town.villagers.size() == 8, "eight villagers live in town")
 	town.refresh(2, 10.0)
 	check(town.villagers.ba_sau.present, "Bà Sáu is out at 10:00")
 	town.refresh(2, 21.0)
@@ -1035,5 +1035,49 @@ func _test_weather_and_villagers(main: Node, farm, gs, gt, spot: Vector2i) -> vo
 	pr.friendship.clear()
 	SG.apply(farm, snap)
 	check(pr.hearts("be_na") == 5 and pr.friendship.has("ba_sau"), "friendship is saved")
+
+	print("[pond & heart events]")
+	var pond_cells: Array = []
+	for c in farm.map.fishable:
+		if town.bounds.has_point(farm.cell_center(c)):
+			pond_cells.append(c)
+	var dock_cell: Vector2i = Vector2i(town.position / 16) + town.DOCK.position + Vector2i(0, 1)
+	gt.day = 2
+	check(pond_cells.size() >= 6 and farm.is_fishable(pond_cells[0]), "the village pond has fish")
+	check(town.walkable(town.DOCK.position) and farm.map.bridge_cells.has(dock_cell), "a plank dock runs into the pond")
+	var reach := _reachable(farm, town.door_spot("general"), Rect2i(Vector2i(town.position / 16), town.SIZE))
+	check(reach.has(dock_cell) and not reach.has(pond_cells[0]), "you can walk onto the dock but not into the water")
+	town.refresh(5, 7.0)
+	check(town.villagers.ong_nam.position == town.spot(Vector2i(9, 13)), "Ông Năm fishes from the dock in the morning")
+	town.refresh(5, 12.5)
+	check(town.villagers.co_hanh.indoors and town.villagers.co_hanh.position == farm.zones["shop_general"].guest_spot,
+		"Cô Hạnh drops in at her mother's shop at noon")
+
+	var saved_fr: Dictionary = pr.friendship.duplicate()
+	pr.friendship.clear()
+	pr.heart_events.clear()
+	check(pr.next_heart_event().is_empty(), "no scene before 3 hearts")
+	pr.friendship["ong_nam"] = 3 * TDB.POINTS_PER_HEART
+	main.play_heart_event()
+	var lines := 0
+	for i in 20:
+		if hud._modal == hud._dialogue:
+			lines += 1
+			hud._close_modal()
+		await process_frame
+	check(lines == TDB.HEART_EVENTS.ong_nam[3].size() and pr.heart_events.has("ong_nam:3"), "3 hearts: Ông Năm's scene plays")
+	check(pr.next_heart_event().is_empty(), "each scene plays once")
+	pr.friendship = saved_fr
+	gt.day = 28 + 26 # Vu Lan: lanterns also go on the village pond
+	gt.total_minutes = 19 * 60
+	farm.go_to("town")
+	gs.add_item("hoa_dang", 1)
+	for i in gs.slots.size():
+		if gs.slots[i] != null and gs.slots[i].id == "hoa_dang":
+			gs.swap(i, 8)
+			break
+	gs.select(8)
+	farm.tools.use("hoa_dang", pond_cells[0])
+	check(gs.count_of("hoa_dang") == 0, "a lantern released on the village pond")
 	gt.day = 1
 	farm.go_to("farm")

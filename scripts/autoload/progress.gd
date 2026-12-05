@@ -18,6 +18,7 @@ var friendship: Dictionary = {} # villager -> points (0..TownDB max)
 var talked: Dictionary = {} # villager -> last day talked to
 var gifted: Dictionary = {} # villager -> last day given a gift
 var festival_prizes: Dictionary = {} # "festival id:year" -> true
+var heart_events: Dictionary = {} # "villager:hearts" -> true, scenes already seen
 var _rng := RandomNumberGenerator.new()
 
 
@@ -38,6 +39,7 @@ func reset() -> void:
 	talked.clear()
 	gifted.clear()
 	festival_prizes.clear()
+	heart_events.clear()
 	_rng.randomize()
 
 
@@ -156,6 +158,15 @@ func give_gift(villager: String, item: String) -> String:
 	return taste
 
 
+## The next heart scene unlocked and not seen yet: [villager, hearts], or [].
+func next_heart_event() -> Array:
+	for id in TownDB.VILLAGER_ORDER:
+		for lv in TownDB.HEART_LEVELS:
+			if hearts(id) >= lv and not heart_events.has("%s:%d" % [id, lv]):
+				return [id, lv]
+	return []
+
+
 # --- stats & achievements ---------------------------------------------------
 
 func add_stat(stat: String, amount := 1) -> void:
@@ -208,7 +219,7 @@ func save_state() -> Dictionary:
 	return {"xp": xp.duplicate(), "professions": professions.duplicate(), "pending": pending.duplicate(true),
 		"stats": stats.duplicate(), "crop_kinds": crop_kinds.duplicate(), "unlocked": unlocked.duplicate(),
 		"friendship": friendship.duplicate(), "talked": talked.duplicate(), "gifted": gifted.duplicate(),
-		"festival_prizes": festival_prizes.duplicate()}
+		"festival_prizes": festival_prizes.duplicate(), "heart_events": heart_events.duplicate()}
 
 
 func load_state(s: Dictionary) -> void:
@@ -223,3 +234,4 @@ func load_state(s: Dictionary) -> void:
 	talked = s.talked.duplicate()
 	gifted = s.gifted.duplicate()
 	festival_prizes = s.festival_prizes.duplicate()
+	heart_events = s.get("heart_events", {}).duplicate()

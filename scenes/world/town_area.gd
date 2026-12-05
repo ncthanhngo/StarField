@@ -7,6 +7,8 @@ extends Zone
 ## (TownDB) follow their daily schedules along the streets (`path`, an A* grid of street
 ## and square cells); on festival days they gather around the fountain, the square is hung
 ## with flags and that festival's props come out (game stall, lanterns, carp spot).
+## The village pond west of the square has a plank dock: fishing, watering-can refills and
+## Vu Lan lanterns work there like on the farm's river (its cells join map.river/fishable).
 
 const SIZE := Vector2i(48, 26)
 const SHOPS_TEX: Texture2D = preload("res://assets/sprites/town_shops.png")
@@ -22,9 +24,12 @@ const STALL_CELL := Vector2i(16, 16)
 const LANTERN_CELLS: Array[Vector2i] = [Vector2i(18, 13), Vector2i(30, 13), Vector2i(18, 20), Vector2i(30, 20),
 	Vector2i(24, 13)]
 const CARP_CELL := Vector2i(24, 18)
+## The village pond (local cells) and its dock (two plank columns from the street down).
+const POND := Rect2i(5, 12, 10, 4)
+const DOCK := Rect2i(9, 12, 2, 2)
 ## Where villagers stand during a festival (local cells around the fountain).
 const FESTIVAL_SPOTS: Array[Vector2i] = [Vector2i(24, 14), Vector2i(20, 16), Vector2i(28, 16), Vector2i(21, 19),
-	Vector2i(27, 19), Vector2i(24, 20)]
+	Vector2i(27, 19), Vector2i(24, 20), Vector2i(26, 13), Vector2i(18, 18)]
 ## Flag strings over the square (local cell of the left pole).
 const BUNTINGS: Array[Vector2i] = [Vector2i(16, 12), Vector2i(28, 12), Vector2i(16, 20), Vector2i(28, 20)]
 ## Frame order of town_shops.png.
@@ -86,6 +91,7 @@ func build(map: MapBuilder, ground: TileMapLayer) -> void:
 		sprite.offset = Vector2(-8, -32)
 		lamps.append(sprite)
 		_taken[c] = true
+	_make_pond(map)
 	_plant_trees(map)
 	_make_festival_props(map)
 	_build_grid()
@@ -214,6 +220,7 @@ func _build_grid() -> void:
 		Rect2i(LANE_COL - 1, SQUARE.end.y, 2, STREETS[1] - SQUARE.end.y)]
 	for row in STREETS:
 		open.append(Rect2i(3, row, SIZE.x - 6, 2))
+	open.append(DOCK)
 	for r in open:
 		_grid.fill_solid_region(r, false)
 	_grid.fill_solid_region(Rect2i(22, 15, 4, 2), true) # fountain
@@ -230,6 +237,35 @@ func festival_lanterns() -> Array:
 func add_festival_node(game: String, node: Node2D) -> void:
 	_prop_nodes[game].append(node)
 	node.visible = false
+
+
+## Water tiles (autotiled like the river) with a collision wall, the dock's planks on top.
+func _make_pond(map: MapBuilder) -> void:
+	var origin := Vector2i(position / TILE)
+	var water: Dictionary = {}
+	for y in range(POND.position.y, POND.end.y):
+		for x in range(POND.position.x, POND.end.x):
+			water[origin + Vector2i(x, y)] = true
+	var body := StaticBody2D.new()
+	body.name = "Pond"
+	add_child(body)
+	for c: Vector2i in water:
+		var local := c - origin
+		map.river[c] = true
+		map.creek_cells[c] = true # still water: ices over in winter
+		if DOCK.has_point(local):
+			map.bridge_cells[c] = true
+			map._bridge.set_cell(c, MapBuilder.SRC_CAMPING, MapBuilder.T_BRIDGE[local.x - DOCK.position.x])
+			continue
+		var t := map._autotile(c, water)
+		map._water.set_cell(c, MapBuilder.SRC_WATER_CORNERS if t[0] else MapBuilder.SRC_WATER, t[1])
+		add_rect_shape(body, Rect2(Vector2(local * TILE), Vector2(TILE, TILE)))
+		var open := true
+		for d in [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]:
+			open = open and water.has(c + d) and not DOCK.has_point(local + d)
+		if open:
+			map.fishable[c] = true
+	_mark(POND.grow(1))
 
 
 func _make_festival_props(map: MapBuilder) -> void:

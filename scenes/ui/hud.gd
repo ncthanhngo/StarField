@@ -33,6 +33,9 @@ var _journal: JournalPanel
 var _choice: ChoicePanel
 var _dialogue: DialogueBox
 var _game_status: Label
+
+## A villager's line (say) was closed.
+signal dialogue_closed
 var _confirm_label: Label
 var _confirm_action: Callable
 var _modal: Control
@@ -209,9 +212,12 @@ func _open_modal(panel: Control) -> void:
 func _close_modal() -> void:
 	if _modal == null:
 		return
+	var was := _modal
 	_modal.hide()
 	_modal = null
 	GameState.ui_open = false
+	if was == _dialogue:
+		dialogue_closed.emit()
 
 
 func _confirm_yes() -> void:
