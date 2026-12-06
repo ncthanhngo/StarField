@@ -895,7 +895,7 @@ func _close_bin_lid() -> void:
 func _on_player_stepped(feet: Vector2) -> void:
 	var cell := Vector2i(floori(feet.x / TILE), floori((feet.y - 2.0) / TILE))
 	if zone == "cave":
-		Sfx.play("step_dirt")
+		Sfx.play("step_stone")
 	elif inside or map.bridge_cells.has(cell):
 		Sfx.play("step_wood")
 	elif map.path_cells.has(cell) or plots.has(cell):

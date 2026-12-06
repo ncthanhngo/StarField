@@ -50,12 +50,20 @@ func make(sound: String) -> Array:
 			return [_tone(200, 150, 0.12, "square", 0.4), -14.0]
 		"select":
 			return [_tone(1250, 1200, 0.03, "sine", 0.6), -14.0]
+		# Footsteps: a soft, low heel thud with a muffled scuff, no hiss. Each make() gives a
+		# slightly different one (Sfx keeps a few and picks at random).
 		"step_grass":
-			return [_noise(0.06, 1400, 600, 0.5), -20.0]
+			return [_footstep(_rng.randf_range(78, 92), 420.0, 0.55, 0.09), -20.0]
 		"step_dirt":
-			return [_noise(0.06, 900, 350, 0.7), -18.0]
+			return [_footstep(_rng.randf_range(88, 104), 600.0, 0.5, 0.08), -20.0]
+		"step_stone":
+			return [_mix([_footstep(_rng.randf_range(100, 115), 900.0, 0.35, 0.07),
+				_tone(520, 480, 0.03, "sine", 0.08)]), -20.0]
 		"step_wood":
-			return [_mix([_tone(230, 170, 0.07, "triangle", 0.8), _noise(0.02, 4000, 2000, 0.3)]), -14.0]
+			# a hollow plank: a warm low knock with one soft overtone
+			var f := _rng.randf_range(150, 170)
+			return [_mix([_footstep(f * 0.55, 500.0, 0.25, 0.08), _tone(f, f * 0.92, 0.09, "sine", 0.45),
+				_tone(f * 2.3, f * 2.2, 0.05, "sine", 0.1)]), -18.0]
 		"lid":
 			return [_vibrato(_tone(170, 250, 0.16, "saw", 0.35), 35.0), -14.0]
 		"door":
@@ -83,6 +91,27 @@ func make(sound: String) -> Array:
 	return [PackedFloat32Array(), 0.0]
 
 
+## A footfall: a low sine thud (heel) gliding down to 70 %, plus brown-ish noise behind a
+## two-pole low-pass at `cutoff` Hz (the sole's scuff). Smooth attack, rounded decay.
+func _footstep(thud_hz: float, cutoff: float, scuff: float, seconds: float) -> PackedFloat32Array:
+	var n := int(MIX_RATE * seconds)
+	var out := PackedFloat32Array()
+	out.resize(n)
+	var a := 1.0 - exp(-TAU * cutoff / MIX_RATE)
+	var y1 := 0.0
+	var y2 := 0.0
+	var phase := 0.0
+	for i in n:
+		var t := float(i) / n
+		var attack := minf(i / (MIX_RATE * 0.006), 1.0)
+		var env := attack * pow(1.0 - t, 2.2)
+		phase += thud_hz * lerpf(1.0, 0.7, t) / MIX_RATE
+		y1 += a * (_rng.randf_range(-1, 1) - y1)
+		y2 += a * (y1 - y2)
+		out[i] = (sin(phase * TAU) * 0.8 + y2 * scuff * 3.0) * env
+	return out
+
+
 ## Seamless loops for the background: a soft brook, birds, crickets.
 func make_loop(kind: String) -> AudioStreamWAV:
 	var seconds := 8.0
@@ -92,13 +121,16 @@ func make_loop(kind: String) -> AudioStreamWAV:
 	raw.resize(n + fade)
 	match kind:
 		"river":
-			# A small brook: a quiet, steady trickle (no swells) with sparse soft bubbles.
+			# A small brook: a soft, low murmur (noise kept under ~700 Hz, no hiss) with
+			# sparse soft bubbles.
 			var lp := 0.0
 			var lp2 := 0.0
+			var hp := 0.0
 			for i in raw.size():
-				lp += 0.12 * (_rng.randf_range(-1, 1) - lp)
-				lp2 += 0.03 * (lp - lp2)
-				raw[i] = (lp - lp2) * 0.7
+				lp += 0.18 * (_rng.randf_range(-1, 1) - lp)
+				lp2 += 0.18 * (lp - lp2)
+				hp += 0.01 * (lp2 - hp)
+				raw[i] = (lp2 - hp) * 1.6
 			for b in 26:
 				var start := _rng.randi_range(0, n - 2000)
 				var f := _rng.randf_range(600, 1000)
@@ -183,10 +215,15 @@ func make_music() -> AudioStreamWAV:
 
 
 static func to_stream(samples: PackedFloat32Array) -> AudioStreamWAV:
+	# Layers that add up past full scale would clip (a harsh crackle): scale them down.
+	var peak := 0.0
+	for s in samples:
+		peak = maxf(peak, absf(s))
+	var gain := 0.95 / peak if peak > 0.95 else 1.0
 	var data := PackedByteArray()
 	data.resize(samples.size() * 2)
 	for i in samples.size():
-		data.encode_s16(i * 2, int(clampf(samples[i], -1.0, 1.0) * 32000.0))
+		data.encode_s16(i * 2, int(samples[i] * gain * 32000.0))
 	var stream := AudioStreamWAV.new()
 	stream.format = AudioStreamWAV.FORMAT_16_BITS
 	stream.mix_rate = MIX_RATE
@@ -209,7 +246,7 @@ func _tone(f0: float, f1: float, seconds: float, wave: String, vol: float) -> Pa
 		var s: float
 		match wave:
 			"square":
-				s = 1.0 if p < 0.5 else -1.0
+				s = clampf(sin(phase * TAU) * 3.0, -1.0, 1.0)
 			"triangle":
 				s = 4.0 * absf(p - 0.5) - 1.0
 			"saw":
@@ -226,11 +263,13 @@ func _noise(seconds: float, c0: float, c1: float, vol: float) -> PackedFloat32Ar
 	var out := PackedFloat32Array()
 	out.resize(n)
 	var y := 0.0
+	var y2 := 0.0
 	for i in n:
 		var t := float(i) / n
 		var a := 1.0 - exp(-TAU * lerpf(c0, c1, t) / MIX_RATE)
 		y += a * (_rng.randf_range(-1, 1) - y)
-		out[i] = y * vol * 1.8 * _env(t, n)
+		y2 += a * (y - y2)
+		out[i] = y2 * vol * 2.2 * _env(t, n)
 	return out
 
 
@@ -240,11 +279,13 @@ func _sweep_noise(seconds: float, low: float, high: float, vol: float) -> Packed
 	var out := PackedFloat32Array()
 	out.resize(n)
 	var y := 0.0
+	var y2 := 0.0
 	for i in n:
 		var t := float(i) / n
 		var a := 1.0 - exp(-TAU * lerpf(low, high, sin(t * PI)) / MIX_RATE)
 		y += a * (_rng.randf_range(-1, 1) - y)
-		out[i] = y * vol * 2.0 * sin(t * PI)
+		y2 += a * (y - y2)
+		out[i] = y2 * vol * 2.4 * sin(t * PI)
 	return out
 
 
@@ -294,7 +335,7 @@ func _concat(parts: Array, overlap := 0.0) -> PackedFloat32Array:
 
 func _tremolo(samples: PackedFloat32Array, hz: float) -> PackedFloat32Array:
 	for i in samples.size():
-		samples[i] *= 0.6 + 0.4 * sin(i * TAU * hz / MIX_RATE + _rng.randf() * 0.3)
+		samples[i] *= 0.6 + 0.4 * sin(i * TAU * hz / MIX_RATE)
 	return samples
 
 

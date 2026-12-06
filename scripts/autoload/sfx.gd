@@ -2,13 +2,16 @@ extends Node
 ## Sound effects and ambience, all synthesized in code (see scripts/audio/sound_bank.gd).
 ## Every play gets a small random pitch so repeated sounds don't feel mechanical.
 
-const POOL := 10
+const POOL := 16
 const DEFAULT_PITCH_JITTER := 0.08
 ## Melodies keep their key.
 const NO_JITTER := ["catch", "new_day", "coin"]
+## Footsteps: a few takes of each, picked at random; never cut another sound short.
+const STEP_TAKES := 4
+const STEP_JITTER := 0.04
 
 var _bank := SoundBank.new()
-var _streams: Dictionary = {} # name -> [AudioStreamWAV, volume_db]
+var _streams: Dictionary = {} # name -> [[AudioStreamWAV, ...takes], volume_db]
 var _players: Array[AudioStreamPlayer] = []
 var _rng := RandomNumberGenerator.new()
 var _ambient: Dictionary = {} # kind -> AudioStreamPlayer
@@ -34,15 +37,24 @@ func play(sound: String, pitch_jitter := DEFAULT_PITCH_JITTER) -> void:
 	# Headless runs have no audio output; a sound still playing at exit would leak.
 	if DisplayServer.get_name() == "headless":
 		return
+	var step := sound.begins_with("step_")
 	if not _streams.has(sound):
-		var made := _bank.make(sound)
-		if (made[0] as PackedFloat32Array).is_empty():
-			return
-		_streams[sound] = [SoundBank.to_stream(made[0]), made[1]]
-	var p := _free_player()
-	p.stream = _streams[sound][0]
+		var takes: Array = []
+		var db := 0.0
+		for i in (STEP_TAKES if step else 1):
+			var made := _bank.make(sound)
+			if (made[0] as PackedFloat32Array).is_empty():
+				return
+			takes.append(SoundBank.to_stream(made[0]))
+			db = made[1]
+		_streams[sound] = [takes, db]
+	var p := _free_player(not step)
+	if p == null:
+		return
+	var takes: Array = _streams[sound][0]
+	p.stream = takes[_rng.randi() % takes.size()]
 	p.volume_db = _streams[sound][1]
-	var jitter := 0.0 if sound in NO_JITTER else pitch_jitter
+	var jitter := 0.0 if sound in NO_JITTER else (STEP_JITTER if step else pitch_jitter)
 	p.pitch_scale = 1.0 + _rng.randf_range(-jitter, jitter)
 	p.play()
 
@@ -79,10 +91,13 @@ func _fade(p: AudioStreamPlayer, linear: float) -> void:
 	p.volume_db = lerpf(p.volume_db, target, 0.05)
 
 
-func _free_player() -> AudioStreamPlayer:
+## null when all are busy and `steal` is false (cutting a sound off mid-way clicks).
+func _free_player(steal := true) -> AudioStreamPlayer:
 	for p in _players:
 		if not p.playing:
 			return p
+	if not steal:
+		return null
 	# All busy: steal the one that has played longest.
 	var oldest := _players[0]
 	for p in _players:
