@@ -6,9 +6,9 @@ extends SceneTree
 ## name -> [cell, hour]
 var _spots := {"hud_house": [Vector2i(49, 22), 12], "greenhouse": [Vector2i(40, 22), 12],
 	"coop": [Vector2i(61, 27), 12], "forest_gate": [Vector2i(7, 27), 12], "island": [Vector2i(44, 46), 12],
-	"bridge": [Vector2i(21, 22), 12], "creek": [Vector2i(78, 24), 12], "cave": [Vector2i(84, 14), 12],
-	"beach": [Vector2i(70, 40), 12], "garden_noon": [Vector2i(39, 27), 12], "garden_evening": [Vector2i(49, 26), 17.5],
-	"garden_night": [Vector2i(49, 26), 21]}
+	"bridge": [Vector2i(21, 22), 12], "creek": [Vector2i(78, 24), 12],
+	"beach": [Vector2i(70, 40), 12], "shop": [Vector2i(72, 32), 12], "garden_noon": [Vector2i(39, 27), 12], "garden_evening": [Vector2i(49, 26), 17.5],
+	"garden_night": [Vector2i(49, 26), 21], "cave": [Vector2i(84, 15), 12]} # last: the cave may stop the frames
 
 
 func _initialize() -> void:

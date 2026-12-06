@@ -29,6 +29,7 @@ const LEAF_DARK := Color("2f7a2a")
 const ROOF: Array[Color] = [Color("5e2430"), Color("9a3634"), Color("c44a3a"), Color("e0704c")]
 const ROOF_SLATE: Array[Color] = [Color("2e3048"), Color("44506e"), Color("5a6a8a"), Color("7a8aa8")] # the neighbour's cabin
 const TRIM := Color("f0e0c0")
+const PRODUCE: Array[Color] = [Color("e07830"), Color("e04a3a"), Color("ffd84a"), Color("8cc96a")] # pumpkin, tomato, corn, cabbage
 const GLASS_DARK := Color("2a3a58")
 
 ## Ground art of the farm (tools/farm_terrain_art.gd), dark to light.

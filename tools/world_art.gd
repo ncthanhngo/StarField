@@ -59,6 +59,7 @@ func make_all() -> void:
 	load("res://tools/forest_art.gd").new(self).make_all()
 	load("res://tools/farmhouse_art.gd").new(self).make_all()
 	load("res://tools/landmark_art.gd").new(self).make_all()
+	load("res://tools/shop_art.gd").new(self).make_all()
 	load("res://tools/farm_terrain_art.gd").new().make_all()
 
 

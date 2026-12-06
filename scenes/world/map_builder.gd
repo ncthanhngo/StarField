@@ -18,7 +18,7 @@ const CAMPING: Texture2D = preload("res://assets/limezu/camping.png")
 const HOUSE_TEX: Texture2D = preload("res://assets/sprites/farmhouse.png")
 const WATER_TEX: Texture2D = preload("res://assets/limezu/water.png")
 const WATER_CORNERS_TEX: Texture2D = preload("res://assets/limezu/water_corners.png")
-const SHOP_TEX: Texture2D = preload("res://assets/limezu/shop.png")
+const SHOP_TEX: Texture2D = preload("res://assets/sprites/seed_shop.png")
 const BIN_TEX: Texture2D = preload("res://assets/sprites/shipping_bin.png")
 const LAMP_TEX: Texture2D = preload("res://assets/sprites/lamp_post.png")
 const SWAY_SHADER: Shader = preload("res://scenes/fx/sway.gdshader")
@@ -261,7 +261,7 @@ func _make_buildings() -> void:
 
 	# Seed shop, its door on the road (the "shop" marker).
 	var sc := marker("shop")
-	var shop_body := add_prop("SeedShop", SHOP_TEX, Vector2(sc * TILE) + Vector2(8, 0), Rect2(-40, -60, 80, 56), Rect2(), 92.0)
+	var shop_body := add_prop("SeedShop", SHOP_TEX, Vector2(sc * TILE) + Vector2(8, 0), Rect2(-42, -52, 84, 40), Rect2(), 0.0)
 	shop = _add_interactable(shop_body, "Cửa hàng hạt giống", Vector2(0, -2), Vector2(70, 10))
 	_block_rect(Rect2i(sc.x - 3, sc.y - 8, 8, 8))
 	_mark(Rect2i(sc.x - 2, sc.y - 8, 5, 8), _no_till)
