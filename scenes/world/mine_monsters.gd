@@ -97,7 +97,7 @@ func hit(cell: Vector2i, damage: int) -> bool:
 			s.position += push
 			(m.glow as Sprite2D).position = s.position + Vector2(0, -6)
 		_farm.fx.float_text(s.position + Vector2(0, -16), "-%d" % damage, Color("ff8a6a"))
-		Sfx.play("pick")
+		Sfx.play("punch")
 		if m.hp <= 0:
 			_kill(m)
 		else:

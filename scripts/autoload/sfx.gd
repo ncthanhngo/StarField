@@ -1,5 +1,7 @@
 extends Node
-## Sound effects and ambience, all synthesized in code (see scripts/audio/sound_bank.gd).
+## Sound effects and ambience. Footsteps and tool impacts come from recorded CC0 samples
+## (Kenney Impact Sounds, FILES) when present; everything else, and any missing file, is
+## synthesized in code (see scripts/audio/sound_bank.gd).
 ## Every play gets a small random pitch so repeated sounds don't feel mechanical.
 
 const POOL := 16
@@ -9,9 +11,24 @@ const NO_JITTER := ["catch", "new_day", "coin"]
 ## Footsteps: a few takes of each, picked at random; never cut another sound short.
 const STEP_TAKES := 4
 const STEP_JITTER := 0.04
+const SAMPLE_DIR := "res://assets/audio/kenney_impact-sounds/Audio/%s_%03d.ogg"
+const SAMPLE_TAKES := 5
+## Recorded sounds: name -> [file prefix, volume_db, pitch]. Footsteps pitched down a
+## little for a warmer, lower tread; levels matched so steps stay soft.
+const FILES := {
+	"step_grass": ["footstep_grass", -1.0, 0.85],
+	"step_dirt": ["footstep_carpet", -9.0, 0.8],
+	"step_stone": ["footstep_concrete", -3.0, 0.85],
+	"step_wood": ["footstep_wood", -3.0, 0.85],
+	"step_snow": ["footstep_snow", -17.0, 0.9],
+	"hoe": ["impactSoft_medium", -6.0, 0.9],
+	"chop": ["impactWood_heavy", -3.0, 1.0],
+	"mine_hit": ["impactMining", -7.0, 1.0],
+	"punch": ["impactPunch_medium", -8.0, 1.0],
+}
 
 var _bank := SoundBank.new()
-var _streams: Dictionary = {} # name -> [[AudioStreamWAV, ...takes], volume_db]
+var _streams: Dictionary = {} # name -> [[AudioStream, ...takes], volume_db, pitch] or null
 var _players: Array[AudioStreamPlayer] = []
 var _rng := RandomNumberGenerator.new()
 var _ambient: Dictionary = {} # kind -> AudioStreamPlayer
@@ -39,6 +56,8 @@ func play(sound: String, pitch_jitter := DEFAULT_PITCH_JITTER) -> void:
 		return
 	var step := sound.begins_with("step_")
 	if not _streams.has(sound):
+		_streams[sound] = _load_samples(sound)
+	if _streams[sound] == null:
 		var takes: Array = []
 		var db := 0.0
 		for i in (STEP_TAKES if step else 1):
@@ -47,7 +66,7 @@ func play(sound: String, pitch_jitter := DEFAULT_PITCH_JITTER) -> void:
 				return
 			takes.append(SoundBank.to_stream(made[0]))
 			db = made[1]
-		_streams[sound] = [takes, db]
+		_streams[sound] = [takes, db, 1.0]
 	var p := _free_player(not step)
 	if p == null:
 		return
@@ -55,8 +74,23 @@ func play(sound: String, pitch_jitter := DEFAULT_PITCH_JITTER) -> void:
 	p.stream = takes[_rng.randi() % takes.size()]
 	p.volume_db = _streams[sound][1]
 	var jitter := 0.0 if sound in NO_JITTER else (STEP_JITTER if step else pitch_jitter)
-	p.pitch_scale = 1.0 + _rng.randf_range(-jitter, jitter)
+	p.pitch_scale = _streams[sound][2] * (1.0 + _rng.randf_range(-jitter, jitter))
 	p.play()
+
+
+## [[takes], volume_db, pitch] from the recorded files, or null to synthesize instead.
+func _load_samples(sound: String) -> Variant:
+	if not FILES.has(sound):
+		return null
+	var spec: Array = FILES[sound]
+	var takes: Array = []
+	for i in SAMPLE_TAKES:
+		var path := SAMPLE_DIR % [spec[0], i]
+		if ResourceLoader.exists(path):
+			takes.append(load(path))
+	if takes.is_empty():
+		return null
+	return [takes, spec[1], spec[2]]
 
 
 ## river: 0..1 closeness to the river; night: 0..1 darkness (crickets come out);

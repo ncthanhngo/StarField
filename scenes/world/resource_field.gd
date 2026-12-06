@@ -91,7 +91,7 @@ func _impact(node: ResourceNode, from: Vector2, broke: bool) -> void:
 		if node.kind != "stump":
 			fx.leaves(at + Vector2(0, -22))
 	else:
-		Sfx.play("pick")
+		Sfx.play("mine_hit")
 		fx.chips(at, Fx.STONE_CHIPS)
 		fx.sparks(at + Vector2(-from.x * 4.0, -4))
 	if not is_instance_valid(node):

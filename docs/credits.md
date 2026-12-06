@@ -8,7 +8,8 @@
 | `assets/sprites/greenhouse.png`, `coop.png`, `cliff.png`, `cave_mouth.png`, `boulder.png`, `cave_rocks.png`, `signpost.png`, `chicken.png`, `greenhouse_inside.png`, `coop_inside.png`, `cave_inside.png`, `town_shops.png`, `fountain.png`, `bench.png`, `cobble.png`, `twig.png`, `large_stump.png`, `farmhouse.png`, `cabin.png` (`tools/farmhouse_art.gd`), `farm_terrain.png` (`tools/farm_terrain_art.gd`), `lighthouse.png`, `windmill.png`, `watermill.png`, `watchtower.png`, `boat.png` (`tools/landmark_art.gd`), `seed_shop.png` (`tools/shop_art.gd`); bố cục `assets/maps/farm_kind.png`, `farm_height.png` | Sinh bằng `tools/world_art.gd` (chạy qua `tools/generate_art.gd`) | Của dự án |
 | Bóng đổ, quầng sáng, theme UI gỗ | Sinh lúc chạy trong `scenes/fx/fx_textures.gd`, `scenes/ui/ui_skin.gd` | Của dự án |
 | `assets/fonts/tiny5.ttf` (font chữ toàn game) | Tiny5 của Stefan Schmidt, https://github.com/Gissio/font_tiny5 (bản Google Fonts) | SIL Open Font License 1.1, bản giấy phép ở `assets/fonts/tiny5-ofl.txt` |
-| Âm thanh | Tổng hợp bằng code trong `scripts/audio/sound_bank.gd` | Của dự án |
+| `assets/audio/kenney_impact-sounds/*` (bước chân trên cỏ, đất, gỗ, đá, tuyết; tiếng cuốc, chặt cây, đập đá, đánh con vật; dùng trong `scripts/autoload/sfx.gd` `FILES`) | "Impact Sounds" của Kenney, https://kenney.nl/assets/impact-sounds | CC0, bản giấy phép ở `assets/audio/kenney_impact-sounds/License.txt` |
+| Âm thanh còn lại (nhạc nền, âm nền, tiếng giao diện, câu cá...) | Tổng hợp bằng code trong `scripts/audio/sound_bank.gd` | Của dự án |
 
 ## Asset LimeZu không nằm trong git
 

@@ -54,7 +54,7 @@ func make(sound: String) -> Array:
 		# slightly different one (Sfx keeps a few and picks at random).
 		"step_grass":
 			return [_footstep(_rng.randf_range(78, 92), 420.0, 0.55, 0.09), -20.0]
-		"step_dirt":
+		"step_dirt", "step_snow": # snow: only when the recorded file is missing
 			return [_footstep(_rng.randf_range(88, 104), 600.0, 0.5, 0.08), -20.0]
 		"step_stone":
 			return [_mix([_footstep(_rng.randf_range(100, 115), 900.0, 0.35, 0.07),
@@ -72,7 +72,7 @@ func make(sound: String) -> Array:
 			return [_mix([_tone(220, 90, 0.12, "triangle", 0.9), _noise(0.07, 2600, 900, 0.6)]), -7.0]
 		"tree_fall":
 			return [_concat([_vibrato(_tone(300, 120, 0.4, "saw", 0.25), 14.0), _mix([_tone(90, 40, 0.3, "sine", 1.0), _noise(0.3, 900, 200, 0.7)])]), -6.0]
-		"pick":
+		"pick", "mine_hit", "punch": # the last two: only when the recorded file is missing
 			return [_mix([_tone(1700, 1500, 0.05, "square", 0.35), _tone(260, 120, 0.08, "triangle", 0.7), _noise(0.05, 6000, 2500, 0.5)]), -9.0]
 		"rock_break":
 			return [_mix([_noise(0.35, 1400, 250, 0.9), _tone(140, 50, 0.25, "sine", 0.8)]), -6.0]

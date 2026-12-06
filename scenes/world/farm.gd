@@ -898,6 +898,8 @@ func _on_player_stepped(feet: Vector2) -> void:
 		Sfx.play("step_stone")
 	elif inside or map.bridge_cells.has(cell):
 		Sfx.play("step_wood")
+	elif GameTime.season() == "winter":
+		Sfx.play("step_snow")
 	elif map.path_cells.has(cell) or plots.has(cell):
 		Sfx.play("step_dirt")
 		fx.dust(feet)
