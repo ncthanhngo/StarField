@@ -27,7 +27,7 @@ func open() -> void:
 		row.add_child(icon)
 		var text := Label.new()
 		text.text = "%s — %s" % [ItemDB.get_item_name(id), CraftDB.needs_text(id)]
-		text.add_theme_font_size_override("font_size", 8)
+		text.add_theme_font_size_override("font_size", UiSkin.FONT)
 		text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(text)
 		var b := Button.new()
@@ -38,7 +38,7 @@ func open() -> void:
 		_list.add_child(row)
 	var hint := Label.new()
 	hint.text = "Đặt xuống: cầm trên tay rồi dùng (C) vào ô trước mặt. Rìu/cuốc chim để nhặt lại."
-	hint.add_theme_font_size_override("font_size", 7)
+	hint.add_theme_font_size_override("font_size", UiSkin.FONT)
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_list.add_child(hint)
 

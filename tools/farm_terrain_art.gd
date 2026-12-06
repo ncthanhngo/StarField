@@ -1,0 +1,314 @@
+extends RefCounted
+## Paints the farm's ground art from its layout (scripts/data/farm_layout.gd) into
+## assets/sprites/farm_terrain.png, one picture over the whole map (grass stays clear so the
+## grass tiles show through): water, sand and dirt paths with smooth, slightly ragged edges,
+## rock faces under every plateau (waterfalls where a stream drops), stone stairs, earth
+## banks, and ledges along plateau edges. Called by tools/world_art.gd; rerun generate_art
+## after editing the layout pictures.
+
+const P := preload("res://tools/art_palette.gd")
+const TILE := 16
+const OUT := "res://assets/sprites/farm_terrain.png"
+enum { CLEAR, WATER, SAND, PATH, ROCK, FALLS, STAIRS }
+const BANK := 5 # px of earth face under grass seen across water
+
+var L # the layout script (FarmLayout), loaded: --script cannot use class_name
+var lay # the layout
+var w: int
+var h: int
+var px := PackedByteArray() # class of each pixel
+var img: Image
+var noise := FastNoiseLite.new()
+var rng := RandomNumberGenerator.new()
+
+
+func make_all() -> void:
+	L = load("res://scripts/data/farm_layout.gd")
+	lay = L.load_farm()
+	w = lay.size.x * TILE
+	h = lay.size.y * TILE
+	noise.seed = 11
+	noise.frequency = 0.06
+	rng.seed = 5
+	img = Image.create_empty(w, h, false, Image.FORMAT_RGBA8)
+	px.resize(w * h)
+	_classify()
+	for y in h:
+		for x in w:
+			match px[y * w + x]:
+				ROCK, FALLS:
+					pass # painted per face run below
+				STAIRS:
+					_stairs(x, y)
+				SAND:
+					_sand(x, y)
+				PATH:
+					_path(x, y)
+	_faces()
+	_water()
+	_ledges()
+	img.save_png(OUT)
+
+
+# --- which pixel is what ----------------------------------------------------------
+
+## Smooth outlines: each kind's share of the four nearest cell centres (bilinear), with a
+## little noise on the threshold. Faces and stairs keep hard cell edges.
+func _classify() -> void:
+	var cw: int = lay.size.x
+	var ch: int = lay.size.y
+	var wet := _share(func(c: Vector2i) -> bool: return lay.kind(c) in [L.WATER, L.BRIDGE])
+	var sand := _share(func(c: Vector2i) -> bool: return lay.kind(c) == L.SAND)
+	var dirt := _share(func(c: Vector2i) -> bool: return lay.kind(c) in [L.PATH, L.STAIRS])
+	for y in h:
+		for x in w:
+			var cell := Vector2i(x / TILE, y / TILE)
+			var k: int = lay.kind(cell)
+			var i := y * w + x
+			if k == L.FACE:
+				px[i] = FALLS if lay.kind(lay.face_source(cell)) == L.WATER else ROCK
+				continue
+			if k == L.STAIRS:
+				px[i] = STAIRS
+				continue
+			var fx := (x + 0.5) / TILE - 0.5
+			var fy := (y + 0.5) / TILE - 0.5
+			var n := noise.get_noise_2d(x, y) * 0.18
+			if _sample(wet, fx, fy, cw, ch) > 0.5 + n:
+				px[i] = WATER
+			elif _sample(dirt, fx, fy, cw, ch) > 0.5 + n:
+				px[i] = PATH
+			elif _sample(sand, fx, fy, cw, ch) > 0.5 + n:
+				px[i] = SAND
+
+
+## Per cell: 1.0 where `test` holds. A face counts as the ground at its foot (so water or
+## sand runs right up under the cliff).
+func _share(test: Callable) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	for y in lay.size.y:
+		for x in lay.size.x:
+			var c := Vector2i(x, y)
+			while lay.kind(c) == L.FACE and c.y < lay.size.y - 1:
+				c.y += 1
+			out.append(1.0 if test.call(c) else 0.0)
+	return out
+
+
+func _sample(a: PackedFloat32Array, fx: float, fy: float, cw: int, ch: int) -> float:
+	var x0 := clampi(floori(fx), 0, cw - 1)
+	var y0 := clampi(floori(fy), 0, ch - 1)
+	var x1 := clampi(x0 + 1, 0, cw - 1)
+	var y1 := clampi(y0 + 1, 0, ch - 1)
+	var tx := clampf(fx - floorf(fx), 0.0, 1.0) if fx >= 0.0 else 0.0
+	var ty := clampf(fy - floorf(fy), 0.0, 1.0) if fy >= 0.0 else 0.0
+	var top := lerpf(a[y0 * cw + x0], a[y0 * cw + x1], tx)
+	var bottom := lerpf(a[y1 * cw + x0], a[y1 * cw + x1], tx)
+	return lerpf(top, bottom, ty)
+
+
+func _cls(x: int, y: int) -> int:
+	if x < 0 or y < 0 or x >= w or y >= h:
+		return px[clampi(y, 0, h - 1) * w + clampi(x, 0, w - 1)]
+	return px[y * w + x]
+
+
+# --- ground -----------------------------------------------------------------------
+
+func _sand(x: int, y: int) -> void:
+	var v := noise.get_noise_2d(x * 3.1, y * 3.1)
+	var c: Color = P.SAND[2]
+	if v > 0.45:
+		c = P.SAND[3]
+	elif v < -0.5:
+		c = P.SAND[1]
+	for d in [Vector2i(0, 1), Vector2i(0, 2), Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 3)]:
+		if _cls(x + d.x, y + d.y) == WATER:
+			c = P.SAND[0] # wet sand at the water's edge
+			break
+	if rng.randf() < 0.012:
+		c = P.STONE_HI
+	img.set_pixel(x, y, c)
+
+
+func _path(x: int, y: int) -> void:
+	var v := noise.get_noise_2d(x * 2.3 + 40.0, y * 2.3)
+	var c: Color = P.DIRT[2]
+	if v > 0.4:
+		c = P.DIRT[3]
+	elif v < -0.45:
+		c = P.DIRT[1]
+	# Darker rim where the path meets grass, lighter where it is trodden in the middle.
+	for d in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+		if _cls(x + d.x, y + d.y) == CLEAR:
+			c = P.DIRT[0]
+			break
+	if rng.randf() < 0.01:
+		c = P.STONE_HI
+	img.set_pixel(x, y, c)
+
+
+func _stairs(x: int, y: int) -> void:
+	var lx := x % TILE
+	var ly := y % TILE
+	var c: Color = P.STONE
+	match ly % 4:
+		0: c = P.STONE_HI
+		3: c = P.STONE_DARK
+	var left: bool = _cls(x - lx - 1, y) != STAIRS
+	var right: bool = _cls(x - lx + TILE, y) != STAIRS
+	if (left and lx < 2) or (right and lx > TILE - 3):
+		c = P.STONE_DARK
+	if (left and lx == 0) or (right and lx == TILE - 1):
+		c = P.OUTLINE
+	img.set_pixel(x, y, c)
+
+
+# --- cliffs -----------------------------------------------------------------------
+
+## Each column run of face pixels: a grass lip hanging over layered rock, darker toward the
+## foot; or, under a stream, a waterfall with foam at the bottom.
+func _faces() -> void:
+	for x in w:
+		var y := 0
+		while y < h:
+			var c := _cls(x, y)
+			if c != ROCK and c != FALLS:
+				y += 1
+				continue
+			var top := y
+			while y < h and _cls(x, y) == c:
+				y += 1
+			if c == ROCK:
+				_rock_run(x, top, y)
+			else:
+				_falls_run(x, top, y)
+
+
+func _rock_run(x: int, top: int, bottom: int) -> void:
+	var run := bottom - top
+	var lip := 2 + int((noise.get_noise_1d(x * 4.0) + 1.0) * 1.6)
+	var left_end: bool = _cls(x - 1, top + run / 2) not in [ROCK, FALLS]
+	var right_end: bool = _cls(x + 1, top + run / 2) not in [ROCK, FALLS]
+	for y in range(top, bottom):
+		var fy := y - top
+		var c: Color
+		if fy < lip:
+			c = P.GRASS[3] if fy == 0 else P.GRASS[2]
+		elif fy == lip:
+			c = P.GRASS[0]
+		else:
+			var band := int((fy + 2.0 * sin(x * 0.31) + noise.get_noise_2d(x * 2.0, y) * 3.0) / 5.0)
+			c = [P.STONE_HI, P.STONE, P.STONE, P.STONE_DARK.lerp(P.STONE, 0.5)][band % 4]
+			if (x * 13 + band * 7) % 23 == 0 or absf(noise.get_noise_2d(x * 6.0, y * 0.7)) < 0.02:
+				c = P.STONE_DARK # cracks
+			c = c.lerp(P.COOL_SHADE, clampf(float(fy - lip) / run, 0.0, 1.0) * 0.45)
+			if fy >= run - 2:
+				c = P.COOL_SHADE.lerp(P.STONE_DARK, 0.3)
+		if left_end:
+			c = c.lerp(P.RIM_LIGHT, 0.3) if fy > lip else c
+		if right_end:
+			c = c.lerp(P.COOL_SHADE, 0.35)
+		img.set_pixel(x, y, c)
+	if bottom < h and _cls(x, bottom) == CLEAR:
+		img.set_pixel(x, bottom, Color(P.OUTLINE, 0.5)) # contact shadow on the ground below
+
+
+func _falls_run(x: int, top: int, bottom: int) -> void:
+	for y in range(top, bottom):
+		var streak := (x * 7 + int(y * 0.25) * 3) % 5
+		var c: Color = [P.WATER[4], P.WATER[3], P.WATER[2], P.WATER[3], P.WATER[2]][streak]
+		if y >= bottom - 3:
+			c = P.WATER[4] if (x + y) % 2 == 0 else Color.WHITE
+		if _cls(x - 1, y) not in [FALLS] or _cls(x + 1, y) not in [FALLS]:
+			c = P.WATER[1]
+		img.set_pixel(x, y, c)
+
+
+# --- water ------------------------------------------------------------------------
+
+## Column by column: the water run above and below each pixel picks its shade. Under grass or
+## a path the bank shows an earth face (3/4 view); under sand, rock or falls only foam.
+func _water() -> void:
+	var below := PackedInt32Array()
+	below.resize(h)
+	for x in w:
+		var next_dry := h + 200 # the sea runs on past the south edge
+		for y in range(h - 1, -1, -1):
+			if px[y * w + x] == WATER:
+				below[y] = next_dry - y
+			else:
+				next_dry = y
+		var last_dry := -200 # streams run on past the north edge
+		var dry_kind := CLEAR
+		for y in h:
+			var c := px[y * w + x]
+			if c != WATER:
+				last_dry = y
+				dry_kind = c
+				if lay.kind(Vector2i(x / TILE, y / TILE)) == L.SAND:
+					dry_kind = SAND # a beach: no earth bank even where grass pokes through
+				continue
+			_water_px(x, y, y - last_dry, below[y], dry_kind if last_dry >= 0 else WATER)
+
+
+func _water_px(x: int, y: int, up: int, down: int, above: int) -> void:
+	var earth := above == CLEAR or above == PATH
+	if earth and up <= BANK:
+		var c: Color = P.EARTH[BANK - up]
+		if up < BANK and (x * 7 + y * 3) % 13 == 0:
+			c = c.darkened(0.18)
+		img.set_pixel(x, y, c)
+		if up == 1 and y > 0:
+			img.set_pixel(x, y - 1, P.GRASS_LIP)
+		return
+	var shore := up - (BANK if earth else 0)
+	var side := mini(_side(x, y, -1), _side(x, y, 1))
+	var c: Color = P.WATER[2]
+	if shore == 1:
+		c = P.WATER[4] if (x + y) % 3 != 0 else P.WATER[3] # foam line
+	elif down == 1 or side == 1:
+		c = P.WATER[4].lerp(P.WATER[3], 0.4)
+	elif down <= 3 or side <= 2 or shore <= 3:
+		c = P.WATER[3]
+	elif shore > 40 and down > 24:
+		c = P.WATER[0] if shore > 44 or (x + y) % 2 == 0 else P.WATER[1]
+	elif shore > 14 and down > 10:
+		c = P.WATER[1] if shore > 16 or (x + y) % 2 == 0 else P.WATER[2]
+	img.set_pixel(x, y, c)
+	if down == 1 and y + 1 < h and px[(y + 1) * w + x] == CLEAR:
+		img.set_pixel(x, y + 1, Color(P.OUTLINE, 0.45))
+
+
+func _side(x: int, y: int, dx: int) -> int:
+	for k in range(1, 4):
+		if _cls(x + dx * k, y) != WATER:
+			return k
+	return 4
+
+
+# --- ledges -----------------------------------------------------------------------
+
+## Where a walkable cell borders a lower one (no face between): a lit lip on the north edge,
+## a narrow rock side on the east and west edges.
+func _ledges() -> void:
+	for cy in lay.size.y:
+		for cx in lay.size.x:
+			var cell := Vector2i(cx, cy)
+			if lay.kind(cell) in [L.FACE, L.STAIRS, L.WATER]:
+				continue
+			var hh: int = lay.height(cell)
+			var up := cell + Vector2i.UP
+			if lay.has(up) and lay.height(up) < hh and lay.kind(up) != L.STAIRS:
+				for x in range(cx * TILE, cx * TILE + TILE):
+					img.set_pixel(x, cy * TILE, P.OUTLINE)
+					img.set_pixel(x, cy * TILE + 1, P.GRASS_LIP)
+			for d in [-1, 1]:
+				var side := cell + Vector2i(d, 0)
+				if not lay.has(side) or lay.height(side) >= hh or lay.kind(side) in [L.FACE, L.STAIRS]:
+					continue
+				var edge: int = cx * TILE + (0 if d < 0 else TILE - 1)
+				for y in range(cy * TILE, cy * TILE + TILE):
+					for k in 3:
+						var c: Color = [P.OUTLINE, P.STONE_DARK, P.STONE][k] if d > 0 else [P.OUTLINE, P.STONE, P.STONE_HI][k]
+						img.set_pixel(edge - d * k, y, c)

@@ -4,14 +4,14 @@ extends Node2D
 ## ripples, floating text, items flying to the player and camera shake.
 ## All drawing happens in one _draw call; no textures or threads needed.
 
-const DIRT := [Color("c08a55"), Color("9a6a3c"), Color("e0b27a"), Color("6e4526")]
-const WATER := [Color("8fd3ff"), Color("5bb4f0"), Color("d8f2ff")]
-const SPLASH := [Color("ffffff"), Color("cfeeff"), Color("8fd3ff")]
+const DIRT := [Color("c08a55"), Color("9a6a3c"), Color("a8703f"), Color("6e4526")]
+const WATER := [Color("7fd0d6"), Color("3ca3b2"), Color("d8f4f2")] # the river is #3ca3b2
+const SPLASH := [Color("ffffff"), Color("d8f4f2"), Color("7fd0d6")]
 const LEAVES := [Color("6ccf4a"), Color("3f8f2f"), Color("a6e05a")]
 const SPARKLE := [Color("fffbe0"), Color("ffffff"), Color("bfe8ff")]
 const DUST := [Color(0.85, 0.75, 0.6, 0.7), Color(0.75, 0.65, 0.5, 0.6)]
-const WOOD_CHIPS := [Color("c8935a"), Color("8b5a2b"), Color("e8c08a")]
-const STONE_CHIPS := [Color("b9b6bc"), Color("8d8a92"), Color("5b5862")]
+const WOOD_CHIPS := [Color("e0a060"), Color("b0683c"), Color("5e3434")] # wood ramp (tools/art_palette.gd)
+const STONE_CHIPS := [Color("d4c0a0"), Color("a08c80"), Color("5e5468")] # stone ramp (tools/art_palette.gd)
 const SPARKS := [Color("fff6c0"), Color("ffd060"), Color("ffffff")]
 const FIBER := [Color("8cc04a"), Color("5c9a34"), Color("d8d070")]
 
@@ -197,7 +197,7 @@ func grass_cut(at: Vector2) -> void:
 func float_text(at: Vector2, text: String, color := Color("fff2a8")) -> void:
 	var l := Label.new()
 	l.text = text
-	l.add_theme_font_size_override("font_size", 9)
+	l.add_theme_font_size_override("font_size", UiSkin.FONT)
 	l.add_theme_color_override("font_color", color)
 	l.add_theme_constant_override("outline_size", 3)
 	l.add_theme_color_override("font_outline_color", Color("2a1a0e"))

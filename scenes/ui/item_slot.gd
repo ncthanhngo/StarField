@@ -71,10 +71,10 @@ func _draw() -> void:
 		if s.count > 1:
 			var font := get_theme_default_font()
 			var txt := str(s.count)
-			var pos := Vector2(size.x - 2 - font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x, size.y - 2 + lift)
-			draw_string_outline(font, pos, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, 3, UiSkin.OUTLINE)
-			draw_string(font, pos, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Color.WHITE)
+			var pos := Vector2(size.x - 2 - font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, UiSkin.FONT).x, size.y - 2 + lift)
+			draw_string_outline(font, pos, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, UiSkin.FONT, 3, UiSkin.OUTLINE)
+			draw_string(font, pos, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, UiSkin.FONT, Color.WHITE)
 	if hotkey != "":
-		draw_string(get_theme_default_font(), Vector2(3, 8 + lift), hotkey, HORIZONTAL_ALIGNMENT_LEFT, -1, 7, UiSkin.WOOD_DARK)
+		draw_string(get_theme_default_font(), Vector2(3, 8 + lift), hotkey, HORIZONTAL_ALIGNMENT_LEFT, -1, UiSkin.FONT, UiSkin.WOOD_DARK)
 	if marked:
 		draw_rect(r.grow(-1), Color("3aa0ff"), false, 1.0)

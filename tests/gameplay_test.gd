@@ -38,11 +38,13 @@ func _run() -> void:
 
 	print("[farming]")
 	check(gs.gold == 500 and gs.energy == 500 and gs.MAX_ENERGY == 500, "start with 500 gold and 500 energy")
-	var cleared: Rect2i = farm.map.GARDEN_CLEARED
+	var cleared: Rect2i = farm.map.garden_cleared
 	var clean := true
 	for y in range(cleared.position.y, cleared.end.y):
 		for x in range(cleared.position.x, cleared.end.x):
 			var cc := Vector2i(x, y)
+			if farm.map.path_cells.has(cc):
+				continue # the path through the gate
 			clean = clean and farm.can_till(cc) and farm.resources.at(cc) == null
 	check(clean, "the garden by the gate starts cleared")
 	var debris := {}
@@ -78,7 +80,7 @@ func _run() -> void:
 	farm.harvest(c)
 	check(gs.count_of("turnip") == 1 and farm.plots[c].crop == "", "single harvest gives turnip and clears plot")
 
-	var s := Vector2i(25, 8)
+	var s: Vector2i = farm.map.garden_cleared.end - Vector2i.ONE
 	farm.till(s)
 	farm.plant(s, "strawberry")
 	for d in 4:
@@ -126,7 +128,7 @@ func _run() -> void:
 	print("[fishing]")
 	check(farm.inside, "game starts inside the house")
 	farm.leave_house()
-	player.global_position = farm.cell_center(Vector2i(5, farm.map.river_top[5] - 1)) + Vector2(0, 4)
+	player.global_position = farm.cell_center(_shore_cell(farm)) + Vector2(0, 4)
 	player.face(Vector2i.DOWN)
 	await frames(2)
 	var fishing = farm.fishing
@@ -189,7 +191,7 @@ func _run() -> void:
 	await create_timer(1.5).timeout
 	check(fishing.state == 0, "missing the bite window loses the fish")
 
-	player.global_position = farm.cell_center(Vector2i(30, 8))
+	player.global_position = farm.cell_center(farm.map.garden_cleared.position)
 	player.face(Vector2i.UP)
 	await frames(2)
 	fishing.try_cast()
@@ -323,6 +325,14 @@ func _run() -> void:
 	check(farm.resources.at(tw) != null and farm.resources.save_state().standing.size() == res_s,
 		"loading brings back the trees and rocks that stood")
 	check(not farm.map.tillable.has(tw), "ground under a restored twig is not tillable")
+	var old_layout: Dictionary = str_to_var(var_to_str(snap))
+	old_layout.erase("layout")
+	SG.apply(farm, old_layout)
+	await process_frame
+	check(gs.gold == gold_s and not farm.plots.has(spot) and farm.resources.save_state().standing.size() >= res_s,
+		"a save from the old map layout keeps the player but gets the new farm ground")
+	SG.apply(farm, snap)
+	await process_frame
 
 	await _test_seasons_and_skills(main, farm, gs, gt, spot)
 
@@ -444,42 +454,42 @@ func _test_world(main: Node, farm, gs) -> void:
 	gs.restore_energy()
 
 	print("[map]")
-	var creek: Vector2i = W.CREEK_COLS
-	var creek_bridge := 0
-	for c in map.bridge_cells:
-		if c.x >= creek.x and c.x < creek.x + creek.y: creek_bridge += 1
-	check(creek_bridge == creek.y * 2, "a second bridge crosses the creek")
-	check(farm.is_fishable(Vector2i(creek.x + 1, 6)), "the creek can be fished")
-	var hc: Vector2i = W.HOUSE_CREEK
-	var house_bridge := 0
-	for c in map.bridge_cells:
-		if c.x >= hc.x and c.x < hc.x + hc.y: house_bridge += 1
-	check(house_bridge == hc.y * 2, "a bridge links the house island to the garden island")
-	check(farm.is_fishable(Vector2i(hc.x + 1, 8)), "fish right next to the house")
-	check(map.islands.size() > 20, "small islands stand in the river")
+	var over_creek: bool = map.bridge_cells.keys().any(func(c: Vector2i) -> bool:
+		return map.creek_cells.has(c + Vector2i.LEFT) or map.creek_cells.has(c + Vector2i.RIGHT))
+	check(over_creek, "a bridge crosses the stream")
+	var creek_fish: Array = map.creek_cells.keys().filter(func(c: Vector2i) -> bool: return farm.is_fishable(c))
+	check(not creek_fish.is_empty(), "the creek can be fished")
+	check(absf(map.home_spot.x / 16.0 - W.MAP_SIZE.x / 2.0) < 3.0, "the house stands in the middle of the farm")
+	var tops := {}
+	for x in W.MAP_SIZE.x:
+		tops[map.river_top[x]] = true
+	check(tops.size() >= 6, "the water bends")
+	check(map.islands.size() > 20, "an island stands off the coast")
+	var isle: Vector2i = map.islands.keys()[0]
+	check(not map.tillable.has(isle) and farm.forage.shore_cells.has(isle), "the river islands are fishing spots where shells wash up")
 	farm.leave_house()
 	for i in 3:
 		await physics_frame
 	var reach := _reachable(farm, map.home_spot)
-	for spec in W.RIVER_ISLANDS:
-		var on_island := false
-		for ic in map.islands:
-			if ic.x >= spec.x and ic.x < spec.x + spec.y and reach.has(ic): on_island = true
-		check(on_island, "a footbridge leads onto the island at column %d" % spec.x)
-	for z in ["greenhouse", "coop", "forest", "town"]:
+	check(map.islands.keys().any(func(ic: Vector2i) -> bool: return reach.has(ic)), "a footbridge leads onto the island")
+	for z in ["greenhouse", "coop", "town"]:
 		check(reach.has(_cell_of(map.return_spots[z])), "path from the house to the %s" % z)
+	var forest_spot := _cell_of(map.return_spots["forest"])
+	check(not reach.has(forest_spot), "a boulder between thickets closes the way to the forest")
+	var gate := _forest_gate(map)
+	check(not map.tillable.has(gate + Vector2i.UP * 2), "thicket cells are not farmland")
 	var cave_spot := _cell_of(map.return_spots["cave"])
 	check(not reach.has(cave_spot), "boulder blocks the cave mouth")
 
 	print("[resources]")
 	var stumps := 0
-	for cell in WDB.LARGE_STUMPS:
+	for cell in farm.map.layout.markers["stump"]:
 		var st = res.at(cell)
 		if st != null and st.kind == "large_stump":
 			stumps += 1
-	check(stumps == WDB.LARGE_STUMPS.size(), "large stumps stand on the farm")
+	check(stumps == farm.map.layout.markers["stump"].size(), "large stumps stand on the farm")
 	var e_big: int = gs.energy
-	check(res.hit(WDB.LARGE_STUMPS[0], "axe") and res.at(WDB.LARGE_STUMPS[0]).hp == 10 and gs.energy == e_big,
+	check(res.hit(farm.map.layout.markers["stump"][0], "axe") and res.at(farm.map.layout.markers["stump"][0]).hp == 10 and gs.energy == e_big,
 		"the basic axe bounces off a large stump")
 	var twig_cell = null
 	for cc in res.nodes:
@@ -504,6 +514,14 @@ func _test_world(main: Node, farm, gs) -> void:
 		await physics_frame
 	reach = _reachable(farm, map.home_spot)
 	check(reach.has(cave_spot), "cave mouth open after the boulder is gone")
+	check(res.at(gate) != null and res.at(gate).kind == "boulder", "the forest gate is a boulder")
+	gs.restore_energy()
+	for i in 8:
+		res.hit(gate, "pickaxe")
+	for i in 3:
+		await physics_frame
+	reach = _reachable(farm, map.home_spot)
+	check(res.at(gate) == null and reach.has(forest_spot), "breaking the gate boulder opens the forest")
 	var tree_cell = null
 	for c in res.nodes:
 		var n = res.nodes[c]
@@ -598,11 +616,11 @@ func _test_world(main: Node, farm, gs) -> void:
 	farm.travel_requested.connect(func(target: String, ask: bool) -> void: if ask: asked[0] = target)
 	farm.player.global_position = map.return_spots["forest"]
 	for i in 40:
-		Input.action_press("move_right")
+		Input.action_press("move_left")
 		await physics_frame
 		if asked[0] != "": break
-	Input.action_release("move_right")
-	check(asked[0] == "forest", "walking off the east road asks to go to the forest")
+	Input.action_release("move_left")
+	check(asked[0] == "forest", "walking off the west edge asks to go to the forest")
 	main.get_node("HUD")._close_modal()
 	farm.go_to("forest")
 	check(farm.zone == "forest" and not farm.inside and farm.forest.bounds.has_point(farm.player.global_position), "the forest is its own area")
@@ -620,7 +638,7 @@ func _test_world(main: Node, farm, gs) -> void:
 		res.on_new_day()
 	check(res.at(fc) != null, "felled forest trees grow back")
 	farm.go_to("farm")
-	check(farm.player.global_position == map.return_spots["forest"], "coming back from the forest lands on the east road")
+	check(farm.player.global_position == map.return_spots["forest"], "coming back from the forest lands by the west exit")
 	gs.restore_energy()
 	await _test_town(main, farm, gs)
 
@@ -633,11 +651,11 @@ func _test_town(main: Node, farm, gs) -> void:
 	farm.travel_requested.connect(func(target: String, ask: bool) -> void: if ask: asked[0] = target)
 	farm.player.global_position = map.return_spots["town"]
 	for i in 40:
-		Input.action_press("move_down")
+		Input.action_press("move_right")
 		await physics_frame
 		if asked[0] != "": break
-	Input.action_release("move_down")
-	check(asked[0] == "town", "walking down the south lane asks to go to town")
+	Input.action_release("move_right")
+	check(asked[0] == "town", "walking east off the main road asks to go to town")
 	main.get_node("HUD")._close_modal()
 	farm.go_to("town")
 	var town = farm.town
@@ -714,10 +732,10 @@ func _test_town(main: Node, farm, gs) -> void:
 	for i in 3:
 		res.hit(small, "axe")
 	check(res.at(small) == null, "the copper axe fells a small tree in 3 hits")
-	var big = res.at(WDB.LARGE_STUMPS[0])
+	var big = res.at(farm.map.layout.markers["stump"][0])
 	for i in 5:
-		res.hit(WDB.LARGE_STUMPS[0], "axe")
-	check(big != null and res.at(WDB.LARGE_STUMPS[0]) == null, "the copper axe splits a large stump in 5 hits")
+		res.hit(farm.map.layout.markers["stump"][0], "axe")
+	check(big != null and res.at(farm.map.layout.markers["stump"][0]) == null, "the copper axe splits a large stump in 5 hits")
 	farm.go_to("farm")
 	check(farm.player.global_position == map.return_spots["town"], "coming back from town lands on the south lane")
 	gs.restore_energy()
@@ -729,6 +747,28 @@ func _cell_of(p: Vector2) -> Vector2i:
 
 ## Cells reachable on foot from `from` inside `area` (default: the farm map), probing the
 ## physics world at each cell centre.
+## A walkable shore cell above water, open water two cells to its south (first by row, column).
+func _shore_cell(farm) -> Vector2i:
+	var map = farm.map
+	for y in map.SIZE.y:
+		for x in map.SIZE.x:
+			var c := Vector2i(x, y)
+			if map.layout.is_walkable(c) and not map.river.has(c) and map.river.has(c + Vector2i.DOWN) \
+					and not map.bridge_cells.has(c + Vector2i.DOWN) and map.fishable.has(c + Vector2i.DOWN * 2):
+				return c
+	return Vector2i(-1, -1)
+
+
+## The boulder closest to the forest exit.
+func _forest_gate(map) -> Vector2i:
+	var exit: Vector2i = map.marker("exit_forest")
+	var best := Vector2i(-1, -1)
+	for c: Vector2i in map.layout.markers["boulder"]:
+		if best.x < 0 or c.distance_to(exit) < best.distance_to(exit):
+			best = c
+	return best
+
+
 func _reachable(farm, from: Vector2, area := Rect2i()) -> Dictionary:
 	var space: PhysicsDirectSpaceState2D = farm.get_world_2d().direct_space_state
 	var q := PhysicsPointQueryParameters2D.new()
@@ -987,7 +1027,7 @@ func _test_weather_and_villagers(main: Node, farm, gs, gt, spot: Vector2i) -> vo
 		if not farm.map.creek_cells.has(c):
 			water = c
 			break
-	farm.tools.use("hoa_dang", Vector2i(30, 12))
+	farm.tools.use("hoa_dang", farm.map.garden_cleared.position)
 	check(gs.count_of("hoa_dang") == 5, "lanterns go on water only")
 	gt.total_minutes = 15 * 60
 	farm.tools.use("hoa_dang", water)
@@ -1401,10 +1441,10 @@ func _test_ferry(farm, gs) -> void:
 	check(reach.has(pier_end), "you can walk to the end of the pier")
 	check(farm.is_fishable(pier_end + Vector2i(0, 1)) and farm.is_fishable(origin + Vector2i(5, 18)), "fish bite off the pier and the bank")
 	var shells := 0
-	for c in ferry.shore_cells:
+	for c in farm.forage.shore_cells:
 		if farm.forage.at(c) in ["vo_so", "con_hen"]:
 			shells += 1
-	check(shells > 0, "shells and clams wash up on the sand")
+	check(shells > 0, "shells and clams wash up on the shore")
 	gs.set_energy(100)
 	gs.add_gold(100)
 	check(ferry.buy_tea() and gs.energy == 100 + ferry.TEA_ENERGY, "iced tea at the hut restores energy")

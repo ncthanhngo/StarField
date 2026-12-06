@@ -8,15 +8,16 @@
 - Import lại tài nguyên (sau khi thêm/đổi ảnh hoặc class_name): `$GODOT --headless --path . --import`
 - Sinh lại art (cây trồng, icon, công trình, nội thất; phần công trình ở `tools/world_art.gd`): `$GODOT --headless --path . --script res://tools/generate_art.gd`
 - Mở editor: `$GODOT --path . -e`
+- Chụp màn hình vài điểm trên trang trại (cần cửa sổ, không headless): `$GODOT --path . --script res://tools/capture_shots.gd -- <thư mục>`
 
 ## Cấu trúc
 - `scenes/main.tscn`: nối Farm với HUD, xử lý đi ngủ / sang ngày mới
-- `scenes/world/map_builder.gd`: dựng tileset, sông uốn lượn + suối chia đảo + 2 cầu, đường/ruộng autotile, nhà, hòm bán, cửa hàng, hàng rào, cây và trang trí, bóng đổ, lớp chi tiết cỏ (seed cố định); `farm_landmarks.gd` hộp thư, giếng, cây đa; `farm_structures.gd` dựng nhà kính, vách đá + hang, chuồng gà + bãi rào, tảng đá, lối ra Rừng; `decor_catalog.gd` liệt kê sprite trang trí
+- `scenes/world/map_builder.gd`: dựng trang trại theo ảnh bố cục `assets/maps/farm_kind.png` + `farm_height.png` (`scripts/data/farm_layout.gd`: màu → loại ô, marker công trình, độ cao, vách); `farm_terrain.gd` ô nước/đường/cát/đảo, ảnh mặt đất `farm_terrain.png` (`tools/farm_terrain_art.gd`), cầu, va chạm; nhà ở giữa (`tools/farmhouse_art.gd`), hòm bán, cửa hàng, đèn, rào vườn, cây và trang trí, lớp chi tiết cỏ (seed cố định); `farm_landmarks.gd` hộp thư, giếng, cây đa; `farm_structures.gd` hang, nhà kính, chuồng gà + bãi rào, lối ra, tảng đá, gốc lớn, cảnh trang trí (`tools/landmark_art.gd`); `decor_catalog.gd` liệt kê sprite trang trí. Sửa ảnh bố cục → `--import` → generate_art → test; tăng `SaveGame.LAYOUT`
 - `scripts/data/world_db.gd`: số liệu tài nguyên (máu, công cụ, rơi đồ) và vị trí công trình/vùng
-- Vùng (`zone.gd` lớp gốc, đặt ngoài bản đồ theo `WorldDB.ZONE_ORIGINS`): `house_interior.gd`, `greenhouse_interior.gd`, `coop_interior.gd`, `cave_interior.gd` (tầng 1 của mỏ; `mine.gd`: thang xuống, thang máy, tầng sâu; `mine_monsters.gd`: con vật trong mỏ), `forest_area.gd` (thác + hồ câu), `ferry_area.gd` (bến đò, nam của làng; đò sang `islet_area.gd` cồn giữa sông), `town_area.gd` (làng + 5 cửa tiệm + đường 3: trạm y tế, lớp học, đình, nhà dân; `town_services.gd` xử lý khi gõ cửa); `farm.gd` chuyển vùng (`go_to`), `main.gd` làm xác nhận + mờ màn hình
+- Vùng (`zone.gd` lớp gốc, đặt ngoài bản đồ theo `WorldDB.ZONE_ORIGINS`): `house_interior.gd`, `greenhouse_interior.gd`, `coop_interior.gd`, `cave_interior.gd` (tầng 1 của mỏ; `mine.gd`: thang xuống, thang máy, tầng sâu; `mine_monsters.gd`: con vật trong mỏ), `forest_area.gd` (thác + hồ câu, vào từ mép Đông), `ferry_area.gd` (bến đò, nam của làng; đò sang `islet_area.gd` cồn giữa sông), `town_area.gd` (làng + 5 cửa tiệm + đường 3: trạm y tế, lớp học, đình, nhà dân; `town_services.gd` xử lý khi gõ cửa); `farm.gd` chuyển vùng (`go_to`), `main.gd` làm xác nhận + mờ màn hình
 - `resource_field.gd` + `resource_node.gd`: cây/gốc/đá/tảng đá chặt-đập, rơi đồ, mọc lại; `livestock.gd`: gà, máng ăn, cửa chuồng, trứng
 - `scenes/world/farm.gd`: gọi MapBuilder; giữ trạng thái ô đất/cây/cỏ dại (cuốc trên mọi ô cỏ trống trong `map.tillable`; đất bỏ không 3 ngày thành cỏ; cỏ dại lan mỗi đêm); `soil_renderer.gd` vẽ đất thành vùng mép ngoằn ngoèo; điều phối nút hành động và gợi ý (`prompt_text`); `farm_tools.gd`: tác dụng của vật phẩm đang cầm (cuốc, tưới, rìu, cuốc chim, liềm, cần câu, hạt, đồ ăn); kích hoạt hiệu ứng (`tile_cursor.gd`: ô mục tiêu)
-- `scenes/fx/`: lớp trình bày, không chứa luật chơi: `fx.gd` (hạt, gợn sóng, chữ bay, rung màn hình), `day_cycle.gd` (ánh sáng ngày/đêm, quầng sáng), `water_fx.gd` (mặt sông, bóng cá, lá súng), `ambient_life.gd` (bướm, đom đóm), `sway.gdshader` (cây đung đưa), `fx_textures.gd` (bóng đổ, quầng sáng)
+- `scenes/fx/`: lớp trình bày, không chứa luật chơi: `fx.gd` (hạt, gợn sóng, chữ bay, rung màn hình), `day_cycle.gd` (ánh sáng ngày/đêm, quầng sáng, lớp grade `color_grade.gdshader`), `water_fx.gd` (mặt sông, bóng cá, lá súng), `ambient_life.gd` (bướm, đom đóm), `sway.gdshader` (cây đung đưa), `fx_textures.gd` (bóng đổ, quầng sáng)
 - `scenes/player/`: nhân vật (sheet LimeZu 16×32: hàng idle/walk, 6 frame mỗi hướng phải-lên-trái-xuống), ô mục tiêu trước mặt, vùng tương tác; `tool_swing.gd` vẽ động tác vung công cụ
 - `scenes/fishing/`: quăng câu, chờ cắn, mini-game kéo cá
 - `scenes/ui/`: HUD, hotbar + tooltip, túi đồ, cửa hàng, popup bắt cá (dựng bằng code); `ui_skin.gd` sinh theme gỗ/giấy da; `hud_widgets.gd` (đồng hồ, thanh thể lực, popup)
@@ -33,6 +34,8 @@
 ## Quy ước
 - GDScript có type hint; tab để thụt lề
 - Pixel art: tile 16×16, nhân vật 16×32; viewport 640×360, scale nguyên, filter Nearest
+- Chuẩn hình ảnh và bố cục: `docs/art-bible.md`, `docs/level-design-spec.md` (viền `#3a3a50`, bóng phải-dưới; màu art tự vẽ chỉ lấy từ `tools/art_palette.gd`; grade nóng-lạnh `scenes/fx/color_grade.gdshader`)
+- Chữ: font Tiny5 đặt trong Project Settings; cỡ chữ chỉ dùng `UiSkin.FONT` (8) hoặc `UiSkin.FONT_BIG` (16), không viết số
 - Scene và script đặt cùng thư mục theo tính năng (scenes/player/…)
 - Input dùng action trong Project Settings: `move_*`, `interact`, `use_tool`, `inventory`, `journal`, `hotbar_1..9`, `hotbar_next/prev`; không đọc phím trực tiếp
 - Chặn input khi có menu/câu cá qua `GameState.ui_open` / `GameState.fishing`

@@ -1,7 +1,7 @@
 class_name WaterFx
 extends Node2D
-## River surface details drawn above the water tiles and below the bridge:
-## glints drifting downstream (west -> east), foam at the bridge posts, the bridge's shadow,
+## Water surface details drawn above the ground art and below the bridges:
+## glints drifting (west -> east), foam at the bridge posts, the bridges' shadows,
 ## lily pads and lazy fish shadows that can be lured to the bobber.
 
 const TILE := 16
@@ -14,24 +14,19 @@ var day_cycle: DayCycle
 
 var _fishable: Dictionary
 var _cells: Array = []
-var _bridge_col := 0
-var _top: Dictionary
-var _bottom: Dictionary
+var _shadows: Array[Vector2i] = [] # water cells just east of a bridge
 var _rng := RandomNumberGenerator.new()
 var _time := 0.0
 var _glints: Array[Vector3] = [] # x, y, phase
 var _fish: Array[Dictionary] = []
 var _lure := Vector2.INF
-var _foam: Array[Vector2] = []
+var _foam: Array[Vector3] = [] # cell x, y, side (-1: west of the bridge, 1: east)
 
 
 func setup(map: MapBuilder) -> void:
 	_rng.seed = 7
 	_fishable = map.fishable
 	_cells = map.fishable.keys()
-	_bridge_col = map.bridge_col
-	_top = map.river_top
-	_bottom = map.river_bottom
 	for i in GLINTS:
 		var p := _random_point()
 		_glints.append(Vector3(p.x, p.y, _rng.randf() * TAU))
@@ -40,10 +35,13 @@ func setup(map: MapBuilder) -> void:
 		_fish.append({"pos": p, "target": p, "speed": 8.0, "wait": _rng.randf_range(0, 3), "vel": Vector2.RIGHT,
 			"size": _rng.randf_range(0.8, 1.3)})
 	_place_lily_pads(map)
-	for col in [_bridge_col - 1, _bridge_col + 2]:
-		for row in range(_top[col], _bottom[col] + 1):
-			if map.river.has(Vector2i(col, row)):
-				_foam.append(Vector2(col, row))
+	for cell: Vector2i in map.bridge_cells:
+		for side in [-1, 1]:
+			var n := cell + Vector2i(side, 0)
+			if map.river.has(n) and not map.bridge_cells.has(n):
+				_foam.append(Vector3(n.x, n.y, side))
+				if side == 1:
+					_shadows.append(n)
 
 
 ## Steers the nearest fish shadow to `pos` (the bobber); INF releases it.
@@ -66,10 +64,9 @@ func _process(delta: float) -> void:
 
 func _draw() -> void:
 	var dark := day_cycle.night if day_cycle else 0.0
-	# Bridge shadow on the water, cast to the south-east.
-	var bx := float((_bridge_col + 2) * TILE)
-	for row in range(_top[_bridge_col], _bottom[_bridge_col] + 1):
-		draw_rect(Rect2(bx, row * TILE + 2, 4, TILE), Color(0.02, 0.1, 0.15, 0.22))
+	# Bridge shadows on the water, cast to the south-east.
+	for c in _shadows:
+		draw_rect(Rect2(c.x * TILE, c.y * TILE + 2, 4, TILE), Color(0.02, 0.1, 0.15, 0.22))
 	# Fish shadows.
 	for f in _fish:
 		var p: Vector2 = f.pos
@@ -97,7 +94,7 @@ func _draw() -> void:
 	for f in _foam:
 		for k in 3:
 			var ph := _time * 3.0 + f.y * 1.7 + k * 2.1
-			var x := f.x * TILE + (TILE - 3 if f.x < _bridge_col else 1) + sin(ph) * 1.5
+			var x := f.x * TILE + (TILE - 3 if f.z < 0 else 1) + sin(ph) * 1.5
 			var y := f.y * TILE + 3 + k * 5 + cos(ph * 0.7) * 1.0
 			draw_rect(Rect2(Vector2(x, y).round(), Vector2(2, 1)), Color(1, 1, 1, 0.6 + 0.3 * sin(ph)))
 
@@ -137,13 +134,16 @@ func _move_fish(delta: float) -> void:
 
 func _place_lily_pads(map: MapBuilder) -> void:
 	var placed := 0
-	var cells := _cells.duplicate()
+	# Still water only (streams and the mill pond, not the sea), away from the bridges.
+	var cells: Array = _cells.filter(func(c: Vector2i) -> bool: return map.creek_cells.has(c))
 	cells.sort()
+	if cells.is_empty():
+		return
 	for i in 400:
 		if placed >= 14:
 			break
 		var cell: Vector2i = cells[_rng.randi() % cells.size()]
-		if absi(cell.x - _bridge_col) < 4:
+		if _foam.any(func(f: Vector3) -> bool: return absf(f.x - cell.x) + absf(f.y - cell.y) < 4.0):
 			continue
 		# Only near the banks, where real lily pads grow.
 		if map.fishable.has(cell + Vector2i.UP) and map.fishable.has(cell + Vector2i.DOWN):

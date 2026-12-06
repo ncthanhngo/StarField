@@ -29,7 +29,7 @@ func _ready() -> void:
 	box.add_child(_name_label)
 	var hint := Label.new()
 	hint.text = "Click 2 ô để đổi chỗ"
-	hint.add_theme_font_size_override("font_size", 8)
+	hint.add_theme_font_size_override("font_size", UiSkin.FONT)
 	box.add_child(hint)
 	GameState.inventory_changed.connect(_refresh)
 

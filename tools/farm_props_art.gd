@@ -2,12 +2,13 @@ extends RefCounted
 ## Farm landmarks for tools/generate_art.gd (through world_art.gd): mailbox (flag down /
 ## up), well, and the old banyan tree (cây đa) with its little incense altar.
 
-const WOOD := Color("8b5a2b")
-const WOOD_HI := Color("b67c42")
-const WOOD_DARK := Color("3b2614")
-const STONE := Color("8d8a92")
-const STONE_HI := Color("b9b6bc")
-const STONE_DARK := Color("5b5862")
+const P := preload("res://tools/art_palette.gd")
+const WOOD := P.WOOD
+const WOOD_HI := P.WOOD_HI
+const WOOD_DARK := P.WOOD_DARK
+const STONE := P.STONE
+const STONE_HI := P.STONE_HI
+const STONE_DARK := P.STONE_DARK
 
 var w # world_art.gd (outline, _img, _save); w.g is the generator with the shape helpers
 var rng := RandomNumberGenerator.new()
@@ -134,6 +135,7 @@ func _well() -> Image:
 			g._rect(img, x + (y % 2) * 3, y, 1, 3, STONE_DARK)
 	g._rect(img, 3, 26, 26, 1, STONE_HI)
 	g._ellipse(img, 16, 25, 10, 3, Color("1d3a52"))
+	w.shade_volume(img)
 	w.outline(img)
 	return img
 

@@ -18,32 +18,25 @@ Thứ tự ưu tiên khi bấm hành động: đang câu cá → vật tương t
 
 Gợi ý ở cuối màn hình: vật tương tác trước mặt ("[E] …"), cây/đá trước mặt kèm công cụ cần dùng, hoặc tên chỗ đặc biệt khi đứng gần (cửa các công trình, hòm bán, lối ra bản đồ).
 
-## Bản đồ (76×50 ô, tile 16 px)
+## Bản đồ (96×56 ô, tile 16 px)
 
-Bản đồ được dựng bằng code trong `scenes/world/map_builder.gd` và `farm_structures.gd` theo một seed cố định, nên lần nào mở cũng giống nhau. Vị trí công trình nằm ở `scripts/data/world_db.gd`.
+Bố cục vẽ trong hai ảnh `assets/maps/farm_kind.png` (loại ô + điểm đánh dấu công trình) và `farm_height.png` (độ cao 0/1/2), mỗi pixel là một ô (`scripts/data/farm_layout.gd`). `scenes/world/map_builder.gd` dựng bản đồ theo hai ảnh đó; cây và trang trí rải theo seed cố định, nên lần nào mở cũng giống nhau.
 
-Bố cục kiểu "trang trại ven sông": con sông lớn chia đôi Bắc/Nam, hai con suối từ bìa Bắc đổ xuống sông chia bờ Bắc thành ba đảo: đảo Nhà (nhà, thùng bán, bãi cỏ phía Nam nhà), đảo Vườn và đảo Đông. Bốn vùng đất nối với nhau bằng ba cây cầu gỗ. Giữa sông lớn còn 2 đảo nhỏ (một phía Tây, một phía Đông), mỗi đảo có cầu gỗ từ bờ Bắc xuống; đất trên đảo cuốc được.
+Bố cục kiểu "trang trại trên cao nguyên ven biển": ba bậc đất ngăn bằng vách đá, bậc thang đá nối các bậc.
 
-- **Bắc sông:**
-  - Nhà gỗ hai tầng mái ngói, có ống khói. Cửa ở cánh trái: đi lên bậc thềm tới hiên, đứng trước cửa rồi nhấn chuột phải (hoặc E) để mở cửa và vào nhà. Ra khỏi nhà thì xuất hiện lại trên hiên, trước cửa.
-  - Trong nhà (`scenes/world/house_interior.gd`, nội thất LimeZu Generic Home): phòng khách có lò sưởi, giường tầng và sảnh vào. Tương tác với giường để đi ngủ; đi xuống cửa trước ở cuối sảnh để ra ngoài. Mỗi sáng nhân vật thức dậy cạnh giường.
-  - Hòm bán hàng có nắp, đặt cạnh lối đi.
-  - Vườn 22×9 ô (cột 24–45) có hàng rào gỗ, lối vào ở cạnh dưới. Khoảng 12×5 ô sát cổng đã dọn sạch sẵn; phần còn lại phủ cỏ dại, rải đá nhỏ và cành khô.
-  - 3 gốc cây lớn (2×2 ô): một trong vườn, một phía Nam nhà, một bên đảo phía Đông. Rìu thường không chặt nổi, cần Rìu đồng.
-- **Sông:** uốn lượn từ trái sang phải, bờ cong nhờ autotile. Cầu gỗ bắc ở khúc sông thẳng gần giữa bản đồ, hai đầu cầu có cột đèn.
-- **Suối Nhà (cột 20–22):** chảy sát hông nhà, ngăn đảo Nhà với đảo Vườn; câu cá được ngay cạnh nhà. Đường chính qua suối bằng cầu gỗ.
-- **Suối Đông (cột 50–52):** chảy từ mép Bắc xuống sông; câu cá được. Đường làng đi tiếp qua cầu gỗ ngang suối sang bãi Đông.
-- **Bãi Đông:**
-  - Vách đá chạy dọc mép trên; cửa hang có khung gỗ chống và đèn treo. Một tảng đá lớn chắn ngay cửa hang.
-  - Nhà kính mái kính, cửa ở giữa, lối đất dẫn từ đường làng tới.
-- **Nam sông:**
-  - Cửa hàng hạt giống ở cuối con đường đất qua cầu. Đường chạy tiếp về phía Đông tới mép bản đồ, có biển gỗ chỉ đường "→ Rừng Thông" và một tảng đá nằm chắn giữa đường.
-  - Từ đường đó, một lối đất (cột 25–26) rẽ xuống mép Nam, có biển gỗ "→ Làng Bến Sông".
-  - Chuồng gà sơn đỏ, phía trước là bãi cỏ rào. Cổng rào ở cạnh Đông, có lối đất nối về đường cầu. Hai tảng đá nằm trên đất tốt gần bãi rào.
-- **Cảnh vật:**
-  - Rìa bản đồ là bìa rừng gồm 19 loại cây (không chặt được). Cây bên trong trang trại thì chặt được.
-  - Bên trong có cỏ nhiều sắc độ và hoa dại li ti, cùng khóm hoa, bụi, đá, nấm và gốc cây.
-  - Lau sậy mọc dọc bờ sông, lá súng nổi gần bờ.
+- **Bậc trên (phía Bắc):** rừng rậm (không chặt được), tháp canh gỗ ở giữa, hai thác nước đổ xuống. Cửa hang (lối vào mỏ) ở vách Đông Bắc, một tảng đá lớn chắn ngay cửa.
+- **Bậc giữa:**
+  - Nhà gỗ nhỏ mái đỏ ở giữa. Ra khỏi nhà thì đứng trên bậc đá trước cửa. Hộp thư và hòm bán hàng cạnh lối đi.
+  - Bên trái nhà là nhà kính; dưới nhà là vườn rào, khoảng 12×4 ô sát cổng đã dọn sẵn, phần còn lại phủ cỏ dại, đá nhỏ và cành khô. Giếng nước bên trái vườn.
+  - Bên phải nhà là chuồng gà đỏ và bãi cỏ rào (chuồng đứng trên cạnh trên của bãi).
+  - Suối Tây chảy từ thác xuống, có cầu gỗ; suối Đông đổ vào hồ cối xay nước. Cả hai câu cá được, mùa Đông đóng băng.
+  - Cửa hàng hạt giống ở phía Đông, cạnh đường chính. Đường chính đi tiếp tới mép Đông: lối ra **Làng Bến Sông**.
+  - Phía Tây là căn nhà gỗ của hàng xóm (chỉ để ngắm). Cuối lối Tây có tảng đá kẹt giữa bụi rậm chắn **lối ra Rừng Thông**: phải đập đá mới đi được.
+  - Cây đa và cối xay gió ở góc Đông Nam bậc giữa.
+  - 3 gốc cây lớn (2×2 ô) rải trên bậc giữa. Rìu thường không chặt nổi, cần Rìu đồng.
+- **Bờ biển (bậc dưới):** đường ven biển, bãi cát phía Đông, cầu tàu gỗ có thuyền neo. Mũi đất phía Tây có hải đăng. Đảo đá giữa vịnh có cầu gỗ dẫn ra: đảo là bến câu, không cuốc được, sáng ra có vỏ sò và hến dạt vào (cả trên bãi cát).
+- **Cảnh vật:** rừng trên đồi và các bìa không chặt được; cây rải bên trong thì chặt được. Bên trong có cỏ nhiều sắc độ, hoa dại, khóm hoa, bụi, đá, nấm và gốc cây. Lá súng nổi trên suối và hồ.
+- Hải đăng, cối xay gió, cối xay nước, tháp canh, nhà hàng xóm và chiếc thuyền hiện chỉ để trang trí.
 
 ## Hình ảnh, hiệu ứng và âm thanh
 
@@ -51,7 +44,7 @@ Bố cục kiểu "trang trại ven sông": con sông lớn chia đôi Bắc/Nam
 
 - **Ánh sáng theo giờ** (`scenes/fx/day_cycle.gd`):
   - Màu chuyển mượt: sáng sớm trong, trưa sáng rõ, 17–19h nắng vàng cam, sau đó xanh tím về đêm.
-  - Từ chạng vạng, cửa sổ nhà, vách kính nhà kính, cửa sổ chuồng gà, đèn ở hai đầu cầu và đèn treo cửa hang bật sáng, có quầng sáng ấm.
+  - Từ chạng vạng, cửa sổ nhà, vách kính nhà kính, cửa sổ chuồng gà, cột đèn, đèn hải đăng, cối xay nước và đèn treo cửa hang bật sáng, có quầng sáng ấm.
   - Trong hang luôn tối, đèn trên cột chống luôn sáng.
 - **Môi trường:**
   - Mọi nhân vật và vật thể có bóng đổ.
@@ -101,7 +94,7 @@ Bố cục kiểu "trang trại ven sông": con sông lớn chia đôi Bắc/Nam
 
 - Từ đình làng đi theo lối xuống phía Nam (có biển chỉ đường) là tới **Bến Đò** (`scenes/world/ferry_area.gd`): bãi đất ven sông lớn, cầu tàu gỗ và con đò neo bên cạnh.
 - Câu cá được từ bờ và từ cầu tàu (cá sông).
-- Mỗi sáng sóng đánh **vỏ sò** (25G) và **con hến** (35G) lên bãi bến đò và quanh cồn: 5 món mỗi sáng, tối đa 14, có quanh năm.
+- Mỗi sáng sóng đánh **vỏ sò** (25G) và **con hến** (35G) lên bãi bến đò, quanh cồn, trên bãi cát và đảo đá ở trang trại: 5 món mỗi sáng, tối đa 14, có quanh năm.
 - **Quán nước**: trà đá 30G, hồi 50 thể lực.
 - **Người lái đò** ngồi trên con đò cạnh cầu tàu: đứng cuối cầu tàu bấm X, trả 40G để sang **Cồn Giữa Sông** (`scenes/world/islet_area.gd`). Đò chạy 6:00–18:00; chiều về miễn phí, giờ nào cũng được (lên đò ở bờ Bắc của cồn, về tới cuối cầu tàu).
 - Cồn: bãi cát viền quanh, cỏ và vài cây ở giữa, sông bao quanh. Câu được mọi loại cá sông và **cá bông lau** (hiếm, 120G) chỉ có quanh cồn.
@@ -355,7 +348,7 @@ Phía Nam quảng trường có thêm một con đường với các công trìn
 ## Ngày và kinh tế
 
 - Ngày bắt đầu 6:00, mỗi 7 giây thật = 10 phút. Giai đoạn: Sáng, Trưa, Chiều, Tối, Đêm; trời tối dần từ 17:00.
-- **Lưu game:** mỗi lần ngủ (kể cả ngất) game tự lưu vào `user://saves/farm.json` (`scripts/save_game.gd` qua Backend), sau khi chọn nghề nếu có: túi đồ, vàng, thể lực, nước trong bình, công cụ nâng cấp, số gà, ngày (mùa, năm), ô đất và cây trồng, cỏ dại, cây/đá còn đứng, máng ăn, cửa chuồng, trứng, đồ hái lượm, kỹ năng, nghề, thống kê, thành tựu. Màn hình tiêu đề cho chơi tiếp từ sáng hôm đó.
+- **Lưu game:** mỗi lần ngủ (kể cả ngất) game tự lưu vào `user://saves/farm.json` (`scripts/save_game.gd` qua Backend), sau khi chọn nghề nếu có: túi đồ, vàng, thể lực, nước trong bình, công cụ nâng cấp, số gà, ngày (mùa, năm), ô đất và cây trồng, cỏ dại, cây/đá còn đứng, máng ăn, cửa chuồng, trứng, đồ hái lượm, kỹ năng, nghề, thống kê, thành tựu. Màn hình tiêu đề cho chơi tiếp từ sáng hôm đó. Bản lưu từ bố cục bản đồ cũ (trước khi nhà dời vào giữa) giữ mọi thứ, trừ mặt đất trang trại (ruộng, cỏ, cây/đá, đồ hái, đồ đặt ngoài trời) được dựng lại theo bản đồ mới.
 - Đi ngủ ở giường trong nhà: sang ngày mới. Ngủ trước 0:00 thì hồi đầy thể lực; mỗi giờ thức quá 0:00 hồi ít đi 25% (ngủ lúc 1:00 → 75%).
 - **Kiệt sức:** thể lực về 0 trở xuống thì vẫn làm việc tiếp được nhưng đi chậm (60%). Thể lực xuống tới −75 thì ngất.
 - **Ngất** (làm tới −75 thể lực, hoặc thức tới 2:00): tỉnh dậy ở nhà với 50% thể lực, mất 10% Gold (tối đa 1000G) tiền thuốc. Đi ngủ khi đang kiệt sức cũng chỉ hồi 50%.

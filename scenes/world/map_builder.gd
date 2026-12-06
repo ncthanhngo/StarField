@@ -1,29 +1,27 @@
 class_name MapBuilder
 extends RefCounted
-## Builds the farm map in code: tileset, a winding river (west -> east) with a bridge and a
-## creek from the north that splits the north bank into two islands (second bridge),
-## autotiled dirt paths, a fenced weedy garden, buildings (more in farm_structures.gd),
-## a forest edge and scattered decoration. Choppable trees, rocks and boulders are listed
-## in `resource_spawns` for the farm's ResourceField. Any free grass cell can be tilled;
-## MapBuilder lists them in `tillable`.
+## Builds the farm map in code from its layout pictures (FarmLayout, assets/maps/): the ground
+## (FarmTerrain: water, paths, cliffs, bridges, solid parts), the farmhouse in the middle,
+## the shipping bin, the seed shop and lamp posts (more buildings in farm_structures.gd and
+## farm_landmarks.gd), the fenced weedy garden, woods and scattered decoration. Choppable
+## trees, rocks and boulders are listed in `resource_spawns` for the farm's ResourceField.
+## Free grass cells can be tilled; MapBuilder lists them in `tillable`.
 ## Also adds the presentation details that belong to the layout: drop shadows, wind sway,
 ## a grass-detail overlay, the chimney, lamp posts and window positions for night lighting.
-## The layout is seeded, so the same seed always produces the same map.
+## Decoration is seeded, so the same seed always produces the same map.
 
 const TILE := 16
 const SIZE := WorldDB.MAP_SIZE
 
 const TERRAIN: Texture2D = preload("res://assets/limezu/terrain.png")
 const CAMPING: Texture2D = preload("res://assets/limezu/camping.png")
-const HOUSE_TEX: Texture2D = preload("res://assets/limezu/house.png")
+const HOUSE_TEX: Texture2D = preload("res://assets/sprites/farmhouse.png")
 const WATER_TEX: Texture2D = preload("res://assets/limezu/water.png")
 const WATER_CORNERS_TEX: Texture2D = preload("res://assets/limezu/water_corners.png")
 const SHOP_TEX: Texture2D = preload("res://assets/limezu/shop.png")
 const BIN_TEX: Texture2D = preload("res://assets/sprites/shipping_bin.png")
-const CHIMNEY_TEX: Texture2D = preload("res://assets/sprites/chimney.png")
 const LAMP_TEX: Texture2D = preload("res://assets/sprites/lamp_post.png")
 const SWAY_SHADER: Shader = preload("res://scenes/fx/sway.gdshader")
-const FISH_CRATE_TEX: Texture2D = preload("res://assets/limezu/fish_crate.png")
 
 const SRC_TERRAIN := 0
 const SRC_WATER := 2
@@ -37,54 +35,37 @@ const PATH_CORNERS := Vector2i(11, 30)
 const WATER_FRAMES := 8
 const T_BRIDGE: Array[Vector2i] = [Vector2i(3, 16), Vector2i(4, 16)]
 
-const RIVER_BASE := 29.0
-const BRIDGE_SEARCH_COL := 32 # the main bridge goes where the river runs straight near here
-const ROAD_ROW := 19
-const SHOP_ROAD_GAP := 10 # rows from the south bank to the shop road; the shop sits in between
-const GARDEN_RECT := Rect2i(24, 6, 22, 9) # fenced grass full of weeds at the start
 const GARDEN_WEEDS := 0.55 # share of garden cells that start with weeds
-const GARDEN_CLEARED := Rect2i(28, 10, 12, 5) # by the gate: already cleared at the start
-const GARDEN_ROCKS := 0.09 # share of the other garden cells with a small rock
+const GARDEN_ROCKS := 0.09 # share of the uncleared garden cells with a small rock
 const GARDEN_TWIGS := 0.09 # ... and with a fallen branch
 const MEADOW_WEEDS := 0.12 # share of other free grass cells
 const PATH_WEEDS := 0.12 # share of free grass cells along the paths
-const GATE_COLS: Array[int] = [33, 34]
-## Country house sprite (288x256) drawn with its top-left at HOUSE_ORIGIN. Measurements below
-## are in sprite pixels: the front door sits on the left wing above a short flight of steps.
-const HOUSE_ORIGIN := Vector2(16, 16)
-const HOUSE_DOOR := Vector2(40, 170) # bottom-centre of the front door
-const HOUSE_STEPS_BOTTOM := 208.0
-## The left wing (door, porch, steps) is drawn as its own sprite that y-sorts at the back
-## of the porch, so a player standing on the porch or the steps is drawn in front of it.
-const HOUSE_WING_W := 96
-const HOUSE_WING_SORT_Y := 174.0
-## Solid parts in sprite pixels; the porch deck and the steps stay walkable.
-const HOUSE_SOLIDS: Array[Rect2] = [
-	Rect2(8, 128, 88, 46), # left wing walls behind the porch
-	Rect2(96, 140, 186, 110), # main house and its raised veranda
-	Rect2(78, 192, 18, 58), # veranda railing beside the steps
-	Rect2(4, 174, 12, 20), # porch edge, left
-	Rect2(8, 190, 14, 22), # beside the steps, left
-	Rect2(80, 186, 16, 26), # beside the steps, right
-]
-const HOUSE_WINDOWS: Array[Rect2] = [Rect2(68, 145, 15, 16), Rect2(124, 146, 28, 18),
-	Rect2(175, 148, 31, 18), Rect2(163, 106, 15, 13)]
-const HOUSE_CHIMNEY := Vector2(236, 62) # bottom-centre of the chimney on the right roof slope
-const PATH_COL := 3 # the house path runs down columns PATH_COL and PATH_COL + 1
+const WOOD_TREES := 0.6 # share of woods cells with a tree trunk
+const MEADOW_TREES := 0.05 # ... of open grass, choppable
+## Farmhouse sprite (tools/farmhouse_art.gd, 104x104) standing on its bottom centre (the
+## foot), 8 px below the bottom of its door (the "house" marker). Rects in px from the foot.
+const HOUSE_DOOR_TO_FOOT := 8.0
+const HOUSE_BODY := Rect2(-38, -42, 76, 30) # the step in front of the door stays walkable
+const HOUSE_DOOR_OPENING := Rect2(-7, -36, 14, 24)
+const HOUSE_WINDOWS: Array[Rect2] = [Rect2(-28, -42, 10, 9), Rect2(18, -42, 10, 9), Rect2(-4, -72, 9, 9)]
+const HOUSE_CHIMNEY_TOP := Vector2(23, -98)
 
 var rng := RandomNumberGenerator.new()
+var layout: FarmLayout
 
 ## Outputs used by the farm.
 var tillable: Dictionary = {} # free grass cells that the hoe can turn into soil
 var garden: Dictionary = {} # cells inside the garden fence
+var garden_cleared := Rect2i() # by the gate: already cleared at the start
 var weed_cells: Array[Vector2i] = [] # where weeds grow at the start
 var decals_at: Dictionary = {} # cell -> Array[Sprite2D] ground decor, hidden when tilled
-var river: Dictionary = {} # cell -> true, includes bank cells and cells under the bridge
+var river: Dictionary = {} # cell -> true: every water cell, bridges included
 var fishable: Dictionary = {} # open-water cells
-var river_top: Dictionary = {} # column -> first river row
-var river_bottom: Dictionary = {} # column -> last river row
-var bridge_col := 0
-var home_spot := Vector2.ZERO # on the porch steps, where the player comes out of the house
+var river_top: Dictionary = {} # column -> first water row (9999: none)
+var river_bottom: Dictionary = {} # column -> last water row (-9999: none)
+var sand: Dictionary = {} # beach cells
+var home_spot := Vector2.ZERO # in front of the door, where the player comes out of the house
+var house_door_rect := Rect2() # world rect of the door, shown open for a moment on the way in
 var door: Interactable
 ## zone id -> Interactable door / walk-in exit Area2D, and where the player reappears outside.
 var doors: Dictionary = {}
@@ -96,7 +77,6 @@ var pasture := Rect2() # world rect the chickens roam outside
 var resource_spawns: Array[Dictionary] = [] # trees, rocks, boulders for the ResourceField
 var hints: Array = [] # [world pos, text] shown when the player is near
 var glows: Array = [] # [world pos, radius] lanterns that light up at night
-var creek_bridge_row := 0
 var shipping_bin: Interactable
 var shop: Interactable
 var shipping_bin_sprite: Sprite2D # 2 frames: closed, open
@@ -109,9 +89,8 @@ var window_rects: Array[Rect2] = [] # world rects of the house windows
 var lamps: Array[Sprite2D] = [] # lamp posts (2 frames: off, on)
 var meadow: Array[Vector2i] = [] # open grass cells, for butterflies and fireflies
 var bridge_cells: Dictionary = {} # cell -> true, for wooden footsteps
-var islands: Dictionary = {} # land cells of the small river islands
-var creek_cells: Dictionary = {} # open creek water (freezes in winter), set when painting
-var _island_bridges: Dictionary = {} # cell -> plank column (0 or 1)
+var islands: Dictionary = {} # land cells of islands off the coast (fishing spots)
+var creek_cells: Dictionary = {} # stream and pond water (freezes in winter)
 var path_cells: Dictionary = {}
 
 var _ground: TileMapLayer
@@ -122,8 +101,7 @@ var _decor: Node2D
 var _paths: Dictionary = {}
 var _blocked: Dictionary = {} # cells where nothing may be scattered
 var _reserved: Dictionary = {} # cells taken by tree trunks / props
-var _no_till: Dictionary = {} # building footprints, fence, lamps
-var _structures := FarmStructures.new(self)
+var _no_till: Dictionary = {} # building footprints, fence, lamps, banks, woods
 
 
 func build(ground: TileMapLayer, water: TileMapLayer, bridge: TileMapLayer,
@@ -134,23 +112,29 @@ func build(ground: TileMapLayer, water: TileMapLayer, bridge: TileMapLayer,
 	_bridge = bridge
 	_entities = entities
 	_decor = decor
+	layout = FarmLayout.load_farm()
+	assert(layout.size == SIZE, "farm layout is %s, the map is %s" % [layout.size, SIZE])
 	var ts := build_tileset()
 	for layer in [ground, water, bridge]:
 		layer.tile_set = ts
-	_make_river()
-	_make_field()
-	_make_paths()
-	_paint()
+	var terrain := FarmTerrain.new(self, layout)
+	terrain.read()
+	terrain.paint()
 	_make_ground_detail()
 	_make_buildings()
-	_structures.build()
+	var structures := FarmStructures.new(self)
+	structures.build()
 	FarmLandmarks.new(self).build()
 	_make_fence()
 	_scatter_trees()
 	_scatter_small_decor()
 	_scatter_garden_debris()
 	_collect_tillable()
-	_structures = null # it points back at this builder: drop the cycle so both get freed
+
+
+## The layout marker `id` (its first cell), or (-1, -1).
+func marker(id: String) -> Vector2i:
+	return layout.marker(id)
 
 
 # --- tileset ----------------------------------------------------------------
@@ -212,160 +196,7 @@ func _animated_water_tile(src: TileSetAtlasSource, c: Vector2i, gap: int) -> voi
 		Vector2(-h, -h), Vector2(h, -h), Vector2(h, h), Vector2(-h, h)]))
 
 
-# --- layout -----------------------------------------------------------------
-
-func _make_river() -> void:
-	var prev_top := -1
-	var prev_bottom := -1
-	for x in range(-1, SIZE.x + 1):
-		# Gentle slopes keep bank segments long, so the river curves instead of zig-zagging.
-		var center := RIVER_BASE + 3.2 * sin(x * 0.085) + 1.2 * sin(x * 0.19 + 1.3)
-		var top := roundi(center) - 2
-		var bottom := roundi(center) + 2 + (1 if sin(x * 0.15 + 0.5) > 0.3 else 0)
-		if prev_top >= 0:
-			top = clampi(top, prev_top - 1, prev_top + 1)
-			bottom = clampi(bottom, prev_bottom - 1, prev_bottom + 1)
-		prev_top = top
-		prev_bottom = bottom
-		river_top[x] = top
-		river_bottom[x] = bottom
-		for y in range(top, bottom + 1):
-			river[Vector2i(x, y)] = true
-
-	# The creeks flow in from the north edge and join the river, cutting the north bank
-	# into islands: the house island, the garden island and the east island.
-	for creek in WorldDB.CREEKS:
-		for x in range(creek.x, creek.x + creek.y):
-			for y in range(-1, river_top[x]):
-				river[Vector2i(x, y)] = true
-	creek_bridge_row = ROAD_ROW
-	_make_islands()
-
-	# Bridge where the river runs straight for a few columns near the middle.
-	bridge_col = BRIDGE_SEARCH_COL
-	var found := false
-	for offset in range(0, 12):
-		for x in [BRIDGE_SEARCH_COL - offset, BRIDGE_SEARCH_COL + offset]:
-			if _is_straight(x):
-				bridge_col = x
-				found = true
-				break
-		if found:
-			break
-
-	for cell in river:
-		if not _in_map(cell) or cell.x in [bridge_col, bridge_col + 1] or _on_creek_bridge(cell) \
-				or _island_bridges.has(cell):
-			continue
-		var open := true
-		for d in [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]:
-			open = open and river.has(cell + d)
-		if open:
-			fishable[cell] = true
-
-
-## Islands keep two rows of water on each side; a footbridge runs down to each from the
-## north bank, and the bank cell in front of it is kept clear.
-func _make_islands() -> void:
-	for spec in WorldDB.RIVER_ISLANDS:
-		for x in range(spec.x, spec.x + spec.y):
-			for y in range(river_top[x] + 2, river_bottom[x] - 1):
-				river.erase(Vector2i(x, y))
-				islands[Vector2i(x, y)] = true
-		# Footbridge on two columns whose north bank lines up, nearest the middle.
-		var mid: int = spec.x + spec.y / 2 - 1
-		for offset in spec.y:
-			var x: int = mid + (offset / 2 if offset % 2 == 0 else -(offset + 1) / 2)
-			if x > spec.x and x + 1 < spec.x + spec.y - 1 and river_top[x] == river_top[x + 1]:
-				mid = x
-				break
-		for i in 2:
-			var x := mid + i
-			for y in range(river_top[x], river_top[x] + 2):
-				_island_bridges[Vector2i(x, y)] = i
-			_paths[Vector2i(x, river_top[x] - 1)] = true
-
-
-func _on_creek_bridge(cell: Vector2i) -> bool:
-	if cell.y not in [creek_bridge_row, creek_bridge_row + 1]:
-		return false
-	for creek in WorldDB.CREEKS:
-		if cell.x >= creek.x and cell.x < creek.x + creek.y:
-			return true
-	return false
-
-
-func _is_straight(x: int) -> bool:
-	for dx in range(-1, 3):
-		if river_top[x + dx] != river_top[x] or river_bottom[x + dx] != river_bottom[x]:
-			return false
-	return true
-
-
-func _make_field() -> void:
-	for y in range(GARDEN_RECT.position.y, GARDEN_RECT.end.y):
-		for x in range(GARDEN_RECT.position.x, GARDEN_RECT.end.x):
-			garden[Vector2i(x, y)] = true
-
-
-func _make_paths() -> void:
-	var b := bridge_col
-	var south_road: int = river_bottom[b] + SHOP_ROAD_GAP
-	# House steps down to the farm road.
-	var steps_row := floori((HOUSE_ORIGIN.y + HOUSE_STEPS_BOTTOM) / TILE)
-	_path_rect(Rect2i(PATH_COL, steps_row, 2, ROAD_ROW - steps_row))
-	# Farm road from the house to the bridge, with a spur into the field gate.
-	_path_rect(Rect2i(PATH_COL, ROAD_ROW, b + 2 - PATH_COL, 2))
-	_path_rect(Rect2i(GATE_COLS[0], GARDEN_RECT.end.y + 1, 2, ROAD_ROW - GARDEN_RECT.end.y - 1))
-	# Bridge approaches and the south road to the shop.
-	_path_rect(Rect2i(b, ROAD_ROW, 2, river_top[b] - ROAD_ROW))
-	_path_rect(Rect2i(b, river_bottom[b] + 1, 2, south_road - river_bottom[b] + 1))
-	_path_rect(Rect2i(b, south_road, 11, 2))
-	_structures.add_paths(south_road)
-
-
-func _path_rect(r: Rect2i) -> void:
-	for y in range(r.position.y, r.end.y):
-		for x in range(r.position.x, r.end.x):
-			_paths[Vector2i(x, y)] = true
-
-
-func _paint() -> void:
-	for y in SIZE.y:
-		for x in SIZE.x:
-			var cell := Vector2i(x, y)
-			if _paths.has(cell):
-				_ground.set_cell(cell, SRC_TERRAIN, _terrain_tile(cell, _paths, PATH_EDGES, PATH_CORNERS))
-			else:
-				_ground.set_cell(cell, SRC_TERRAIN, T_GRASS)
-	for cell in river:
-		if not _in_map(cell):
-			continue
-		_blocked[cell] = true
-		if cell.x in [bridge_col, bridge_col + 1]:
-			bridge_cells[cell] = true
-			_bridge.set_cell(cell, SRC_CAMPING, T_BRIDGE[cell.x - bridge_col])
-			continue
-		if _island_bridges.has(cell):
-			bridge_cells[cell] = true
-			_bridge.set_cell(cell, SRC_CAMPING, T_BRIDGE[_island_bridges[cell]])
-			continue
-		if cell.y < river_top.get(cell.x, 0) and not _on_creek_bridge(cell):
-			creek_cells[cell] = true
-		if _on_creek_bridge(cell):
-			# Same planks turned sideways (transposed) for the east-west crossing.
-			bridge_cells[cell] = true
-			_bridge.set_cell(cell, SRC_CAMPING, T_BRIDGE[cell.y - creek_bridge_row],
-				TileSetAtlasSource.TRANSFORM_TRANSPOSE)
-			continue
-		var t := _autotile(cell, river)
-		_water.set_cell(cell, SRC_WATER_CORNERS if t[0] else SRC_WATER, t[1])
-	for cell in _paths:
-		_blocked[cell] = true
-		path_cells[cell] = true
-	for cell in garden:
-		_blocked[cell] = true # keep scattered decor out of the garden
-
+# --- layout helpers ---------------------------------------------------------------
 
 ## Picks the autotile piece for `cell` inside `region`. Returns [is_inner_corner, coords]:
 ## coords are relative to the 3x3 edge block, or to the 2x2 inner-corner block
@@ -390,6 +221,7 @@ func _autotile(cell: Vector2i, region: Dictionary) -> Array:
 	return [false, Vector2i(1, 1)]
 
 
+## The tile for `cell` in an autotiled region (zones lay their paths with it).
 func _terrain_tile(cell: Vector2i, region: Dictionary, edges: Vector2i, corners: Vector2i) -> Vector2i:
 	var t := _autotile(cell, region)
 	return (corners if t[0] else edges) + t[1]
@@ -398,61 +230,43 @@ func _terrain_tile(cell: Vector2i, region: Dictionary, edges: Vector2i, corners:
 # --- buildings & fence ----------------------------------------------------------
 
 func _make_buildings() -> void:
-	# Farmhouse: the sprite has its own drop shadow. The main part sorts at its bottom edge,
-	# the left wing (porch and steps) at the back of the porch so the player can climb up.
-	var tex_size := HOUSE_TEX.get_size()
-	var main_region := Rect2(HOUSE_WING_W, 0, tex_size.x - HOUSE_WING_W, tex_size.y)
-	var house_foot := HOUSE_ORIGIN + Vector2(main_region.get_center().x, tex_size.y)
-	var to_foot := HOUSE_ORIGIN - house_foot # sprite pixel -> position relative to the foot
-	var house := add_prop("House", HOUSE_TEX, house_foot, Rect2(), main_region, 0.0)
-	var wing_foot := HOUSE_ORIGIN + Vector2(HOUSE_WING_W * 0.5, HOUSE_WING_SORT_Y)
-	var wing := add_prop("HouseWing", HOUSE_TEX, wing_foot, Rect2(), Rect2(0, 0, HOUSE_WING_W, tex_size.y), 0.0)
-	wing.get_node("Sprite").offset.y = -HOUSE_WING_SORT_Y
-	for r in HOUSE_SOLIDS:
-		_add_shape(house, Rect2(to_foot + r.position, r.size))
-	door = _add_interactable(house, "Cửa nhà: Vào nhà (chuột phải)", to_foot + HOUSE_DOOR, Vector2(18, 8))
+	# Farmhouse in the middle of the farm; the sprite has its own drop shadow and chimney.
+	var d := marker("house")
+	var door_pos := Vector2(d * TILE)
+	var house_foot := door_pos + Vector2(0, HOUSE_DOOR_TO_FOOT)
+	var house := add_prop("House", HOUSE_TEX, house_foot, HOUSE_BODY, Rect2(), 0.0)
+	door = _add_interactable(house, "Cửa nhà: Vào nhà (chuột phải)", Vector2(0, -12), Vector2(18, 8))
 	door.needs_interact = true
-	home_spot = HOUSE_ORIGIN + HOUSE_DOOR + Vector2(0, 14) # on the porch, in front of the door
+	home_spot = door_pos + Vector2(0, 14) # on the step, in front of the door
 	doors["house"] = door
 	return_spots["house"] = home_spot
+	house_door_rect = Rect2(house_foot + HOUSE_DOOR_OPENING.position, HOUSE_DOOR_OPENING.size)
 	for w in HOUSE_WINDOWS:
-		window_rects.append(Rect2(HOUSE_ORIGIN + w.position, w.size))
-	var chimney := Sprite2D.new()
-	chimney.texture = CHIMNEY_TEX
-	chimney.centered = false
-	chimney.offset = Vector2(-8, -24)
-	chimney.position = to_foot + HOUSE_CHIMNEY
-	house.add_child(chimney)
-	chimney_top = HOUSE_ORIGIN + HOUSE_CHIMNEY + Vector2(0, -22)
-	_block_rect(Rect2i(0, 0, 20, 18))
-	_mark(Rect2i(1, 1, 18, 16), _no_till)
+		window_rects.append(Rect2(house_foot + w.position, w.size))
+	chimney_top = house_foot + HOUSE_CHIMNEY_TOP
+	_block_rect(Rect2i(d.x - 4, d.y - 7, 8, 7))
+	_mark(Rect2i(d.x - 3, d.y - 6, 6, 6), _no_till)
 
-	# Shipping bin with a lid, just right of the house path.
-	var bin_foot := Vector2((PATH_COL + 3) * TILE + 8, (ROAD_ROW - 1) * TILE + 8)
+	# Shipping bin with a lid, beside the house path.
+	var bc := marker("bin")
+	var bin_foot := Vector2(bc * TILE) + Vector2(8, 8)
 	var bin := add_prop("ShippingBin", BIN_TEX, bin_foot, Rect2(-13, -10, 26, 9), Rect2(0, 0, 32, 32))
 	shipping_bin_sprite = bin.get_node("Sprite")
 	shipping_bin_sprite.region_enabled = false
 	shipping_bin_sprite.hframes = 2
 	shipping_bin_sprite.offset = Vector2(-16, -32)
 	shipping_bin = _add_interactable(bin, "Thùng bán hàng", Vector2(0, -8), Vector2(30, 18))
-	_block_rect(Rect2i(PATH_COL + 2, ROAD_ROW - 3, 4, 3))
-	_mark(Rect2i(PATH_COL + 2, ROAD_ROW - 2, 2, 2), _no_till)
+	_block_rect(Rect2i(bc.x - 1, bc.y - 2, 4, 3))
+	_mark(Rect2i(bc.x - 1, bc.y - 1, 2, 2), _no_till)
 
-	var road: int = river_bottom[bridge_col] + SHOP_ROAD_GAP
-	var shop_foot := Vector2((bridge_col + 6) * TILE + 8, road * TILE)
-	var shop_body := add_prop("SeedShop", SHOP_TEX, shop_foot, Rect2(-40, -60, 80, 56), Rect2(), 92.0)
+	# Seed shop, its door on the road (the "shop" marker).
+	var sc := marker("shop")
+	var shop_body := add_prop("SeedShop", SHOP_TEX, Vector2(sc * TILE) + Vector2(8, 0), Rect2(-40, -60, 80, 56), Rect2(), 92.0)
 	shop = _add_interactable(shop_body, "Cửa hàng hạt giống", Vector2(0, -2), Vector2(70, 10))
-	_block_rect(Rect2i(bridge_col + 3, road - 8, 8, 9))
-	_mark(Rect2i(bridge_col + 4, road - 8, 5, 8), _no_till)
+	_block_rect(Rect2i(sc.x - 3, sc.y - 8, 8, 8))
+	_mark(Rect2i(sc.x - 2, sc.y - 8, 5, 8), _no_till)
 
-	var crate_x := bridge_col + 4
-	var crate_foot := Vector2(crate_x * TILE, river_top[crate_x] * TILE)
-	add_prop("FishCrate", FISH_CRATE_TEX, crate_foot, Rect2(-12, -10, 24, 8))
-	_block_rect(Rect2i(crate_x - 1, river_top[crate_x] - 2, 2, 2))
-	_mark(Rect2i(crate_x - 1, river_top[crate_x] - 2, 2, 2), _no_till)
-
-	# Lamp posts at both ends of the bridge.
-	for cell in [Vector2i(bridge_col - 1, river_top[bridge_col] - 1), Vector2i(bridge_col + 2, river_bottom[bridge_col] + 1)]:
+	for cell: Vector2i in layout.markers.get("lamp", []):
 		var foot := Vector2(cell * TILE) + Vector2(8, 15)
 		var lamp := add_prop("LampPost", LAMP_TEX, foot, Rect2(-3, -4, 6, 4), Rect2(0, 0, 16, 32), 10.0)
 		var sprite: Sprite2D = lamp.get_node("Sprite")
@@ -464,12 +278,15 @@ func _make_buildings() -> void:
 		_no_till[cell] = true
 
 
+## The garden fence runs one cell outside the field; gates where a path crosses it.
 func _make_fence() -> void:
+	var r := layout.bounds([FarmLayout.FIELD, FarmLayout.CLEARED]).grow(1)
 	var skip: Dictionary = {}
-	for x in GATE_COLS:
-		skip[Vector2i(x, GARDEN_RECT.end.y)] = true
-	fence(GARDEN_RECT.grow(1), skip, "Fence")
-	_block_rect(GARDEN_RECT.grow(2))
+	for cell in _cells_of(r):
+		if _paths.has(cell):
+			skip[cell] = true
+	fence(r, skip, "Fence")
+	_block_rect(r.grow(1))
 
 
 ## Wooden fence along the border of `r`, leaving out the cells in `skip` (gates).
@@ -506,40 +323,41 @@ func fence(r: Rect2i, skip: Dictionary, body_name: String) -> void:
 
 # --- decoration ---------------------------------------------------------------
 
+## Dense woods on the woods cells (the border, the hills; they stay), a few choppable trees
+## out in the open.
 func _scatter_trees() -> void:
 	var cells: Array[Vector2i] = []
-	for y in range(1, SIZE.y + 2):
+	for y in range(0, SIZE.y + 2):
 		for x in range(-1, SIZE.x + 1):
 			cells.append(Vector2i(x, y))
 	_shuffle(cells)
-	var placed := 0
 	for trunk in cells:
-		var edge := mini(mini(trunk.x, trunk.y), mini(SIZE.x - 1 - trunk.x, SIZE.y - 1 - trunk.y))
-		var chance := 0.7 if edge <= 1 else (0.35 if edge <= 4 else 0.1)
-		if rng.randf() > chance:
+		var woods := layout.kind(trunk) == FarmLayout.FOREST
+		if rng.randf() > (WOOD_TREES if woods else MEADOW_TREES):
+			continue
+		if not woods and (layout.kind(trunk) != FarmLayout.GRASS or not _in_map(trunk)):
 			continue
 		var spec := DecorCatalog.pick_tree(rng)
 		var tex := DecorCatalog.tex(spec[0])
 		var w := ceili(tex.get_width() / float(TILE))
 		var h := ceili(tex.get_height() / float(TILE))
-		# The lower half of the sprite must be free; canopies may overlap each other.
+		# The lower half of the sprite must be free; out in the open, the canopy too.
 		var base := Rect2i(trunk.x - w / 2, trunk.y - h / 2, w, h / 2 + 1)
 		var canopy := Rect2i(trunk.x - w / 2, trunk.y - h + 1, w, h)
-		if _rect_hits(base, _reserved) or _rect_hits(canopy, _blocked):
+		if _rect_hits(base, _reserved) or (not woods and _rect_hits(canopy, _blocked)):
 			continue
 		var foot := Vector2(trunk * TILE) + Vector2(8 + rng.randi_range(-3, 3), 14)
 		var trunk_w: float = spec[2]
-		if edge > 4:
-			# Trees inside the farm can be chopped; the forest edge stays as the border.
+		if not woods:
 			resource_spawns.append({"kind": "tree" if h >= 4 else "small_tree", "tex": spec[0],
 				"foot": foot, "trunk_w": trunk_w, "cells": [trunk], "footprint": _cells_of(base)})
+			_mark(base, _reserved)
 		else:
 			var tree := add_prop("Tree", tex, foot, Rect2(-trunk_w * 0.5, -10, trunk_w, 8), Rect2(),
 				tex.get_width() * 0.62)
 			(tree.get_node("Sprite") as Sprite2D).material = sway(1.4 if h >= 4 else 0.9)
-		_mark(base, _reserved)
-		placed += 1
-		if rng.randf() < 0.25:
+			_reserved[trunk] = true
+		if rng.randf() < 0.2:
 			_ground_decal(DecorCatalog.pick(DecorCatalog.MUSHROOMS, rng),
 				foot + Vector2(rng.randi_range(-20, 20), rng.randi_range(2, 10)))
 
@@ -548,7 +366,7 @@ func _scatter_small_decor() -> void:
 	for y in SIZE.y:
 		for x in SIZE.x:
 			var cell := Vector2i(x, y)
-			if _blocked.has(cell) or _reserved.has(cell):
+			if _blocked.has(cell) or _reserved.has(cell) or layout.kind(cell) != FarmLayout.GRASS:
 				continue
 			meadow.append(cell)
 			var pos := Vector2(cell * TILE) + Vector2(8 + rng.randi_range(-4, 4), 12 + rng.randi_range(-3, 3))
@@ -568,14 +386,14 @@ func _scatter_small_decor() -> void:
 				_resource_decor("rock", DecorCatalog.pick(DecorCatalog.ROCKS, rng), cell)
 			elif roll < 0.195:
 				_resource_decor("stump", DecorCatalog.pick(DecorCatalog.LOGS, rng), cell)
-			elif roll < 0.225:
+			elif roll < 0.235:
 				_resource_decor("twig", "", cell)
 
 
 ## Rocks and fallen branches over the uncleared part of the garden.
 func _scatter_garden_debris() -> void:
 	for cell: Vector2i in garden:
-		if GARDEN_CLEARED.has_point(cell):
+		if garden_cleared.has_point(cell):
 			continue
 		var roll := rng.randf()
 		if roll < GARDEN_ROCKS:
@@ -639,8 +457,13 @@ func reserve(cells: Array) -> void:
 func release(cells: Array) -> void:
 	for cell: Vector2i in cells:
 		_reserved.erase(cell)
-		if _in_map(cell) and not (_paths.has(cell) or river.has(cell) or _no_till.has(cell)):
+		if _farmland(cell) and not _no_till.has(cell):
 			tillable[cell] = true
+
+
+## Grass or garden soil on the map (not sand, path, water, rock or woods).
+func _farmland(cell: Vector2i) -> bool:
+	return _in_map(cell) and layout.kind(cell) in [FarmLayout.GRASS, FarmLayout.FIELD, FarmLayout.CLEARED]
 
 
 ## Free grass: not path, water, building, fence, tree trunk or solid decor.
@@ -648,13 +471,13 @@ func _collect_tillable() -> void:
 	for y in SIZE.y:
 		for x in SIZE.x:
 			var cell := Vector2i(x, y)
-			if _paths.has(cell) or river.has(cell) or _no_till.has(cell) or _reserved.has(cell):
+			if not _farmland(cell) or _no_till.has(cell) or _reserved.has(cell):
 				continue
 			tillable[cell] = true
 			var chance := GARDEN_WEEDS if garden.has(cell) else MEADOW_WEEDS
 			if _next_to(cell, _paths):
 				chance = PATH_WEEDS
-			if GARDEN_CLEARED.has_point(cell):
+			if garden_cleared.has_point(cell):
 				chance = 0.0
 			if rng.randf() < chance:
 				weed_cells.append(cell)
@@ -726,10 +549,11 @@ func _make_ground_detail() -> void:
 	var blade := Color(0.12, 0.34, 0.14, 0.45)
 	var blade_hi := Color(0.6, 0.85, 0.4, 0.5)
 	var petals := [Color("fff8e8"), Color("ffe066"), Color("f5a3c7"), Color("a8d8ff"), Color("ffffff")]
+	var ground_art := FarmTerrain.TERRAIN_ART.get_image() # only on grass, not on water, sand or rock
 	for y in h:
 		for x in w:
 			var cell := Vector2i(x * 2 / TILE, y * 2 / TILE)
-			if _paths.has(cell) or river.has(cell):
+			if _paths.has(cell) or river.has(cell) or ground_art.get_pixel(x * 2, y * 2).a > 0.0:
 				continue
 			var n := noise.get_noise_2d(x, y)
 			var r := rng.randf()

@@ -245,8 +245,10 @@ func _confirm_yes() -> void:
 func _build_top_bar() -> void:
 	var panel := PanelContainer.new()
 	panel.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	panel.position = Vector2(-124, 4)
-	panel.custom_minimum_size = Vector2(120, 0)
+	panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN # wider text grows it to the left
+	panel.offset_left = -124
+	panel.offset_right = -4
+	panel.offset_top = 4
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(panel)
 	var box := VBoxContainer.new()
@@ -261,10 +263,10 @@ func _build_top_bar() -> void:
 	texts.add_theme_constant_override("separation", -2)
 	top.add_child(texts)
 	_clock_label = Label.new()
-	_clock_label.add_theme_font_size_override("font_size", 9)
+	_clock_label.add_theme_font_size_override("font_size", UiSkin.FONT)
 	texts.add_child(_clock_label)
 	_time_label = Label.new()
-	_time_label.add_theme_font_size_override("font_size", 11)
+	_time_label.add_theme_font_size_override("font_size", UiSkin.FONT_BIG)
 	texts.add_child(_time_label)
 	var gold_row := HBoxContainer.new()
 	gold_row.alignment = BoxContainer.ALIGNMENT_END
@@ -276,7 +278,7 @@ func _build_top_bar() -> void:
 	coin.texture = coin_tex
 	gold_row.add_child(coin)
 	_gold_label = Label.new()
-	_gold_label.add_theme_font_size_override("font_size", 11)
+	_gold_label.add_theme_font_size_override("font_size", UiSkin.FONT_BIG)
 	gold_row.add_child(_gold_label)
 
 	_energy = HudWidgets.EnergyGauge.new()
@@ -316,10 +318,10 @@ func _build_hotbar() -> void:
 	tbox.add_theme_constant_override("separation", -2)
 	_tooltip.add_child(tbox)
 	_tooltip_name = Label.new()
-	_tooltip_name.add_theme_font_size_override("font_size", 10)
+	_tooltip_name.add_theme_font_size_override("font_size", UiSkin.FONT)
 	tbox.add_child(_tooltip_name)
 	_tooltip_info = Label.new()
-	_tooltip_info.add_theme_font_size_override("font_size", 8)
+	_tooltip_info.add_theme_font_size_override("font_size", UiSkin.FONT)
 	_tooltip_info.add_theme_color_override("font_color", UiSkin.WOOD_DARK)
 	tbox.add_child(_tooltip_info)
 	_tooltip.modulate.a = 0.0
@@ -341,7 +343,7 @@ func _build_messages() -> void:
 	_toast.modulate.a = 0.0
 	_root.add_child(_toast)
 	_toast_label = Label.new()
-	_toast_label.add_theme_font_size_override("font_size", 9)
+	_toast_label.add_theme_font_size_override("font_size", UiSkin.FONT)
 	_toast.add_child(_toast_label)
 	_game_status = Label.new()
 	_game_status.set_anchors_preset(Control.PRESET_CENTER_TOP)
@@ -349,7 +351,7 @@ func _build_messages() -> void:
 	_game_status.offset_right = 150
 	_game_status.offset_top = 8
 	_game_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_game_status.add_theme_font_size_override("font_size", 12)
+	_game_status.add_theme_font_size_override("font_size", UiSkin.FONT)
 	_game_status.add_theme_color_override("font_color", Color("ffe38a"))
 	_game_status.add_theme_color_override("font_outline_color", Color("2a1a10"))
 	_game_status.add_theme_constant_override("outline_size", 4)

@@ -5,17 +5,19 @@ extends RefCounted
 ## drawing helpers). Deterministic: its own seeded rng.
 
 const OUT := "res://assets/sprites/"
-const OUTLINE := Color(0.13, 0.1, 0.08)
-const WOOD := Color("8b5a2b")
-const WOOD_HI := Color("b67c42")
-const WOOD_DARK := Color("3b2614")
-const STONE := Color("8d8a92")
-const STONE_HI := Color("b9b6bc")
-const STONE_DARK := Color("5b5862")
+const P := preload("res://tools/art_palette.gd")
+const OUTLINE := P.OUTLINE
+const SHADOW := P.SHADOW
+const WOOD := P.WOOD
+const WOOD_HI := P.WOOD_HI
+const WOOD_DARK := P.WOOD_DARK
+const STONE := P.STONE
+const STONE_HI := P.STONE_HI
+const STONE_DARK := P.STONE_DARK
 const GLASS := Color(0.66, 0.88, 0.94, 0.9)
 const FRAME := Color("eeeae0")
-const LEAF := Color("5cb83a")
-const LEAF_DARK := Color("2f7a2a")
+const LEAF := P.LEAF
+const LEAF_DARK := P.LEAF_DARK
 
 var g # the generator (tools/generate_art.gd), untyped: --script cannot use class_name
 var rng := RandomNumberGenerator.new()
@@ -55,6 +57,9 @@ func make_all() -> void:
 	load("res://tools/town_buildings_art.gd").new(self).make_all()
 	load("res://tools/ferry_art.gd").new(self).make_all()
 	load("res://tools/forest_art.gd").new(self).make_all()
+	load("res://tools/farmhouse_art.gd").new(self).make_all()
+	load("res://tools/landmark_art.gd").new(self).make_all()
+	load("res://tools/farm_terrain_art.gd").new().make_all()
 
 
 func _save(img: Image, file: String) -> void:
@@ -81,6 +86,51 @@ func outline(img: Image, area := Rect2i()) -> void:
 					break
 	for m in marks:
 		img.set_pixelv(m, OUTLINE)
+
+
+## Volume (docs/art-bible.md, 2.3): a warm rim light on the edges facing the sun (top,
+## left) and a cool shade two pixels deep on the edges facing away (bottom, right), so a
+## flat-filled shape reads as a lit solid. Call before outline().
+func shade_volume(img: Image, area := Rect2i()) -> void:
+	if not area.has_area():
+		area = Rect2i(0, 0, img.get_width(), img.get_height())
+	var lit: Array[Vector2i] = []
+	var shade: Array[Vector2i] = []
+	for y in range(area.position.y, area.end.y):
+		for x in range(area.position.x, area.end.x):
+			if img.get_pixel(x, y).a < 0.5:
+				continue
+			if _clear(img, area, x + 1, y) or _clear(img, area, x, y + 1) or _clear(img, area, x, y + 2):
+				shade.append(Vector2i(x, y))
+			elif _clear(img, area, x - 1, y) or _clear(img, area, x, y - 1):
+				lit.append(Vector2i(x, y))
+	for p in lit:
+		_blend(img, p.x, p.y, Color(P.RIM_LIGHT, 0.45))
+	for p in shade:
+		_blend(img, p.x, p.y, Color(P.COOL_SHADE, 0.38))
+
+
+func _clear(img: Image, area: Rect2i, x: int, y: int) -> bool:
+	return not area.has_point(Vector2i(x, y)) or img.get_pixel(x, y).a < 0.5
+
+
+## Drop shadow baked into a building sprite, as the LimeZu buildings have it: the light comes
+## from the top left, so the silhouette is swept `reach` px to the right and down onto the
+## empty pixels, in the shared shadow colour (docs/art-bible.md, 3.2).
+func bake_shadow(img: Image, reach: Vector2i) -> void:
+	var steps := maxi(reach.x, reach.y)
+	var marks: Array[Vector2i] = []
+	for y in img.get_height():
+		for x in img.get_width():
+			if img.get_pixel(x, y).a > 0.0:
+				continue
+			for k in range(1, steps + 1):
+				var src := Vector2i(x - roundi(reach.x * k / float(steps)), y - roundi(reach.y * k / float(steps)))
+				if src.x >= 0 and src.y >= 0 and img.get_pixelv(src).a > 0.5:
+					marks.append(Vector2i(x, y))
+					break
+	for m in marks:
+		img.set_pixelv(m, SHADOW)
 
 
 func _blend(img: Image, x: int, y: int, c: Color) -> void:
@@ -131,97 +181,107 @@ func _rock_fill(img: Image, r: Rect2i, base: Color, seed_value: int) -> void:
 
 # --- buildings --------------------------------------------------------------
 
-## 80x96: glass gable roof, glass walls with white frames, stone footing, door at (40, 88).
+## 112x96 (7x6 tiles): glass gable roof, glass walls with white frames, stone footing,
+## door bottom-centre at (56, 88); body x 8..103, baked shadow to the right and below.
 func _greenhouse() -> Image:
-	var img := _img(80, 96)
+	var img := _img(112, 96)
+	var l := 8
+	var w := 96
+	var cx := l + w / 2
 	# Stone footing.
-	g._rect(img, 2, 84, 76, 10, STONE_DARK)
-	for x in range(3, 77, 6):
-		g._rect(img, x, 85, 5, 4, STONE.lightened(rng.randf_range(-0.05, 0.08)))
-		g._rect(img, x + 3, 89, 5, 4, STONE.darkened(rng.randf_range(0.0, 0.1)))
+	g._rect(img, l - 2, 84, w + 4, 8, STONE_DARK)
+	for x in range(l - 1, l + w + 1, 6):
+		g._rect(img, x, 85, 5, 3, STONE.lightened(rng.randf_range(-0.05, 0.08)))
+		g._rect(img, x + 3, 88, 5, 3, STONE.darkened(rng.randf_range(0.0, 0.1)))
 	# Plants behind the glass, then the glass wall over them.
-	g._rect(img, 4, 44, 72, 40, Color("3c5a4a"))
-	for i in 14:
-		var px := 7 + i * 5 + rng.randi_range(-1, 1)
+	g._rect(img, l, 44, w, 40, Color("3c5a4a"))
+	for i in 19:
+		var px := l + 3 + i * 5 + rng.randi_range(-1, 1)
 		var py := rng.randi_range(62, 74)
 		g._ellipse(img, px, py, 3.5, 5, LEAF_DARK)
 		g._ellipse(img, px - 1, py - 1, 2.5, 3.5, LEAF)
 		if i % 3 == 0:
 			g._disc(img, px + 1, py - 2, 1.2, Color("e0402a"))
-	g._rect(img, 4, 78, 72, 6, Color("6b4428"))
-	_blend_rect(img, Rect2i(4, 44, 72, 40), Color(0.75, 0.93, 1.0, 0.38))
-	for x in range(4, 77, 12):
+	g._rect(img, l, 78, w, 6, Color("6b4428"))
+	_blend_rect(img, Rect2i(l, 44, w, 40), Color(0.75, 0.93, 1.0, 0.38))
+	for x in range(l, l + w + 1, 12):
 		g._rect(img, x, 44, 2, 40, FRAME)
-	g._rect(img, 4, 44, 72, 2, FRAME)
-	g._rect(img, 4, 60, 72, 1, FRAME.darkened(0.1))
+	g._rect(img, l, 44, w, 2, FRAME)
+	g._rect(img, l, 60, w, 1, FRAME.darkened(0.1))
 	# Gable roof of glass panes.
 	for y in range(6, 46):
-		var half := int((y - 6) / 40.0 * 40.0)
-		for x in range(40 - half, 40 + half):
+		var half := int((y - 6) / 40.0 * 52.0)
+		for x in range(cx - half, cx + half):
 			var c := Color(0.62, 0.86, 0.95)
 			if (x + y) % 9 == 0:
 				c = Color(0.85, 0.97, 1.0)
 			img.set_pixel(x, y, c)
 	for y in range(6, 46):
-		var half := int((y - 6) / 40.0 * 40.0)
-		g._rect(img, 40 - half - 1, y, 2, 1, FRAME)
-		g._rect(img, 40 + half - 1, y, 2, 1, FRAME)
+		var half := int((y - 6) / 40.0 * 52.0)
+		g._rect(img, cx - half - 1, y, 2, 1, FRAME)
+		g._rect(img, cx + half - 1, y, 2, 1, FRAME)
 		if y % 10 == 6:
-			g._rect(img, 40 - half, y, half * 2, 1, FRAME.darkened(0.08))
-	g._rect(img, 39, 6, 2, 40, FRAME)
-	g._line(img, 24, 30, 30, 18, Color(1, 1, 1, 0.9))
-	g._line(img, 52, 36, 58, 26, Color(1, 1, 1, 0.7))
+			g._rect(img, cx - half, y, half * 2, 1, FRAME.darkened(0.08))
+	g._rect(img, cx - 1, 6, 2, 40, FRAME)
+	g._line(img, cx - 16, 30, cx - 10, 18, Color(1, 1, 1, 0.9))
+	g._line(img, cx + 12, 36, cx + 18, 26, Color(1, 1, 1, 0.7))
 	# Door: white frame, glass panel, brass handle.
-	g._rect(img, 31, 58, 18, 30, FRAME)
-	g._rect(img, 33, 60, 14, 28, Color("5f8a7a"))
-	g._rect(img, 34, 61, 12, 12, Color(0.72, 0.9, 0.96))
-	g._rect(img, 34, 75, 12, 12, Color("4d7466"))
-	g._px(img, 44, 76, Color("e0b040"))
-	g._px(img, 44, 77, Color("a07820"))
+	g._rect(img, cx - 9, 58, 18, 30, FRAME)
+	g._rect(img, cx - 7, 60, 14, 28, Color("5f8a7a"))
+	g._rect(img, cx - 6, 61, 12, 12, Color(0.72, 0.9, 0.96))
+	g._rect(img, cx - 6, 75, 12, 12, Color("4d7466"))
+	g._px(img, cx + 4, 76, Color("e0b040"))
+	g._px(img, cx + 4, 77, Color("a07820"))
 	outline(img)
+	bake_shadow(img, Vector2i(6, 3))
 	return img
 
 
-## 80x72: red plank coop with a shingle roof, door at (38, 66), window, animal hatch.
+## 96x80 (6x5 tiles): red plank coop with a shingle roof, door bottom-centre at (48, 72),
+## window, animal hatch; body x 8..87, baked shadow to the right and below.
 func _coop() -> Image:
-	var img := _img(80, 72)
+	var img := _img(96, 80)
 	var red := Color("b0402f")
-	_planks(img, Rect2i(6, 28, 68, 38), red, 4)
-	for x in range(6, 74, 6):
-		g._rect(img, x, 28, 1, 38, red.darkened(0.25))
-	g._rect(img, 6, 28, 2, 38, FRAME)
-	g._rect(img, 72, 28, 2, 38, FRAME)
+	var l := 8
+	var w := 80
+	var cx := l + w / 2
+	_planks(img, Rect2i(l, 32, w, 40), red, 4)
+	for x in range(l, l + w, 6):
+		g._rect(img, x, 32, 1, 40, red.darkened(0.25))
+	g._rect(img, l, 32, 2, 40, FRAME)
+	g._rect(img, l + w - 2, 32, 2, 40, FRAME)
 	# Roof: shingles getting wider toward the eaves.
-	for y in range(4, 32):
-		var half := 26 + int((y - 4) * 0.5)
-		for x in range(40 - half, 40 + half):
+	for y in range(4, 36):
+		var half := 30 + int((y - 4) * 0.5)
+		for x in range(cx - half, cx + half):
 			var row := (y - 4) / 4
 			var c := Color("5a3a30") if row % 2 == 0 else Color("664436")
 			if (y - 4) % 4 == 3 or (x + row * 3) % 8 == 0:
 				c = Color("3a241c")
 			img.set_pixel(x, y, c)
-	g._rect(img, 14, 3, 52, 2, Color("7a5040"))
+	g._rect(img, cx - 26, 3, 52, 2, Color("7a5040"))
 	# Window (lit at night by the day cycle) and door.
-	g._rect(img, 52, 36, 14, 11, FRAME)
-	g._rect(img, 54, 38, 10, 7, Color("2a3440"))
-	g._rect(img, 58, 38, 1, 7, FRAME)
-	g._rect(img, 54, 41, 10, 1, FRAME)
-	g._rect(img, 29, 42, 20, 24, FRAME)
-	g._rect(img, 31, 44, 16, 22, WOOD)
-	_planks(img, Rect2i(31, 44, 16, 22), WOOD, 5)
-	g._line(img, 31, 44, 46, 65, FRAME)
-	g._line(img, 46, 44, 31, 65, FRAME)
-	g._px(img, 44, 55, Color("e0b040"))
+	g._rect(img, cx + 14, 40, 14, 11, FRAME)
+	g._rect(img, cx + 16, 42, 10, 7, Color("2a3440"))
+	g._rect(img, cx + 20, 42, 1, 7, FRAME)
+	g._rect(img, cx + 16, 45, 10, 1, FRAME)
+	g._rect(img, cx - 10, 46, 20, 26, FRAME)
+	_planks(img, Rect2i(cx - 8, 48, 16, 24), WOOD, 5)
+	g._line(img, cx - 8, 48, cx + 7, 71, FRAME)
+	g._line(img, cx + 7, 48, cx - 8, 71, FRAME)
+	g._px(img, cx + 5, 59, Color("e0b040"))
 	# Animal hatch with a little ramp.
-	g._rect(img, 12, 54, 12, 12, FRAME)
-	g._rect(img, 14, 56, 8, 10, Color("2a1a12"))
-	g._rect(img, 12, 66, 12, 4, WOOD_HI)
-	g._rect(img, 12, 68, 12, 1, WOOD)
+	g._rect(img, l + 6, 60, 12, 12, FRAME)
+	g._rect(img, l + 8, 62, 8, 10, Color("2a1a12"))
+	g._rect(img, l + 6, 72, 12, 4, WOOD_HI)
+	g._rect(img, l + 6, 74, 12, 1, WOOD)
 	# Stone footing.
-	g._rect(img, 4, 66, 72, 5, STONE_DARK)
-	for x in range(5, 75, 5):
-		g._rect(img, x, 67, 4, 3, STONE)
+	g._rect(img, l - 2, 72, w + 4, 5, STONE_DARK)
+	for x in range(l - 1, l + w + 1, 5):
+		g._rect(img, x, 73, 4, 3, STONE)
+	shade_volume(img)
 	outline(img)
+	bake_shadow(img, Vector2i(5, 3))
 	return img
 
 
@@ -231,25 +291,26 @@ func _cliff() -> Image:
 	for y in 80:
 		for x in 32:
 			var band := (y + int(3.0 * sin(x * TAU / 32.0))) / 9
-			var c := Color("7d6a5c").darkened(0.06 * (band % 3))
+			# Warm stone, lit from above: lighter toward the top, cooler toward the foot.
+			var c := STONE.darkened(0.08 * (band % 3)).lerp(P.STONE_HI, clampf((24 - y) / 40.0, 0.0, 0.35))
 			var h := sin(x * TAU / 16.0 + y * 0.7) * cos(y * 0.9 + x * TAU / 32.0 * 2.0)
 			if h > 0.75:
 				c = c.lightened(0.15)
 			elif h < -0.8:
 				c = c.darkened(0.3)
 			if (y + int(3.0 * sin(x * TAU / 32.0))) % 9 == 0:
-				c = Color("4e3f36")
+				c = STONE_DARK
 			img.set_pixel(x, y, c)
 	# Shading: lighter near the top, a dark foot where it meets the grass.
 	for y in range(66, 80):
 		for x in 32:
-			_blend(img, x, y, Color(0.08, 0.05, 0.05, (y - 66) / 22.0))
+			_blend(img, x, y, Color(P.COOL_SHADE, (y - 66) / 20.0))
 	for x in 32:
 		var lip := 7 + int(2.0 * sin(x * TAU / 32.0 * 3.0))
 		for y in lip:
-			img.set_pixel(x, y, LEAF if y < lip - 2 else LEAF_DARK)
+			img.set_pixel(x, y, P.GRASS[3] if y == 0 else (P.GRASS[2] if y < lip - 2 else P.GRASS[1]))
 		if x % 5 == 2:
-			g._rect(img, x, lip, 1, 3, LEAF_DARK)
+			g._rect(img, x, lip, 1, 3, P.GRASS[0])
 	return img
 
 
@@ -290,7 +351,7 @@ func _boulder() -> Image:
 		g._ellipse(img, ox + 16, 19, 14.5, 11.5, STONE_DARK)
 		g._ellipse(img, ox + 15, 18, 13, 10, STONE)
 		g._ellipse(img, ox + 12, 14, 8, 5.5, STONE_HI)
-		g._ellipse(img, ox + 11, 12.5, 3.5, 2, Color("dedce2"))
+		g._ellipse(img, ox + 11, 12.5, 3.5, 2, P.STONE_GLINT)
 		g._ellipse(img, ox + 21, 24, 6, 3, STONE_DARK.lightened(0.05))
 		for p in [Vector2i(20, 12), Vector2i(8, 21), Vector2i(17, 26), Vector2i(25, 18)]:
 			g._px(img, ox + p.x, p.y, STONE_DARK)
@@ -304,6 +365,7 @@ func _boulder() -> Image:
 			g._line(img, ox + 12, 19, ox + 11, 26, crack)
 			g._line(img, ox + 22, 17, ox + 26, 24, crack)
 			g._line(img, ox + 15, 21, ox + 19, 27, crack)
+		shade_volume(img, Rect2i(ox, 0, 32, 32))
 		outline(img, Rect2i(ox, 0, 32, 32))
 	return img
 
@@ -322,6 +384,7 @@ func _cave_rocks() -> Image:
 			for p in [Vector2i(4, 10), Vector2i(9, 8), Vector2i(11, 11), Vector2i(7, 12), Vector2i(10, 6)]:
 				g._px(img, ox + p.x, p.y, specks[f])
 				g._px(img, ox + p.x + 1, p.y, (specks[f] as Color).lightened(0.25))
+		shade_volume(img, Rect2i(ox, 0, 16, 16))
 		outline(img, Rect2i(ox, 0, 16, 16))
 	return img
 
@@ -337,6 +400,7 @@ func _signpost() -> Image:
 	g._rect(img, 3, 7, 7, 1, WOOD_DARK)
 	g._rect(img, 3, 9, 5, 1, WOOD_DARK)
 	g._rect(img, 5, 30, 6, 2, Color(0.2, 0.3, 0.12))
+	shade_volume(img)
 	outline(img)
 	return img
 
@@ -360,6 +424,7 @@ func _chicken() -> Image:
 		var legs := [6, 9] if f == 0 else [7, 8]
 		for lx in legs:
 			g._rect(img, ox + lx, 13, 1, 2, Color("f0a830"))
+		shade_volume(img, Rect2i(ox, 0, 16, 16))
 		outline(img, Rect2i(ox, 0, 16, 16))
 	return img
 
@@ -844,6 +909,7 @@ func _large_stump() -> Image:
 	g._line(img, 16, 8, 19, 15, WOOD_DARK) # crack
 	for p in [Vector2i(5, 20), Vector2i(6, 19), Vector2i(7, 21), Vector2i(24, 24), Vector2i(25, 23)]:
 		g._px(img, p.x, p.y, LEAF)
+	shade_volume(img)
 	outline(img)
 	return img
 

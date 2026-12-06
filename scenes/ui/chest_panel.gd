@@ -18,7 +18,7 @@ func _ready() -> void:
 	box.add_child(_grid(_bag_slots, GameState.INVENTORY_SIZE, false))
 	var hint := Label.new()
 	hint.text = "Click một ô để chuyển cả chồng sang bên kia · Esc / X để đóng"
-	hint.add_theme_font_size_override("font_size", 7)
+	hint.add_theme_font_size_override("font_size", UiSkin.FONT)
 	box.add_child(hint)
 	GameState.inventory_changed.connect(_refresh)
 

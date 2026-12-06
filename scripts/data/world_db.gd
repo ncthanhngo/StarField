@@ -66,32 +66,12 @@ const MONSTERS := {
 const MONSTERS_MAX := 6 # per floor; one more every 3 floors from floor 2
 const FOREST_REGROW_CHANCE := 0.5 # per felled forest tree, each night
 
-## Map size and the creek that splits the north bank into two islands.
-const MAP_SIZE := Vector2i(76, 50)
-const CREEK_COLS := Vector2i(50, 3) # first column, width
-## A second creek between the house and the garden: the house stands on its own island.
-const HOUSE_CREEK := Vector2i(20, 3)
-const CREEKS: Array[Vector2i] = [HOUSE_CREEK, CREEK_COLS]
-## Small islands in the big river: first column, width. Each gets a footbridge from the
-## north bank to its middle.
-const RIVER_ISLANDS: Array[Vector2i] = [Vector2i(6, 8), Vector2i(57, 9)]
-## Doors are given as the cell whose top-left corner is the bottom-centre of the door
-## (so a 2-wide path in columns x-1 and x leads straight to it).
-## East island: cliff band along the top with the cave mouth, greenhouse below it.
-const CLIFF_RECT := Rect2i(53, 0, 23, 5)
-const CAVE_DOOR := Vector2i(68, 5)
-const GREENHOUSE_DOOR := Vector2i(59, 14)
-## South bank: coop with its fenced pasture in front.
-const COOP_DOOR := Vector2i(12, 40)
-const PASTURE_RECT := Rect2i(6, 40, 12, 7) # including the fence
+## The farm map: its layout is drawn in assets/maps/ (FarmLayout); buildings, exits, boulders
+## and big stumps stand at the layout's markers.
+const MAP_SIZE := Vector2i(96, 56)
 const START_CHICKENS := 2
-## Big stumps (2x2, top-left cell) that only the copper axe can split.
-const LARGE_STUMPS: Array[Vector2i] = [Vector2i(42, 7), Vector2i(10, 22), Vector2i(55, 21)]
 const MAX_HENS := 4 # one per nest box
 const HOPPER_MAX := 20
-## Boulders (2x2, top-left cell): one blocks the cave mouth, one the road east, and two
-## sit on good land by the pasture. Rows given as -1 follow the shop road.
-const BOULDERS: Array[Vector2i] = [Vector2i(67, 5), Vector2i(66, -1), Vector2i(20, 45), Vector2i(4, 47)]
 
 ## Where each zone sits in the world (top-left, px), far off the farm map.
 const ZONE_ORIGINS := {
@@ -109,8 +89,6 @@ const ZONE_ORIGINS := {
 	"shop_ranch": Vector2(3424, 1100),
 	"shop_diner": Vector2(4032, 1100),
 }
-## The lane south from the shop road to the town exit runs in columns x-1 and x.
-const TOWN_EXIT_COL := 26
 const ZONE_NAMES := {
 	"farm": "Nông trại", "house": "Nhà", "greenhouse": "Nhà kính", "coop": "Chuồng gà",
 	"cave": "Hang đá", "forest": "Rừng Thông", "town": "Làng Bến Sông", "ferry": "Bến Đò", "islet": "Cồn Giữa Sông",

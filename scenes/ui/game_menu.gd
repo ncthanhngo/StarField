@@ -34,7 +34,7 @@ func _ready() -> void:
 		box.add_child(page)
 	var hint := Label.new()
 	hint.text = "E / Esc để đóng · click tên trang để đổi"
-	hint.add_theme_font_size_override("font_size", 7)
+	hint.add_theme_font_size_override("font_size", UiSkin.FONT)
 	box.add_child(hint)
 
 

@@ -17,6 +17,7 @@ const KEYS := [
 	[26.0, Color(0.32, 0.34, 0.62)],
 ]
 
+const GRADE_SHADER: Shader = preload("res://scenes/fx/color_grade.gdshader")
 const DARK_TINT := Color(0.56, 0.5, 0.64)
 const SEASON_TINTS := {"spring": Color.WHITE, "summer": Color(1.0, 0.97, 0.86), "fall": Color(1.0, 0.82, 0.62),
 	"winter": Color(0.88, 0.92, 1.0)}
@@ -45,8 +46,25 @@ func setup(canvas_modulate: CanvasModulate) -> void:
 	_layer.layer = 2
 	_layer.follow_viewport_enabled = true
 	add_child(_layer)
+	_add_grade()
 	_hour = GameTime.get_day_hour()
 	_apply(1.0)
+
+
+## Warm-light / cool-shadow grade over the whole world (glows and weather included), below
+## the fishing mini-game and the HUD.
+func _add_grade() -> void:
+	var layer := CanvasLayer.new()
+	layer.name = "GradeLayer"
+	layer.layer = 4
+	add_child(layer)
+	var rect := ColorRect.new()
+	rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var mat := ShaderMaterial.new()
+	mat.shader = GRADE_SHADER
+	rect.material = mat
+	layer.add_child(rect)
 
 
 ## Node on the glow layer (world coordinates); use for fireflies and other lights.

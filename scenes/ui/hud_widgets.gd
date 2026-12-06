@@ -66,8 +66,8 @@ class EnergyGauge:
 		draw_rect(Rect2(1, 1, size.x - 2, 1), UiSkin.WOOD_LIGHT)
 		var font := get_theme_default_font()
 		var letter := "H" if health else "E"
-		draw_string_outline(font, Vector2(4, 11), letter, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, 3, UiSkin.OUTLINE)
-		draw_string(font, Vector2(4, 11), letter, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, UiSkin.GOLD)
+		draw_string_outline(font, Vector2(4, 11), letter, HORIZONTAL_ALIGNMENT_LEFT, -1, UiSkin.FONT, 3, UiSkin.OUTLINE)
+		draw_string(font, Vector2(4, 11), letter, HORIZONTAL_ALIGNMENT_LEFT, -1, UiSkin.FONT, UiSkin.GOLD)
 		var well := Rect2(4, 14, size.x - 8, size.y - 18)
 		draw_rect(well, Color("2a1a0e"))
 		var fill_h := roundf(well.size.y * maxf(ratio, 0.0))
@@ -100,7 +100,7 @@ class CatchPopup:
 		var title := Label.new()
 		title.text = "Bắt được cá!"
 		title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		title.add_theme_font_size_override("font_size", 11)
+		title.add_theme_font_size_override("font_size", UiSkin.FONT)
 		title.add_theme_color_override("font_color", UiSkin.WOOD_DARK)
 		box.add_child(title)
 		_icon.custom_minimum_size = Vector2(48, 48)
@@ -111,9 +111,9 @@ class CatchPopup:
 		for l in [_name, _size, _rarity]:
 			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			box.add_child(l)
-		_name.add_theme_font_size_override("font_size", 11)
-		_size.add_theme_font_size_override("font_size", 9)
-		_rarity.add_theme_font_size_override("font_size", 9)
+		_name.add_theme_font_size_override("font_size", UiSkin.FONT)
+		_size.add_theme_font_size_override("font_size", UiSkin.FONT)
+		_rarity.add_theme_font_size_override("font_size", UiSkin.FONT)
 		_rarity.add_theme_constant_override("outline_size", 3)
 		_rarity.add_theme_color_override("font_outline_color", UiSkin.OUTLINE)
 		visible = false

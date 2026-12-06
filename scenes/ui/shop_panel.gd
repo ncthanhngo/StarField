@@ -31,7 +31,7 @@ func open(id: String) -> void:
 	if stock.is_empty():
 		var none := Label.new()
 		none.text = "Mùa %s không có hạt giống nào để gieo.\nQuay lại vào mùa Xuân nhé!" % GameTime.season_name()
-		none.add_theme_font_size_override("font_size", 8)
+		none.add_theme_font_size_override("font_size", UiSkin.FONT)
 		_box.add_child(none)
 	var close := Button.new()
 	close.text = "Đóng (Esc)"
@@ -50,7 +50,7 @@ func _make_row(id: String) -> Control:
 	row.add_child(icon)
 	var info := Label.new()
 	info.text = _describe(id)
-	info.add_theme_font_size_override("font_size", 8)
+	info.add_theme_font_size_override("font_size", UiSkin.FONT)
 	info.custom_minimum_size = Vector2(150, 0)
 	row.add_child(info)
 	if service:

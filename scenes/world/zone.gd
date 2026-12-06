@@ -18,6 +18,9 @@ var entry_spot := Vector2.ZERO
 var outdoor := false
 ## Dark zones (the cave) dim the light and keep their lanterns lit.
 var dark := false
+## The dark margin around a room; shown only while the player is in it (Farm._set_zone),
+## since it reaches past the room and would cover the farm next door.
+var backdrop: ColorRect
 
 
 func _init(id: String) -> void:
@@ -46,7 +49,9 @@ func build_room(layers: Array, floor_rects: Array, solids: Array, exit_rect: Rec
 	back.position = Vector2(-400, -260)
 	back.size = size + Vector2(800, 520)
 	back.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	back.visible = false
 	add_child(back)
+	backdrop = back
 	for tex: Texture2D in layers:
 		var s := Sprite2D.new()
 		s.texture = tex

@@ -12,6 +12,10 @@ const WOOD_DARK := Color("6b3d1a")
 const PAPER := Color("f6e3b4")
 const PAPER_DARK := Color("e2c48f")
 const GOLD := Color("ffd24a")
+## Tiny5 (assets/fonts, set in Project Settings) sits on an 8 px grid: it is crisp only at
+## 8 and 16. Every text uses one of these two sizes (docs/art-bible.md, 5.2).
+const FONT := 8
+const FONT_BIG := 16
 
 static var _theme: Theme
 
@@ -20,7 +24,7 @@ static func theme() -> Theme:
 	if _theme != null:
 		return _theme
 	var t := Theme.new()
-	t.default_font_size = 10
+	t.default_font_size = FONT
 	t.set_stylebox("panel", "PanelContainer", panel())
 	t.set_stylebox("panel", "Panel", panel())
 	t.set_stylebox("normal", "Button", button(WOOD))
@@ -32,7 +36,7 @@ static func theme() -> Theme:
 	t.set_color("font_hover_color", "Button", Color.WHITE)
 	t.set_color("font_outline_color", "Button", OUTLINE)
 	t.set_constant("outline_size", "Button", 3)
-	t.set_font_size("font_size", "Button", 9)
+	t.set_font_size("font_size", "Button", FONT)
 	t.set_color("font_color", "Label", INK)
 	_theme = t
 	return t

@@ -24,7 +24,7 @@ func _ready() -> void:
 		var b := Button.new()
 		b.text = t[1]
 		b.toggle_mode = true
-		b.add_theme_font_size_override("font_size", 8)
+		b.add_theme_font_size_override("font_size", UiSkin.FONT)
 		b.pressed.connect(func() -> void:
 			section = t[0]
 			open())
@@ -85,7 +85,7 @@ func _row(id: String, known: bool, info: String) -> void:
 	icon.modulate = Color.WHITE if known else Color(0, 0, 0, 0.45)
 	row.add_child(icon)
 	var text := Label.new()
-	text.add_theme_font_size_override("font_size", 7)
+	text.add_theme_font_size_override("font_size", UiSkin.FONT)
 	text.custom_minimum_size = Vector2(150, 0)
 	text.text = info
 	if not known:
@@ -96,6 +96,6 @@ func _row(id: String, known: bool, info: String) -> void:
 
 func _total(text: String) -> void:
 	var title := Label.new()
-	title.add_theme_font_size_override("font_size", 8)
+	title.add_theme_font_size_override("font_size", UiSkin.FONT)
 	title.text = text
 	_grid.add_child(title)

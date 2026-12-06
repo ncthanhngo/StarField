@@ -14,11 +14,12 @@ const OUT_LAMP := "res://assets/sprites/lamp_post.png" # 2 frames 16x32: off, on
 const OUT_LILY := "res://assets/sprites/lily_pads.png" # 3 frames 16x16
 const OUT_WEEDS := "res://assets/sprites/weeds.png" # 3 frames 16x16
 
-const OUTLINE := Color(0.13, 0.1, 0.08)
-const LEAF := Color("5cb83a")
-const LEAF_DARK := Color("2f7a2a")
+const P := preload("res://tools/art_palette.gd")
+const OUTLINE := P.OUTLINE
+const LEAF := P.LEAF
+const LEAF_DARK := P.LEAF_DARK
 const STEM := Color("3f8f2f")
-const WOOD := Color("8b5a2b")
+const WOOD := P.WOOD
 
 var rng := RandomNumberGenerator.new()
 var _world: RefCounted

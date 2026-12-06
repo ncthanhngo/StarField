@@ -28,8 +28,6 @@ const WEEDS_TEX: Texture2D = preload("res://assets/sprites/weeds.png")
 const ICE_TEX: Texture2D = preload("res://assets/sprites/ice.png")
 const SNOW_SHADER: Shader = preload("res://scenes/fx/snow.gdshader")
 
-## Door panel in house.png pixels, darkened while the door stands open.
-const HOUSE_DOOR_OPENING := Rect2(33, 142, 11, 28)
 ## Empty soil that is neither planted nor watered for this many days becomes grass again.
 const SOIL_REVERT_DAYS := 3
 const BANYAN_REST := 60 # energy back from resting under the banyan, once a day
@@ -126,6 +124,8 @@ func _ready() -> void:
 	forage.name = "Forage"
 	add_child(forage)
 	forage.shore_cells = ferry.shore_cells + islet.shore_cells
+	forage.shore_cells.append_array(map.islands.keys())
+	forage.shore_cells.append_array(map.sand.keys())
 	forage.setup(self, forest.free_cells)
 	interior.bed.interacted.connect(func() -> void: sleep_requested.emit())
 	for id in map.doors:
@@ -557,6 +557,9 @@ func go_to(target: String) -> void:
 func _set_zone(target: String, spot: Vector2, facing: Vector2i) -> void:
 	zone = target
 	var z: Zone = zones.get(target)
+	for id in zones:
+		if zones[id].backdrop:
+			zones[id].backdrop.visible = id == target
 	inside = z != null and not z.outdoor
 	day_cycle.dark = z != null and z.dark
 	day_cycle.outdoor = not inside
@@ -606,8 +609,8 @@ func _open_house_door() -> void:
 	Sfx.play("door")
 	var opening := ColorRect.new()
 	opening.color = Color("1b1420")
-	opening.position = MapBuilder.HOUSE_ORIGIN + HOUSE_DOOR_OPENING.position
-	opening.size = HOUSE_DOOR_OPENING.size
+	opening.position = map.house_door_rect.position
+	opening.size = map.house_door_rect.size
 	opening.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(opening)
 	move_child(opening, entities.get_index() + 1)

@@ -8,6 +8,9 @@ extends RefCounted
 
 const SLOT := "farm"
 const VERSION := 2
+## Bumped when the farm map is laid out anew: an older save keeps everything but what lay on
+## the farm map itself (plots, weeds, trees and rocks, forage, placed objects), which starts fresh.
+const LAYOUT := 3
 
 
 static func save(farm: Farm) -> void:
@@ -60,10 +63,13 @@ static func capture(farm: Farm) -> Dictionary:
 		"forage": farm.forage.save_state(),
 		"progress": Progress.save_state(),
 		"placed": farm.placeables.save_state(),
+		"layout": LAYOUT,
 	}
 
 
 static func apply(farm: Farm, state: Dictionary) -> void:
+	if state.get("layout", 1) != LAYOUT:
+		state = _off_farm_map(farm, state)
 	GameState.load_state(state.player)
 	GameTime.day = state.day - 1
 	GameTime.start_new_day() # morning of the saved day
@@ -81,3 +87,20 @@ static func apply(farm: Farm, state: Dictionary) -> void:
 	farm.forage.load_state(state.forage)
 	farm.placeables.load_state(state.get("placed", []))
 	Progress.load_state(state.progress)
+
+
+## The state without what lay on the farm map (an older layout): zones (house, greenhouse,
+## cave, forest...) sit off the map and keep theirs; the farm keeps its freshly built trees.
+static func _off_farm_map(farm: Farm, state: Dictionary) -> Dictionary:
+	var out := state.duplicate()
+	var on_map := func(cell: Vector2i) -> bool: return Rect2i(Vector2i.ZERO, MapBuilder.SIZE).has_point(cell)
+	out.plots = state.plots.filter(func(p: Array) -> bool: return not on_map.call(p[0]))
+	out.weeds = state.weeds.filter(func(c: Vector2i) -> bool: return not on_map.call(c))
+	out.forage = state.forage.filter(func(f: Array) -> bool: return not on_map.call(f[0]))
+	out.placed = state.get("placed", []).filter(func(o: Array) -> bool: return not on_map.call(o[0]))
+	var fresh: Dictionary = farm.resources.save_state()
+	var standing: Array = fresh.standing.filter(func(spec: Dictionary) -> bool: return on_map.call(spec.cells[0]))
+	standing.append_array(state.resources.standing.filter(func(spec: Dictionary) -> bool:
+		return not on_map.call(spec.cells[0])))
+	out.resources = {"standing": standing, "regrow": state.resources.regrow}
+	return out

@@ -3,11 +3,12 @@ extends RefCounted
 ## town_buildings.png = clinic, school and two cottages (80x80 frames, door at the bottom
 ## centre), dinh.png = the communal hall (đình làng), 128x96.
 
-const WOOD := Color("8b5a2b")
-const WOOD_DARK := Color("3b2614")
-const STONE := Color("8d8a92")
-const STONE_HI := Color("b9b6bc")
-const STONE_DARK := Color("5b5862")
+const P := preload("res://tools/art_palette.gd")
+const WOOD := P.WOOD
+const WOOD_DARK := P.WOOD_DARK
+const STONE := P.STONE
+const STONE_HI := P.STONE_HI
+const STONE_DARK := P.STONE_DARK
 const FRAME := Color("eeeae0")
 
 var w # world_art.gd; w.g is the generator with the shape helpers

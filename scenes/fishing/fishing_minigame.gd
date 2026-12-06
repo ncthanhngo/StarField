@@ -202,9 +202,9 @@ func _draw() -> void:
 	draw_circle(reel + arm, 1.6, UiSkin.GOLD if _holding else UiSkin.WOOD_LIGHT)
 
 	var font := get_theme_default_font()
-	draw_string_outline(font, o + Vector2(-6, -12), "Câu cá!", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, 3, UiSkin.OUTLINE)
-	draw_string(font, o + Vector2(-6, -12), "Câu cá!", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, UiSkin.GOLD)
+	draw_string_outline(font, o + Vector2(-6, -12), "Câu cá!", HORIZONTAL_ALIGNMENT_LEFT, -1, UiSkin.FONT, 3, UiSkin.OUTLINE)
+	draw_string(font, o + Vector2(-6, -12), "Câu cá!", HORIZONTAL_ALIGNMENT_LEFT, -1, UiSkin.FONT, UiSkin.GOLD)
 	var hint := "Giữ C / Space / chuột trái để kéo thanh lên"
 	var hint_pos := Vector2(o.x - 150, frame.end.y + 12)
-	draw_string_outline(font, hint_pos, hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, 3, UiSkin.OUTLINE)
-	draw_string(font, hint_pos, hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, UiSkin.CREAM)
+	draw_string_outline(font, hint_pos, hint, HORIZONTAL_ALIGNMENT_LEFT, -1, UiSkin.FONT, 3, UiSkin.OUTLINE)
+	draw_string(font, hint_pos, hint, HORIZONTAL_ALIGNMENT_LEFT, -1, UiSkin.FONT, UiSkin.CREAM)

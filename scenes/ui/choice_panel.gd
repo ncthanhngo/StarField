@@ -20,13 +20,13 @@ func ask(title: String, subtitle: String, options: Array) -> void:
 		c.queue_free()
 	var t := Label.new()
 	t.text = title
-	t.add_theme_font_size_override("font_size", 16)
+	t.add_theme_font_size_override("font_size", UiSkin.FONT_BIG)
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_box.add_child(t)
 	if subtitle != "":
 		var s := Label.new()
 		s.text = subtitle
-		s.add_theme_font_size_override("font_size", 8)
+		s.add_theme_font_size_override("font_size", UiSkin.FONT)
 		s.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		s.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		s.custom_minimum_size = Vector2(300, 0)
@@ -42,7 +42,7 @@ func ask(title: String, subtitle: String, options: Array) -> void:
 		if o[2] != "":
 			var n := Label.new()
 			n.text = o[2]
-			n.add_theme_font_size_override("font_size", 7)
+			n.add_theme_font_size_override("font_size", UiSkin.FONT)
 			n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			_box.add_child(n)
 	if first != null:

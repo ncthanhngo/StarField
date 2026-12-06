@@ -2,6 +2,9 @@ class_name FxTextures
 extends RefCounted
 ## Small textures generated once at runtime: soft drop shadow, radial glow, 1px white.
 
+## Same colour as the shadows baked into the LimeZu buildings (docs/art-bible.md, 3.2).
+const SHADOW := Color("3a3a50")
+
 static var _shadow: Texture2D
 static var _glow: Texture2D
 static var _pixel: Texture2D
@@ -19,7 +22,7 @@ static func shadow() -> Texture2D:
 				if d < 1.0:
 					# Quantised falloff keeps the pixel-art look.
 					var a := 0.38 if d < 0.45 else (0.26 if d < 0.75 else 0.14)
-					img.set_pixel(x, y, Color(0.05, 0.08, 0.06, a))
+					img.set_pixel(x, y, Color(SHADOW, a))
 		_shadow = ImageTexture.create_from_image(img)
 	return _shadow
 

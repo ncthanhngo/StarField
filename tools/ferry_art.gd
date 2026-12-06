@@ -2,9 +2,10 @@ extends RefCounted
 ## Bến đò art for tools/generate_art.gd (through world_art.gd): the moored ferry boat
 ## (đò, 64x32, the ferryman at the stern) and the thatched riverside tea hut (quán nước, 64x64).
 
-const WOOD := Color("8b5a2b")
-const WOOD_HI := Color("b67c42")
-const WOOD_DARK := Color("3b2614")
+const P := preload("res://tools/art_palette.gd")
+const WOOD := P.WOOD
+const WOOD_HI := P.WOOD_HI
+const WOOD_DARK := P.WOOD_DARK
 const THATCH := Color("c8a050")
 
 var w # world_art.gd; w.g is the generator with the shape helpers

@@ -1,7 +1,7 @@
 class_name ForestArea
 extends Zone
-## Pine forest east of the farm, reached by the road past the shop. Painted onto the farm's
-## ground layer far off the map: a trail in from the west, a ring of dense border trees,
+## Pine forest west of the farm, past the boulder at its west exit. Painted onto the farm's
+## ground layer far off the map: a trail in from the east, a ring of dense border trees,
 ## and plenty of trees and rocks to harvest. Felled trees regrow over the nights.
 ## Its landmark is the waterfall (thác) in the north: a mossy rock face pouring into
 ## a pool where the stream fish live (ItemDB "falls"), reached by a spur off the trail.
@@ -29,14 +29,14 @@ func _init() -> void:
 	super("forest")
 	outdoor = true
 	bounds = Rect2(position, Vector2(SIZE * TILE))
-	entry_spot = position + Vector2(28, TRAIL_ROW * TILE + 18)
+	entry_spot = position + Vector2(SIZE.x * TILE - 28, TRAIL_ROW * TILE + 18)
 	_rng.seed = 5151
 
 
 func build(map: MapBuilder, ground: TileMapLayer) -> void:
 	var origin := Vector2i(position / TILE)
 	var trail: Dictionary = {}
-	for x in range(0, 26):
+	for x in range(14, SIZE.x):
 		for dy in 2:
 			trail[origin + Vector2i(x, TRAIL_ROW + dy)] = true
 	for y in range(POOL.end.y, TRAIL_ROW):
@@ -47,9 +47,9 @@ func build(map: MapBuilder, ground: TileMapLayer) -> void:
 		for d in [Vector2i.ZERO, Vector2i.UP, Vector2i.DOWN]:
 			_taken[c + d] = true
 	_make_falls(map, origin)
-	map.add_prop("Signpost", SIGN_TEX, position + Vector2(3 * TILE + 8, (TRAIL_ROW - 1) * TILE + 15),
+	map.add_prop("Signpost", SIGN_TEX, position + Vector2((SIZE.x - 4) * TILE + 8, (TRAIL_ROW - 1) * TILE + 15),
 		Rect2(-3, -4, 6, 4), Rect2(), 8.0)
-	_taken[origin + Vector2i(3, TRAIL_ROW - 1)] = true
+	_taken[origin + Vector2i(SIZE.x - 4, TRAIL_ROW - 1)] = true
 	_plant_trees(map, origin)
 	_scatter_rocks(origin)
 	for y in range(BORDER, SIZE.y - BORDER):
@@ -58,8 +58,8 @@ func build(map: MapBuilder, ground: TileMapLayer) -> void:
 				free_cells.append(origin + Vector2i(x, y))
 	_scatter_decor(map, origin)
 	add_edges(SIZE)
-	add_exit(Rect2(0, TRAIL_ROW * TILE, 8, 32))
-	exit_hint = [position + Vector2(16, TRAIL_ROW * TILE + 16), "Lối về → Nông trại (đi tiếp về phía Tây)"]
+	add_exit(Rect2(SIZE.x * TILE - 8, TRAIL_ROW * TILE, 8, 32))
+	exit_hint = [position + Vector2(SIZE.x * TILE - 16, TRAIL_ROW * TILE + 16), "Lối về → Nông trại (đi tiếp về phía Đông)"]
 	falls_hint = [position + Vector2(SPUR_COL * TILE, POOL.end.y * TILE + 8),
 		"Thác Rừng Thông: hồ có cá bống suối và cá anh vũ hiếm"]
 
