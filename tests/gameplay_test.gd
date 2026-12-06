@@ -1337,6 +1337,45 @@ func _test_landmarks(farm, gs, gt) -> void:
 	check(gs.energy == 100 + farm.BANYAN_REST, "resting under the banyan gives energy once a day")
 	main.get_node("HUD")._close_modal()
 
+	print("[scenery]")
+	var sc = farm.scenery
+	var said := [""]
+	var listen := func(_who: String, text: String) -> void: said[0] = text
+	farm.dialogue_requested.connect(listen)
+	sc.forecast()
+	farm.dialogue_requested.disconnect(listen)
+	main.get_node("HUD")._close_modal()
+	var tomorrow: String = gt.WEATHER_NAMES[gt.weather_for(gt.day + 1)].to_lower()
+	check(said[0].contains(tomorrow), "the lighthouse keeper tells tomorrow's weather")
+	gs.remove_item("corn", gs.count_of("corn"))
+	gs.remove_item("bot_bap", gs.count_of("bot_bap"))
+	gs.add_item("corn", 5)
+	sc.use_mill()
+	check(gs.count_of("corn") == 0 and sc.mill_corn == 5, "corn goes into the water mill")
+	sc.use_mill()
+	check(gs.count_of("bot_bap") == 0, "the flour is not ready the same day")
+	farm.advance_day()
+	sc.use_mill()
+	check(gs.count_of("bot_bap") == 5 and sc.mill_flour == 0 and sc.mill_corn == 0, "the mill gives corn flour the next morning")
+	check(load("res://scripts/save_game.gd").capture(farm).mill == [0, 0], "the mill is saved")
+	var map = farm.map
+	var dock: Vector2 = map.return_spots["sea_isle"]
+	check(_reachable(farm, map.home_spot).has(_cell_of(dock)), "a path leads to the boat at the dock")
+	gs.set_energy(100)
+	farm.go_to("sea_isle")
+	await physics_frame
+	var isle = farm.sea_isle
+	check(farm.zone == "sea_isle" and isle.bounds.has_point(farm.player.global_position), "the boat rows out to the sea isle")
+	var sea_fish := 0
+	for c: Vector2i in map.fishable:
+		if isle.bounds.has_point(Vector2(c * 16)):
+			sea_fish += 1
+	var rng := RandomNumberGenerator.new()
+	check(sea_fish > 50 and load("res://scripts/data/item_db.gd").roll_fish(rng, 0.0, "sea").id in ["fish_thu", "fish_muc", "fish_mu"],
+		"sea fish live round the sea isle")
+	farm.go_to("farm")
+	check(farm.player.global_position == dock, "rowing back lands on the dock")
+
 
 # --- the third street: clinic, school, đình, homes ---------------------------------------
 

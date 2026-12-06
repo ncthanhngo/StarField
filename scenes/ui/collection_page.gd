@@ -8,7 +8,7 @@ extends PanelContainer
 ## Things not found yet show as "???".
 
 const DIM := Color("8a7a66")
-const PLACES := {"river": "sông", "pond": "ao làng", "falls": "thác Rừng Thông", "islet": "cồn giữa sông"}
+const PLACES := {"river": "sông", "pond": "ao làng", "falls": "thác Rừng Thông", "islet": "cồn giữa sông", "sea": "biển quanh Hòn Đảo Xa"}
 
 var section := "fish"
 var _grid: GridContainer

@@ -63,6 +63,7 @@ static func capture(farm: Farm) -> Dictionary:
 		"forage": farm.forage.save_state(),
 		"progress": Progress.save_state(),
 		"placed": farm.placeables.save_state(),
+		"mill": farm.scenery.save_state(),
 		"layout": LAYOUT,
 	}
 
@@ -86,6 +87,7 @@ static func apply(farm: Farm, state: Dictionary) -> void:
 	farm.livestock.load_state(state.livestock)
 	farm.forage.load_state(state.forage)
 	farm.placeables.load_state(state.get("placed", []))
+	farm.scenery.load_state(state.get("mill", []))
 	Progress.load_state(state.progress)
 
 

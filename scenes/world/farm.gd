@@ -52,6 +52,7 @@ var _charge: Dictionary = {}
 var town: TownArea
 var ferry: FerryArea
 var islet: IsletArea
+var sea_isle: SeaIsleArea
 var zones: Dictionary = {} # zone id -> Zone
 var zone := "farm"
 ## In a room (house, greenhouse, coop, cave); false on the farm and in the forest.
@@ -62,6 +63,7 @@ var social := Social.new(self)
 var games: FestivalGames
 var placeables: Placeables
 var services: TownServices
+var scenery := FarmScenery.new(self)
 var mine: Mine
 var _mail_day := 0 # last day letters were delivered
 var _rested_day := 0 # last day the player rested under the banyan
@@ -123,7 +125,7 @@ func _ready() -> void:
 	forage = Forage.new()
 	forage.name = "Forage"
 	add_child(forage)
-	forage.shore_cells = ferry.shore_cells + islet.shore_cells
+	forage.shore_cells = ferry.shore_cells + islet.shore_cells + sea_isle.shore_cells
 	forage.shore_cells.append_array(map.islands.keys())
 	forage.shore_cells.append_array(map.sand.keys())
 	forage.setup(self, forest.free_cells)
@@ -167,6 +169,7 @@ func _ready() -> void:
 	ferry.boat.interacted.connect(_ask_ferry)
 	islet.boat.interacted.connect(func() -> void: travel_requested.emit("ferry", true))
 	islet.shrine.interacted.connect(islet.light_incense)
+	sea_isle.boat.interacted.connect(func() -> void: travel_requested.emit("farm", true))
 	town.ferry_reached.connect(func() -> void: if zone == "town": travel_requested.emit("ferry", true))
 	services = TownServices.new(self)
 	for id: String in town.building_doors:
@@ -174,6 +177,7 @@ func _ready() -> void:
 	map.well.interacted.connect(tools.refill_from_well)
 	map.banyan.interacted.connect(_rest_at_banyan)
 	map.shop.interacted.connect(_open_shop.bind("seeds"))
+	scenery.connect_landmarks(map.landmarks)
 	_build_bounds()
 	_fit_camera()
 	player.action_pressed.connect(_on_player_action)
@@ -445,6 +449,7 @@ func advance_day() -> void:
 			GameState.notify("Sang mùa %s: %d cây trái mùa ngoài trời đã héo." % [GameTime.season_name(tomorrow), lost])
 	_spread_weeds()
 	livestock.advance_day()
+	scenery.advance_day()
 	resources.on_new_day()
 	mine.reset()
 	forage.on_new_day(tomorrow, new_season)
@@ -537,7 +542,7 @@ func leave_house() -> void:
 ## Moves the player to zone `target`; "farm" puts them back outside the door they used.
 func go_to(target: String) -> void:
 	if target == "farm":
-		var facing: Vector2i = {"forest": Vector2i.LEFT, "town": Vector2i.UP}.get(zone, Vector2i.DOWN)
+		var facing: Vector2i = {"forest": Vector2i.RIGHT, "town": Vector2i.LEFT}.get(zone, Vector2i.DOWN)
 		_set_zone("farm", map.return_spots.get(zone, map.home_spot), facing)
 	elif target == "town" and zone.begins_with("shop_"): # out of a shop onto its street
 		_set_zone("town", town.door_spot(zone.trim_prefix("shop_")), Vector2i.DOWN)
@@ -705,12 +710,13 @@ func _build_zones() -> void:
 	town = TownArea.new()
 	ferry = FerryArea.new()
 	islet = IsletArea.new()
+	sea_isle = SeaIsleArea.new()
 	var rooms: Array[Zone] = []
 	for id: String in TownArea.SHOP_FRAMES:
 		var room := ShopInterior.new(id)
 		town.shop_rooms[id] = room
 		rooms.append(room)
-	for z: Zone in [interior, greenhouse, coop, cave, forest, town, ferry, islet] + rooms:
+	for z: Zone in [interior, greenhouse, coop, cave, forest, town, ferry, islet, sea_isle] + rooms:
 		zones[z.zone_id] = z
 		add_child(z)
 		move_child(z, entities.get_index())
@@ -718,6 +724,7 @@ func _build_zones() -> void:
 	town.build(map, ground)
 	ferry.build(map, ground)
 	islet.build(map, ground)
+	sea_isle.build(map, ground)
 
 
 ## What to tell the player about the spot in front of them (HUD prompt), or "".

@@ -13,6 +13,7 @@ const CAVE_TEX: Texture2D = preload("res://assets/sprites/cave_mouth.png")
 const SIGN_TEX: Texture2D = preload("res://assets/sprites/signpost.png")
 const TILE := 16
 ## Scenery: marker -> [sprite, solid rect from the foot, shadow width (0: baked in)].
+## Those in LANDMARK_USE get an Interactable: [prompt, offset from the foot, size] (FarmScenery).
 const SCENERY := {
 	"lighthouse": ["res://assets/sprites/lighthouse.png", Rect2(-12, -14, 24, 12), 0.0],
 	"windmill": ["res://assets/sprites/windmill.png", Rect2(-14, -16, 28, 14), 0.0],
@@ -20,6 +21,12 @@ const SCENERY := {
 	"tower": ["res://assets/sprites/watchtower.png", Rect2(-14, -10, 28, 8), 0.0],
 	"cabin": ["res://assets/sprites/cabin.png", Rect2(-38, -42, 76, 30), 0.0],
 	"boat": ["res://assets/sprites/boat.png", Rect2(), 0.0],
+}
+
+const LANDMARK_USE := {
+	"lighthouse": ["Hải đăng: hỏi thời tiết ngày mai", Vector2(0, 2), Vector2(24, 10)],
+	"watermill": ["Cối xay nước", Vector2(-10, 2), Vector2(20, 10)],
+	"boat": ["Thuyền: chèo ra Hòn Đảo Xa", Vector2(0, -8), Vector2(40, 20)],
 }
 
 var b: MapBuilder
@@ -153,6 +160,13 @@ func _make_scenery() -> void:
 		for cell: Vector2i in b.layout.markers.get(id, []):
 			var foot := Vector2(cell * TILE) + Vector2(8, 16)
 			var prop := b.add_prop(id.capitalize(), load(spec[0]), foot, spec[1], Rect2(), spec[2])
+			if LANDMARK_USE.has(id):
+				var use: Array = LANDMARK_USE[id]
+				var area := b._add_interactable(prop, use[0], use[1], use[2])
+				area.needs_interact = true
+				b.landmarks[id] = area
+			if id == "boat": # back from the sea isle: on the dock, beside the boat
+				b.return_spots["sea_isle"] = Vector2((cell + Vector2i.LEFT) * TILE) + Vector2(8, 8)
 			var tex: Texture2D = (prop.get_node("Sprite") as Sprite2D).texture
 			var size := Vector2i(ceili(tex.get_width() / float(TILE)), ceili(tex.get_height() / float(TILE)))
 			var r := Rect2i(cell.x - size.x / 2, cell.y - size.y + 1, size.x, size.y)

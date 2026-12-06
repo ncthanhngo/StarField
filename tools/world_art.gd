@@ -1165,6 +1165,36 @@ func draw_icon(c: Image, idx: int) -> void:
 			g._line(c, 7, 2, 7, 14, Color("f4ecc0"))
 			g._line(c, 3, 8, 14, 8, Color("8b5a2b"))
 			g._px(c, 14, 8, Color("e8e8f0"))
+		80: # bột bắp: a cloth sack of corn flour, tied at the top
+			g._ellipse(c, 8, 10.5, 5.5, 4.5, P.TRIM)
+			g._rect(c, 5, 4, 6, 4, P.TRIM)
+			g._rect(c, 6, 5, 4, 1, P.WOOD)
+			g._ellipse(c, 8, 10, 2.2, 2.6, P.PRODUCE[2])
+			g._px(c, 7, 9, P.PRODUCE[2].lightened(0.3))
+			g._ellipse(c, 9.5, 12.5, 3.5, 1.2, P.SAND[0])
+		81, 83: # cá thu (blue, striped back) and cá mú (red-brown, spotted, bigger)
+			var body: Color = P.WATER[1] if idx == 81 else P.ROOF[1]
+			var big := 0.0 if idx == 81 else 0.7
+			g._ellipse(c, 7, 8, 5 + big, 3 + big, body)
+			g._ellipse(c, 7, 9.5, 4, 1.3, P.WATER[4] if idx == 81 else P.ROOF[3])
+			for x in range(11, 15):
+				var h := x - 10
+				g._rect(c, x, 8 - h, 1, h * 2 + 1, body.darkened(0.15))
+			if idx == 81:
+				for x in [5, 7, 9]:
+					g._line(c, x, 5, x + 1, 7, P.WATER[0])
+			else:
+				for p: Vector2i in [Vector2i(6, 7), Vector2i(9, 6), Vector2i(8, 9), Vector2i(10, 8)]:
+					g._px(c, p.x, p.y, P.ROOF[0])
+			g._px(c, 4, 7, P.OUTLINE)
+		82: # mực: a squid, mantle up, tentacles down
+			g._ellipse(c, 8, 6, 3.5, 4.5, P.SAND[2])
+			g._rect(c, 5, 1, 6, 2, P.SAND[1])
+			for x in [5, 7, 9, 11]:
+				g._line(c, x, 10, x + (x - 8) / 2, 14, P.SAND[1])
+			g._px(c, 7, 8, P.OUTLINE)
+			g._px(c, 9, 8, P.OUTLINE)
+			g._ellipse(c, 7, 5, 1, 2, P.TRIM)
 		74, 75, 76, 78: # sword tiers: rusty, copper, iron, gold blades
 			var blade: Color = {74: Color("9a6a4a"), 75: Color("e08a3a"), 76: Color("c8d0d8"), 78: Color("f2c230")}[idx]
 			g._line(c, 4, 12, 13, 3, blade)

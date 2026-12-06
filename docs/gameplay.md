@@ -36,7 +36,10 @@ Bố cục kiểu "trang trại trên cao nguyên ven biển": ba bậc đất n
   - 3 gốc cây lớn (2×2 ô) rải trên bậc giữa. Rìu thường không chặt nổi, cần Rìu đồng.
 - **Bờ biển (bậc dưới):** đường ven biển, bãi cát phía Đông, cầu tàu gỗ có thuyền neo. Mũi đất phía Tây có hải đăng. Đảo đá giữa vịnh có cầu gỗ dẫn ra: đảo là bến câu, không cuốc được, sáng ra có vỏ sò và hến dạt vào (cả trên bãi cát).
 - **Cảnh vật:** rừng trên đồi và các bìa không chặt được; cây rải bên trong thì chặt được. Bên trong có cỏ nhiều sắc độ, hoa dại, khóm hoa, bụi, đá, nấm và gốc cây. Lá súng nổi trên suối và hồ.
-- Hải đăng, cối xay gió, cối xay nước, tháp canh, nhà hàng xóm và chiếc thuyền hiện chỉ để trang trí.
+- **Hải đăng:** bấm vào để ông gác hải đăng báo thời tiết ngày mai (kèm lễ hội, đổi mùa).
+- **Cối xay nước:** bỏ bắp vào (tối đa 20, lấy từ túi), sáng hôm sau ra bấy nhiêu **bột bắp** (80G). Mỗi lần một mẻ; trạng thái lưu cùng game.
+- **Thuyền ở cầu tàu:** chèo ra **Hòn Đảo Xa** (`scenes/world/sea_isle_area.gd`, tốn 20 thể lực): đảo đá giữa biển, sáng ra có vỏ sò/hến trên bãi. Biển quanh đảo có cá riêng: cá thu (thường), mực (hiếm), cá mú (huyền thoại). Lên thuyền ở bến đảo để về cầu tàu.
+- Cối xay gió, tháp canh và nhà hàng xóm hiện chỉ để trang trí.
 
 ## Hình ảnh, hiệu ứng và âm thanh
 

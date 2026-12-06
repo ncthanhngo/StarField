@@ -45,6 +45,7 @@ const ITEMS := {
 	"melon": {"name": "Dưa hấu", "type": TYPE_CROP, "icon": 35, "sell": 250},
 	"pumpkin": {"name": "Bí đỏ", "type": TYPE_CROP, "icon": 36, "sell": 320},
 	"eggplant": {"name": "Cà tím", "type": TYPE_CROP, "icon": 37, "sell": 60},
+	"bot_bap": {"name": "Bột bắp", "type": TYPE_MATERIAL, "icon": 80, "sell": 80}, # from the water mill
 
 	"wild_leek": {"name": "Hành dại", "type": TYPE_FORAGE, "icon": 38, "sell": 60, "energy": 40},
 	"wild_daisy": {"name": "Cúc dại", "type": TYPE_FORAGE, "icon": 39, "sell": 30},
@@ -63,6 +64,9 @@ const ITEMS := {
 	"fish_bong": {"name": "Cá bống suối", "type": TYPE_FISH, "icon": 68, "sell": 40},
 	"fish_anh_vu": {"name": "Cá anh vũ", "type": TYPE_FISH, "icon": 69, "sell": 260},
 	"fish_bong_lau": {"name": "Cá bông lau", "type": TYPE_FISH, "icon": 70, "sell": 120},
+	"fish_thu": {"name": "Cá thu", "type": TYPE_FISH, "icon": 81, "sell": 80},
+	"fish_muc": {"name": "Mực", "type": TYPE_FISH, "icon": 82, "sell": 110},
+	"fish_mu": {"name": "Cá mú", "type": TYPE_FISH, "icon": 83, "sell": 260},
 
 	"wood": {"name": "Gỗ", "type": TYPE_MATERIAL, "icon": 19, "sell": 2, "price": 10},
 	"stone": {"name": "Đá", "type": TYPE_MATERIAL, "icon": 20, "sell": 2, "price": 10},
@@ -148,9 +152,12 @@ const FISH := [
 	{"id": "fish_bong", "weight": 40, "difficulty": 0.35, "motion": "dart", "size": [8, 18], "rarity": 0, "where": ["falls"]},
 	{"id": "fish_anh_vu", "weight": 6, "difficulty": 0.95, "motion": "dart", "size": [30, 70], "rarity": 2, "where": ["falls"]},
 	{"id": "fish_bong_lau", "weight": 14, "difficulty": 0.7, "motion": "sinker", "size": [40, 110], "rarity": 1, "where": ["islet"]},
+	{"id": "fish_thu", "weight": 40, "difficulty": 0.45, "motion": "smooth", "size": [30, 70], "rarity": 0, "where": ["sea"]},
+	{"id": "fish_muc", "weight": 25, "difficulty": 0.6, "motion": "sinker", "size": [15, 40], "rarity": 1, "where": ["sea"]},
+	{"id": "fish_mu", "weight": 8, "difficulty": 0.9, "motion": "dart", "size": [40, 120], "rarity": 2, "where": ["sea"]},
 ]
 ## "where": the waters a fish lives in: "river" (farm and ferry), "pond" (village pond),
-## "falls" (the pool under the forest waterfall), "islet" (round the islet; every river fish
+## "falls" (the pool under the forest waterfall), "sea" (round Hòn Đảo Xa), "islet" (round the islet; every river fish
 ## lives there too). Default: river and pond.
 ## The sword by tier (GameState.tool_power("kiem")): name, icon, damage per hit on the
 ## mine's creatures.

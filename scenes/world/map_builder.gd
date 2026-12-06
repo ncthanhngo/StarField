@@ -92,6 +92,7 @@ var bridge_cells: Dictionary = {} # cell -> true, for wooden footsteps
 var islands: Dictionary = {} # land cells of islands off the coast (fishing spots)
 var creek_cells: Dictionary = {} # stream and pond water (freezes in winter)
 var path_cells: Dictionary = {}
+var landmarks: Dictionary = {} # scenery id -> Interactable (lighthouse, watermill, boat, cabin)
 
 var _ground: TileMapLayer
 var _water: TileMapLayer

@@ -83,6 +83,7 @@ const ZONE_ORIGINS := {
 	"town": Vector2(6720, 0),
 	"ferry": Vector2(7600, 0),
 	"islet": Vector2(8480, 0),
+	"sea_isle": Vector2(9200, 0),
 	"shop_general": Vector2(1600, 1100),
 	"shop_blacksmith": Vector2(2208, 1100),
 	"shop_carpenter": Vector2(2816, 1100),
@@ -91,7 +92,7 @@ const ZONE_ORIGINS := {
 }
 const ZONE_NAMES := {
 	"farm": "Nông trại", "house": "Nhà", "greenhouse": "Nhà kính", "coop": "Chuồng gà",
-	"cave": "Hang đá", "forest": "Rừng Thông", "town": "Làng Bến Sông", "ferry": "Bến Đò", "islet": "Cồn Giữa Sông",
+	"cave": "Hang đá", "forest": "Rừng Thông", "town": "Làng Bến Sông", "ferry": "Bến Đò", "islet": "Cồn Giữa Sông", "sea_isle": "Hòn Đảo Xa",
 	"shop_general": "Tạp Hóa Bà Sáu", "shop_blacksmith": "Lò Rèn Đá Đỏ", "shop_carpenter": "Xưởng Mộc Gió Tây",
 	"shop_ranch": "Trại Gà Đồi Cỏ", "shop_diner": "Quán Cơm Ven Sông",
 }
