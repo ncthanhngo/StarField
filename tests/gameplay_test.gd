@@ -1577,6 +1577,31 @@ func _test_monsters(farm, gs) -> void:
 	other.node.position = farm.cell_center(Vector2i((other.node.position / 16.0).floor()))
 	farm.tools.use("kiem_dong", Vector2i((other.node.position / 16.0).floor()))
 	check(other.hp == other_hp - 5 or not mons.live.has(other), "the copper sword hits for 5")
+	var SDB = load("res://scripts/data/shop_db.gd")
+	gs.add_gold(5000)
+	var swords: int = gs.count_of("kiem_sat")
+	check(SDB.buy_item("kiem_sat", 1) != "" and gs.count_of("kiem_sat") == swords, "the iron sword needs iron ore")
+	gs.add_item("iron_ore", 5)
+	var gold: int = gs.gold
+	check(SDB.buy_item("kiem_sat", 1) == "" and gs.count_of("kiem_sat") == swords + 1 and gs.count_of("iron_ore") == 0
+		and gs.gold == gold - 2000, "iron sword: 2000G + 5 iron ore")
+	var base: int = gs.max_health()
+	var mining: int = pr.xp.mining
+	pr.xp.mining = 100000
+	check(gs.max_health() > base and gs.max_health() == gs.MAX_HEALTH + gs.HEALTH_PER_MINING_LEVEL * pr.level("mining"),
+		"more health with every Mining level")
+	pr.xp.mining = mining
+	gs.add_item("stone", 10)
+	var tools_before: int = gs.count_of("pickaxe") + gs.count_of("axe") + gs.count_of("hoe")
+	gs.hurt(gs.health)
+	check(gs.knocked_out, "out of health: knocked out")
+	gs.knocked_out = false
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1
+	var lost: Array = gs.lose_items(rng)
+	check(lost.size() > 0 and lost.size() <= gs.KNOCKOUT_STACKS
+		and gs.count_of("pickaxe") + gs.count_of("axe") + gs.count_of("hoe") == tools_before, "a knock-out costs some items, never tools")
+	gs.heal(gs.max_health())
 	farm.go_to("farm")
 	farm.go_to("cave")
 	check(mons.live.is_empty() and farm.mine.level() == 1, "walking back in: floor 1, no creatures")

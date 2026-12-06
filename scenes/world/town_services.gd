@@ -28,7 +28,7 @@ func clinic() -> void:
 	if h < CLINIC_HOURS[0] or h >= CLINIC_HOURS[1]:
 		GameState.notify("Trạm y tế mở cửa từ %d:00 tới %d:00." % CLINIC_HOURS)
 		return
-	if GameState.energy >= GameState.MAX_ENERGY and GameState.health >= GameState.MAX_HEALTH:
+	if GameState.energy >= GameState.MAX_ENERGY and GameState.health >= GameState.max_health():
 		farm.dialogue_requested.emit("Trạm y tế", "Y tá đo huyết áp cho bạn: khoẻ re! Không cần khám đâu.")
 		return
 	farm.choice_requested.emit("Trạm y tế", "Khám và truyền nước: hồi đầy thể lực và máu, giá %dG." % CLINIC_FEE,
@@ -43,7 +43,7 @@ func heal() -> bool:
 		Sfx.play("error")
 		return false
 	GameState.add_energy(GameState.MAX_ENERGY)
-	GameState.heal(GameState.MAX_HEALTH)
+	GameState.heal(GameState.max_health())
 	Sfx.play("eat")
 	GameState.notify("Khám xong, người khoẻ hẳn ra.")
 	return true

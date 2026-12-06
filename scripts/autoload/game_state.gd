@@ -15,8 +15,12 @@ const HOTBAR_SIZE := 9
 const INVENTORY_SIZE := 27
 const MAX_ENERGY := 500
 ## Health: only the mine's creatures take it (hurt). Full again every morning, so it is not
-## saved; food and the clinic bring it back up.
+## saved; food and the clinic bring it back up. The maximum grows with the Mining level
+## (max_health).
 const MAX_HEALTH := 100
+const HEALTH_PER_MINING_LEVEL := 5
+## Knocked out in the mine: a few random stacks (never tools) lose half of what they hold.
+const KNOCKOUT_STACKS := 3
 const START_GOLD := 500
 ## At 0 energy the player is exhausted (walks slowly) but may keep working, down to this.
 const EXHAUSTED_LIMIT := -75
@@ -28,6 +32,8 @@ const CAN_CAPACITY := 40 # waterings per full basic watering can (times its tier
 var gold := START_GOLD
 var energy := MAX_ENERGY
 var health := MAX_HEALTH
+## Health ran out (not energy): the night's collapse also costs some items (lose_items).
+var knocked_out := false
 var selected := 0
 ## Each slot is null or {"id": String, "count": int}.
 var slots: Array = []
@@ -236,17 +242,38 @@ func use_energy(amount: int) -> bool:
 ## A creature's hit. At 0 health the player collapses like at the end of their strength.
 func hurt(amount: int) -> void:
 	health = maxi(health - amount, 0)
-	health_changed.emit(health, MAX_HEALTH)
+	health_changed.emit(health, max_health())
 	if health == 0:
+		knocked_out = true
 		collapsed.emit()
 
 
 ## Returns how much health was gained (up to the maximum).
 func heal(amount: int) -> int:
-	var gained := clampi(amount, 0, MAX_HEALTH - health)
+	var gained := clampi(amount, 0, max_health() - health)
 	health += gained
-	health_changed.emit(health, MAX_HEALTH)
+	health_changed.emit(health, max_health())
 	return gained
+
+
+func max_health() -> int:
+	return MAX_HEALTH + HEALTH_PER_MINING_LEVEL * Progress.level("mining")
+
+
+## After a knock-out: up to KNOCKOUT_STACKS random non-tool stacks lose half (rounded up).
+## Returns what went: [[id, count], ...].
+func lose_items(rng: RandomNumberGenerator) -> Array:
+	var stacks: Array = []
+	for i in slots.size():
+		if slots[i] != null and ItemDB.get_type(slots[i].id) != ItemDB.TYPE_TOOL:
+			stacks.append(i)
+	var lost: Array = []
+	for n in mini(KNOCKOUT_STACKS, stacks.size()):
+		var i: int = stacks.pop_at(rng.randi() % stacks.size())
+		var count := ceili(slots[i].count / 2.0)
+		lost.append([slots[i].id, count])
+		remove_at(i, count)
+	return lost
 
 
 func is_exhausted() -> bool:

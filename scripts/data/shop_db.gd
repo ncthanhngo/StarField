@@ -19,6 +19,9 @@ const SHOPS := {
 	"diner": {"name": "Quán Cơm Ven Sông", "hours": [10, 23], "stock": ["ginger_tea", "bread", "fish_rice"]},
 }
 
+## Bag items that also take ore at the counter: id -> [ore item, count] per item bought.
+const ITEM_ORE := {"kiem_dong": ["copper_ore", 5], "kiem_sat": ["iron_ore", 5]}
+
 ## Things sold once at a time that are not bag items.
 ## Tool upgrades: tool, power (the tier it reaches, one step at a time: copper 2, iron 3,
 ## gold 4; each hit counts `power` times), ore: how many of ore_item it also takes.
@@ -73,6 +76,23 @@ static func is_open(id: String, hour: float) -> bool:
 static func hours_text(id: String) -> String:
 	var h: Array = shop(id).get("hours", [])
 	return "" if h.is_empty() else "%d:00–%d:00" % [h[0], h[1]]
+
+
+## Buys `n` of item `id`: the gold, plus ore for the items in ITEM_ORE. Returns "" or why not.
+static func buy_item(id: String, n: int) -> String:
+	var cost: int = ItemDB.get_item(id).price * n
+	var ore: Array = ITEM_ORE.get(id, ["", 0])
+	if not GameState.can_fit(id):
+		return "Túi đồ đã đầy!"
+	if GameState.gold < cost:
+		return "Không đủ Gold!"
+	if ore[1] > 0 and GameState.count_of(ore[0]) < ore[1] * n:
+		return "Cần %d %s" % [ore[1] * n, ItemDB.get_item_name(ore[0]).to_lower()]
+	GameState.spend_gold(cost)
+	if ore[1] > 0:
+		GameState.remove_item(ore[0], ore[1] * n)
+	GameState.add_item(id, n)
+	return ""
 
 
 static func is_service(id: String) -> bool:

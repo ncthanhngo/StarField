@@ -230,7 +230,7 @@ func _use_seed(seed_id: String, cell: Vector2i) -> void:
 ## Eats one of the selected food: energy back, unless already full.
 func eat_selected() -> void:
 	var id := GameState.selected_id()
-	if GameState.energy >= GameState.MAX_ENERGY and GameState.health >= GameState.MAX_HEALTH:
+	if GameState.energy >= GameState.MAX_ENERGY and GameState.health >= GameState.max_health():
 		GameState.notify("Bạn đang no và khỏe, chưa cần ăn.")
 		return
 	var energy: int = ItemDB.get_item(id).energy

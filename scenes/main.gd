@@ -45,7 +45,7 @@ func _greet(resumed: bool) -> void:
 
 func _process(_delta: float) -> void:
 	hud.set_prompt("" if GameState.is_input_locked() else farm.prompt_text())
-	hud.show_health(farm.zone == "cave" or GameState.health < GameState.MAX_HEALTH)
+	hud.show_health(farm.zone == "cave" or GameState.health < GameState.max_health())
 
 
 ## Door or map exit: ask first when needed, then fade out, move the player, fade back in.
@@ -98,7 +98,7 @@ func _ask_sleep() -> void:
 
 ## Ends the day: fade out, grow crops, pay for the shipping bin, start the next day.
 ## Energy comes back in full only after an early night (GameState.wake_energy); passing
-## out also costs a fee.
+## out also costs a fee, and being knocked out in the mine some items (GameState.lose_items).
 func sleep(passed_out: bool) -> void:
 	if _sleeping:
 		return
@@ -112,10 +112,16 @@ func sleep(passed_out: bool) -> void:
 	farm.advance_day()
 	var earned := GameState.collect_shipping()
 	var fee := GameState.charge_pass_out_fee() if passed_out else 0
+	var lost: Array = []
+	if GameState.knocked_out:
+		GameState.knocked_out = false
+		var rng := RandomNumberGenerator.new()
+		rng.randomize()
+		lost = GameState.lose_items(rng)
 	var wake := GameState.wake_energy(bedtime, passed_out)
 	GameTime.start_new_day()
 	GameState.set_energy(wake)
-	GameState.heal(GameState.MAX_HEALTH)
+	GameState.heal(GameState.max_health())
 	farm.place_player_at_home()
 	Progress.check_achievements()
 	await get_tree().create_timer(0.4).timeout
@@ -128,6 +134,9 @@ func sleep(passed_out: bool) -> void:
 	_sleeping = false
 	Sfx.play("new_day")
 	var note := "Bạn ngất đi, được người qua đường đưa về nhà (tiền thuốc -%dG). " % fee if passed_out else ""
+	if not lost.is_empty():
+		note += "Lúc ngất trong mỏ bạn đánh rơi: %s. " % ", ".join(lost.map(func(l: Array) -> String:
+			return "%d %s" % [l[1], ItemDB.get_item_name(l[0])]))
 	var sold := "Thùng bán: +%dG. " % earned if earned > 0 else ""
 	var rest := "Thể lực đã hồi đầy!" if wake >= GameState.MAX_ENERGY else "Ngủ chưa đủ, thể lực %d/%d." % [
 		wake, GameState.MAX_ENERGY]

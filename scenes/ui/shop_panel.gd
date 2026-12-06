@@ -84,6 +84,9 @@ func _describe(id: String) -> String:
 		return "%s  %s\n%s" % [s.name, cost, note]
 	var data := ItemDB.get_item(id)
 	var line := "%s  %dG" % [data.name, data.price]
+	if ShopDB.ITEM_ORE.has(id):
+		var ore: Array = ShopDB.ITEM_ORE[id]
+		line += " + %d %s" % [ore[1], ItemDB.get_item_name(ore[0]).to_lower()]
 	match data.type:
 		ItemDB.TYPE_SEED:
 			var crop: Dictionary = ItemDB.CROPS[data.crop]
@@ -98,15 +101,11 @@ func _describe(id: String) -> String:
 
 func _buy(id: String, n: int) -> void:
 	var cost: int = ItemDB.get_item(id).price * n
-	if not GameState.can_fit(id):
-		GameState.notify("Túi đồ đã đầy!")
+	var why := ShopDB.buy_item(id, n)
+	if why != "":
+		GameState.notify(why)
 		Sfx.play("error")
 		return
-	if not GameState.spend_gold(cost):
-		GameState.notify("Không đủ Gold!")
-		Sfx.play("error")
-		return
-	GameState.add_item(id, n)
 	GameState.notify("Đã mua %d %s (-%dG)" % [n, ItemDB.get_item_name(id), cost])
 	Sfx.play("coin")
 
