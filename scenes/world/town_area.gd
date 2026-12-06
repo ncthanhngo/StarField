@@ -120,6 +120,7 @@ func build(map: MapBuilder, ground: TileMapLayer) -> void:
 	_mark(Rect2i(LANE_COL + 1, SIZE.y - 3, 1, 1))
 	_plant_trees(map)
 	_make_festival_props(map)
+	_scatter_decor(map)
 	_build_grid()
 	for id in TownDB.VILLAGER_ORDER:
 		var v := Villager.new()
@@ -436,6 +437,16 @@ func _plant_trees(map: MapBuilder) -> void:
 			Rect2(), tex.get_width() * 0.62)
 		(tree.get_node("Sprite") as Sprite2D).material = map.sway(1.4 if h >= 4 else 0.9)
 		_mark(base)
+
+
+## Flowers, tufts and grass patches on the open grass between the streets.
+func _scatter_decor(map: MapBuilder) -> void:
+	for i in 110:
+		var c := Vector2i(_rng.randi_range(1, SIZE.x - 2), _rng.randi_range(1, SIZE.y - 2))
+		if _hits(Rect2i(c.x, c.y - 1, 1, 2)):
+			continue
+		var list: Array = [DecorCatalog.FLOWERS, DecorCatalog.TUFTS, DecorCatalog.GRASS_PATCHES][i % 3]
+		map._ground_decal(DecorCatalog.pick(list, _rng), _world(c) + Vector2(8, 14))
 
 
 func _world(local: Vector2i) -> Vector2:

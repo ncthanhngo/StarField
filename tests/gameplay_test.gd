@@ -1116,6 +1116,8 @@ func _test_weather_and_villagers(main: Node, farm, gs, gt, spot: Vector2i) -> vo
 	_test_town_buildings(farm, gs, gt)
 	await _test_mine(farm, gs)
 	await _test_ferry(farm, gs)
+	await _test_falls_and_islet(farm, gs, gt)
+	_test_tool_tiers(farm, gs)
 	gt.day = 1
 	farm.go_to("farm")
 
@@ -1334,6 +1336,11 @@ func _test_mine(farm, gs) -> void:
 	for i in 400:
 		top[WDB.pick_cave_rock(rng, 1)] = true
 	check(deep.has("amethyst_rock") and deep.has("quartz_rock") and not top.has("quartz_rock"), "gems only show up deeper down")
+	var mid := {}
+	for i in 400:
+		mid[WDB.pick_cave_rock(rng, WDB.IRON_FLOOR)] = true
+	check(mid.has("iron_rock") and not mid.has("gold_rock") and deep.has("gold_rock") and not top.has("iron_rock"),
+		"iron from floor 6, gold from floor 12")
 	gs.upgrade_tool("pickaxe")
 	gs.set_energy(gs.MAX_ENERGY)
 	var guard := 0
@@ -1394,3 +1401,80 @@ func _test_ferry(farm, gs) -> void:
 	farm.go_to("town")
 	check(farm.zone == "town" and farm.player.global_position == farm.town.south_spot, "back up the lane into the village")
 	farm.go_to("farm")
+
+
+# --- forest waterfall, the islet, tool tiers -----------------------------------------
+
+func _test_falls_and_islet(farm, gs, gt) -> void:
+	print("[waterfall & islet]")
+	var IDB = load("res://scripts/data/item_db.gd")
+	var rng := RandomNumberGenerator.new()
+	var forest = farm.forest
+	farm.go_to("forest")
+	await physics_frame
+	var origin := Vector2i(forest.position / 16)
+	var pool_cell: Vector2i = origin + forest.POOL.position + Vector2i(2, 1)
+	check(farm.is_fishable(pool_cell), "the waterfall pool is fishable")
+	var shore: Vector2i = origin + Vector2i(forest.SPUR_COL, forest.POOL.end.y)
+	check(_reachable(farm, forest.entry_spot, Rect2i(origin, forest.SIZE)).has(shore), "the spur path reaches the pool")
+	var falls := {}
+	var islet_fish := {}
+	for i in 600:
+		falls[IDB.roll_fish(rng, 1.0, "falls").id] = true
+		islet_fish[IDB.roll_fish(rng, 1.0, "islet").id] = true
+	check(falls.has("fish_anh_vu") and falls.has("fish_bong") and not falls.has("fish_carp"), "stream fish live under the falls")
+	check(islet_fish.has("fish_bong_lau") and islet_fish.has("fish_carp") and not islet_fish.has("fish_diec"),
+		"the islet has its own fish plus the river's")
+
+	var ferry = farm.ferry
+	farm.go_to("town")
+	farm.go_to("ferry")
+	gt.total_minutes = 20 * 60
+	var gold: int = gs.gold
+	check(not ferry.pay_fare() and gs.gold == gold, "no ferry at night")
+	gt.total_minutes = 9 * 60
+	gs.add_gold(ferry.FARE)
+	gold = gs.gold
+	check(ferry.pay_fare() and gs.gold == gold - ferry.FARE, "the fare is paid by day")
+	farm.go_to("islet")
+	await physics_frame
+	var islet = farm.islet
+	check(farm.zone == "islet" and islet.bounds.has_point(farm.player.global_position), "the ferry lands on the islet")
+	var io := Vector2i(islet.position / 16)
+	var reach := _reachable(farm, islet.entry_spot, Rect2i(io, islet.SIZE))
+	var fishable_next := false
+	for c in reach:
+		for d in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.DOWN]:
+			fishable_next = fishable_next or farm.is_fishable(c + d * 2)
+	check(fishable_next and reach.size() > 100, "walk round the islet and fish off its shore")
+	check(islet.shore_cells.size() > 10 and islet.shore_cells.all(func(c): return farm.forage.shore_cells.has(c)),
+		"shells wash up on the islet too")
+	farm.go_to("ferry")
+	check(farm.zone == "ferry" and farm.player.global_position == ferry.pier_spot, "the boat brings you back to the pier")
+	farm.go_to("farm")
+
+
+func _test_tool_tiers(farm, gs) -> void:
+	print("[tool tiers]")
+	var SDB = load("res://scripts/data/shop_db.gd")
+	gs.upgrade_tool("axe", 1)
+	gs.add_gold(20000)
+	gs.add_item("iron_ore", 5)
+	check(not SDB.buy_service("upgrade_axe_iron") and gs.tool_power("axe") == 1, "the iron axe needs the copper one first")
+	gs.upgrade_tool("axe", 2)
+	var gold: int = gs.gold
+	check(SDB.buy_service("upgrade_axe_iron") and gs.tool_power("axe") == 3 and gs.count_of("iron_ore") == 0
+		and gs.gold == gold - 1500, "iron axe: 1500G + 5 iron ore")
+	check(not SDB.buy_service("upgrade_axe_gold"), "the gold axe needs gold ore")
+	gs.add_item("gold_ore", 5)
+	check(SDB.buy_service("upgrade_axe_gold") and gs.tool_power("axe") == 4, "gold axe")
+	check(SDB.service_block("upgrade_axe") == "Đã nâng cấp", "older tiers show as done")
+	var tree = null
+	for c in farm.resources.nodes:
+		if farm.resources.nodes[c].kind == "tree":
+			tree = c
+			break
+	gs.set_energy(gs.MAX_ENERGY)
+	for i in 3:
+		farm.resources.hit(tree, "axe")
+	check(farm.resources.at(tree) == null, "the gold axe fells a tree in 3 swings")

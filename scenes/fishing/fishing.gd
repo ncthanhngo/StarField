@@ -185,7 +185,7 @@ func _set_cast_progress(t: float) -> void:
 func _on_landed() -> void:
 	state = State.WAITING
 	_timer = rng.randf_range(WAIT_RANGE.x, WAIT_RANGE.y)
-	_fish = ItemDB.roll_fish(rng, _reach + Progress.rare_fish_bonus(), "pond" if farm.zone == "town" else "river")
+	_fish = ItemDB.roll_fish(rng, _reach + Progress.rare_fish_bonus(), {"town": "pond", "forest": "falls", "islet": "islet"}.get(farm.zone, "river"))
 	_ripple_timer = 0.4
 	Sfx.play("splash")
 	farm.fx.splash(_bobber)

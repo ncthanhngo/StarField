@@ -11,20 +11,30 @@ const SHOPS := {
 	"seeds": {"name": "Quầy hạt giống", "stock": SEEDS},
 	"general": {"name": "Tạp Hóa Bà Sáu", "hours": [9, 17], "stock": SEEDS + ["bread", "ginger_tea"]},
 	"blacksmith": {"name": "Lò Rèn Đá Đỏ", "hours": [9, 16],
-		"stock": ["upgrade_axe", "upgrade_pickaxe", "coal", "copper_ore"]},
+		"stock": ["upgrade_axe", "upgrade_pickaxe", "upgrade_axe_iron", "upgrade_pickaxe_iron", "upgrade_axe_gold",
+			"upgrade_pickaxe_gold", "coal", "copper_ore"]},
 	"carpenter": {"name": "Xưởng Mộc Gió Tây", "hours": [9, 17], "stock": ["wood", "stone", "sap"]},
 	"ranch": {"name": "Trại Gà Đồi Cỏ", "hours": [9, 16], "stock": ["hen", "fiber"]},
 	"diner": {"name": "Quán Cơm Ven Sông", "hours": [10, 23], "stock": ["ginger_tea", "bread", "fish_rice"]},
 }
 
 ## Things sold once at a time that are not bag items.
-## ore: copper ore also needed. tool: the upgrade makes that tool hit twice as hard.
+## Tool upgrades: tool, power (the tier it reaches, one step at a time: copper 2, iron 3,
+## gold 4; each hit counts `power` times), ore: how many of ore_item it also takes.
 const SERVICES := {
 	"hen": {"name": "Gà mái", "icon": "egg", "price": 400, "info": "Về ở chuồng gà của bạn"},
-	"upgrade_axe": {"name": "Rìu đồng", "icon": "axe", "price": 500, "ore": 5, "tool": "axe",
-		"info": "Nâng cấp: mỗi nhát rìu tính 2"},
-	"upgrade_pickaxe": {"name": "Cuốc chim đồng", "icon": "pickaxe", "price": 500, "ore": 5, "tool": "pickaxe",
-		"info": "Nâng cấp: mỗi nhát cuốc chim tính 2"},
+	"upgrade_axe": {"name": "Rìu đồng", "icon": "axe", "price": 500, "ore": 5, "ore_item": "copper_ore",
+		"tool": "axe", "power": 2, "info": "Nâng cấp: mỗi nhát rìu tính 2"},
+	"upgrade_pickaxe": {"name": "Cuốc chim đồng", "icon": "pickaxe", "price": 500, "ore": 5, "ore_item": "copper_ore",
+		"tool": "pickaxe", "power": 2, "info": "Nâng cấp: mỗi nhát cuốc chim tính 2"},
+	"upgrade_axe_iron": {"name": "Rìu sắt", "icon": "axe", "price": 1500, "ore": 5, "ore_item": "iron_ore",
+		"tool": "axe", "power": 3, "info": "Cần rìu đồng: mỗi nhát rìu tính 3"},
+	"upgrade_pickaxe_iron": {"name": "Cuốc chim sắt", "icon": "pickaxe", "price": 1500, "ore": 5, "ore_item": "iron_ore",
+		"tool": "pickaxe", "power": 3, "info": "Cần cuốc chim đồng: mỗi nhát tính 3"},
+	"upgrade_axe_gold": {"name": "Rìu vàng", "icon": "axe", "price": 4000, "ore": 5, "ore_item": "gold_ore",
+		"tool": "axe", "power": 4, "info": "Cần rìu sắt: mỗi nhát rìu tính 4"},
+	"upgrade_pickaxe_gold": {"name": "Cuốc chim vàng", "icon": "pickaxe", "price": 4000, "ore": 5, "ore_item": "gold_ore",
+		"tool": "pickaxe", "power": 4, "info": "Cần cuốc chim sắt: mỗi nhát tính 4"},
 }
 
 
@@ -56,14 +66,16 @@ static func is_service(id: String) -> bool:
 ## Why a service cannot be bought right now, or "" if it can.
 static func service_block(id: String) -> String:
 	var s: Dictionary = SERVICES[id]
-	if s.has("tool") and GameState.tool_power(s.tool) > 1:
+	if s.has("tool") and GameState.tool_power(s.tool) >= s.power:
 		return "Đã nâng cấp"
+	if s.has("tool") and GameState.tool_power(s.tool) < s.power - 1:
+		return "Cần nâng cấp bậc trước"
 	if id == "hen" and GameState.hens >= WorldDB.MAX_HENS:
 		return "Chuồng đã đủ %d con" % WorldDB.MAX_HENS
 	if GameState.gold < s.price:
 		return "Không đủ Gold!"
-	if GameState.count_of("copper_ore") < s.get("ore", 0):
-		return "Cần %d quặng đồng" % s.ore
+	if s.has("ore") and GameState.count_of(s.ore_item) < s.ore:
+		return "Cần %d %s" % [s.ore, ItemDB.get_item_name(s.ore_item).to_lower()]
 	return ""
 
 
@@ -76,10 +88,10 @@ static func buy_service(id: String) -> bool:
 	var s: Dictionary = SERVICES[id]
 	GameState.spend_gold(s.price)
 	if s.has("ore"):
-		GameState.remove_item("copper_ore", s.ore)
+		GameState.remove_item(s.ore_item, s.ore)
 	if s.has("tool"):
-		GameState.upgrade_tool(s.tool)
-		GameState.notify("%s xong! Mỗi nhát giờ tính gấp đôi." % s.name)
+		GameState.upgrade_tool(s.tool, s.power)
+		GameState.notify("%s xong! Mỗi nhát giờ tính %d." % [s.name, s.power])
 	elif id == "hen":
 		GameState.hens += 1
 		Progress.check_achievements()

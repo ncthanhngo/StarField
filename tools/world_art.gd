@@ -54,6 +54,7 @@ func make_all() -> void:
 	load("res://tools/farm_props_art.gd").new(self).make_all()
 	load("res://tools/town_buildings_art.gd").new(self).make_all()
 	load("res://tools/ferry_art.gd").new(self).make_all()
+	load("res://tools/forest_art.gd").new(self).make_all()
 
 
 func _save(img: Image, file: String) -> void:
@@ -307,11 +308,12 @@ func _boulder() -> Image:
 	return img
 
 
-## 80x16: plain cave rock, copper vein, coal seam, quartz, amethyst.
+## 112x16: plain cave rock, copper vein, coal seam, quartz, amethyst, iron, gold.
 func _cave_rocks() -> Image:
-	var img := _img(80, 16)
-	var specks := [Color(), Color("e08a3a"), Color("1c1a20"), Color("f0f0ff"), Color("a050e0")]
-	for f in 5:
+	var img := _img(112, 16)
+	var specks := [Color(), Color("e08a3a"), Color("1c1a20"), Color("f0f0ff"), Color("a050e0"), Color("b8603a"),
+		Color("f2c230")]
+	for f in 7:
 		var ox := f * 16
 		g._ellipse(img, ox + 8, 10, 7, 5.5, Color("4f4c58"))
 		g._ellipse(img, ox + 7.5, 9.5, 6, 4.5, Color("6e6a78"))
@@ -1045,6 +1047,30 @@ func draw_icon(c: Image, idx: int) -> void:
 				g._rect(c, x, 8 - h, 1, h * 2 + 1, col.darkened(0.15))
 			g._px(c, 3 - int(long), 7, Color.BLACK)
 			g._rect(c, 6, 5, 3, 1, col.darkened(0.3))
+		66, 67: # iron ore (rusty specks), gold ore (gold nuggets)
+			g._ellipse(c, 8, 9.5, 6, 4.5, Color("6e6a78"))
+			var ore: Color = Color("b8603a") if idx == 66 else Color("f2c230")
+			for p in [Vector2i(5, 9), Vector2i(9, 8), Vector2i(10, 11), Vector2i(7, 11), Vector2i(6, 7)]:
+				g._rect(c, p.x, p.y, 2, 1, ore)
+				g._px(c, p.x, p.y - 1, ore.lightened(0.3))
+		68, 69, 70: # stream goby (small, spotted), anh vũ (red-gold, rare), bông lau (big silver catfish)
+			var col: Color = [Color("8a7a5a"), Color("d0603a"), Color("c8ccd4")][idx - 68]
+			var rx: float = [4.0, 5.0, 6.0][idx - 68]
+			g._ellipse(c, 7, 8, rx, 3, col)
+			g._ellipse(c, 7, 9.5, rx - 1, 1.2, col.lightened(0.35))
+			for x in range(11, 15):
+				var h := x - 10
+				g._rect(c, x, 8 - h, 1, h * 2 + 1, col.darkened(0.15))
+			g._px(c, 7 - int(rx) + 1, 7, Color.BLACK)
+			if idx == 68:
+				for p in [Vector2i(6, 7), Vector2i(9, 8), Vector2i(7, 9)]:
+					g._px(c, p.x, p.y, col.darkened(0.4))
+			elif idx == 69:
+				g._rect(c, 5, 5, 4, 1, Color("f2c230"))
+				g._ellipse(c, 6, 9, 2, 1, Color("f2c230"))
+			else:
+				g._line(c, 2, 9, 0, 12, col.darkened(0.4))
+				g._line(c, 3, 9, 2, 13, col.darkened(0.4))
 		64: # scallop shell
 			g._ellipse(c, 8, 8, 6, 5, Color("f0c8a8"))
 			g._rect(c, 2, 9, 13, 5, Color(0, 0, 0, 0))

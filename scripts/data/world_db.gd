@@ -33,12 +33,18 @@ const RESOURCES := {
 		"drops": [["quartz", 1, 1, 1.0], ["stone", 1, 1, 1.0]]},
 	"amethyst_rock": {"name": "Mạch thạch anh tím", "tool": "pickaxe", "hp": 5, "energy": 10, "frame": 4,
 		"drops": [["amethyst", 1, 1, 1.0], ["stone", 1, 2, 1.0]]},
+	"iron_rock": {"name": "Mạch sắt", "tool": "pickaxe", "hp": 4, "energy": 10, "frame": 5,
+		"drops": [["iron_ore", 1, 2, 1.0], ["stone", 1, 1, 1.0]]},
+	"gold_rock": {"name": "Mạch vàng", "tool": "pickaxe", "hp": 6, "energy": 10, "frame": 6,
+		"drops": [["gold_ore", 1, 2, 1.0], ["stone", 1, 1, 1.0]]},
 }
 ## Weights of rock kinds on mine floor 1 (the cave); deeper floors shift them toward ore
 ## and gems (pick_cave_rock). Floors: a ladder down turns up under a broken rock.
 const CAVE_ROCKS := [["cave_rock", 60], ["copper_rock", 28], ["coal_rock", 12]]
 const CAVE_ROCK_COUNT := 12 # on floor 1; one more per floor below
 const MINE_LEVELS := 20
+const IRON_FLOOR := 6 # iron veins from this floor down
+const GOLD_FLOOR := 12 # gold veins from this floor down
 const MINE_ELEVATOR_STEP := 5 # the lift at the entrance stops every 5 floors reached
 const FOREST_REGROW_CHANCE := 0.5 # per felled forest tree, each night
 
@@ -78,6 +84,7 @@ const ZONE_ORIGINS := {
 	"forest": Vector2(5760, 0),
 	"town": Vector2(6720, 0),
 	"ferry": Vector2(7600, 0),
+	"islet": Vector2(8480, 0),
 	"shop_general": Vector2(1600, 1100),
 	"shop_blacksmith": Vector2(2208, 1100),
 	"shop_carpenter": Vector2(2816, 1100),
@@ -88,7 +95,7 @@ const ZONE_ORIGINS := {
 const TOWN_EXIT_COL := 26
 const ZONE_NAMES := {
 	"farm": "Nông trại", "house": "Nhà", "greenhouse": "Nhà kính", "coop": "Chuồng gà",
-	"cave": "Hang đá", "forest": "Rừng Thông", "town": "Làng Bến Sông", "ferry": "Bến Đò",
+	"cave": "Hang đá", "forest": "Rừng Thông", "town": "Làng Bến Sông", "ferry": "Bến Đò", "islet": "Cồn Giữa Sông",
 	"shop_general": "Tạp Hóa Bà Sáu", "shop_blacksmith": "Lò Rèn Đá Đỏ", "shop_carpenter": "Xưởng Mộc Gió Tây",
 	"shop_ranch": "Trại Gà Đồi Cỏ", "shop_diner": "Quán Cơm Ven Sông",
 }
@@ -117,8 +124,12 @@ static func pick_cave_rock(rng: RandomNumberGenerator, level := 1) -> String:
 	table[2][1] += level - 1
 	if level >= 4:
 		table.append(["quartz_rock", 6 + level])
+	if level >= IRON_FLOOR:
+		table.append(["iron_rock", 8 + level])
 	if level >= 8:
 		table.append(["amethyst_rock", 2 + level / 2])
+	if level >= GOLD_FLOOR:
+		table.append(["gold_rock", level - 6])
 	var total := 0
 	for r in table:
 		total += r[1]

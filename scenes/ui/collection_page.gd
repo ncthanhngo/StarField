@@ -4,7 +4,7 @@ extends PanelContainer
 ## how many and the biggest. Fish not caught yet show as "???".
 
 const DIM := Color("8a7a66")
-const PLACES := {"river": "sông", "pond": "ao làng"}
+const PLACES := {"river": "sông", "pond": "ao làng", "falls": "thác Rừng Thông", "islet": "cồn giữa sông"}
 
 var _grid: GridContainer
 

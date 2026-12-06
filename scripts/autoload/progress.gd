@@ -101,7 +101,7 @@ func sell_bonus(id: String) -> float:
 			m += 0.5 if has("botanist") else 0.0
 	if id == "egg" and has("poultry"):
 		m += 0.2
-	if id in ["copper_ore", "coal"] and has("smelter"):
+	if id in ["copper_ore", "iron_ore", "gold_ore", "coal"] and has("smelter"):
 		m += 0.5
 	return m
 
@@ -112,7 +112,7 @@ func drop_bonus(item: String, count: int) -> int:
 		return ceili(count * 1.25)
 	if item == "stone" and has("stonecutter"):
 		return ceili(count * 1.5)
-	if item == "copper_ore" and has("miner"):
+	if item in ["copper_ore", "iron_ore", "gold_ore"] and has("miner"):
 		return count + 1
 	return count
 

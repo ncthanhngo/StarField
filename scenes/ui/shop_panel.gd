@@ -73,12 +73,14 @@ func _make_row(id: String) -> Control:
 func _describe(id: String) -> String:
 	if ShopDB.is_service(id):
 		var s: Dictionary = ShopDB.SERVICES[id]
-		var cost := "%dG" % s.price + (" + %d quặng đồng" % s.ore if s.has("ore") else "")
+		var cost := "%dG" % s.price + (" + %d %s" % [s.ore, ItemDB.get_item_name(s.ore_item).to_lower()] if s.has("ore") else "")
 		var note: String = s.info
 		if id == "hen":
 			note += " (%d/%d con)" % [GameState.hens, WorldDB.MAX_HENS]
-		elif GameState.tool_power(s.tool) > 1:
-			note = "Đã nâng cấp"
+		else:
+			var why := ShopDB.service_block(id)
+			if why in ["Đã nâng cấp", "Cần nâng cấp bậc trước"]:
+				note = why
 		return "%s  %s\n%s" % [s.name, cost, note]
 	var data := ItemDB.get_item(id)
 	var line := "%s  %dG" % [data.name, data.price]

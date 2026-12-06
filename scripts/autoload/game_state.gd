@@ -242,8 +242,9 @@ func tool_power(tool: String) -> int:
 	return _tool_power.get(tool, 1)
 
 
-func upgrade_tool(tool: String) -> void:
-	_tool_power[tool] = 2
+## Tool tiers: 1 plain, 2 copper, 3 iron, 4 gold; each hit counts `power` times.
+func upgrade_tool(tool: String, power := 2) -> void:
+	_tool_power[tool] = power
 
 
 func restore_energy() -> void:

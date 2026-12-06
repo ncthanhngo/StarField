@@ -1,6 +1,6 @@
 extends RefCounted
 ## Bến đò art for tools/generate_art.gd (through world_art.gd): the moored ferry boat
-## (đò, 64x32) and the thatched riverside tea hut (quán nước, 64x64).
+## (đò, 64x32, the ferryman at the stern) and the thatched riverside tea hut (quán nước, 64x64).
 
 const WOOD := Color("8b5a2b")
 const WOOD_HI := Color("b67c42")
@@ -37,8 +37,13 @@ func _boat() -> Image:
 		if x % 3 == 0:
 			g._rect(img, x, 20 - h, 1, h + 1, Color("6a4e28"))
 	g._rect(img, 21, 20, 22, 2, Color("2a1a10"))
-	# oar
+	# oar, and the ferryman (người lái đò) at the stern in a conical hat
 	g._line(img, 54, 10, 62, 28, WOOD_DARK)
+	g._rect(img, 49, 13, 5, 8, Color("3a4a6a"))
+	g._rect(img, 50, 10, 3, 3, Color("e0b890"))
+	for y in 3:
+		g._rect(img, 47 + y * 2 - 1, 9 - y, 9 - y * 4 + 2, 1, Color("e8d8a0") if y < 2 else Color("f4ecc0"))
+	g._rect(img, 52, 14, 3, 1, Color("e0b890"))
 	w.outline(img)
 	return img
 

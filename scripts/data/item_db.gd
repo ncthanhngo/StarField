@@ -55,6 +55,9 @@ const ITEMS := {
 	"fish_golden": {"name": "Cá tầm vàng", "type": TYPE_FISH, "icon": 16, "sell": 200},
 	"fish_diec": {"name": "Cá diếc", "type": TYPE_FISH, "icon": 56, "sell": 35},
 	"fish_tram": {"name": "Cá trắm", "type": TYPE_FISH, "icon": 57, "sell": 80},
+	"fish_bong": {"name": "Cá bống suối", "type": TYPE_FISH, "icon": 68, "sell": 40},
+	"fish_anh_vu": {"name": "Cá anh vũ", "type": TYPE_FISH, "icon": 69, "sell": 260},
+	"fish_bong_lau": {"name": "Cá bông lau", "type": TYPE_FISH, "icon": 70, "sell": 120},
 
 	"wood": {"name": "Gỗ", "type": TYPE_MATERIAL, "icon": 19, "sell": 2, "price": 10},
 	"stone": {"name": "Đá", "type": TYPE_MATERIAL, "icon": 20, "sell": 2, "price": 10},
@@ -66,6 +69,8 @@ const ITEMS := {
 	"coal": {"name": "Than", "type": TYPE_MATERIAL, "icon": 26, "sell": 15, "price": 60},
 	"quartz": {"name": "Thạch anh", "type": TYPE_MATERIAL, "icon": 62, "sell": 50},
 	"amethyst": {"name": "Thạch anh tím", "type": TYPE_MATERIAL, "icon": 63, "sell": 120},
+	"iron_ore": {"name": "Quặng sắt", "type": TYPE_MATERIAL, "icon": 66, "sell": 12},
+	"gold_ore": {"name": "Quặng vàng", "type": TYPE_MATERIAL, "icon": 67, "sell": 30},
 	# Picked up on the sand at the ferry landing (Forage).
 	"vo_so": {"name": "Vỏ sò", "type": TYPE_MATERIAL, "icon": 64, "sell": 25},
 	"con_hen": {"name": "Con hến", "type": TYPE_MATERIAL, "icon": 65, "sell": 35},
@@ -121,15 +126,21 @@ const FORAGE := {
 ## motion: smooth (drifts), dart (sudden jumps), sinker (stays low, bursts up).
 ## size: length range in cm and rarity label, shown in the catch popup only.
 const FISH := [
-	{"id": "fish_perch", "weight": 40, "difficulty": 0.25, "motion": "smooth", "size": [12, 28], "rarity": 0},
+	{"id": "fish_perch", "weight": 40, "difficulty": 0.25, "motion": "smooth", "size": [12, 28], "rarity": 0,
+		"where": ["river", "pond", "falls"]},
 	{"id": "fish_carp", "weight": 30, "difficulty": 0.4, "motion": "smooth", "size": [25, 60], "rarity": 0, "where": ["river"]},
 	{"id": "fish_catfish", "weight": 15, "difficulty": 0.55, "motion": "sinker", "size": [30, 80], "rarity": 1},
 	{"id": "fish_snakehead", "weight": 10, "difficulty": 0.7, "motion": "dart", "size": [35, 90], "rarity": 1},
 	{"id": "fish_golden", "weight": 5, "difficulty": 0.9, "motion": "dart", "size": [60, 140], "rarity": 2, "where": ["river"]},
 	{"id": "fish_diec", "weight": 35, "difficulty": 0.3, "motion": "smooth", "size": [10, 25], "rarity": 0, "where": ["pond"]},
 	{"id": "fish_tram", "weight": 12, "difficulty": 0.6, "motion": "sinker", "size": [40, 100], "rarity": 1, "where": ["pond"]},
+	{"id": "fish_bong", "weight": 40, "difficulty": 0.35, "motion": "dart", "size": [8, 18], "rarity": 0, "where": ["falls"]},
+	{"id": "fish_anh_vu", "weight": 6, "difficulty": 0.95, "motion": "dart", "size": [30, 70], "rarity": 2, "where": ["falls"]},
+	{"id": "fish_bong_lau", "weight": 14, "difficulty": 0.7, "motion": "sinker", "size": [40, 110], "rarity": 1, "where": ["islet"]},
 ]
-## "where": the waters a fish lives in ("river" on the farm, "pond" in town); default both.
+## "where": the waters a fish lives in: "river" (farm and ferry), "pond" (village pond),
+## "falls" (the pool under the forest waterfall), "islet" (round the islet; every river fish
+## lives there too). Default: river and pond.
 const RARITY_NAMES := ["Thường", "Hiếm", "Huyền thoại"]
 const RARITY_COLORS := [Color("e9d3a4"), Color("7ec8ff"), Color("ffd24a")]
 
@@ -182,7 +193,9 @@ static func get_icon(id: String) -> Texture2D:
 ## reach 0..1: how far out the bobber landed. Far casts make rarer fish more likely
 ## (uncommon x2, rare x3 at full reach).
 static func roll_fish(rng: RandomNumberGenerator, reach := 0.0, place := "river") -> Dictionary:
-	var pool := FISH.filter(func(f: Dictionary) -> bool: return place in f.get("where", ["river", "pond"]))
+	var pool := FISH.filter(func(f: Dictionary) -> bool:
+		var where: Array = f.get("where", ["river", "pond"])
+		return place in where or (place == "islet" and "river" in where))
 	var total := 0.0
 	for f in pool:
 		total += _fish_weight(f, reach)

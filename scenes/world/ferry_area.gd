@@ -4,6 +4,7 @@ extends Zone
 ## bank along a wide river, a plank pier with the ferry boat moored beside it, and a
 ## thatched tea hut. Fishing works from the bank and the pier (its water joins map.river /
 ## fishable); shells and clams wash up on the sand each morning (Forage.shore_cells).
+## The ferryman rows over to the islet (IsletArea) by day for a fare, the way back included.
 
 const SIZE := Vector2i(40, 24)
 const BOAT_TEX: Texture2D = preload("res://assets/sprites/ferry_boat.png")
@@ -16,10 +17,15 @@ const PIER := Rect2i(19, 16, 2, 4)
 const HUT_CELL := Vector2i(9, 11) # bottom-centre of the hut
 const TEA_PRICE := 30
 const TEA_ENERGY := 50
+const FARE := 40
+const FERRY_HOURS := [6, 18] # the ferryman rows out between these hours
 
 var exit_hint: Array = []
 var shore_cells: Array[Vector2i] = [] # sand cells (world) where shells wash up
 var tea: Interactable
+var boat: Interactable
+## Where the ride back from the islet puts the player down: the end of the pier.
+var pier_spot := Vector2.ZERO
 var _taken: Dictionary = {}
 var _rng := RandomNumberGenerator.new()
 
@@ -47,11 +53,14 @@ func build(map: MapBuilder, ground: TileMapLayer) -> void:
 			if absi(x - LANE_COL) > 2:
 				shore_cells.append(origin + Vector2i(x, y))
 	# the boat beside the pier, the tea hut on the bank, a signpost by the lane
-	var boat := Sprite2D.new()
-	boat.texture = BOAT_TEX
-	boat.position = position + Vector2((PIER.end.x + 2) * TILE, (WATER_ROW + 2) * TILE + 4)
-	boat.material = map.sway(0.3)
-	map._entities.add_child(boat)
+	var hull := Sprite2D.new()
+	hull.texture = BOAT_TEX
+	hull.position = position + Vector2((PIER.end.x + 2) * TILE, (WATER_ROW + 2) * TILE + 4)
+	hull.material = map.sway(0.3)
+	map._entities.add_child(hull)
+	boat = map._add_interactable(hull, "Đi đò sang Cồn Giữa Sông (%dG)" % FARE, Vector2(-30, 4), Vector2(28, 24))
+	boat.needs_interact = true
+	pier_spot = _world(Vector2i(PIER.end.x - 1, PIER.end.y - 1)) + Vector2(8, 12)
 	var hut := map.add_prop("TeaHut", HUT_TEX, _world(HUT_CELL) + Vector2(8, 15), Rect2(-26, -20, 52, 18), Rect2(), 56.0)
 	tea = map._add_interactable(hut, "Quán nước: trà đá %dG (+%d thể lực)" % [TEA_PRICE, TEA_ENERGY], Vector2(0, -4), Vector2(48, 12))
 	tea.needs_interact = true
@@ -59,7 +68,7 @@ func build(map: MapBuilder, ground: TileMapLayer) -> void:
 	map.add_prop("Signpost", SIGN_TEX, _world(Vector2i(LANE_COL + 1, 2)) + Vector2(8, 15), Rect2(-3, -4, 6, 4), Rect2(), 8.0)
 	_mark(Rect2i(LANE_COL + 1, 2, 1, 1))
 	_plant_trees(map)
-	for i in 30:
+	for i in 60:
 		var c := Vector2i(_rng.randi_range(1, SIZE.x - 2), _rng.randi_range(1, SAND.position.y - 1))
 		if not _taken.has(c):
 			map._ground_decal(DecorCatalog.pick(DecorCatalog.FLOWERS if i % 3 == 0 else DecorCatalog.TUFTS, _rng),
@@ -78,6 +87,24 @@ func buy_tea() -> bool:
 	GameState.add_energy(TEA_ENERGY)
 	Sfx.play("eat")
 	GameState.notify("Ly trà đá mát lạnh bên sông (+%d thể lực)." % TEA_ENERGY)
+	return true
+
+
+func ferry_running(hour: float) -> bool:
+	return hour >= FERRY_HOURS[0] and hour < FERRY_HOURS[1]
+
+
+## Pays the fare for the ride to the islet. Returns false (with a message) when the
+## ferryman is off for the night or the money is short.
+func pay_fare() -> bool:
+	if not ferry_running(GameTime.get_day_hour()):
+		GameState.notify("Ông lái đò đã về nghỉ. Đò chạy từ %d:00 đến %d:00." % FERRY_HOURS)
+		Sfx.play("error")
+		return false
+	if not GameState.spend_gold(FARE):
+		GameState.notify("Không đủ %dG tiền đò." % FARE)
+		Sfx.play("error")
+		return false
 	return true
 
 

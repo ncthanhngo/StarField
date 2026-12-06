@@ -70,6 +70,22 @@ func paint_ground(map: MapBuilder, ground: TileMapLayer, size: Vector2i, paths: 
 				ground.set_cell(c, MapBuilder.SRC_TERRAIN, MapBuilder.T_GRASS)
 
 
+## Outdoor areas: water on the world cells in `water`, autotiled into the map's water
+## layer, solid, and joined to map.river (water FX). Cells in `fishable` take a cast.
+func add_water(map: MapBuilder, water: Dictionary, fishable: Dictionary) -> void:
+	var body := StaticBody2D.new()
+	body.name = "Water"
+	add_child(body)
+	var origin := Vector2i(position / TILE)
+	for c: Vector2i in water:
+		map.river[c] = true
+		var t := map._autotile(c, water)
+		map._water.set_cell(c, MapBuilder.SRC_WATER_CORNERS if t[0] else MapBuilder.SRC_WATER, t[1])
+		add_rect_shape(body, Rect2(Vector2((c - origin) * TILE), Vector2(TILE, TILE)))
+		if fishable.has(c):
+			map.fishable[c] = true
+
+
 ## Outdoor areas: invisible walls around `size` cells.
 func add_edges(size: Vector2i) -> void:
 	var body := StaticBody2D.new()

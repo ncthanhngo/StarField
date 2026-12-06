@@ -8,14 +8,14 @@ const FARM_DAILY := 2
 const FOREST_DAILY := 4
 const FARM_MAX := 6
 const FOREST_MAX := 14
-const SHORE_DAILY := 3
-const SHORE_MAX := 8
+const SHORE_DAILY := 5
+const SHORE_MAX := 14
 const SHORE_POOL := ["vo_so", "vo_so", "con_hen"]
 
 var items: Dictionary = {} # cell -> {"id": String, "node": Sprite2D, "forest": bool}
 var _farm: Farm
 var _forest_cells: Array[Vector2i] = []
-## Sand at the ferry landing (FerryArea): shells and clams wash up there all year.
+## Sand at the ferry landing and round the islet: shells and clams wash up there all year.
 var shore_cells: Array[Vector2i] = []
 var _rng := RandomNumberGenerator.new()
 

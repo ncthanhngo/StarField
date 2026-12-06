@@ -101,13 +101,15 @@ Bố cục kiểu "trang trại ven sông": con sông lớn chia đôi Bắc/Nam
 
 - Từ đình làng đi theo lối xuống phía Nam (có biển chỉ đường) là tới **Bến Đò** (`scenes/world/ferry_area.gd`): bãi đất ven sông lớn, cầu tàu gỗ và con đò neo bên cạnh.
 - Câu cá được từ bờ và từ cầu tàu (cá sông).
-- Mỗi sáng sóng đánh **vỏ sò** (25G) và **con hến** (35G) lên bãi, tối đa 8 món, có quanh năm.
+- Mỗi sáng sóng đánh **vỏ sò** (25G) và **con hến** (35G) lên bãi bến đò và quanh cồn: 5 món mỗi sáng, tối đa 14, có quanh năm.
 - **Quán nước**: trà đá 30G, hồi 50 thể lực.
+- **Người lái đò** ngồi trên con đò cạnh cầu tàu: đứng cuối cầu tàu bấm X, trả 40G để sang **Cồn Giữa Sông** (`scenes/world/islet_area.gd`). Đò chạy 6:00–18:00; chiều về miễn phí, giờ nào cũng được (lên đò ở bờ Bắc của cồn, về tới cuối cầu tàu).
+- Cồn: bãi cát viền quanh, cỏ và vài cây ở giữa, sông bao quanh. Câu được mọi loại cá sông và **cá bông lau** (hiếm, 120G) chỉ có quanh cồn.
 
 ## Mỏ nhiều tầng
 
 - Hang là tầng 1 của mỏ, sâu 20 tầng (`scenes/world/mine.gd`). Mỗi hòn đá đập vỡ có cơ hội lộ ra **thang xuống**; hòn cuối cùng của tầng chắc chắn có thang. Xuống tầng thì tầng mới đầy đá, mỗi tầng thêm 1 hòn.
-- Càng sâu càng nhiều quặng đồng và than; từ tầng 4 có **thạch anh**, từ tầng 8 có **thạch anh tím**. Phòng tối dần theo độ sâu.
+- Càng sâu càng nhiều quặng đồng và than; từ tầng 4 có **thạch anh**, từ tầng 6 có **mạch sắt**, từ tầng 8 có **thạch anh tím**, từ tầng 12 có **mạch vàng**. Phòng tối dần theo độ sâu.
 - **Thang máy** cạnh cửa vào (bấm X): xuống thẳng các tầng 5, 10, 15, 20 đã từng tới. Tầng sâu nhất được lưu; có thành tựu tầng 10 và tầng 20.
 - Ra khỏi hang hoặc sang ngày mới thì mỏ quay về tầng 1.
 
@@ -196,7 +198,7 @@ Số liệu ở `scripts/data/skill_db.gd`, trạng thái ở autoload `Progress
 | Trồng trọt | Nhà vườn: nông sản +10% giá / Chủ trại gà: trứng +20% giá | Thương lái: nông sản thêm +15% / Bàn tay xanh: 20% thu hoạch gấp đôi |
 | Câu cá | Ngư dân: cá +25% giá / Kiên nhẫn: quăng câu tốn nửa thể lực | Săn cá hiếm: dễ gặp cá hiếm / Lái cá: cá thêm +25% |
 | Lâm nghiệp | Tiều phu: +25% gỗ / Người hái lượm: 20% nhặt gấp đôi | Thợ rừng: rìu tốn nửa thể lực / Nhà thực vật: đồ hái lượm +50% giá |
-| Khai khoáng | Thợ mỏ: +1 quặng đồng / Thợ đá: +50% đá | Thợ luyện: quặng, than +50% giá / Sức trâu: cuốc chim tốn nửa thể lực |
+| Khai khoáng | Thợ mỏ: +1 quặng (đồng, sắt, vàng) / Thợ đá: +50% đá | Thợ luyện: quặng, than +50% giá / Sức trâu: cuốc chim tốn nửa thể lực |
 
 ## Thành tựu
 
@@ -225,6 +227,7 @@ Số liệu ở `WorldDB.RESOURCES`. Mỗi nhát tốn thể lực; dùng sai c�
 | Tảng đá lớn (2×2 ô) | Cuốc chim | 8 | 10 | 10–15 đá |
 | Đá hang / mạch đồng / vỉa than | Cuốc chim | 2 / 3 / 3 | 10 | 1–2 đá / 1–2 quặng đồng + 1 đá / 1 than + 1 đá |
 | Đá thạch anh / mạch thạch anh tím (mỏ tầng 4+ / 8+) | Cuốc chim | 4 / 5 | 10 | 1 thạch anh (50G) + 1 đá / 1 thạch anh tím (120G) + 1–2 đá |
+| Mạch sắt / mạch vàng (mỏ tầng 6+ / 12+) | Cuốc chim | 4 / 6 | 10 | 1–2 quặng sắt (12G) + 1 đá / 1–2 quặng vàng (30G) + 1 đá |
 
 - Cây hoặc đá bị phá xong thì ô đất bên dưới thành cỏ trống, cuốc được.
 - Tảng đá ở cửa hang chặn lối vào hang; tảng đá trên đường Đông chắn một phần đường đi.
@@ -251,6 +254,7 @@ Số liệu ở `WorldDB.RESOURCES`. Mỗi nhát tốn thể lực; dùng sai c�
 - Đi theo đường phía Nam sông về phía Đông tới mép bản đồ: hiện hộp "Đi tới Rừng Thông?". Đồng ý thì màn hình mờ đi và chuyển sang rừng.
 - Rừng 40×26 ô, có lối mòn từ phía Tây, viền cây dày không chặt được. Bên trong nhiều cây và đá, gốc cây để khai thác.
 - Mỗi đêm, mỗi cây rừng đã bị chặt có 50% khả năng mọc lại chỗ cũ.
+- **Thác nước** phía Bắc rừng (điểm nhấn): vách đá rêu, thác đổ xuống hồ. Rẽ khỏi lối mòn theo nhánh đường lên hồ. Hồ câu được cá rô, **cá bống suối** (40G) và **cá anh vũ** (huyền thoại, 260G), hai loại sau chỉ có ở đây. Biển chỉ đường ở đầu lối mòn.
 - Đi về mép Tây theo lối mòn để quay lại nông trại (cũng có xác nhận), xuất hiện ở cuối đường phía Đông.
 
 ## Làng Bến Sông (thị trấn)
@@ -262,7 +266,7 @@ Số liệu ở `WorldDB.RESOURCES`. Mỗi nhát tốn thể lực; dùng sai c�
 | Tiệm | Giờ mở | Bán |
 |---|---|---|
 | Tạp Hóa Bà Sáu | 9:00–17:00 | 4 loại hạt giống, bánh mì, trà gừng |
-| Lò Rèn Đá Đỏ | 9:00–16:00 | Nâng cấp Rìu đồng / Cuốc chim đồng (500G + 5 quặng đồng mỗi món), than 60G, quặng đồng 40G |
+| Lò Rèn Đá Đỏ | 9:00–16:00 | Nâng cấp lần lượt từng bậc: đồng (500G + 5 quặng đồng, mỗi nhát tính 2) → sắt (1500G + 5 quặng sắt, tính 3) → vàng (4000G + 5 quặng vàng, tính 4), cho rìu và cuốc chim; than 60G, quặng đồng 40G |
 | Xưởng Mộc Gió Tây | 9:00–17:00 | Gỗ 10G, đá 10G, nhựa cây 15G |
 | Trại Gà Đồi Cỏ | 9:00–16:00 | Gà mái 400G (tối đa 4 con, mỗi ổ 1 con), xơ cỏ 5G |
 | Quán Cơm Ven Sông | 10:00–23:00 | Trà gừng 30G (+75 thể lực), bánh mì 60G (+150), cơm cá kho 150G (+350) |
