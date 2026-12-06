@@ -95,7 +95,7 @@ func _describe(id: String) -> String:
 		ItemDB.TYPE_FOOD:
 			return line + "\nĂn: +%d thể lực" % data.energy
 		ItemDB.TYPE_TOOL:
-			return line + "\nKiếm: mỗi nhát trừ %d máu con vật trong mỏ" % data.damage
+			return line + "\nKiếm: mỗi nhát trừ %d máu con vật trong mỏ" % data.get("damage", 0)
 	return line + "\nBán lại: %dG" % data.sell
 
 

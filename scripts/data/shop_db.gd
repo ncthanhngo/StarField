@@ -13,14 +13,15 @@ const SHOPS := {
 	"blacksmith": {"name": "Lò Rèn Đá Đỏ", "hours": [9, 16],
 		"stock": ["upgrade_axe", "upgrade_axe_iron", "upgrade_axe_gold", "upgrade_pickaxe", "upgrade_pickaxe_iron",
 			"upgrade_pickaxe_gold", "upgrade_hoe", "upgrade_hoe_iron", "upgrade_hoe_gold", "upgrade_can",
-			"upgrade_can_iron", "upgrade_can_gold", "kiem_dong", "kiem_sat", "coal", "copper_ore"]},
+			"upgrade_can_iron", "upgrade_can_gold", "kiem_dong", "kiem_sat", "kiem_vang", "coal",
+			"copper_ore"]},
 	"carpenter": {"name": "Xưởng Mộc Gió Tây", "hours": [9, 17], "stock": ["wood", "stone", "sap"]},
 	"ranch": {"name": "Trại Gà Đồi Cỏ", "hours": [9, 16], "stock": ["hen", "fiber"]},
 	"diner": {"name": "Quán Cơm Ven Sông", "hours": [10, 23], "stock": ["ginger_tea", "bread", "fish_rice"]},
 }
 
 ## Bag items that also take ore at the counter: id -> [ore item, count] per item bought.
-const ITEM_ORE := {"kiem_dong": ["copper_ore", 5], "kiem_sat": ["iron_ore", 5]}
+const ITEM_ORE := {"kiem_dong": ["copper_ore", 5], "kiem_sat": ["iron_ore", 5], "kiem_vang": ["gold_ore", 5]}
 
 ## Things sold once at a time that are not bag items.
 ## Tool upgrades: tool, power (the tier it reaches, one step at a time: copper 2, iron 3,

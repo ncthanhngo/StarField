@@ -1090,8 +1090,16 @@ func draw_icon(c: Image, idx: int) -> void:
 			for i in 7:
 				g._rect(c, 6 + i / 3, 5 + i, 4 - i / 2, 1, Color("f0e8d0"))
 			g._px(c, 9, 12, Color("c8b898"))
-		74, 75, 76: # swords: wooden, copper, iron blades
-			var blade: Color = [Color("c89a5a"), Color("e08a3a"), Color("c8d0d8")][idx - 74]
+		79: # cung vàng: Thạch Sanh's golden bow with its string
+			for i in 11:
+				var a := -1.2 + i * 0.24
+				g._px(c, int(4 + cos(a) * 7), int(8 + sin(a) * 6.5), Color("f2c230"))
+				g._px(c, int(5 + cos(a) * 7), int(8 + sin(a) * 6.5), Color("c89a20"))
+			g._line(c, 7, 2, 7, 14, Color("f4ecc0"))
+			g._line(c, 3, 8, 14, 8, Color("8b5a2b"))
+			g._px(c, 14, 8, Color("e8e8f0"))
+		74, 75, 76, 78: # swords: wooden, copper, iron, gold blades
+			var blade: Color = {74: Color("c89a5a"), 75: Color("e08a3a"), 76: Color("c8d0d8"), 78: Color("f2c230")}[idx]
 			g._line(c, 4, 12, 13, 3, blade)
 			g._line(c, 5, 12, 14, 3, blade.darkened(0.25))
 			g._px(c, 13, 3, blade.lightened(0.4))

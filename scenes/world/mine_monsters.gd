@@ -6,7 +6,9 @@ extends Node2D
 ## them visible in the dark. Sword, axe or pickaxe
 ## swings hit them (hit); at 0 hp they drop their loot into the bag at once.
 ## Walkers keep to free floor cells; flyers cross rocks too. On the last floor the Chằn
-## Tinh waits as well (a boss: bigger, tougher); the first win over it gives its fang (again
+## Tinh waits as well (a boss: bigger, tougher). Every few seconds near the player it raises
+## its club (flashing red, standing still) and slams it down: a shockwave that hurts
+## anyone close. The first win over it gives its fang and Thạch Sanh's golden bow (again
 ## next time if the bag had no room).
 
 const TEX: Texture2D = preload("res://assets/sprites/monsters.png")
@@ -18,10 +20,15 @@ const KNOCKBACK := 10.0
 const BOSS_TEX: Texture2D = preload("res://assets/sprites/chan_tinh.png")
 const BOSS := "chan_tinh"
 const BOSS_TROPHY := "nanh_chan_tinh"
+const BOSS_REWARDS := ["nanh_chan_tinh", "cung_vang"] # first win only
+const SLAM_EVERY := 3.5 # seconds between club slams
+const SLAM_WINDUP := 0.7 # the warning before the slam lands
+const SLAM_RADIUS := 44.0
+const SLAM_DAMAGE := 20
 const BOSS_REACH := 10.0 # extra touch and hit range of the big boss
 
 ## Live creatures: Array of {"kind", "hp", "node": Sprite2D, "dir": Vector2, "turn": float,
-## "glow": Sprite2D (DayCycle halo)}.
+## "glow": Sprite2D (DayCycle halo), "slam" / "winding": boss attack timers}.
 var live: Array[Dictionary] = []
 var _farm: Farm
 var _hurt := 0.0
@@ -62,7 +69,8 @@ func add(kind: String, at: Vector2) -> Dictionary:
 	_farm.entities.add_child(s)
 	FxTextures.add_shadow(s, 18.0 if boss else 8.0)
 	var glow := _farm.day_cycle.add_glow(at + Vector2(0, -6), 30.0 if boss else 18.0, data.glow, 0.4 if boss else 0.7, 0.0)
-	var m := {"kind": kind, "hp": data.hp, "node": s, "dir": Vector2.ZERO, "turn": 0.0, "glow": glow}
+	var m := {"kind": kind, "hp": data.hp, "node": s, "dir": Vector2.ZERO, "turn": 0.0, "glow": glow,
+		"slam": SLAM_EVERY, "winding": 0.0}
 	live.append(m)
 	return m
 
@@ -104,13 +112,15 @@ func _kill(m: Dictionary) -> void:
 	var from := s.position + Vector2(0, -8)
 	var boss: bool = WorldDB.MONSTERS[m.kind].get("boss", false)
 	if boss and Progress.found.get(BOSS_TROPHY, 0) == 0:
-		# Until the fang is in the bag, every win offers it again.
-		if GameState.add_item(BOSS_TROPHY, 1) == 0:
+		# Until the rewards are in the bag, every win offers them again.
+		if GameState.slots.count(null) >= BOSS_REWARDS.size():
+			for id: String in BOSS_REWARDS:
+				GameState.add_item(id, 1)
+				_farm.fx.fly_item(ItemDB.get_icon(id), from, _farm.player, "+1 %s" % ItemDB.get_item_name(id))
 			Progress.note_found(BOSS_TROPHY, 1)
-			_farm.fx.fly_item(ItemDB.get_icon(BOSS_TROPHY), from, _farm.player, "+1 %s" % ItemDB.get_item_name(BOSS_TROPHY))
-			GameState.notify("Bạn đã hạ Chằn Tinh như Thạch Sanh năm xưa! Nhận được Nanh Chằn Tinh.")
+			GameState.notify("Bạn đã hạ Chằn Tinh như Thạch Sanh năm xưa! Nhận được Nanh Chằn Tinh và Cung vàng.")
 		else:
-			GameState.notify("Túi đầy, Nanh Chằn Tinh rơi xuống vực. Lần sau hạ nó sẽ lấy lại được.")
+			GameState.notify("Túi không đủ %d ô trống, phần thưởng rơi xuống vực. Lần sau hạ nó sẽ lấy lại được." % BOSS_REWARDS.size())
 	for drop in WorldDB.roll_drops_from(WorldDB.MONSTERS[m.kind].drops, _rng):
 		Progress.note_found(drop[0], drop[1])
 		if GameState.add_item(drop[0], drop[1]) > 0:
@@ -136,6 +146,8 @@ func _physics_process(delta: float) -> void:
 		var s: Sprite2D = m.node
 		var data: Dictionary = WorldDB.MONSTERS[m.kind]
 		s.frame = data.frame * 2 + flap
+		if data.get("boss", false) and _boss_attack(m, delta, target):
+			continue
 		if s.position.distance_to(target) < CHASE_RANGE:
 			m.dir = (target - s.position).normalized()
 		else:
@@ -150,6 +162,40 @@ func _physics_process(delta: float) -> void:
 		(m.glow as Sprite2D).position = s.position + Vector2(0, -6)
 		if _hurt <= 0.0 and s.position.distance_to(target) < TOUCH_RANGE + _reach(m):
 			touch(m)
+
+
+## The boss's club: counts down to a wind-up when the player is near, then slams. Returns
+## true while it is winding up (it stands still, club raised).
+func _boss_attack(m: Dictionary, delta: float, target: Vector2) -> bool:
+	var s: Sprite2D = m.node
+	if m.winding > 0.0:
+		m.winding -= delta
+		s.frame = 0
+		s.modulate = Color(1, 0.5, 0.45) if int(m.winding * 12.0) % 2 == 0 else Color.WHITE
+		if m.winding <= 0.0:
+			slam(m)
+		return true
+	m.slam -= delta
+	if m.slam <= 0.0 and s.position.distance_to(target) < SLAM_RADIUS * 1.6:
+		m.winding = SLAM_WINDUP
+		m.slam = SLAM_EVERY
+		return true
+	return false
+
+
+## The club comes down: a shockwave around the boss hurts the player within SLAM_RADIUS.
+func slam(m: Dictionary) -> void:
+	var s: Sprite2D = m.node
+	s.modulate = Color.WHITE
+	s.frame = 1
+	_farm.fx.ripple(s.position, SLAM_RADIUS, 0.5, Color(1, 0.8, 0.6, 0.8))
+	_farm.fx.dust(s.position)
+	_farm.fx.shake(_farm.player.get_node("Camera2D"), 3.0, 0.3)
+	Sfx.play("rock_break")
+	if s.position.distance_to(_farm.player.global_position) <= SLAM_RADIUS:
+		_hurt = HURT_COOLDOWN
+		GameState.notify("Gậy Chằn Tinh đập xuống, đất rung chuyển! (-%d máu)" % SLAM_DAMAGE)
+		GameState.hurt(SLAM_DAMAGE)
 
 
 ## The creature reaches the player: health lost, a short safe spell.

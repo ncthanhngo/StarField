@@ -104,12 +104,19 @@ func line_cells(cell: Vector2i, level: int) -> Array:
 	return out
 
 
-## Sword swing: hits a mine creature in front for the sword's damage; free, like every
-## swing at nothing.
+## Sword swing: hits a mine creature in front for the sword's damage; a weapon with a
+## range (the golden bow) hits the first one along the line ahead. Free, like every swing
+## at nothing.
 func _use_sword(id: String, cell: Vector2i) -> void:
+	var data := ItemDB.get_item(id)
 	farm.player.play_tool(id)
 	Sfx.play("scythe")
-	farm.mine.monsters.hit(cell, ItemDB.get_item(id).damage)
+	for i in data.get("range", 1):
+		var c: Vector2i = cell + farm.player.facing * i
+		if farm.mine.monsters.hit(c, data.damage):
+			if i > 0:
+				farm.fx.sparkle(farm.cell_center(c), 4)
+			return
 
 
 ## Axe and pickaxe: trees and rocks first; the axe also hacks through weeds.

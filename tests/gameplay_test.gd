@@ -1623,16 +1623,32 @@ func _test_monsters(farm, gs) -> void:
 	check(boss != null, "the Chằn Tinh waits on the bottom floor")
 	gs.heal(gs.max_health())
 	for i in range(gs.slots.size() - 1, -1, -1):
-		if gs.slots[i] != null and gs.slots[i].id == "stone":
+		if gs.slots.count(null) < 2 and gs.slots[i] != null and gs.slots[i].id not in ["hoe", "watering_can", "fishing_rod", "axe", "pickaxe", "scythe"] and not gs.slots[i].id.begins_with("kiem_") and gs.slots[i].id != "cung_vang":
 			gs.remove_at(i, gs.slots[i].count)
-	check(gs.can_fit("nanh_chan_tinh"), "room in the bag for the fang")
+	check(gs.slots.count(null) >= 2, "room in the bag for the rewards")
+	var mons_cd = mons
+	gs.heal(gs.max_health())
+	boss.slam = 0.0
+	boss.node.position = farm.player.global_position + Vector2(20, 0)
+	mons_cd._hurt = 0.0
+	mons_cd._boss_attack(boss, 0.016, farm.player.global_position)
+	check(boss.winding > 0.0 and gs.health == gs.max_health(), "the Chằn Tinh raises its club first (a warning)")
+	mons_cd._boss_attack(boss, mons_cd.SLAM_WINDUP + 0.01, farm.player.global_position)
+	check(gs.health == gs.max_health() - mons_cd.SLAM_DAMAGE, "the club slam's shockwave hurts nearby")
+	gs.heal(gs.max_health())
+	boss.slam = 0.0
+	boss.node.position = farm.player.global_position + Vector2(0, -60)
+	mons_cd._boss_attack(boss, 0.016, farm.player.global_position)
+	mons_cd.slam(boss)
+	check(gs.health == gs.max_health(), "out of reach, the shockwave misses")
+	boss.node.position = farm.cell_center(Vector2i((boss.node.position / 16.0).floor()))
 	var kills_before: int = pr.stats.get("kills_chan_tinh", 0)
 	var guard := 0
 	while mons.live.has(boss) and guard < 40:
 		guard += 1
 		farm.tools.use("kiem_sat", Vector2i((boss.node.position / 16.0).floor()))
-	check(not mons.live.has(boss) and gs.count_of("nanh_chan_tinh") == 1 and pr.stats.boss == 1
-		and pr.stats.kills_chan_tinh == kills_before + 1 and pr.unlocked.has("boss"), "beat it: its fang, and the Thạch Sanh achievement")
+	check(not mons.live.has(boss) and gs.count_of("nanh_chan_tinh") == 1 and gs.count_of("cung_vang") == 1 and pr.stats.boss == 1
+		and pr.stats.kills_chan_tinh == kills_before + 1 and pr.unlocked.has("boss"), "beat it: its fang, the golden bow, and the Thạch Sanh achievement")
 	check(pr.found.get("nanh_chan_tinh", 0) == 1, "the fang goes in the collection")
 	farm.mine.go_to_level(WDB.MINE_LEVELS)
 	for b in mons.live:
@@ -1642,7 +1658,23 @@ func _test_monsters(farm, gs) -> void:
 	while mons.live.has(boss) and guard < 40:
 		guard += 1
 		farm.tools.use("kiem_sat", Vector2i((boss.node.position / 16.0).floor()))
-	check(gs.count_of("nanh_chan_tinh") == 1, "the fang comes only the first time")
+	check(gs.count_of("nanh_chan_tinh") == 1 and gs.count_of("cung_vang") == 1, "the rewards come only the first time")
+	var far = null
+	for b in mons.live:
+		far = b
+	if far != null:
+		var hp_far: int = far.hp
+		var front: Vector2i = farm.player.get_target_cell()
+		far.node.position = farm.cell_center(front + farm.player.facing * 3)
+		farm.tools.use("cung_vang", front)
+		check(far.hp == hp_far - 6 or not mons.live.has(far), "the golden bow hits a creature 4 cells away")
+	gs.add_gold(6000)
+	gs.remove_item("nanh_chan_tinh", 1)
+	gs.remove_item("cung_vang", 1)
+	gs.add_item("gold_ore", 5)
+	var SDB2 = load("res://scripts/data/shop_db.gd")
+	var why: String = SDB2.buy_item("kiem_vang", 1)
+	check(why == "" and gs.count_of("kiem_vang") == 1, "gold sword: 5000G + 5 gold ore (%s)" % why)
 	var res_copper := -1
 	for c in farm.resources.cave_cells:
 		var node = farm.resources.at(c)

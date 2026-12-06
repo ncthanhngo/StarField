@@ -26,6 +26,10 @@ const ITEMS := {
 	"kiem_go": {"name": "Kiếm gỗ", "type": TYPE_TOOL, "icon": 74, "damage": 3},
 	"kiem_dong": {"name": "Kiếm đồng", "type": TYPE_TOOL, "icon": 75, "damage": 5, "price": 800},
 	"kiem_sat": {"name": "Kiếm sắt", "type": TYPE_TOOL, "icon": 76, "damage": 8, "price": 2000},
+	"kiem_vang": {"name": "Kiếm vàng", "type": TYPE_TOOL, "icon": 78, "damage": 12, "price": 5000},
+	# Thạch Sanh's golden bow, from the first win over the Chằn Tinh: hits the first creature
+	# up to `range` cells ahead.
+	"cung_vang": {"name": "Cung vàng", "type": TYPE_TOOL, "icon": 79, "damage": 6, "range": 5},
 
 	"turnip_seed": {"name": "Hạt củ cải", "type": TYPE_SEED, "icon": 3, "price": 20, "sell": 10, "crop": "turnip"},
 	"potato_seed": {"name": "Hạt khoai tây", "type": TYPE_SEED, "icon": 4, "price": 30, "sell": 15, "crop": "potato"},
