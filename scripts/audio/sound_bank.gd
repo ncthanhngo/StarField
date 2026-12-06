@@ -134,9 +134,11 @@ func make_loop(kind: String) -> AudioStreamWAV:
 			for b in 26:
 				var start := _rng.randi_range(0, n - 2000)
 				var f := _rng.randf_range(600, 1000)
+				var ph := 0.0 # phase summed per sample, so the glide stays a glide
 				for k in 900:
 					var t := k / 900.0
-					raw[start + k] += sin(k * TAU * f * (1.0 + 0.6 * t) / MIX_RATE) * (1.0 - t) * t * 0.35
+					ph += f * (1.0 + 0.6 * t) / MIX_RATE
+					raw[start + k] += sin(ph * TAU) * (1.0 - t) * t * 0.35
 		"birds":
 			# A few distant song birds: short two-note chirps and trills.
 			for c in 7:
@@ -145,11 +147,13 @@ func make_loop(kind: String) -> AudioStreamWAV:
 				var notes := _rng.randi_range(2, 4)
 				for note in notes:
 					var f0 := f * (1.0 + 0.12 * (note % 2))
+					var ph := 0.0 # phase summed per sample: a smooth up-and-down whistle
 					for k in 1500:
 						var i := start + note * 2200 + k
 						var t := k / 1500.0
 						var env := sin(PI * t) * (1.0 - t)
-						raw[i] += sin(i * TAU * (f0 + 500.0 * sin(t * PI)) / MIX_RATE) * env * 0.22
+						ph += (f0 + 500.0 * sin(t * PI)) / MIX_RATE
+						raw[i] += sin(ph * TAU) * env * 0.22
 	var out := PackedFloat32Array()
 	out.resize(n)
 	for i in n:
