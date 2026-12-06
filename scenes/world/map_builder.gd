@@ -18,6 +18,7 @@ const CAMPING: Texture2D = preload("res://assets/limezu/camping.png")
 const HOUSE_TEX: Texture2D = preload("res://assets/sprites/farmhouse.png")
 const WATER_TEX: Texture2D = preload("res://assets/limezu/water.png")
 const WATER_CORNERS_TEX: Texture2D = preload("res://assets/limezu/water_corners.png")
+const WATER_SHIMMER: Shader = preload("res://scenes/fx/water_shimmer.gdshader")
 const SHOP_TEX: Texture2D = preload("res://assets/sprites/seed_shop.png")
 const BIN_TEX: Texture2D = preload("res://assets/sprites/shipping_bin.png")
 const LAMP_TEX: Texture2D = preload("res://assets/sprites/lamp_post.png")
@@ -91,6 +92,7 @@ var meadow: Array[Vector2i] = [] # open grass cells, for butterflies and firefli
 var bridge_cells: Dictionary = {} # cell -> true, for wooden footsteps
 var islands: Dictionary = {} # land cells of islands off the coast (fishing spots)
 var creek_cells: Dictionary = {} # stream and pond water (freezes in winter)
+static var _water_material: ShaderMaterial
 var path_cells: Dictionary = {}
 var landmarks: Dictionary = {} # scenery id -> Interactable (lighthouse, watermill, boat, cabin)
 
@@ -525,6 +527,14 @@ func _add_shape(body: StaticBody2D, r: Rect2) -> void:
 
 
 var _sway_cache: Dictionary = {}
+
+
+## Moving waves and foam on painted water (the farm's ground art, the islands').
+static func water_material() -> ShaderMaterial:
+	if _water_material == null:
+		_water_material = ShaderMaterial.new()
+		_water_material.shader = WATER_SHIMMER
+	return _water_material
 
 
 func sway(amplitude: float) -> ShaderMaterial:

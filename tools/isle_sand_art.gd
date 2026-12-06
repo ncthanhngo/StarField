@@ -18,33 +18,31 @@ func _init(world) -> void:
 
 
 func make_all() -> void:
-	w._save(_paint(SHAPES.ISLET_SIZE, SHAPES.islet), "islet_sand.png")
-	w._save(_paint(SHAPES.SEA_ISLE_SIZE, SHAPES.sea_isle), "sea_isle_sand.png")
+	w._save(_paint(SHAPES.ISLET_SIZE, SHAPES.islet_d, SHAPES.ISLET_SAND, SHAPES.ISLET_CENTER),
+		"islet_sand.png")
+	w._save(_paint(SHAPES.SEA_ISLE_SIZE, SHAPES.sea_isle_d, SHAPES.SEA_ISLE_SAND, SHAPES.SEA_ISLE_CENTER),
+		"sea_isle_sand.png")
 
 
-func _paint(size: Vector2i, shape: Callable) -> Image:
-	var land: Dictionary = {} # cell -> 1.0 sand or water, 0.0 grass
-	var wet: Dictionary = {} # cell -> 1.0 water
-	for y in range(-1, size.y + 1):
-		for x in range(-1, size.x + 1):
-			var k: int = shape.call(Vector2i(x, y))
-			land[Vector2i(x, y)] = 0.0 if k == SHAPES.GRASS else 1.0
-			wet[Vector2i(x, y)] = 1.0 if k == SHAPES.WATER else 0.0
+## The outline follows the island's shape (`dist`: 0 middle, 1 shore) pixel by pixel, so
+## it stays round; the game's cells take the same shape at their centres.
+func _paint(size: Vector2i, dist: Callable, sand_edge: float, center: Vector2) -> Image:
 	var pw := size.x * TILE
 	var ph := size.y * TILE
 	var cls := PackedByteArray()
 	cls.resize(pw * ph)
 	for py in ph:
 		for px in pw:
-			var u := px / float(TILE) - 0.5
-			var v := py / float(TILE) - 0.5
-			var n := (_noise(px * 0.09, py * 0.09) - 0.5) * 0.22
+			var p := Vector2(px + 0.5, py + 0.5) / TILE
+			var d: float = dist.call(p)
+			var r := (p - center).length() * TILE / maxf(d, 0.01) # px from middle to shore this way
+			var n := (_noise(px * 0.09, py * 0.09) - 0.5) * 4.0
 			var k := GRASS
-			if _bilinear(wet, u, v) > 0.5 + n:
+			if (d - 1.0) * r > n:
 				k = WATER
 			else:
-				var s := _bilinear(land, u, v) + n
-				k = GRASS if s < 0.44 else (LIP if s < 0.5 else (RIM if s < 0.56 else SAND))
+				var g := (d - sand_edge) * r - n # px into the sand
+				k = GRASS if g < -1.0 else (LIP if g < 0.0 else (RIM if g < 1.0 else SAND))
 			cls[py * pw + px] = k
 	var to_land := _distance(cls, pw, ph, func(k: int) -> bool: return k != WATER)
 	var to_water := _distance(cls, pw, ph, func(k: int) -> bool: return k == WATER)
@@ -91,14 +89,6 @@ func _water(x: int, y: int, dist: int) -> Color:
 	if d <= 48:
 		return P.WATER[1] if (x + y) % 2 == 0 else P.WATER[0]
 	return P.WATER[0]
-
-
-func _bilinear(share: Dictionary, u: float, v: float) -> float:
-	var c0 := Vector2i(floori(u), floori(v))
-	var fx := u - c0.x
-	var fy := v - c0.y
-	return lerpf(lerpf(share[c0], share[c0 + Vector2i.RIGHT], fx),
-		lerpf(share[c0 + Vector2i.DOWN], share[c0 + Vector2i.ONE], fx), fy)
 
 
 ## Per pixel: chamfer distance (5 a side, 7 a diagonal) to the nearest pixel whose class

@@ -114,6 +114,7 @@ func paint() -> void:
 	art.name = "TerrainArt"
 	art.texture = TERRAIN_ART
 	art.centered = false
+	art.material = MapBuilder.water_material()
 	b._water.add_child(art)
 	for cell: Vector2i in b.bridge_cells:
 		_bridge_tile(cell)

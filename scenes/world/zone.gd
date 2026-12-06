@@ -81,6 +81,7 @@ func add_ground_art(ground: TileMapLayer, tex: Texture2D) -> void:
 	art.texture = tex
 	art.centered = false
 	art.position = position
+	art.material = MapBuilder.water_material()
 	ground.add_child(art)
 
 
