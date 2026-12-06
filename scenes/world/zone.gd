@@ -75,6 +75,15 @@ func paint_ground(map: MapBuilder, ground: TileMapLayer, size: Vector2i, paths: 
 				ground.set_cell(c, MapBuilder.SRC_TERRAIN, MapBuilder.T_GRASS)
 
 
+## A painted picture over this zone's grass (sand, ...), under the water tiles.
+func add_ground_art(ground: TileMapLayer, tex: Texture2D) -> void:
+	var art := Sprite2D.new()
+	art.texture = tex
+	art.centered = false
+	art.position = position
+	ground.add_child(art)
+
+
 ## Outdoor areas: water on the world cells in `water`, autotiled into the map's water
 ## layer, solid, and joined to map.river (water FX). Cells in `fishable` take a cast.
 func add_water(map: MapBuilder, water: Dictionary, fishable: Dictionary) -> void:

@@ -9,8 +9,9 @@ const RECIPES := {
 	"torch": {"needs": {"wood": 1, "sap": 2}, "count": 1},
 	"wood_fence": {"needs": {"wood": 2}, "count": 1},
 	"stone_path": {"needs": {"stone": 1}, "count": 1},
+	"banh_bap": {"needs": {"bot_bap": 2, "egg": 1}, "count": 1}, # corn flour from the water mill
 }
-const RECIPE_ORDER: Array[String] = ["chest", "torch", "wood_fence", "stone_path"]
+const RECIPE_ORDER: Array[String] = ["chest", "torch", "wood_fence", "stone_path", "banh_bap"]
 
 ## Placeable item -> how it sits on the ground: solid (blocks walking), light (glows at
 ## night), floor (drawn flat under everything). Keepsakes are decorations too.

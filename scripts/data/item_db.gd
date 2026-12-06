@@ -46,6 +46,7 @@ const ITEMS := {
 	"pumpkin": {"name": "Bí đỏ", "type": TYPE_CROP, "icon": 36, "sell": 320},
 	"eggplant": {"name": "Cà tím", "type": TYPE_CROP, "icon": 37, "sell": 60},
 	"bot_bap": {"name": "Bột bắp", "type": TYPE_MATERIAL, "icon": 80, "sell": 80}, # from the water mill
+	"banh_bap": {"name": "Bánh bắp", "type": TYPE_FOOD, "icon": 85, "sell": 240, "energy": 120}, # 2 corn flour + 1 egg (CraftDB)
 
 	"wild_leek": {"name": "Hành dại", "type": TYPE_FORAGE, "icon": 38, "sell": 60, "energy": 40},
 	"wild_daisy": {"name": "Cúc dại", "type": TYPE_FORAGE, "icon": 39, "sell": 30},

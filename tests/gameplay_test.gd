@@ -1358,6 +1358,12 @@ func _test_landmarks(farm, gs, gt) -> void:
 	sc.use_mill()
 	check(gs.count_of("bot_bap") == 5 and sc.mill_flour == 0 and sc.mill_corn == 0, "the mill gives corn flour the next morning")
 	check(load("res://scripts/save_game.gd").capture(farm).mill == [0, 0], "the mill is saved")
+	gs.add_item("egg", 1)
+	var CDB = load("res://scripts/data/craft_db.gd")
+	check(CDB.craft("banh_bap") and gs.count_of("banh_bap") == 1 and gs.count_of("bot_bap") == 3,
+		"corn flour and an egg make a corn cake")
+	gs.remove_item("banh_bap", 1)
+	gs.remove_item("bot_bap", 3)
 	var map = farm.map
 	var dock: Vector2 = map.return_spots["sea_isle"]
 	check(_reachable(farm, map.home_spot).has(_cell_of(dock)), "a path leads to the boat at the dock")

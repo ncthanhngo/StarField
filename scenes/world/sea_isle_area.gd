@@ -5,10 +5,10 @@ extends Zone
 ## (Forage.shore_cells) and the sea all round, where the sea fish live (ItemDB "sea").
 ## The boat at the landing rows the player back to the farm dock.
 
-const SIZE := Vector2i(36, 22)
+const SHAPES := preload("res://scripts/data/isle_shapes.gd")
+const SIZE := SHAPES.SEA_ISLE_SIZE
 const BOAT_TEX: Texture2D = preload("res://assets/sprites/boat.png")
-const CENTER := Vector2(18, 12)
-const RADII := Vector2(11, 6.5)
+const SAND_TEX: Texture2D = preload("res://assets/sprites/sea_isle_sand.png") # tools/isle_sand_art.gd
 const LANDING := Vector2i(18, 6) # sand cell on the north shore where the boat puts in
 
 var boat: Interactable
@@ -31,18 +31,16 @@ func build(map: MapBuilder, ground: TileMapLayer) -> void:
 	var water: Dictionary = {}
 	for y in range(-2, SIZE.y + 2):
 		for x in range(-2, SIZE.x + 2):
-			# A lumpy outline: the radius wobbles with the angle.
-			var v := Vector2(x, y) + Vector2(0.5, 0.5) - CENTER
-			var wobble := 1.0 + 0.12 * sin(v.angle() * 3.0 + 1.0) + 0.06 * sin(v.angle() * 7.0)
-			var d := (v / RADII).length() / wobble
+			var kind := SHAPES.sea_isle(Vector2i(x, y))
 			var c := origin + Vector2i(x, y)
-			if d <= 1.0:
-				land[c] = true
-				if d > 0.7:
-					sand[c] = true
-			else:
+			if kind == SHAPES.WATER:
 				water[c] = true
-	paint_ground(map, ground, SIZE, sand)
+			else:
+				land[c] = true
+				if kind == SHAPES.SAND:
+					sand[c] = true
+	paint_ground(map, ground, SIZE, {})
+	add_ground_art(ground, SAND_TEX)
 	var fishable: Dictionary = {}
 	for c: Vector2i in water:
 		var open := true

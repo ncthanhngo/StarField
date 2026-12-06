@@ -6,10 +6,10 @@ extends Zone
 ## (ItemDB "islet"). The moored boat takes the player back. In the middle stands a little
 ## shrine (miếu): incense lit there once a day draws rare fish closer (Progress.blessed_day).
 
-const SIZE := Vector2i(40, 24)
+const SHAPES := preload("res://scripts/data/isle_shapes.gd")
+const SIZE := SHAPES.ISLET_SIZE
 const BOAT_TEX: Texture2D = preload("res://assets/sprites/ferry_boat.png")
-const CENTER := Vector2(20, 13)
-const RADII := Vector2(13, 7.5)
+const SAND_TEX: Texture2D = preload("res://assets/sprites/islet_sand.png") # tools/isle_sand_art.gd
 const LANDING := Vector2i(20, 6) # sand cell where the boat puts in, on the north shore
 const SHRINE_TEX: Texture2D = preload("res://assets/sprites/islet_shrine.png")
 const SHRINE_CELL := Vector2i(20, 11) # bottom-centre of the shrine
@@ -35,15 +35,16 @@ func build(map: MapBuilder, ground: TileMapLayer) -> void:
 	var water: Dictionary = {}
 	for y in range(-2, SIZE.y + 2):
 		for x in range(-2, SIZE.x + 2):
-			var d := (Vector2(x, y) + Vector2(0.5, 0.5) - CENTER) / RADII
+			var kind := SHAPES.islet(Vector2i(x, y))
 			var c := origin + Vector2i(x, y)
-			if d.length() <= 1.0:
-				land[c] = true
-				if d.length() > 0.72:
-					sand[c] = true
-			else:
+			if kind == SHAPES.WATER:
 				water[c] = true
-	paint_ground(map, ground, SIZE, sand)
+			else:
+				land[c] = true
+				if kind == SHAPES.SAND:
+					sand[c] = true
+	paint_ground(map, ground, SIZE, {})
+	add_ground_art(ground, SAND_TEX)
 	var fishable: Dictionary = {}
 	for c: Vector2i in water:
 		var open := true

@@ -60,6 +60,7 @@ func make_all() -> void:
 	load("res://tools/farmhouse_art.gd").new(self).make_all()
 	load("res://tools/landmark_art.gd").new(self).make_all()
 	load("res://tools/shop_art.gd").new(self).make_all()
+	load("res://tools/isle_sand_art.gd").new(self).make_all()
 	load("res://tools/farm_terrain_art.gd").new().make_all()
 
 
@@ -1195,6 +1196,12 @@ func draw_icon(c: Image, idx: int) -> void:
 			g._px(c, 7, 8, P.OUTLINE)
 			g._px(c, 9, 8, P.OUTLINE)
 			g._ellipse(c, 7, 5, 1, 2, P.TRIM)
+		85: # bánh bắp: a golden corn cake with a browned top
+			g._ellipse(c, 8, 10, 6.5, 4.5, P.DIRT[0])
+			g._ellipse(c, 8, 9, 6, 4, P.PRODUCE[2])
+			g._ellipse(c, 7, 8, 3.5, 2, P.PRODUCE[2].lightened(0.3))
+			for p: Vector2i in [Vector2i(5, 9), Vector2i(9, 7), Vector2i(11, 10), Vector2i(7, 11)]:
+				g._px(c, p.x, p.y, P.PRODUCE[0])
 		84: # mật ong: a jar of honey with a cloth lid
 			g._rect(c, 4, 6, 8, 9, P.PRODUCE[0].lightened(0.1))
 			g._rect(c, 5, 7, 6, 7, P.PRODUCE[2])
