@@ -62,7 +62,7 @@ func _make_row(id: String) -> Control:
 		b.pressed.connect(_buy_service.bind(id))
 		row.add_child(b)
 	else:
-		for n in ([1] if ItemDB.get_type(id) == ItemDB.TYPE_TOOL else [1, 5]):
+		for n in [1, 5]:
 			var b := Button.new()
 			b.text = "Mua %d" % n
 			b.pressed.connect(_buy.bind(id, n))
@@ -84,9 +84,6 @@ func _describe(id: String) -> String:
 		return "%s  %s\n%s" % [s.name, cost, note]
 	var data := ItemDB.get_item(id)
 	var line := "%s  %dG" % [data.name, data.price]
-	if ShopDB.ITEM_ORE.has(id):
-		var ore: Array = ShopDB.ITEM_ORE[id]
-		line += " + %d %s" % [ore[1], ItemDB.get_item_name(ore[0]).to_lower()]
 	match data.type:
 		ItemDB.TYPE_SEED:
 			var crop: Dictionary = ItemDB.CROPS[data.crop]
@@ -94,8 +91,6 @@ func _describe(id: String) -> String:
 			return line + "\n%d ngày, %s · mùa %s" % [crop.days, regrow, ItemDB.season_names(data.crop)]
 		ItemDB.TYPE_FOOD:
 			return line + "\nĂn: +%d thể lực" % data.energy
-		ItemDB.TYPE_TOOL:
-			return line + "\nKiếm: mỗi nhát trừ %d máu con vật trong mỏ" % data.get("damage", 0)
 	return line + "\nBán lại: %dG" % data.sell
 
 

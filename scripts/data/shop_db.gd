@@ -13,19 +13,16 @@ const SHOPS := {
 	"blacksmith": {"name": "Lò Rèn Đá Đỏ", "hours": [9, 16],
 		"stock": ["upgrade_axe", "upgrade_axe_iron", "upgrade_axe_gold", "upgrade_pickaxe", "upgrade_pickaxe_iron",
 			"upgrade_pickaxe_gold", "upgrade_hoe", "upgrade_hoe_iron", "upgrade_hoe_gold", "upgrade_can",
-			"upgrade_can_iron", "upgrade_can_gold", "kiem_dong", "kiem_sat", "kiem_vang", "coal",
-			"copper_ore"]},
+			"upgrade_can_iron", "upgrade_can_gold", "upgrade_sword", "upgrade_sword_iron", "upgrade_sword_gold",
+			"coal", "copper_ore"]},
 	"carpenter": {"name": "Xưởng Mộc Gió Tây", "hours": [9, 17], "stock": ["wood", "stone", "sap"]},
 	"ranch": {"name": "Trại Gà Đồi Cỏ", "hours": [9, 16], "stock": ["hen", "fiber"]},
 	"diner": {"name": "Quán Cơm Ven Sông", "hours": [10, 23], "stock": ["ginger_tea", "bread", "fish_rice"]},
 }
 
-## Bag items that also take ore at the counter: id -> [ore item, count] per item bought.
-const ITEM_ORE := {"kiem_dong": ["copper_ore", 5], "kiem_sat": ["iron_ore", 5], "kiem_vang": ["gold_ore", 5]}
-
 ## Things sold once at a time that are not bag items.
 ## Tool upgrades: tool, power (the tier it reaches, one step at a time: copper 2, iron 3,
-## gold 4; each hit counts `power` times), ore: how many of ore_item it also takes.
+## gold 4; each hit counts `power` times; the sword's damage is ItemDB.SWORD_TIERS), ore: how many of ore_item it also takes.
 const SERVICES := {
 	"hen": {"name": "Gà mái", "icon": "egg", "price": 400, "info": "Về ở chuồng gà của bạn"},
 	"upgrade_axe": {"name": "Rìu đồng", "icon": "axe", "price": 500, "ore": 5, "ore_item": "copper_ore",
@@ -52,6 +49,12 @@ const SERVICES := {
 		"tool": "watering_can", "power": 3, "info": "Cần bình đồng: tưới 5 ô, chứa gấp ba"},
 	"upgrade_can_gold": {"name": "Bình tưới vàng", "icon": "watering_can", "price": 4000, "ore": 5, "ore_item": "gold_ore",
 		"tool": "watering_can", "power": 4, "info": "Cần bình sắt: tưới 7 ô, chứa gấp bốn"},
+	"upgrade_sword": {"name": "Rèn kiếm đồng", "icon": "kiem", "price": 800, "ore": 5, "ore_item": "copper_ore",
+		"tool": "kiem", "power": 2, "info": "Kiếm rỉ thành kiếm đồng: mỗi nhát trừ 5 máu"},
+	"upgrade_sword_iron": {"name": "Rèn kiếm sắt", "icon": "kiem", "price": 2000, "ore": 5, "ore_item": "iron_ore",
+		"tool": "kiem", "power": 3, "info": "Cần kiếm đồng: mỗi nhát trừ 8 máu"},
+	"upgrade_sword_gold": {"name": "Rèn kiếm vàng", "icon": "kiem", "price": 5000, "ore": 5, "ore_item": "gold_ore",
+		"tool": "kiem", "power": 4, "info": "Cần kiếm sắt: mỗi nhát trừ 12 máu"},
 }
 
 
@@ -79,19 +82,13 @@ static func hours_text(id: String) -> String:
 	return "" if h.is_empty() else "%d:00–%d:00" % [h[0], h[1]]
 
 
-## Buys `n` of item `id`: the gold, plus ore for the items in ITEM_ORE. Returns "" or why not.
+## Buys `n` of item `id`. Returns "" or why not.
 static func buy_item(id: String, n: int) -> String:
 	var cost: int = ItemDB.get_item(id).price * n
-	var ore: Array = ITEM_ORE.get(id, ["", 0])
 	if not GameState.can_fit(id):
 		return "Túi đồ đã đầy!"
-	if GameState.gold < cost:
+	if not GameState.spend_gold(cost):
 		return "Không đủ Gold!"
-	if ore[1] > 0 and GameState.count_of(ore[0]) < ore[1] * n:
-		return "Cần %d %s" % [ore[1] * n, ItemDB.get_item_name(ore[0]).to_lower()]
-	GameState.spend_gold(cost)
-	if ore[1] > 0:
-		GameState.remove_item(ore[0], ore[1] * n)
 	GameState.add_item(id, n)
 	return ""
 
@@ -107,6 +104,8 @@ static func service_block(id: String) -> String:
 		return "Đã nâng cấp"
 	if s.has("tool") and GameState.tool_power(s.tool) < s.power - 1:
 		return "Cần nâng cấp bậc trước"
+	if s.get("tool", "") == "kiem" and GameState.count_of("kiem") == 0:
+		return "Mang kiếm tới mới rèn được"
 	if id == "hen" and GameState.hens >= WorldDB.MAX_HENS:
 		return "Chuồng đã đủ %d con" % WorldDB.MAX_HENS
 	if GameState.gold < s.price:
@@ -128,7 +127,11 @@ static func buy_service(id: String) -> bool:
 		GameState.remove_item(s.ore_item, s.ore)
 	if s.has("tool"):
 		GameState.upgrade_tool(s.tool, s.power)
-		GameState.notify("%s xong! Mỗi nhát giờ tính %d." % [s.name, s.power])
+		if s.tool == "kiem":
+			GameState.notify("Rèn xong %s: mỗi nhát trừ %d máu." % [ItemDB.get_item_name("kiem").to_lower(),
+				ItemDB.weapon_damage("kiem")])
+		else:
+			GameState.notify("%s xong! Mỗi nhát giờ tính %d." % [s.name, s.power])
 	elif id == "hen":
 		GameState.hens += 1
 		Progress.check_achievements()

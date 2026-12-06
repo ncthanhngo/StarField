@@ -22,14 +22,11 @@ const ITEMS := {
 	"axe": {"name": "Rìu", "type": TYPE_TOOL, "icon": 7},
 	"pickaxe": {"name": "Cuốc chim", "type": TYPE_TOOL, "icon": 17},
 	"scythe": {"name": "Liềm", "type": TYPE_TOOL, "icon": 18},
-	# Swords: damage per hit on the mine's creatures (MineMonsters).
-	"kiem_go": {"name": "Kiếm gỗ", "type": TYPE_TOOL, "icon": 74, "damage": 3},
-	"kiem_dong": {"name": "Kiếm đồng", "type": TYPE_TOOL, "icon": 75, "damage": 5, "price": 800},
-	"kiem_sat": {"name": "Kiếm sắt", "type": TYPE_TOOL, "icon": 76, "damage": 8, "price": 2000},
-	"kiem_vang": {"name": "Kiếm vàng", "type": TYPE_TOOL, "icon": 78, "damage": 12, "price": 5000},
+	# The sword, given at the mine on the first visit; the smith upgrades it (SWORD_TIERS).
+	"kiem": {"name": "Kiếm rỉ", "type": TYPE_TOOL, "icon": 74},
 	# Thạch Sanh's golden bow, from the first win over the Chằn Tinh: hits the first creature
-	# up to `range` cells ahead.
-	"cung_vang": {"name": "Cung vàng", "type": TYPE_TOOL, "icon": 79, "damage": 6, "range": 5},
+	# up to `range` cells ahead, weaker than any sword.
+	"cung_vang": {"name": "Cung vàng", "type": TYPE_TOOL, "icon": 79, "damage": 2, "range": 5},
 
 	"turnip_seed": {"name": "Hạt củ cải", "type": TYPE_SEED, "icon": 3, "price": 20, "sell": 10, "crop": "turnip"},
 	"potato_seed": {"name": "Hạt khoai tây", "type": TYPE_SEED, "icon": 4, "price": 30, "sell": 15, "crop": "potato"},
@@ -155,6 +152,10 @@ const FISH := [
 ## "where": the waters a fish lives in: "river" (farm and ferry), "pond" (village pond),
 ## "falls" (the pool under the forest waterfall), "islet" (round the islet; every river fish
 ## lives there too). Default: river and pond.
+## The sword by tier (GameState.tool_power("kiem")): name, icon, damage per hit on the
+## mine's creatures.
+const SWORD_TIERS := [["Kiếm rỉ", 74, 3], ["Kiếm đồng", 75, 5], ["Kiếm sắt", 76, 8], ["Kiếm vàng", 78, 12]]
+
 ## The minerals and mine loot on the collection page ("Khoáng & chiến lợi phẩm"):
 ## where each comes from. Finds are counted in Progress.found.
 const MINERALS := [
@@ -181,7 +182,22 @@ static func get_item(id: String) -> Dictionary:
 
 
 static func get_item_name(id: String) -> String:
+	if id == "kiem":
+		return _sword_tier()[0]
 	return get_item(id).get("name", id)
+
+
+## Swords and the bow: what hits the mine's creatures.
+static func is_weapon(id: String) -> bool:
+	return id == "kiem" or get_item(id).has("damage")
+
+
+static func weapon_damage(id: String) -> int:
+	return _sword_tier()[2] if id == "kiem" else get_item(id).get("damage", 0)
+
+
+static func _sword_tier() -> Array:
+	return SWORD_TIERS[clampi(GameState.tool_power("kiem"), 1, SWORD_TIERS.size()) - 1]
 
 
 static func get_type(id: String) -> String:
@@ -209,21 +225,23 @@ static func season_names(crop: String) -> String:
 
 
 static func get_icon(id: String) -> Texture2D:
-	if not _icons.has(id):
-		var idx: int = get_item(id).get("icon", 0)
+	# The sword's icon follows its tier: cached per icon index.
+	var idx: int = _sword_tier()[1] if id == "kiem" else get_item(id).get("icon", 0)
+	var key := "kiem:%d" % idx if id == "kiem" else id
+	if not _icons.has(key):
 		var tex := AtlasTexture.new()
 		tex.atlas = ICON_SHEET
 		tex.region = Rect2((idx % 8) * 16, (idx / 8) * 16, 16, 16)
-		_icons[id] = tex
-	return _icons[id]
+		_icons[key] = tex
+	return _icons[key]
 
 
-## reach 0..1: how far out the bobber landed. Far casts make rarer fish more likely
-## (uncommon x2, rare x3 at full reach).
 static func is_mineral(id: String) -> bool:
 	return MINERALS.any(func(m: Dictionary) -> bool: return m.id == id)
 
 
+## reach 0..1: how far out the bobber landed. Far casts make rarer fish more likely
+## (uncommon x2, rare x3 at full reach).
 static func roll_fish(rng: RandomNumberGenerator, reach := 0.0, place := "river") -> Dictionary:
 	var pool := FISH.filter(func(f: Dictionary) -> bool:
 		var where: Array = f.get("where", ["river", "pond"])

@@ -1098,8 +1098,8 @@ func draw_icon(c: Image, idx: int) -> void:
 			g._line(c, 7, 2, 7, 14, Color("f4ecc0"))
 			g._line(c, 3, 8, 14, 8, Color("8b5a2b"))
 			g._px(c, 14, 8, Color("e8e8f0"))
-		74, 75, 76, 78: # swords: wooden, copper, iron, gold blades
-			var blade: Color = {74: Color("c89a5a"), 75: Color("e08a3a"), 76: Color("c8d0d8"), 78: Color("f2c230")}[idx]
+		74, 75, 76, 78: # sword tiers: rusty, copper, iron, gold blades
+			var blade: Color = {74: Color("9a6a4a"), 75: Color("e08a3a"), 76: Color("c8d0d8"), 78: Color("f2c230")}[idx]
 			g._line(c, 4, 12, 13, 3, blade)
 			g._line(c, 5, 12, 14, 3, blade.darkened(0.25))
 			g._px(c, 13, 3, blade.lightened(0.4))

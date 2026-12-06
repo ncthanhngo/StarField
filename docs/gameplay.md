@@ -123,11 +123,11 @@ Bố cục kiểu "trang trại ven sông": con sông lớn chia đôi Bắc/Nam
 | Ma trơi (bay qua đá) | 14 | 8 | 18 | lân tinh (60G), 25% quặng vàng |
 
 - **Chằn Tinh** (trùm, lấy từ truyện Thạch Sanh) canh giữ tầng 20 mỗi lần xuống tới đáy: to gấp đôi, 60 máu, chạm mất 25 máu, đi xuyên qua đá. Cứ 3,5 giây, khi bạn ở gần, nó giơ gậy (đứng yên, nhấp nháy đỏ 0,7 giây để báo trước) rồi **đập xuống**: sóng chấn trừ 20 máu nếu bạn đứng trong 44 px quanh nó. Hạ được: 3–5 quặng vàng, 2–3 thạch anh tím, +60 XP Khai khoáng. Lần thắng đầu tiên còn được **Nanh Chằn Tinh** (đồ kỷ niệm, đặt trưng bày được), **Cung vàng** và thành tựu "Thạch Sanh"; cần 2 ô trống, nếu túi không đủ thì lần sau hạ lại vẫn nhận được.
-- **Kiếm** không tốn thể lực: **kiếm gỗ** (chế tạo: 25 gỗ + 5 nhựa cây) trừ 3 máu mỗi nhát, **kiếm đồng** (Lò Rèn, 800G + 5 quặng đồng) trừ 5, **kiếm sắt** (Lò Rèn, 2000G + 5 quặng sắt) trừ 8, **kiếm vàng** (Lò Rèn, 5000G + 5 quặng vàng) trừ 12. **Cung vàng** (phần thưởng Chằn Tinh) bắn trúng con vật đầu tiên trong 5 ô thẳng phía trước, trừ 6. Rìu / cuốc chim vung trúng con vật trừ 1. Hạ một con: +6 XP Khai khoáng; thành tựu "Người gác mỏ" khi hạ 25 con.
+- **Kiếm:** lần đầu từ trang trại bước vào mỏ, **Bác Tám thợ mỏ** tặng **kiếm rỉ** (trừ 3 máu mỗi nhát; túi đầy thì lần sau vào mới nhận). Lò Rèn rèn lại từng bậc như công cụ: **kiếm đồng** (800G + 5 quặng đồng) trừ 5, **kiếm sắt** (2000G + 5 quặng sắt) trừ 8, **kiếm vàng** (5000G + 5 quặng vàng) trừ 12. Vung kiếm không tốn thể lực. **Cung vàng** (phần thưởng Chằn Tinh) chỉ để bắn con vật trong mỏ từ xa: trúng con đầu tiên trong 5 ô thẳng phía trước, trừ 2 (yếu hơn mọi kiếm). Rìu / cuốc chim vung trúng con vật trừ 1. Hạ một con: +6 XP Khai khoáng; thành tựu "Người gác mỏ" khi hạ 25 con.
 
 ## Chế tạo, rương và đồ trang trí
 
-- Menu (E) → **Chế tạo**: **Rương gỗ** (50 gỗ, làm được ngay từ đầu game), **Đuốc** (1 gỗ + 2 nhựa cây, sáng về đêm), **Hàng rào gỗ** (2 gỗ), **Lối đá** (1 đá, lát phẳng dưới chân), **Kiếm gỗ** (25 gỗ + 5 nhựa cây, đánh con vật trong mỏ). Dữ liệu ở `scripts/data/craft_db.gd`.
+- Menu (E) → **Chế tạo**: **Rương gỗ** (50 gỗ, làm được ngay từ đầu game), **Đuốc** (1 gỗ + 2 nhựa cây, sáng về đêm), **Hàng rào gỗ** (2 gỗ), **Lối đá** (1 đá, lát phẳng dưới chân). Dữ liệu ở `scripts/data/craft_db.gd`.
 - Cầm đồ chế tạo (hoặc đồ kỷ niệm: nón lá, hộp gỗ, tranh, sổ tay) rồi bấm C vào ô trống trước mặt để đặt xuống, trên trang trại hoặc sàn nhà. Đất có đồ đặt thì không cuốc được. Rìu / cuốc chim nhặt lại (rương phải trống).
 - Rương: X để mở, 27 ô. Click một ô để chuyển cả chồng giữa rương và túi. Rương, đồ bên trong và mọi đồ đã đặt được lưu.
 
@@ -278,7 +278,7 @@ Số liệu ở `WorldDB.RESOURCES`. Mỗi nhát tốn thể lực; dùng sai c�
 | Tiệm | Giờ mở | Bán |
 |---|---|---|
 | Tạp Hóa Bà Sáu | 9:00–17:00 | 4 loại hạt giống, bánh mì, trà gừng |
-| Lò Rèn Đá Đỏ | 9:00–16:00 | Nâng cấp lần lượt từng bậc, quầy chỉ bày bậc kế tiếp của mỗi món: đồng (500G + 5 quặng đồng) → sắt (1500G + 5 quặng sắt) → vàng (4000G + 5 quặng vàng). Rìu, cuốc chim: mỗi nhát tính 2 / 3 / 4. Cuốc và bình tưới (bình chứa gấp 2 / 3 / 4 lần nước): **giữ phím dùng công cụ để gom lực**, mỗi 0,35 giây lên một nấc tới đúng bậc của công cụ (1 / 3 / 5 / 7 ô thẳng hàng phía trước, ô ngắm kéo dài theo), thả ra thì cuốc / tưới cả hàng. Bấm nhanh = 1 ô. Thể lực: thêm nửa mức cơ bản mỗi nấc (cuốc 10 / 15 / 20 / 25). Đứng yên khi đang gom. Kiếm đồng 800G + 5 quặng đồng, kiếm sắt 2000G + 5 quặng sắt, kiếm vàng 5000G + 5 quặng vàng. Than 60G, quặng đồng 40G |
+| Lò Rèn Đá Đỏ | 9:00–16:00 | Nâng cấp lần lượt từng bậc, quầy chỉ bày bậc kế tiếp của mỗi món: đồng (500G + 5 quặng đồng) → sắt (1500G + 5 quặng sắt) → vàng (4000G + 5 quặng vàng). Rìu, cuốc chim: mỗi nhát tính 2 / 3 / 4. Cuốc và bình tưới (bình chứa gấp 2 / 3 / 4 lần nước): **giữ phím dùng công cụ để gom lực**, mỗi 0,35 giây lên một nấc tới đúng bậc của công cụ (1 / 3 / 5 / 7 ô thẳng hàng phía trước, ô ngắm kéo dài theo), thả ra thì cuốc / tưới cả hàng. Bấm nhanh = 1 ô. Thể lực: thêm nửa mức cơ bản mỗi nấc (cuốc 10 / 15 / 20 / 25). Đứng yên khi đang gom. Rèn kiếm: đồng 800G + 5 quặng đồng, sắt 2000G + 5 quặng sắt, vàng 5000G + 5 quặng vàng (cần mang kiếm theo). Than 60G, quặng đồng 40G |
 | Xưởng Mộc Gió Tây | 9:00–17:00 | Gỗ 10G, đá 10G, nhựa cây 15G |
 | Trại Gà Đồi Cỏ | 9:00–16:00 | Gà mái 400G (tối đa 4 con, mỗi ổ 1 con), xơ cỏ 5G |
 | Quán Cơm Ven Sông | 10:00–23:00 | Trà gừng 30G (+75 thể lực), bánh mì 60G (+150), cơm cá kho 150G (+350) |

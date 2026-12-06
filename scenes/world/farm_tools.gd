@@ -40,7 +40,7 @@ func use(id: String, cell: Vector2i) -> void:
 					_use_breaker(id, cell)
 				"scythe":
 					_use_scythe(cell)
-				_ when ItemDB.get_item(id).has("damage"):
+				_ when ItemDB.is_weapon(id):
 					_use_sword(id, cell)
 		ItemDB.TYPE_SEED:
 			_use_seed(id, cell)
@@ -104,8 +104,8 @@ func line_cells(cell: Vector2i, level: int) -> Array:
 	return out
 
 
-## Sword swing: hits a mine creature in front for the sword's damage; a weapon with a
-## range (the golden bow) hits the first one along the line ahead. Free, like every swing
+## Sword swing: hits a mine creature in front for the sword's damage (by its tier); the
+## golden bow hits the first one along the line ahead, for less. Free, like every swing
 ## at nothing.
 func _use_sword(id: String, cell: Vector2i) -> void:
 	var data := ItemDB.get_item(id)
@@ -113,7 +113,7 @@ func _use_sword(id: String, cell: Vector2i) -> void:
 	Sfx.play("scythe")
 	for i in data.get("range", 1):
 		var c: Vector2i = cell + farm.player.facing * i
-		if farm.mine.monsters.hit(c, data.damage):
+		if farm.mine.monsters.hit(c, ItemDB.weapon_damage(id)):
 			if i > 0:
 				farm.fx.sparkle(farm.cell_center(c), 4)
 			return

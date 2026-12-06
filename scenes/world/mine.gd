@@ -6,7 +6,7 @@ extends Node
 ## amethyst from 8), and the room grows darker. The lift by the entrance goes down to
 ## every 5th floor already reached (Progress.stats.mine_depth). Back on the farm, or the
 ## next morning, the mine starts again at floor 1. From floor 2 creatures roam each floor
-## (MineMonsters).
+## (MineMonsters). On the first visit an old miner hands over a rusty sword (welcome).
 
 const LADDER_TEX: Texture2D = preload("res://assets/sprites/mine_ladder.png")
 const LIFT_TEX: Texture2D = preload("res://assets/sprites/mine_lift.png")
@@ -74,6 +74,19 @@ func descend() -> void:
 	_farm.player.global_position = (_farm.zones.cave as Zone).entry_spot
 	Sfx.play("door")
 	GameState.notify("Mỏ — tầng %d%s" % [level(), " (đáy mỏ)" if level() == WorldDB.MINE_LEVELS else ""])
+
+
+## Walking in from the farm: the first time, Bác Tám the old miner gives a rusty sword
+## (again next time if the bag is full).
+func welcome() -> void:
+	if Progress.stats.get("sword_given", 0) > 0:
+		return
+	if GameState.add_item("kiem", 1) > 0:
+		_farm.dialogue_requested.emit("Bác Tám thợ mỏ", "Túi cháu đầy rồi. Lần sau vào đây bác đưa cho thứ này.")
+		return
+	Progress.add_stat("sword_given")
+	_farm.dialogue_requested.emit("Bác Tám thợ mỏ", "Dưới kia có bọ hang, dơi, sâu nữa còn ma trơi. Cầm thanh kiếm rỉ "
+		+ "này của bác mà phòng thân. Có quặng thì mang lên Lò Rèn Đá Đỏ, chú Tư rèn lại cho sắc.")
 
 
 ## Floor 1 again (walking in from the farm, overnight).

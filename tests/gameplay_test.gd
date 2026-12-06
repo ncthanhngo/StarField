@@ -593,6 +593,7 @@ func _test_world(main: Node, farm, gs) -> void:
 	check(rocks == W.CAVE_ROCK_COUNT, "cave rocks come back overnight")
 	farm.go_to("farm")
 	check(not farm.day_cycle.dark, "daylight back outside")
+	main.get_node("HUD")._close_modal() # Bác Tám's words on the first visit to the mine
 	var asked := [""]
 	farm.travel_requested.connect(func(target: String, ask: bool) -> void: if ask: asked[0] = target)
 	farm.player.global_position = map.return_spots["forest"]
@@ -1539,13 +1540,16 @@ func _test_hoe_and_can_tiers(farm, gs) -> void:
 func _test_monsters(farm, gs) -> void:
 	print("[mine creatures]")
 	var WDB = load("res://scripts/data/world_db.gd")
-	var CDB = load("res://scripts/data/craft_db.gd")
+	var IDB = load("res://scripts/data/item_db.gd")
 	var pr = root.get_node("Progress")
-	gs.add_item("wood", 25)
-	gs.add_item("sap", 5)
-	check(CDB.craft("kiem_go") and gs.count_of("kiem_go") == 1, "craft a wooden sword")
 	farm.go_to("farm")
 	farm.go_to("cave")
+	check(gs.count_of("kiem") == 1 and pr.stats.get("sword_given", 0) == 1, "the old miner gives a rusty sword on the first visit")
+	farm.go_to("farm")
+	farm.go_to("cave")
+	check(gs.count_of("kiem") == 1, "only once")
+	check(IDB.get_item_name("kiem") == "Kiếm rỉ" and IDB.weapon_damage("kiem") == 3
+		and IDB.weapon_damage("cung_vang") < IDB.weapon_damage("kiem"), "rusty sword hits for 3; the bow for less")
 	var mons = farm.mine.monsters
 	check(mons.live.is_empty(), "no creatures on floor 1")
 	farm.mine.go_to_level(15)
@@ -1558,8 +1562,8 @@ func _test_monsters(farm, gs) -> void:
 	var swings := 0
 	while mons.live.has(m) and swings < 10:
 		swings += 1
-		farm.tools.use("kiem_go", Vector2i((m.node.position / 16.0).floor()))
-	check(swings == ceili(hp / 3.0) and pr.stats.monsters == kills + 1, "the wooden sword hits for 3; the creature falls")
+		farm.tools.use("kiem", Vector2i((m.node.position / 16.0).floor()))
+	check(swings == ceili(hp / 3.0) and pr.stats.monsters == kills + 1, "the rusty sword hits for 3; the creature falls")
 	check(m.glow != null and not is_instance_valid(m.glow) or m.glow.is_queued_for_deletion(), "its glow goes with it")
 	check(gs.count_of(WDB.MONSTERS[m.kind].drops[0][0]) > 0, "it drops its loot into the bag")
 	var other: Dictionary = mons.live[0]
@@ -1580,18 +1584,21 @@ func _test_monsters(farm, gs) -> void:
 	farm.tools.eat_selected()
 	check(gs.health > gs.MAX_HEALTH - dmg, "food heals a little too")
 	gs.heal(gs.MAX_HEALTH)
+	var SDB = load("res://scripts/data/shop_db.gd")
+	gs.add_gold(10000)
+	gs.remove_item("copper_ore", gs.count_of("copper_ore"))
+	check("upgrade_sword" in SDB.stock_for("blacksmith", "spring") and not SDB.buy_service("upgrade_sword"),
+		"the smith reforges the sword with copper ore")
+	gs.add_item("copper_ore", 5)
+	check(SDB.buy_service("upgrade_sword") and IDB.get_item_name("kiem") == "Kiếm đồng", "copper sword")
 	var other_hp: int = other.hp
 	other.node.position = farm.cell_center(Vector2i((other.node.position / 16.0).floor()))
-	farm.tools.use("kiem_dong", Vector2i((other.node.position / 16.0).floor()))
+	farm.tools.use("kiem", Vector2i((other.node.position / 16.0).floor()))
 	check(other.hp == other_hp - 5 or not mons.live.has(other), "the copper sword hits for 5")
-	var SDB = load("res://scripts/data/shop_db.gd")
-	gs.add_gold(5000)
-	var swords: int = gs.count_of("kiem_sat")
-	check(SDB.buy_item("kiem_sat", 1) != "" and gs.count_of("kiem_sat") == swords, "the iron sword needs iron ore")
 	gs.add_item("iron_ore", 5)
 	var gold: int = gs.gold
-	check(SDB.buy_item("kiem_sat", 1) == "" and gs.count_of("kiem_sat") == swords + 1 and gs.count_of("iron_ore") == 0
-		and gs.gold == gold - 2000, "iron sword: 2000G + 5 iron ore")
+	check(SDB.buy_service("upgrade_sword_iron") and IDB.weapon_damage("kiem") == 8 and gs.count_of("iron_ore") == 0
+		and gs.gold == gold - 2000, "iron sword: 2000G + 5 iron ore, hits for 8")
 	var base: int = gs.max_health()
 	var mining: int = pr.xp.mining
 	pr.xp.mining = 100000
@@ -1623,7 +1630,7 @@ func _test_monsters(farm, gs) -> void:
 	check(boss != null, "the Chằn Tinh waits on the bottom floor")
 	gs.heal(gs.max_health())
 	for i in range(gs.slots.size() - 1, -1, -1):
-		if gs.slots.count(null) < 2 and gs.slots[i] != null and gs.slots[i].id not in ["hoe", "watering_can", "fishing_rod", "axe", "pickaxe", "scythe"] and not gs.slots[i].id.begins_with("kiem_") and gs.slots[i].id != "cung_vang":
+		if gs.slots.count(null) < 2 and gs.slots[i] != null and gs.slots[i].id not in ["hoe", "watering_can", "fishing_rod", "axe", "pickaxe", "scythe", "kiem", "cung_vang"]:
 			gs.remove_at(i, gs.slots[i].count)
 	check(gs.slots.count(null) >= 2, "room in the bag for the rewards")
 	var mons_cd = mons
@@ -1646,7 +1653,7 @@ func _test_monsters(farm, gs) -> void:
 	var guard := 0
 	while mons.live.has(boss) and guard < 40:
 		guard += 1
-		farm.tools.use("kiem_sat", Vector2i((boss.node.position / 16.0).floor()))
+		farm.tools.use("kiem", Vector2i((boss.node.position / 16.0).floor()))
 	check(not mons.live.has(boss) and gs.count_of("nanh_chan_tinh") == 1 and gs.count_of("cung_vang") == 1 and pr.stats.boss == 1
 		and pr.stats.kills_chan_tinh == kills_before + 1 and pr.unlocked.has("boss"), "beat it: its fang, the golden bow, and the Thạch Sanh achievement")
 	check(pr.found.get("nanh_chan_tinh", 0) == 1, "the fang goes in the collection")
@@ -1657,7 +1664,7 @@ func _test_monsters(farm, gs) -> void:
 	guard = 0
 	while mons.live.has(boss) and guard < 40:
 		guard += 1
-		farm.tools.use("kiem_sat", Vector2i((boss.node.position / 16.0).floor()))
+		farm.tools.use("kiem", Vector2i((boss.node.position / 16.0).floor()))
 	check(gs.count_of("nanh_chan_tinh") == 1 and gs.count_of("cung_vang") == 1, "the rewards come only the first time")
 	var far = null
 	for b in mons.live:
@@ -1666,15 +1673,17 @@ func _test_monsters(farm, gs) -> void:
 		var hp_far: int = far.hp
 		var front: Vector2i = farm.player.get_target_cell()
 		far.node.position = farm.cell_center(front + farm.player.facing * 3)
+		for b in mons.live:
+			if b != far:
+				b.node.position = farm.player.global_position + Vector2(0, 400) # out of the line of fire
 		farm.tools.use("cung_vang", front)
-		check(far.hp == hp_far - 6 or not mons.live.has(far), "the golden bow hits a creature 4 cells away")
+		check(far.hp == hp_far - 2 or not mons.live.has(far), "the golden bow hits a creature 4 cells away, for 2")
 	gs.add_gold(6000)
 	gs.remove_item("nanh_chan_tinh", 1)
-	gs.remove_item("cung_vang", 1)
 	gs.add_item("gold_ore", 5)
-	var SDB2 = load("res://scripts/data/shop_db.gd")
-	var why: String = SDB2.buy_item("kiem_vang", 1)
-	check(why == "" and gs.count_of("kiem_vang") == 1, "gold sword: 5000G + 5 gold ore (%s)" % why)
+	check(SDB.buy_service("upgrade_sword_gold") and IDB.get_item_name("kiem") == "Kiếm vàng" and IDB.weapon_damage("kiem") == 12,
+		"gold sword: 5000G + 5 gold ore, hits for 12")
+	gs.upgrade_tool("kiem", 1)
 	var res_copper := -1
 	for c in farm.resources.cave_cells:
 		var node = farm.resources.at(c)

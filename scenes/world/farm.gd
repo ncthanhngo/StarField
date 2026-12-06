@@ -548,6 +548,7 @@ func go_to(target: String) -> void:
 	else:
 		if target == "cave" and zone == "farm":
 			mine.reset()
+			mine.welcome()
 		var z: Zone = zones[target]
 		var facing: Vector2i = {"forest": Vector2i.RIGHT, "town": Vector2i.DOWN}.get(target, Vector2i.UP)
 		_set_zone(target, z.entry_spot, facing)
