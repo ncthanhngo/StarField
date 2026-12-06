@@ -13,6 +13,8 @@ signal sleep_requested
 ## The player opened a door or walked into an exit: go to zone `target` ("farm" = back
 ## outside). `ask`: confirm first (map exits, the cave).
 signal travel_requested(target: String, ask: bool)
+## The player came near the neighbour and one of her heart scenes is waiting.
+signal neighbour_scene_ready
 ## A villager says something (talking, a gift, a festival prize).
 signal dialogue_requested(speaker: String, text: String)
 ## A question with buttons (options: [[key, text, note], ...]); `done` gets the key picked.
@@ -64,6 +66,7 @@ var games: FestivalGames
 var placeables: Placeables
 var services: TownServices
 var scenery := FarmScenery.new(self)
+var neighbour: FarmNeighbour
 var mine: Mine
 var _mail_day := 0 # last day letters were delivered
 var _rested_day := 0 # last day the player rested under the banyan
@@ -178,6 +181,8 @@ func _ready() -> void:
 	map.banyan.interacted.connect(_rest_at_banyan)
 	map.shop.interacted.connect(_open_shop.bind("seeds"))
 	scenery.connect_landmarks(map.landmarks)
+	neighbour = FarmNeighbour.new(map)
+	neighbour.villager.area.interacted.connect(social.interact.bind(neighbour.villager))
 	_build_bounds()
 	_fit_camera()
 	player.action_pressed.connect(_on_player_action)
@@ -198,6 +203,7 @@ func _process(delta: float) -> void:
 		cursor.hide_cursor()
 	_ambient_effects(delta)
 	town.refresh(GameTime.day, GameTime.get_day_hour(), zone == "town")
+	neighbour.refresh(GameTime.get_day_hour(), zone == "farm")
 	if _mail_day != GameTime.day:
 		_mail_day = GameTime.day
 		Progress.deliver_mail(GameTime.day)
@@ -901,6 +907,8 @@ func _close_bin_lid() -> void:
 
 func _on_player_stepped(feet: Vector2) -> void:
 	var cell := Vector2i(floori(feet.x / TILE), floori((feet.y - 2.0) / TILE))
+	if zone == "farm" and neighbour.is_near(feet) and not Progress.next_heart_event(true).is_empty():
+		neighbour_scene_ready.emit()
 	if zone == "cave":
 		Sfx.play("step_stone")
 	elif inside or map.bridge_cells.has(cell):

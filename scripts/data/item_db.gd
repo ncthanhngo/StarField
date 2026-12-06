@@ -103,6 +103,7 @@ const ITEMS := {
 	# Gifts from the villagers' 6-heart scenes (TownDB.HEART_GIFTS).
 	"non_la": {"name": "Nón lá của làng", "type": TYPE_MATERIAL, "icon": 49, "sell": 1},
 	"keo_lac": {"name": "Kẹo lạc", "type": TYPE_FOOD, "icon": 50, "sell": 15, "energy": 60},
+	"mat_ong": {"name": "Mật ong", "type": TYPE_FOOD, "icon": 84, "sell": 90, "energy": 80}, # from Chị Mai
 	"canh_chua": {"name": "Canh chua vườn sông", "type": TYPE_FOOD, "icon": 51, "sell": 80, "energy": 250},
 	"hop_go": {"name": "Hộp gỗ khắc cá", "type": TYPE_MATERIAL, "icon": 52, "sell": 1},
 	"buc_tranh": {"name": "Tranh của Bé Na", "type": TYPE_MATERIAL, "icon": 53, "sell": 1},

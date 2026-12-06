@@ -1195,6 +1195,12 @@ func draw_icon(c: Image, idx: int) -> void:
 			g._px(c, 7, 8, P.OUTLINE)
 			g._px(c, 9, 8, P.OUTLINE)
 			g._ellipse(c, 7, 5, 1, 2, P.TRIM)
+		84: # mật ong: a jar of honey with a cloth lid
+			g._rect(c, 4, 6, 8, 9, P.PRODUCE[0].lightened(0.1))
+			g._rect(c, 5, 7, 6, 7, P.PRODUCE[2])
+			g._rect(c, 5, 7, 2, 5, P.PRODUCE[2].lightened(0.35))
+			g._rect(c, 3, 3, 10, 3, P.ROOF[2])
+			g._rect(c, 4, 6, 8, 1, P.WOOD_DARK)
 		74, 75, 76, 78: # sword tiers: rusty, copper, iron, gold blades
 			var blade: Color = {74: Color("9a6a4a"), 75: Color("e08a3a"), 76: Color("c8d0d8"), 78: Color("f2c230")}[idx]
 			g._line(c, 4, 12, 13, 3, blade)

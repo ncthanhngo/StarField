@@ -39,7 +39,8 @@ Bố cục kiểu "trang trại trên cao nguyên ven biển": ba bậc đất n
 - **Hải đăng:** bấm vào để ông gác hải đăng báo thời tiết ngày mai (kèm lễ hội, đổi mùa).
 - **Cối xay nước:** bỏ bắp vào (tối đa 20, lấy từ túi), sáng hôm sau ra bấy nhiêu **bột bắp** (80G). Mỗi lần một mẻ; trạng thái lưu cùng game.
 - **Thuyền ở cầu tàu:** chèo ra **Hòn Đảo Xa** (`scenes/world/sea_isle_area.gd`, tốn 20 thể lực): đảo đá giữa biển, sáng ra có vỏ sò/hến trên bãi. Biển quanh đảo có cá riêng: cá thu (thường), mực (hiếm), cá mú (huyền thoại). Lên thuyền ở bến đảo để về cầu tàu.
-- Cối xay gió, tháp canh và nhà hàng xóm hiện chỉ để trang trí.
+- **Nhà hàng xóm:** Chị Mai nuôi ong sống ở nhà gỗ phía Tây (`scenes/npc/farm_neighbour.gd`). Ban ngày (7:00–18:00) chị làm việc quanh sân, tối vào nhà. Nói chuyện, tặng quà, sinh nhật như dân làng; có trong trang Bạn bè. Sự kiện tim 3/6/9 phát khi đi tới gần chị trên trang trại; mốc 6 tim chị cho 3 hũ **mật ong** (ăn được, +80 thể lực).
+- Cối xay gió và tháp canh hiện chỉ để trang trí.
 
 ## Hình ảnh, hiệu ứng và âm thanh
 

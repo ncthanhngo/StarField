@@ -1376,6 +1376,35 @@ func _test_landmarks(farm, gs, gt) -> void:
 	farm.go_to("farm")
 	check(farm.player.global_position == dock, "rowing back lands on the dock")
 
+	print("[neighbour]")
+	var pr2 = root.get_node("Progress")
+	var mai = farm.neighbour.villager
+	farm.neighbour.refresh(9.0, false)
+	check(mai.present and mai.global_position.distance_to(Vector2(farm.neighbour.door * 16)) < 6 * 16,
+		"Chị Mai works in front of her cabin in the morning")
+	farm.neighbour.refresh(21.0, false)
+	check(not mai.present, "she is indoors at night")
+	farm.neighbour.refresh(9.0, false)
+	gs.select(0)
+	var before: int = pr2.friendship.get("chi_mai", 0)
+	farm.social.interact(mai)
+	main.get_node("HUD")._close_modal()
+	check(pr2.friendship.get("chi_mai", 0) > before, "talking to the neighbour makes friends")
+	pr2.add_friendship("chi_mai", 3 * 250)
+	check(pr2.next_heart_event(true) == ["chi_mai", 3] and not pr2.next_heart_event().has("chi_mai"),
+		"her heart scenes play on the farm, not in town")
+	var fired := [false]
+	var on_ready := func() -> void: fired[0] = true
+	farm.neighbour_scene_ready.connect(on_ready)
+	farm._on_player_stepped(mai.global_position + Vector2(16, 0))
+	farm.neighbour_scene_ready.disconnect(on_ready)
+	check(fired[0] and pr2.heart_events.has("chi_mai:3"), "walking up to her plays the scene")
+	for i in 6: # close its lines (main plays them one by one)
+		main.get_node("HUD")._close_modal()
+		await process_frame
+	check(not gs.ui_open, "the scene ends")
+	check(load("res://scripts/data/town_db.gd").friends().has("chi_mai"), "she is on the friends page")
+
 
 # --- the third street: clinic, school, đình, homes ---------------------------------------
 

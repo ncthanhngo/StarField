@@ -173,9 +173,12 @@ func give_gift(villager: String, item: String) -> String:
 	return taste
 
 
-## The next heart scene unlocked and not seen yet: [villager, hearts], or [].
-func next_heart_event() -> Array:
-	for id in TownDB.VILLAGER_ORDER:
+## The next heart scene unlocked and not seen yet: [villager, hearts], or []. In town
+## (default) the villagers', on the farm the neighbour's.
+func next_heart_event(on_farm := false) -> Array:
+	for id in TownDB.friends():
+		if TownDB.VILLAGERS[id].get("farm", false) != on_farm:
+			continue
 		for lv in TownDB.HEART_LEVELS:
 			if hearts(id) >= lv and not heart_events.has("%s:%d" % [id, lv]):
 				return [id, lv]
