@@ -13,6 +13,9 @@ const COLORS := {
 }
 
 var hint := Hint.NEUTRAL
+## Cells covered while a hoe or can swing is charged: this one and span-1 more along dir.
+var span := 1
+var dir := Vector2i.DOWN
 
 var _target := Vector2.ZERO
 var _time := 0.0
@@ -51,6 +54,10 @@ func _draw() -> void:
 	var grow := roundf(pulse)
 	var r := Rect2(Vector2(-grow, -grow), Vector2(TILE + grow * 2, TILE + grow * 2))
 	draw_rect(r, Color(c.r, c.g, c.b, 0.12 + 0.06 * pulse))
+	for i in range(1, span):
+		var cell := Rect2(Vector2(dir * i) * TILE, Vector2(TILE, TILE))
+		draw_rect(cell, Color(c.r, c.g, c.b, 0.18 + 0.06 * pulse))
+		draw_rect(cell, Color(c.r, c.g, c.b, 0.7), false, 1.0)
 	# Corner brackets read better than a full outline over busy ground.
 	var arm := 5.0
 	for corner in [r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]:

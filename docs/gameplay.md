@@ -113,15 +113,16 @@ Bố cục kiểu "trang trại ven sông": con sông lớn chia đôi Bắc/Nam
 - Càng sâu càng nhiều quặng đồng và than; từ tầng 4 có **thạch anh**, từ tầng 6 có **mạch sắt**, từ tầng 8 có **thạch anh tím**, từ tầng 12 có **mạch vàng**. Phòng tối dần theo độ sâu.
 - **Thang máy** cạnh cửa vào (bấm X): xuống thẳng các tầng 5, 10, 15, 20 đã từng tới. Tầng sâu nhất được lưu; có thành tựu tầng 10 và tầng 20.
 - Ra khỏi hang hoặc sang ngày mới thì mỏ quay về tầng 1.
-- **Con vật trong mỏ** (`scenes/world/mine_monsters.gd`, số liệu `WorldDB.MONSTERS`): từ tầng 2 mỗi tầng có vài con, thêm 1 con mỗi 3 tầng (tối đa 6), không có ở lối vào. Chúng đi lang thang, tới gần thì đuổi theo; chạm vào người thì mất thể lực, sau đó được yên 1,2 giây. Hết thể lực thì ngất như thường.
+- **Con vật trong mỏ** (`scenes/world/mine_monsters.gd`, số liệu `WorldDB.MONSTERS`): từ tầng 2 mỗi tầng có vài con, thêm 1 con mỗi 3 tầng (tối đa 6), không có ở lối vào. Chúng đi lang thang, tới gần thì đuổi theo, có quầng sáng nhẹ cho dễ thấy trong tối; chạm vào người thì mất **máu**, sau đó được yên 1,2 giây.
+- **Máu** (thanh đỏ "H" cạnh thanh thể lực, hiện khi ở trong mỏ hoặc khi bị thương): tối đa 100, chỉ con vật trong mỏ làm mất. Hết máu thì ngất như kiệt sức (đưa về nhà, mất tiền thuốc). Ăn đồ ăn hồi máu bằng 1/5 lượng thể lực của món đó; trạm y tế hồi đầy cả máu; sáng nào cũng đầy lại.
 
-| Con | Từ tầng | Máu | Chạm mất | Rơi |
+| Con | Từ tầng | Máu con vật | Chạm mất (máu) | Rơi |
 |---|---|---|---|---|
 | Bọ hang (bò, vòng qua đá) | 2 | 4 | 8 | vỏ bọ cứng (15G), 25% 1–2 quặng đồng |
 | Dơi (bay qua đá) | 8 | 5 | 12 | cánh dơi (30G), 30% than |
 | Ma trơi (bay qua đá) | 14 | 8 | 18 | lân tinh (60G), 25% quặng vàng |
 
-- **Kiếm gỗ** (chế tạo: 25 gỗ + 5 nhựa cây): mỗi nhát trúng trừ 3 máu, không tốn thể lực. Rìu / cuốc chim vung trúng con vật trừ 1. Hạ một con: +6 XP Khai khoáng; thành tựu "Người gác mỏ" khi hạ 25 con.
+- **Kiếm** không tốn thể lực: **kiếm gỗ** (chế tạo: 25 gỗ + 5 nhựa cây) trừ 3 máu mỗi nhát, **kiếm đồng** (Lò Rèn, 800G) trừ 5, **kiếm sắt** (Lò Rèn, 2000G) trừ 8. Rìu / cuốc chim vung trúng con vật trừ 1. Hạ một con: +6 XP Khai khoáng; thành tựu "Người gác mỏ" khi hạ 25 con.
 
 ## Chế tạo, rương và đồ trang trí
 
@@ -276,7 +277,7 @@ Số liệu ở `WorldDB.RESOURCES`. Mỗi nhát tốn thể lực; dùng sai c�
 | Tiệm | Giờ mở | Bán |
 |---|---|---|
 | Tạp Hóa Bà Sáu | 9:00–17:00 | 4 loại hạt giống, bánh mì, trà gừng |
-| Lò Rèn Đá Đỏ | 9:00–16:00 | Nâng cấp lần lượt từng bậc, quầy chỉ bày bậc kế tiếp của mỗi món: đồng (500G + 5 quặng đồng) → sắt (1500G + 5 quặng sắt) → vàng (4000G + 5 quặng vàng). Rìu, cuốc chim: mỗi nhát tính 2 / 3 / 4. Cuốc: cuốc 3 / 5 / 7 ô thẳng hàng phía trước một nhát. Bình tưới: tưới 3 / 5 / 7 ô thẳng hàng, chứa gấp 2 / 3 / 4 lần nước. Một nhát vẫn tốn thể lực như một ô. Than 60G, quặng đồng 40G |
+| Lò Rèn Đá Đỏ | 9:00–16:00 | Nâng cấp lần lượt từng bậc, quầy chỉ bày bậc kế tiếp của mỗi món: đồng (500G + 5 quặng đồng) → sắt (1500G + 5 quặng sắt) → vàng (4000G + 5 quặng vàng). Rìu, cuốc chim: mỗi nhát tính 2 / 3 / 4. Cuốc và bình tưới (bình chứa gấp 2 / 3 / 4 lần nước): **giữ phím dùng công cụ để gom lực**, mỗi 0,35 giây lên một nấc tới đúng bậc của công cụ (1 / 3 / 5 / 7 ô thẳng hàng phía trước, ô ngắm kéo dài theo), thả ra thì cuốc / tưới cả hàng. Bấm nhanh = 1 ô. Thể lực: thêm nửa mức cơ bản mỗi nấc (cuốc 10 / 15 / 20 / 25). Đứng yên khi đang gom. Kiếm đồng 800G, kiếm sắt 2000G. Than 60G, quặng đồng 40G |
 | Xưởng Mộc Gió Tây | 9:00–17:00 | Gỗ 10G, đá 10G, nhựa cây 15G |
 | Trại Gà Đồi Cỏ | 9:00–16:00 | Gà mái 400G (tối đa 4 con, mỗi ổ 1 con), xơ cỏ 5G |
 | Quán Cơm Ven Sông | 10:00–23:00 | Trà gừng 30G (+75 thể lực), bánh mì 60G (+150), cơm cá kho 150G (+350) |

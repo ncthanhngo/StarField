@@ -33,6 +33,7 @@ const HOUSE_DOOR_OPENING := Rect2(33, 142, 11, 28)
 ## Empty soil that is neither planted nor watered for this many days becomes grass again.
 const SOIL_REVERT_DAYS := 3
 const BANYAN_REST := 60 # energy back from resting under the banyan, once a day
+const CHARGE_STEP := 0.35 # seconds per charge level of an upgraded hoe or can
 const REVERTED_WEED_CHANCE := 0.5
 const WEED_SPREAD_GARDEN := 0.03 # daily chance per free garden cell
 const WEED_SPREAD_MEADOW := 0.004 # daily chance per other free grass cell
@@ -48,6 +49,8 @@ var greenhouse: GreenhouseInterior
 var coop: CoopInterior
 var cave: CaveInterior
 var forest: ForestArea
+## A hoe or can swing being charged (start_charge): tool, cell, t, level; empty otherwise.
+var _charge: Dictionary = {}
 var town: TownArea
 var ferry: FerryArea
 var islet: IsletArea
@@ -180,7 +183,9 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	var cell := player.get_target_cell()
-	var show := not GameState.is_input_locked() and _in_zone(cell) \
+	if not _charge.is_empty():
+		_update_charge(delta)
+	var show := (not GameState.is_input_locked() or GameState.charging) and _in_zone(cell) \
 			and (zone != "house" or CraftDB.PLACEABLE.has(GameState.selected_id()))
 	if show:
 		cursor.visible = true
@@ -230,6 +235,31 @@ func _rest_at_banyan() -> void:
 
 
 # --- player actions --------------------------------------------------------
+
+## Holding the button with an upgraded hoe or can: the charge level climbs every
+## CHARGE_STEP up to the tool's tier (the cursor stretches over the cells), and letting go
+## swings it (FarmTools.use_charged). The player stands still meanwhile.
+func start_charge(tool: String, cell: Vector2i) -> void:
+	_charge = {"tool": tool, "cell": cell, "t": 0.0, "level": 1}
+	GameState.charging = true
+
+
+func _update_charge(delta: float) -> void:
+	_charge.t += delta
+	var level := mini(1 + int(_charge.t / CHARGE_STEP), GameState.tool_power(_charge.tool))
+	if level != _charge.level:
+		_charge.level = level
+		Sfx.play("pick")
+		fx.float_text(player.global_position + Vector2(0, -26), "%d ô" % FarmTools.line_length(level), Color("ffe066"))
+	cursor.span = FarmTools.line_length(_charge.level)
+	cursor.dir = player.facing
+	if not Input.is_action_pressed("use_tool"):
+		var c := _charge
+		_charge = {}
+		GameState.charging = false
+		cursor.span = 1
+		tools.use_charged(c.tool, c.cell, c.level)
+
 
 func _on_player_action(interact: bool) -> void:
 	if fishing.is_active():

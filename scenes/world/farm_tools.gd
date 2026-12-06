@@ -3,13 +3,14 @@ extends RefCounted
 ## What the selected hotbar item does on the cell in front of the player: hoe, watering
 ## can, axe / pickaxe (trees and rocks via ResourceField, weeds; mine creatures too),
 ## sword, scythe, fishing rod, seeds, food. Changes the farm's state at once; effects are
-## only triggered. Upgraded hoes and cans work a line of cells ahead (line_cells).
+## only triggered. Upgraded hoes and cans charge while the button is held (Farm.start_charge):
+## each step works a longer line of cells ahead (line_cells), up to the tool's tier.
 
 const ENERGY_HOE := 10
 const ENERGY_WATER := 10
 const ENERGY_WEED := 5 # hoe or axe on weeds; the scythe is free
-const SWORD_DAMAGE := 3
 const TOOL_DAMAGE := 1 # axe or pickaxe swung at a creature
+const FOOD_HEAL_SHARE := 0.2 # food heals this share of its energy as health
 
 var farm: Farm # a Node: no reference cycle with this RefCounted
 
@@ -28,18 +29,19 @@ func use(id: String, cell: Vector2i) -> void:
 	match ItemDB.get_type(id):
 		ItemDB.TYPE_TOOL:
 			match id:
-				"hoe":
-					_use_hoe(cell)
-				"watering_can":
-					_use_watering_can(cell)
+				"hoe", "watering_can":
+					if _can_charge(id, cell):
+						farm.start_charge(id, cell)
+					else:
+						use_charged(id, cell, 1)
 				"fishing_rod":
 					farm.fishing.start_charge()
 				"axe", "pickaxe":
 					_use_breaker(id, cell)
 				"scythe":
 					_use_scythe(cell)
-				"kiem_go":
-					_use_sword(cell)
+				_ when ItemDB.get_item(id).has("damage"):
+					_use_sword(id, cell)
 		ItemDB.TYPE_SEED:
 			_use_seed(id, cell)
 		ItemDB.TYPE_FOOD:
@@ -48,20 +50,40 @@ func use(id: String, cell: Vector2i) -> void:
 			GameState.notify("Mang tới thùng gỗ cạnh nhà để bán.")
 
 
-func _use_hoe(cell: Vector2i) -> void:
+## Held down with an upgraded hoe or can on soil or grass (not weeds or water, which act at once).
+func _can_charge(id: String, cell: Vector2i) -> bool:
+	if GameState.tool_power(id) < 2 or not Input.is_action_pressed("use_tool"):
+		return false
+	return not farm.weeds.has(cell) if id == "hoe" else not farm.map.river.has(cell)
+
+
+## A hoe or can swing charged to `level` (1 = one cell): see line_cells. The energy grows
+## by half the base cost per level.
+func use_charged(id: String, cell: Vector2i, level: int) -> void:
+	if id == "hoe":
+		_use_hoe(cell, level)
+	else:
+		_use_watering_can(cell, level)
+
+
+func _charged_cost(tool: String, base: int, level: int) -> int:
+	return Progress.energy_cost(tool, base * (level + 1) / 2)
+
+
+func _use_hoe(cell: Vector2i, level := 1) -> void:
 	if farm.weeds.has(cell):
 		if not GameState.use_energy(Progress.energy_cost("hoe", ENERGY_WEED)):
 			return
 		farm.player.play_tool("hoe")
 		farm.cut_weed(cell)
 		return
-	var cells := line_cells("hoe", cell).filter(farm.can_till)
+	var cells := line_cells(cell, level).filter(farm.can_till)
 	if cells.is_empty():
 		if not farm.plots.has(cell):
 			GameState.notify("Chỉ cuốc được trên bãi cỏ trống.")
 			Sfx.play("error")
 		return
-	if not GameState.use_energy(Progress.energy_cost("hoe", ENERGY_HOE)):
+	if not GameState.use_energy(_charged_cost("hoe", ENERGY_HOE, level)):
 		return
 	farm.player.play_tool("hoe")
 	for c: Vector2i in cells:
@@ -69,20 +91,25 @@ func _use_hoe(cell: Vector2i) -> void:
 		farm.after(0.14, farm.hoe_impact.bind(c))
 
 
-## The cells an upgraded hoe or can works in one go: `cell` and the next ones straight
-## ahead, 1 / 3 / 5 / 7 in all for tiers 1-4.
-func line_cells(tool: String, cell: Vector2i) -> Array:
+## The cells a swing charged to `level` works: `cell` and the next ones straight ahead,
+## 1 / 3 / 5 / 7 in all for levels 1-4 (a tool charges up to its tier).
+static func line_length(level: int) -> int:
+	return 1 + 2 * (level - 1)
+
+
+func line_cells(cell: Vector2i, level: int) -> Array:
 	var out: Array = []
-	for i in 1 + 2 * (GameState.tool_power(tool) - 1):
+	for i in line_length(level):
 		out.append(cell + farm.player.facing * i)
 	return out
 
 
-## Sword swing: hits a mine creature in front; free, like every swing at nothing.
-func _use_sword(cell: Vector2i) -> void:
-	farm.player.play_tool("kiem_go")
+## Sword swing: hits a mine creature in front for the sword's damage; free, like every
+## swing at nothing.
+func _use_sword(id: String, cell: Vector2i) -> void:
+	farm.player.play_tool(id)
 	Sfx.play("scythe")
-	farm.mine.monsters.hit(cell, SWORD_DAMAGE)
+	farm.mine.monsters.hit(cell, ItemDB.get_item(id).damage)
 
 
 ## Axe and pickaxe: trees and rocks first; the axe also hacks through weeds.
@@ -114,7 +141,7 @@ func _use_scythe(cell: Vector2i) -> void:
 
 
 ## Waters tilled soil (one can-load per cell) or, facing water, fills the can up.
-func _use_watering_can(cell: Vector2i) -> void:
+func _use_watering_can(cell: Vector2i, level := 1) -> void:
 	if farm.map.river.has(cell) and not farm.map.bridge_cells.has(cell):
 		if farm.is_frozen(cell):
 			GameState.notify("Suối đóng băng rồi. Ra sông lớn mà múc nước.")
@@ -126,7 +153,7 @@ func _use_watering_can(cell: Vector2i) -> void:
 		GameState.notify("Hãy tưới lên ô đất đã cuốc.")
 		Sfx.play("error")
 		return
-	var dry := line_cells("watering_can", cell).filter(func(c: Vector2i) -> bool:
+	var dry := line_cells(cell, level).filter(func(c: Vector2i) -> bool:
 		return farm.plots.has(c) and not farm.plots[c].watered)
 	if dry.is_empty():
 		return
@@ -134,7 +161,7 @@ func _use_watering_can(cell: Vector2i) -> void:
 		GameState.notify("Bình tưới hết nước! Ra sông hoặc suối, quay mặt vào nước để múc.")
 		Sfx.play("error")
 		return
-	if not GameState.use_energy(Progress.energy_cost("watering_can", ENERGY_WATER)):
+	if not GameState.use_energy(_charged_cost("watering_can", ENERGY_WATER, level)):
 		return
 	farm.player.play_tool("watering_can")
 	Sfx.play("water")
@@ -203,12 +230,15 @@ func _use_seed(seed_id: String, cell: Vector2i) -> void:
 ## Eats one of the selected food: energy back, unless already full.
 func eat_selected() -> void:
 	var id := GameState.selected_id()
-	if GameState.energy >= GameState.MAX_ENERGY:
+	if GameState.energy >= GameState.MAX_ENERGY and GameState.health >= GameState.MAX_HEALTH:
 		GameState.notify("Bạn đang no và khỏe, chưa cần ăn.")
 		return
-	var gained := GameState.add_energy(ItemDB.get_item(id).energy)
+	var energy: int = ItemDB.get_item(id).energy
+	var gained := GameState.add_energy(energy)
+	var healed := GameState.heal(ceili(energy * FOOD_HEAL_SHARE))
 	GameState.remove_at(GameState.selected, 1)
 	Sfx.play("eat")
 	farm.player.play_use_animation()
 	farm.fx.float_text(farm.player.global_position + Vector2(0, -20), "+%d E" % gained, Color("9ae06a"))
-	GameState.notify("Đã ăn %s: +%d thể lực." % [ItemDB.get_item_name(id), gained])
+	GameState.notify("Đã ăn %s: +%d thể lực%s." % [ItemDB.get_item_name(id), gained,
+		", +%d máu" % healed if healed > 0 else ""])

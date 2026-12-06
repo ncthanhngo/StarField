@@ -2,7 +2,8 @@ class_name MineMonsters
 extends Node2D
 ## The creatures roaming the mine floors (WorldDB.MONSTERS): a few per floor from floor 2,
 ## more and nastier deeper down. They wander the floor, chase the player when near and
-## cost energy on contact (then leave the player alone for a moment). Sword, axe or pickaxe
+## cost health on contact (then leave the player alone for a moment). A soft glow keeps
+## them visible in the dark. Sword, axe or pickaxe
 ## swings hit them (hit); at 0 hp they drop their loot into the bag at once.
 ## Walkers keep to free floor cells; flyers cross rocks too.
 
@@ -13,7 +14,8 @@ const HURT_COOLDOWN := 1.2 # seconds the player is safe after a touch
 const HIT_RANGE := 14.0 # px from the target cell's centre
 const KNOCKBACK := 10.0
 
-## Live creatures: Array of {"kind", "hp", "node": Sprite2D, "dir": Vector2, "turn": float}.
+## Live creatures: Array of {"kind", "hp", "node": Sprite2D, "dir": Vector2, "turn": float,
+## "glow": Sprite2D (DayCycle halo)}.
 var live: Array[Dictionary] = []
 var _farm: Farm
 var _hurt := 0.0
@@ -49,7 +51,8 @@ func add(kind: String, at: Vector2) -> Dictionary:
 	s.position = at
 	_farm.entities.add_child(s)
 	FxTextures.add_shadow(s, 8.0)
-	var m := {"kind": kind, "hp": data.hp, "node": s, "dir": Vector2.ZERO, "turn": 0.0}
+	var glow := _farm.day_cycle.add_glow(at + Vector2(0, -6), 18.0, data.glow, 0.7, 0.0)
+	var m := {"kind": kind, "hp": data.hp, "node": s, "dir": Vector2.ZERO, "turn": 0.0, "glow": glow}
 	live.append(m)
 	return m
 
@@ -57,6 +60,7 @@ func add(kind: String, at: Vector2) -> Dictionary:
 func clear() -> void:
 	for m in live:
 		m.node.queue_free()
+		_farm.day_cycle.remove_glow(m.glow)
 	live.clear()
 
 
@@ -73,6 +77,7 @@ func hit(cell: Vector2i, damage: int) -> bool:
 		var push := (s.position - _farm.player.global_position).normalized() * KNOCKBACK
 		if _can_stand(m, s.position + push):
 			s.position += push
+			(m.glow as Sprite2D).position = s.position + Vector2(0, -6)
 		_farm.fx.float_text(s.position + Vector2(0, -16), "-%d" % damage, Color("ff8a6a"))
 		Sfx.play("pick")
 		if m.hp <= 0:
@@ -94,6 +99,7 @@ func _kill(m: Dictionary) -> void:
 	Progress.add_stat("monsters")
 	Progress.add_xp("mining", 6)
 	_farm.fx.dust(s.position)
+	_farm.day_cycle.remove_glow(m.glow)
 	s.queue_free()
 
 
@@ -118,20 +124,21 @@ func _physics_process(delta: float) -> void:
 		if _can_stand(m, next):
 			s.position = next
 		s.flip_h = m.dir.x < 0.0
+		(m.glow as Sprite2D).position = s.position + Vector2(0, -6)
 		if _hurt <= 0.0 and s.position.distance_to(target) < TOUCH_RANGE:
 			touch(m)
 
 
-## The creature reaches the player: energy lost, a short safe spell.
+## The creature reaches the player: health lost, a short safe spell.
 func touch(m: Dictionary) -> void:
 	_hurt = HURT_COOLDOWN
 	var data: Dictionary = WorldDB.MONSTERS[m.kind]
-	GameState.notify("%s cắn bạn! (-%d thể lực)" % [data.name, data.damage])
+	GameState.notify("%s cắn bạn! (-%d máu)" % [data.name, data.damage])
 	Sfx.play("error")
 	var p := _farm.player
 	p.modulate = Color(1, 0.5, 0.5)
 	create_tween().tween_property(p, "modulate", Color.WHITE, 0.4)
-	GameState.use_energy(data.damage)
+	GameState.hurt(data.damage)
 
 
 func _can_stand(m: Dictionary, pos: Vector2) -> bool:

@@ -12,6 +12,7 @@ var _time_label: Label
 var _dial: HudWidgets.ClockDial
 var _gold_label: Label
 var _energy: HudWidgets.EnergyGauge
+var _health: HudWidgets.EnergyGauge
 var _hotbar: Array[ItemSlot] = []
 var _hotbar_panel: PanelContainer
 var _tooltip: PanelContainer
@@ -57,6 +58,7 @@ func _ready() -> void:
 	GameTime.time_changed.connect(func(_d: int, _h: int, _m: int) -> void: _update_clock())
 	GameState.gold_changed.connect(func(_g: int) -> void: _update_gold())
 	GameState.energy_changed.connect(func(_e: int, _m: int) -> void: _update_energy())
+	GameState.health_changed.connect(func(h: int, m: int) -> void: _health.ratio = float(h) / m)
 	GameState.inventory_changed.connect(_refresh_hotbar)
 	GameState.selected_changed.connect(func(_i: int) -> void: _on_selected())
 	GameState.notified.connect(toast)
@@ -281,6 +283,12 @@ func _build_top_bar() -> void:
 	_energy.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
 	_energy.position = Vector2(-22, -82)
 	_root.add_child(_energy)
+	_health = HudWidgets.EnergyGauge.new()
+	_health.health = true
+	_health.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	_health.position = Vector2(-40, -82)
+	_health.visible = false
+	_root.add_child(_health)
 
 
 func _build_hotbar() -> void:
@@ -440,6 +448,11 @@ func _update_gold() -> void:
 
 func _set_gold_text(value: int) -> void:
 	_gold_label.text = "%d G" % value
+
+
+## The health bar shows in the mine and whenever the player is hurt.
+func show_health(on: bool) -> void:
+	_health.visible = on
 
 
 func _update_energy() -> void:

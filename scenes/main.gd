@@ -45,6 +45,7 @@ func _greet(resumed: bool) -> void:
 
 func _process(_delta: float) -> void:
 	hud.set_prompt("" if GameState.is_input_locked() else farm.prompt_text())
+	hud.show_health(farm.zone == "cave" or GameState.health < GameState.MAX_HEALTH)
 
 
 ## Door or map exit: ask first when needed, then fade out, move the player, fade back in.
@@ -114,6 +115,7 @@ func sleep(passed_out: bool) -> void:
 	var wake := GameState.wake_energy(bedtime, passed_out)
 	GameTime.start_new_day()
 	GameState.set_energy(wake)
+	GameState.heal(GameState.MAX_HEALTH)
 	farm.place_player_at_home()
 	Progress.check_achievements()
 	await get_tree().create_timer(0.4).timeout

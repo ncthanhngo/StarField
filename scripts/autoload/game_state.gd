@@ -4,15 +4,19 @@ extends Node
 
 signal gold_changed(gold: int)
 signal energy_changed(energy: int, max_energy: int)
+signal health_changed(health: int, max_health: int)
 signal inventory_changed
 signal selected_changed(index: int)
 signal notified(text: String)
-## Energy fell to EXHAUSTED_LIMIT: the player collapses (main ends the day).
+## Energy fell to EXHAUSTED_LIMIT or health to 0: the player collapses (main ends the day).
 signal collapsed
 
 const HOTBAR_SIZE := 9
 const INVENTORY_SIZE := 27
 const MAX_ENERGY := 500
+## Health: only the mine's creatures take it (hurt). Full again every morning, so it is not
+## saved; food and the clinic bring it back up.
+const MAX_HEALTH := 100
 const START_GOLD := 500
 ## At 0 energy the player is exhausted (walks slowly) but may keep working, down to this.
 const EXHAUSTED_LIMIT := -75
@@ -23,6 +27,7 @@ const CAN_CAPACITY := 40 # waterings per full basic watering can (times its tier
 
 var gold := START_GOLD
 var energy := MAX_ENERGY
+var health := MAX_HEALTH
 var selected := 0
 ## Each slot is null or {"id": String, "count": int}.
 var slots: Array = []
@@ -30,6 +35,8 @@ var slots: Array = []
 var ui_open := false
 ## True while the player is fishing (movement and hotbar are locked).
 var fishing := false
+## True while a hoe or can swing is being charged (movement locked).
+var charging := false
 ## Stacks dropped in the shipping bin today: [{"id", "count"}], paid when the day ends.
 var shipped: Array[Dictionary] = []
 ## Water left in the watering can; refilled at the river or a creek.
@@ -72,7 +79,7 @@ func load_state(s: Dictionary) -> void:
 
 
 func is_input_locked() -> bool:
-	return ui_open or fishing
+	return ui_open or fishing or charging
 
 
 func notify(text: String) -> void:
@@ -224,6 +231,22 @@ func use_energy(amount: int) -> bool:
 	elif is_exhausted() and not was_exhausted:
 		notify("Bạn kiệt sức rồi! Đi chậm lại; làm tiếp sẽ ngất. Ăn gì đó hoặc về nhà ngủ.")
 	return true
+
+
+## A creature's hit. At 0 health the player collapses like at the end of their strength.
+func hurt(amount: int) -> void:
+	health = maxi(health - amount, 0)
+	health_changed.emit(health, MAX_HEALTH)
+	if health == 0:
+		collapsed.emit()
+
+
+## Returns how much health was gained (up to the maximum).
+func heal(amount: int) -> int:
+	var gained := clampi(amount, 0, MAX_HEALTH - health)
+	health += gained
+	health_changed.emit(health, MAX_HEALTH)
+	return gained
 
 
 func is_exhausted() -> bool:

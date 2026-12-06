@@ -1085,9 +1085,11 @@ func draw_icon(c: Image, idx: int) -> void:
 			g._ellipse(c, 8, 10, 4, 4, Color("d8e8f0"))
 			g._ellipse(c, 8, 10.5, 3, 3, Color("8af0d8"))
 			g._px(c, 7, 9, Color.WHITE)
-		74: # kiếm gỗ: a wooden sword
-			g._line(c, 4, 12, 12, 4, Color("c89a5a"))
-			g._line(c, 5, 12, 13, 4, Color("a87a3a"))
+		74, 75, 76: # swords: wooden, copper, iron blades
+			var blade: Color = [Color("c89a5a"), Color("e08a3a"), Color("c8d0d8")][idx - 74]
+			g._line(c, 4, 12, 13, 3, blade)
+			g._line(c, 5, 12, 14, 3, blade.darkened(0.25))
+			g._px(c, 13, 3, blade.lightened(0.4))
 			g._line(c, 3, 9, 7, 13, Color("5a3a1a"))
 			g._rect(c, 2, 13, 2, 2, Color("5a3a1a"))
 		64: # scallop shell

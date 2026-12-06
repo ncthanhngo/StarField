@@ -28,21 +28,22 @@ func clinic() -> void:
 	if h < CLINIC_HOURS[0] or h >= CLINIC_HOURS[1]:
 		GameState.notify("Trạm y tế mở cửa từ %d:00 tới %d:00." % CLINIC_HOURS)
 		return
-	if GameState.energy >= GameState.MAX_ENERGY:
+	if GameState.energy >= GameState.MAX_ENERGY and GameState.health >= GameState.MAX_HEALTH:
 		farm.dialogue_requested.emit("Trạm y tế", "Y tá đo huyết áp cho bạn: khoẻ re! Không cần khám đâu.")
 		return
-	farm.choice_requested.emit("Trạm y tế", "Khám và truyền nước: hồi đầy thể lực, giá %dG." % CLINIC_FEE,
+	farm.choice_requested.emit("Trạm y tế", "Khám và truyền nước: hồi đầy thể lực và máu, giá %dG." % CLINIC_FEE,
 		[["heal", "Khám (%dG)" % CLINIC_FEE, ""], ["", "Thôi", ""]],
 		func(k: String) -> void: if k == "heal": heal())
 
 
-## Pays the fee and fills up energy. Returns false without enough gold.
+## Pays the fee and fills up energy and health. Returns false without enough gold.
 func heal() -> bool:
 	if not GameState.spend_gold(CLINIC_FEE):
 		GameState.notify("Không đủ %dG để khám." % CLINIC_FEE)
 		Sfx.play("error")
 		return false
 	GameState.add_energy(GameState.MAX_ENERGY)
+	GameState.heal(GameState.MAX_HEALTH)
 	Sfx.play("eat")
 	GameState.notify("Khám xong, người khoẻ hẳn ra.")
 	return true

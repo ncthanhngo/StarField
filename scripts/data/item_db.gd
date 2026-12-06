@@ -22,7 +22,10 @@ const ITEMS := {
 	"axe": {"name": "Rìu", "type": TYPE_TOOL, "icon": 7},
 	"pickaxe": {"name": "Cuốc chim", "type": TYPE_TOOL, "icon": 17},
 	"scythe": {"name": "Liềm", "type": TYPE_TOOL, "icon": 18},
-	"kiem_go": {"name": "Kiếm gỗ", "type": TYPE_TOOL, "icon": 74},
+	# Swords: damage per hit on the mine's creatures (MineMonsters).
+	"kiem_go": {"name": "Kiếm gỗ", "type": TYPE_TOOL, "icon": 74, "damage": 3},
+	"kiem_dong": {"name": "Kiếm đồng", "type": TYPE_TOOL, "icon": 75, "damage": 5, "price": 800},
+	"kiem_sat": {"name": "Kiếm sắt", "type": TYPE_TOOL, "icon": 76, "damage": 8, "price": 2000},
 
 	"turnip_seed": {"name": "Hạt củ cải", "type": TYPE_SEED, "icon": 3, "price": 20, "sell": 10, "crop": "turnip"},
 	"potato_seed": {"name": "Hạt khoai tây", "type": TYPE_SEED, "icon": 4, "price": 30, "sell": 15, "crop": "potato"},

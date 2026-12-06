@@ -34,7 +34,7 @@ func play(id: String, facing: Vector2i) -> float:
 	_tween = create_tween()
 	var duration := 0.3
 	match id:
-		"hoe", "axe", "pickaxe", "kiem_go":
+		"hoe", "axe", "pickaxe", "kiem_go", "kiem_dong", "kiem_sat":
 			_set_arm(base - side * 2.2, side)
 			_tween.tween_method(_set_arm.bind(side), base - side * 2.2, base + side * 0.15, 0.16) \
 				.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)

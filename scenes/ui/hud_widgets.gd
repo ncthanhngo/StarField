@@ -36,10 +36,12 @@ class ClockDial:
 			draw_circle(body, 2.0, Color("fff6c0"))
 
 
-## Vertical energy bar with an "E" cap, like a stamina meter.
+## Vertical energy bar with an "E" cap, like a stamina meter; with `health` set, the
+## red "H" health bar beside it.
 class EnergyGauge:
 	extends Control
 
+	var health := false
 	var ratio := 1.0:
 		set(v):
 			if v < ratio:
@@ -63,13 +65,16 @@ class EnergyGauge:
 		draw_rect(r.grow(-1), UiSkin.WOOD)
 		draw_rect(Rect2(1, 1, size.x - 2, 1), UiSkin.WOOD_LIGHT)
 		var font := get_theme_default_font()
-		draw_string_outline(font, Vector2(4, 11), "E", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, 3, UiSkin.OUTLINE)
-		draw_string(font, Vector2(4, 11), "E", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, UiSkin.GOLD)
+		var letter := "H" if health else "E"
+		draw_string_outline(font, Vector2(4, 11), letter, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, 3, UiSkin.OUTLINE)
+		draw_string(font, Vector2(4, 11), letter, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, UiSkin.GOLD)
 		var well := Rect2(4, 14, size.x - 8, size.y - 18)
 		draw_rect(well, Color("2a1a0e"))
 		var fill_h := roundf(well.size.y * maxf(ratio, 0.0))
 		var col := Color("e04a3a").lerp(Color("f2c94c"), clampf(ratio * 2.0, 0.0, 1.0)) \
 			.lerp(Color("6ccf4a"), clampf(ratio * 2.0 - 1.0, 0.0, 1.0))
+		if health:
+			col = Color("8a1a1a").lerp(Color("e8403a"), clampf(ratio, 0.0, 1.0))
 		col = col.lerp(Color.WHITE, _flash * 0.6)
 		var fill := Rect2(well.position.x, well.end.y - fill_h, well.size.x, fill_h)
 		draw_rect(fill, col)

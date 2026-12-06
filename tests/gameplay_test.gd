@@ -1118,7 +1118,7 @@ func _test_weather_and_villagers(main: Node, farm, gs, gt, spot: Vector2i) -> vo
 	await _test_ferry(farm, gs)
 	await _test_falls_and_islet(farm, gs, gt)
 	_test_tool_tiers(farm, gs)
-	_test_hoe_and_can_tiers(farm, gs)
+	await _test_hoe_and_can_tiers(farm, gs)
 	await _test_monsters(farm, gs)
 	gt.day = 1
 	farm.go_to("farm")
@@ -1486,6 +1486,7 @@ func _test_tool_tiers(farm, gs) -> void:
 
 
 func _test_hoe_and_can_tiers(farm, gs) -> void:
+	await process_frame
 	print("[hoe & can tiers]")
 	var SDB = load("res://scripts/data/shop_db.gd")
 	gs.upgrade_tool("hoe", 1)
@@ -1505,16 +1506,22 @@ func _test_hoe_and_can_tiers(farm, gs) -> void:
 			break
 	check(start.x >= 0, "a free strip of grass to hoe")
 	gs.upgrade_tool("hoe", 3)
-	gs.set_energy(gs.MAX_ENERGY)
 	farm.tools.use("hoe", start)
+	check(farm.plots.has(start) and not farm.plots.has(start + Vector2i(1, 0)), "a tap with the iron hoe tills one cell")
+	gs.set_energy(gs.MAX_ENERGY)
+	farm.start_charge("hoe", start)
+	check(gs.is_input_locked(), "the player stands still while charging")
+	farm._charge.t = 5.0
+	await process_frame
 	var tilled := 0
-	for i in 5:
+	for i in 6:
 		tilled += 1 if farm.plots.has(start + Vector2i(i, 0)) else 0
-	check(tilled == 5 and gs.energy == gs.MAX_ENERGY - farm.tools.ENERGY_HOE, "the iron hoe tills 5 cells in one swing")
+	check(tilled == 5 and gs.energy == gs.MAX_ENERGY - farm.tools._charged_cost("hoe", farm.tools.ENERGY_HOE, 3)
+		and not gs.charging, "charged up, the iron hoe tills 5 cells in one swing (and no more)")
 	gs.upgrade_tool("watering_can", 2)
 	gs.can_water = gs.can_capacity()
 	check(gs.can_capacity() == 2 * gs.CAN_CAPACITY, "the copper can holds twice the water")
-	farm.tools.use("watering_can", start)
+	farm.tools.use_charged("watering_can", start, 2)
 	check(farm.plots[start].watered and farm.plots[start + Vector2i(2, 0)].watered and not farm.plots[start + Vector2i(3, 0)].watered
 		and gs.can_water == gs.can_capacity() - 3, "the copper can waters 3 cells")
 	gs.upgrade_tool("hoe", 1)
@@ -1545,16 +1552,31 @@ func _test_monsters(farm, gs) -> void:
 	while mons.live.has(m) and swings < 10:
 		swings += 1
 		farm.tools.use("kiem_go", Vector2i((m.node.position / 16.0).floor()))
-	check(swings == ceili(hp / 3.0) and pr.stats.monsters == kills + 1, "the sword hits for 3; the creature falls")
+	check(swings == ceili(hp / 3.0) and pr.stats.monsters == kills + 1, "the wooden sword hits for 3; the creature falls")
+	check(m.glow != null and not is_instance_valid(m.glow) or m.glow.is_queued_for_deletion(), "its glow goes with it")
 	check(gs.count_of(WDB.MONSTERS[m.kind].drops[0][0]) > 0, "it drops its loot into the bag")
-	gs.set_energy(200)
 	var other: Dictionary = mons.live[0]
 	other.node.position = farm.player.global_position
+	var energy: int = gs.energy
 	mons._physics_process(0.016)
 	var dmg: int = WDB.MONSTERS[other.kind].damage
-	check(gs.energy == 200 - dmg, "a creature that reaches you costs energy")
+	check(gs.health == gs.MAX_HEALTH - dmg and gs.energy == energy, "a creature that reaches you costs health, not energy")
 	mons._physics_process(0.016)
-	check(gs.energy == 200 - dmg, "then you are safe for a moment")
+	check(gs.health == gs.MAX_HEALTH - dmg, "then you are safe for a moment")
+	gs.add_item("bread", 1)
+	for i in gs.slots.size():
+		if gs.slots[i] != null and gs.slots[i].id == "bread":
+			gs.swap(i, 8)
+			break
+	gs.select(8)
+	gs.set_energy(100)
+	farm.tools.eat_selected()
+	check(gs.health > gs.MAX_HEALTH - dmg, "food heals a little too")
+	gs.heal(gs.MAX_HEALTH)
+	var other_hp: int = other.hp
+	other.node.position = farm.cell_center(Vector2i((other.node.position / 16.0).floor()))
+	farm.tools.use("kiem_dong", Vector2i((other.node.position / 16.0).floor()))
+	check(other.hp == other_hp - 5 or not mons.live.has(other), "the copper sword hits for 5")
 	farm.go_to("farm")
 	farm.go_to("cave")
 	check(mons.live.is_empty() and farm.mine.level() == 1, "walking back in: floor 1, no creatures")

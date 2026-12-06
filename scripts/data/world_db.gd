@@ -46,15 +46,15 @@ const MINE_LEVELS := 20
 const IRON_FLOOR := 6 # iron veins from this floor down
 const GOLD_FLOOR := 12 # gold veins from this floor down
 const MINE_ELEVATOR_STEP := 5 # the lift at the entrance stops every 5 floors reached
-## Creatures that roam the mine floors from `from` down: hp (sword hits 3, axe and pickaxe
-## 1), damage (energy lost on contact), speed (px/s), fly (crosses rocks), frame in
-## monsters.png, drops like RESOURCES.
+## Creatures that roam the mine floors from `from` down: hp (swords hit 3 / 5 / 8, axe and
+## pickaxe 1), damage (health lost on contact), speed (px/s), fly (crosses rocks), frame in
+## monsters.png, glow (halo colour in the dark), drops like RESOURCES.
 const MONSTERS := {
-	"bo_hang": {"name": "Bọ hang", "from": 2, "hp": 4, "damage": 8, "speed": 18.0, "fly": false, "frame": 0,
+	"bo_hang": {"name": "Bọ hang", "from": 2, "hp": 4, "damage": 8, "speed": 18.0, "fly": false, "frame": 0, "glow": Color(0.7, 1.0, 0.5),
 		"drops": [["vo_bo", 1, 1, 1.0], ["copper_ore", 1, 2, 0.25]]},
-	"doi": {"name": "Dơi", "from": 8, "hp": 5, "damage": 12, "speed": 34.0, "fly": true, "frame": 1,
+	"doi": {"name": "Dơi", "from": 8, "hp": 5, "damage": 12, "speed": 34.0, "fly": true, "frame": 1, "glow": Color(0.85, 0.6, 1.0),
 		"drops": [["canh_doi", 1, 1, 1.0], ["coal", 1, 1, 0.3]]},
-	"ma_troi": {"name": "Ma trơi", "from": 14, "hp": 8, "damage": 18, "speed": 26.0, "fly": true, "frame": 2,
+	"ma_troi": {"name": "Ma trơi", "from": 14, "hp": 8, "damage": 18, "speed": 26.0, "fly": true, "frame": 2, "glow": Color(0.5, 1.0, 0.9),
 		"drops": [["lan_tinh", 1, 1, 1.0], ["gold_ore", 1, 1, 0.25]]},
 }
 const MONSTERS_MAX := 6 # per floor; one more every 3 floors from floor 2

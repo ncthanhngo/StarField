@@ -62,7 +62,7 @@ func _make_row(id: String) -> Control:
 		b.pressed.connect(_buy_service.bind(id))
 		row.add_child(b)
 	else:
-		for n in [1, 5]:
+		for n in ([1] if ItemDB.get_type(id) == ItemDB.TYPE_TOOL else [1, 5]):
 			var b := Button.new()
 			b.text = "Mua %d" % n
 			b.pressed.connect(_buy.bind(id, n))
@@ -91,6 +91,8 @@ func _describe(id: String) -> String:
 			return line + "\n%d ngày, %s · mùa %s" % [crop.days, regrow, ItemDB.season_names(data.crop)]
 		ItemDB.TYPE_FOOD:
 			return line + "\nĂn: +%d thể lực" % data.energy
+		ItemDB.TYPE_TOOL:
+			return line + "\nKiếm: mỗi nhát trừ %d máu con vật trong mỏ" % data.damage
 	return line + "\nBán lại: %dG" % data.sell
 
 
