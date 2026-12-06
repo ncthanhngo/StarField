@@ -75,7 +75,7 @@ func paint_ground(map: MapBuilder, ground: TileMapLayer, size: Vector2i, paths: 
 				ground.set_cell(c, MapBuilder.SRC_TERRAIN, MapBuilder.T_GRASS)
 
 
-## A painted picture over this zone's grass (sand, ...), under the water tiles.
+## A painted picture over this zone's grass (sand, painted water, ...), under the water tiles.
 func add_ground_art(ground: TileMapLayer, tex: Texture2D) -> void:
 	var art := Sprite2D.new()
 	art.texture = tex
@@ -86,15 +86,17 @@ func add_ground_art(ground: TileMapLayer, tex: Texture2D) -> void:
 
 ## Outdoor areas: water on the world cells in `water`, autotiled into the map's water
 ## layer, solid, and joined to map.river (water FX). Cells in `fishable` take a cast.
-func add_water(map: MapBuilder, water: Dictionary, fishable: Dictionary) -> void:
+## Without `tiles` the water is already painted in the zone's ground art (the islands).
+func add_water(map: MapBuilder, water: Dictionary, fishable: Dictionary, tiles := true) -> void:
 	var body := StaticBody2D.new()
 	body.name = "Water"
 	add_child(body)
 	var origin := Vector2i(position / TILE)
 	for c: Vector2i in water:
 		map.river[c] = true
-		var t := map._autotile(c, water)
-		map._water.set_cell(c, MapBuilder.SRC_WATER_CORNERS if t[0] else MapBuilder.SRC_WATER, t[1])
+		if tiles:
+			var t := map._autotile(c, water)
+			map._water.set_cell(c, MapBuilder.SRC_WATER_CORNERS if t[0] else MapBuilder.SRC_WATER, t[1])
 		add_rect_shape(body, Rect2(Vector2((c - origin) * TILE), Vector2(TILE, TILE)))
 		if fishable.has(c):
 			map.fishable[c] = true

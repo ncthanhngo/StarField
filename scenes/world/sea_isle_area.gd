@@ -48,7 +48,7 @@ func build(map: MapBuilder, ground: TileMapLayer) -> void:
 			open = open and water.has(c + d)
 		if open:
 			fishable[c] = true
-	add_water(map, water, fishable)
+	add_water(map, water, fishable, false)
 	for c: Vector2i in sand:
 		if (c - origin - LANDING).length() > 2.5:
 			shore_cells.append(c)
