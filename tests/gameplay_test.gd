@@ -1239,6 +1239,13 @@ func _test_menu_and_crafting(main: Node, farm, gs) -> void:
 	pr.note_fish("fish_diec", 18)
 	pr.note_fish("fish_diec", 22)
 	check(pr.fish_log.fish_diec.count == 2 and pr.fish_log.fish_diec.best == 22, "the collection logs catches and the biggest")
+	var page = hud._menu.pages.collection
+	page.section = "minerals"
+	page.open()
+	check(page._grid.get_child_count() > 0, "the minerals list fills in")
+	page.section = "fish"
+	pr.note_found("stone", 3)
+	check(not pr.found.has("stone"), "only minerals and mine loot are counted")
 	farm.go_to("farm")
 
 
@@ -1605,4 +1612,46 @@ func _test_monsters(farm, gs) -> void:
 	farm.go_to("farm")
 	farm.go_to("cave")
 	check(mons.live.is_empty() and farm.mine.level() == 1, "walking back in: floor 1, no creatures")
+	var copper: int = pr.found.get("copper_ore", 0)
+	var loot: int = pr.found.get("vo_bo", 0) + pr.found.get("canh_doi", 0) + pr.found.get("lan_tinh", 0)
+	check(loot > 0, "creature loot shows up in the collection")
+	farm.mine.go_to_level(WDB.MINE_LEVELS)
+	var boss = null
+	for b in mons.live:
+		if b.kind == "chan_tinh":
+			boss = b
+	check(boss != null, "the Chằn Tinh waits on the bottom floor")
+	gs.heal(gs.max_health())
+	for i in range(gs.slots.size() - 1, -1, -1):
+		if gs.slots[i] != null and gs.slots[i].id == "stone":
+			gs.remove_at(i, gs.slots[i].count)
+	check(gs.can_fit("nanh_chan_tinh"), "room in the bag for the fang")
+	var kills_before: int = pr.stats.get("kills_chan_tinh", 0)
+	var guard := 0
+	while mons.live.has(boss) and guard < 40:
+		guard += 1
+		farm.tools.use("kiem_sat", Vector2i((boss.node.position / 16.0).floor()))
+	check(not mons.live.has(boss) and gs.count_of("nanh_chan_tinh") == 1 and pr.stats.boss == 1
+		and pr.stats.kills_chan_tinh == kills_before + 1 and pr.unlocked.has("boss"), "beat it: its fang, and the Thạch Sanh achievement")
+	check(pr.found.get("nanh_chan_tinh", 0) == 1, "the fang goes in the collection")
+	farm.mine.go_to_level(WDB.MINE_LEVELS)
+	for b in mons.live:
+		if b.kind == "chan_tinh":
+			boss = b
+	guard = 0
+	while mons.live.has(boss) and guard < 40:
+		guard += 1
+		farm.tools.use("kiem_sat", Vector2i((boss.node.position / 16.0).floor()))
+	check(gs.count_of("nanh_chan_tinh") == 1, "the fang comes only the first time")
+	var res_copper := -1
+	for c in farm.resources.cave_cells:
+		var node = farm.resources.at(c)
+		if node != null and node.kind == "copper_rock":
+			res_copper = 1
+			while farm.resources.at(c) != null:
+				gs.set_energy(gs.MAX_ENERGY)
+				farm.resources.hit(c, "pickaxe")
+			break
+	check(res_copper < 0 or pr.found.get("copper_ore", 0) > copper, "mined ore is counted")
+	farm.mine.reset()
 	farm.go_to("farm")

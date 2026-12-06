@@ -25,6 +25,39 @@ func make_all() -> void:
 	w._save(_ladder(), "mine_ladder.png")
 	w._save(_lift(), "mine_lift.png")
 	w._save(_monsters(), "monsters.png")
+	w._save(_chan_tinh(), "chan_tinh.png")
+
+
+## 64x32: the Chằn Tinh, a hulking cave ogre with horns, tusks and a club; two frames
+## (club raised / lowered), facing right.
+func _chan_tinh() -> Image:
+	var img: Image = w._img(64, 32)
+	var g = w.g
+	var skin := Color("6a8a5a")
+	for f in 2:
+		var ox := f * 32
+		g._rect(img, ox + 10, 25, 4, 6, skin.darkened(0.3))
+		g._rect(img, ox + 18, 25, 4, 6, skin.darkened(0.3))
+		g._ellipse(img, ox + 16, 19, 9, 8, skin)
+		g._ellipse(img, ox + 16, 21, 6, 4, skin.lightened(0.2))
+		g._rect(img, ox + 9, 22, 14, 3, Color("7a3a1a"))
+		g._ellipse(img, ox + 16, 9, 6, 5, skin)
+		g._line(img, ox + 11, 6, ox + 9, 1, Color("e8e0c8"))
+		g._line(img, ox + 21, 6, ox + 23, 1, Color("e8e0c8"))
+		g._rect(img, ox + 13, 8, 2, 2, Color("ff3020"))
+		g._rect(img, ox + 18, 8, 2, 2, Color("ff3020"))
+		g._px(img, ox + 13, 12, Color("f8f0d8"))
+		g._px(img, ox + 19, 12, Color("f8f0d8"))
+		g._rect(img, ox + 14, 12, 5, 1, Color("2a1a10"))
+		# club
+		if f == 0:
+			g._line(img, ox + 24, 18, ox + 29, 6, Color("5a3a1a"))
+			g._ellipse(img, ox + 29, 6, 2.5, 3, Color("7a5a3a"))
+		else:
+			g._line(img, ox + 24, 18, ox + 30, 22, Color("5a3a1a"))
+			g._ellipse(img, ox + 30, 23, 3, 2.5, Color("7a5a3a"))
+		w.outline(img, Rect2i(ox, 0, 32, 32))
+	return img
 
 
 ## 96x16: two frames each of the cave beetle (bọ hang), the bat (dơi) and the will-o'-wisp

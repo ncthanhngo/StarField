@@ -122,6 +122,7 @@ Bố cục kiểu "trang trại ven sông": con sông lớn chia đôi Bắc/Nam
 | Dơi (bay qua đá) | 8 | 5 | 12 | cánh dơi (30G), 30% than |
 | Ma trơi (bay qua đá) | 14 | 8 | 18 | lân tinh (60G), 25% quặng vàng |
 
+- **Chằn Tinh** (trùm, lấy từ truyện Thạch Sanh) canh giữ tầng 20 mỗi lần xuống tới đáy: to gấp đôi, 60 máu, chạm mất 25 máu, đi xuyên qua đá. Hạ được: 3–5 quặng vàng, 2–3 thạch anh tím, +60 XP Khai khoáng. Lần thắng đầu tiên còn được **Nanh Chằn Tinh** (đồ kỷ niệm, đặt trưng bày được) và thành tựu "Thạch Sanh"; nếu túi đầy thì lần sau hạ lại vẫn nhận được nanh.
 - **Kiếm** không tốn thể lực: **kiếm gỗ** (chế tạo: 25 gỗ + 5 nhựa cây) trừ 3 máu mỗi nhát, **kiếm đồng** (Lò Rèn, 800G + 5 quặng đồng) trừ 5, **kiếm sắt** (Lò Rèn, 2000G + 5 quặng sắt) trừ 8. Rìu / cuốc chim vung trúng con vật trừ 1. Hạ một con: +6 XP Khai khoáng; thành tựu "Người gác mỏ" khi hạ 25 con.
 
 ## Chế tạo, rương và đồ trang trí
@@ -132,7 +133,7 @@ Bố cục kiểu "trang trại ven sông": con sông lớn chia đôi Bắc/Nam
 
 ## Bộ sưu tập
 
-Menu → **Bộ sưu tập**: mọi loại cá, nơi sống (sông / ao làng / thác Rừng Thông / cồn giữa sông), độ hiếm; cá đã câu hiện số lần câu và cỡ lớn nhất, chưa câu thì hiện bóng đen "???".
+Menu → **Bộ sưu tập**, hai mục bấm chọn ở trên. **Khoáng & chiến lợi phẩm**: quặng, đá quý, đồ rơi từ con vật trong mỏ và nanh Chằn Tinh (`ItemDB.MINERALS`), nguồn gốc và số đã tìm (`Progress.found`, lưu cùng game), cuối trang có số con mỗi loại đã hạ. **Cá**: mọi loại cá, nơi sống (sông / ao làng / thác Rừng Thông / cồn giữa sông), độ hiếm; cá đã câu hiện số lần câu và cỡ lớn nhất, chưa câu thì hiện bóng đen "???".
 
 ## Trồng trọt
 

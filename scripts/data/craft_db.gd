@@ -24,6 +24,7 @@ const PLACEABLE := {
 	"hop_go": {"solid": true},
 	"buc_tranh": {"solid": true},
 	"so_tay": {"solid": false},
+	"nanh_chan_tinh": {"solid": true},
 }
 const CHEST_SIZE := 27
 

@@ -5,7 +5,9 @@ extends Node2D
 ## cost health on contact (then leave the player alone for a moment). A soft glow keeps
 ## them visible in the dark. Sword, axe or pickaxe
 ## swings hit them (hit); at 0 hp they drop their loot into the bag at once.
-## Walkers keep to free floor cells; flyers cross rocks too.
+## Walkers keep to free floor cells; flyers cross rocks too. On the last floor the Chằn
+## Tinh waits as well (a boss: bigger, tougher); the first win over it gives its fang (again
+## next time if the bag had no room).
 
 const TEX: Texture2D = preload("res://assets/sprites/monsters.png")
 const CHASE_RANGE := 96.0
@@ -13,6 +15,10 @@ const TOUCH_RANGE := 10.0
 const HURT_COOLDOWN := 1.2 # seconds the player is safe after a touch
 const HIT_RANGE := 14.0 # px from the target cell's centre
 const KNOCKBACK := 10.0
+const BOSS_TEX: Texture2D = preload("res://assets/sprites/chan_tinh.png")
+const BOSS := "chan_tinh"
+const BOSS_TROPHY := "nanh_chan_tinh"
+const BOSS_REACH := 10.0 # extra touch and hit range of the big boss
 
 ## Live creatures: Array of {"kind", "hp", "node": Sprite2D, "dir": Vector2, "turn": float,
 ## "glow": Sprite2D (DayCycle halo)}.
@@ -39,19 +45,23 @@ func spawn(level: int) -> void:
 			return
 		var cell: Vector2i = free.pop_at(_rng.randi() % free.size())
 		add(WorldDB.pick_monster(_rng, level), _farm.cell_center(cell))
+	if level >= WorldDB.MINE_LEVELS:
+		add(BOSS, cave.bounds.get_center() + Vector2(0, -24))
+		GameState.notify("Đáy mỏ: Chằn Tinh canh giữ nơi này! Cẩn thận.")
 
 
 func add(kind: String, at: Vector2) -> Dictionary:
 	var data: Dictionary = WorldDB.MONSTERS[kind]
+	var boss: bool = data.get("boss", false)
 	var s := Sprite2D.new()
-	s.texture = TEX
-	s.hframes = 6
+	s.texture = BOSS_TEX if boss else TEX
+	s.hframes = 2 if boss else 6
 	s.frame = data.frame * 2
-	s.offset = Vector2(0, -8)
+	s.offset = Vector2(0, -16 if boss else -8)
 	s.position = at
 	_farm.entities.add_child(s)
-	FxTextures.add_shadow(s, 8.0)
-	var glow := _farm.day_cycle.add_glow(at + Vector2(0, -6), 18.0, data.glow, 0.7, 0.0)
+	FxTextures.add_shadow(s, 18.0 if boss else 8.0)
+	var glow := _farm.day_cycle.add_glow(at + Vector2(0, -6), 30.0 if boss else 18.0, data.glow, 0.4 if boss else 0.7, 0.0)
 	var m := {"kind": kind, "hp": data.hp, "node": s, "dir": Vector2.ZERO, "turn": 0.0, "glow": glow}
 	live.append(m)
 	return m
@@ -71,7 +81,7 @@ func hit(cell: Vector2i, damage: int) -> bool:
 	var center := _farm.cell_center(cell)
 	for m in live:
 		var s: Sprite2D = m.node
-		if s.position.distance_to(center) > HIT_RANGE:
+		if s.position.distance_to(center) > HIT_RANGE + _reach(m):
 			continue
 		m.hp -= damage
 		var push := (s.position - _farm.player.global_position).normalized() * KNOCKBACK
@@ -92,12 +102,25 @@ func _kill(m: Dictionary) -> void:
 	live.erase(m)
 	var s: Sprite2D = m.node
 	var from := s.position + Vector2(0, -8)
+	var boss: bool = WorldDB.MONSTERS[m.kind].get("boss", false)
+	if boss and Progress.found.get(BOSS_TROPHY, 0) == 0:
+		# Until the fang is in the bag, every win offers it again.
+		if GameState.add_item(BOSS_TROPHY, 1) == 0:
+			Progress.note_found(BOSS_TROPHY, 1)
+			_farm.fx.fly_item(ItemDB.get_icon(BOSS_TROPHY), from, _farm.player, "+1 %s" % ItemDB.get_item_name(BOSS_TROPHY))
+			GameState.notify("Bạn đã hạ Chằn Tinh như Thạch Sanh năm xưa! Nhận được Nanh Chằn Tinh.")
+		else:
+			GameState.notify("Túi đầy, Nanh Chằn Tinh rơi xuống vực. Lần sau hạ nó sẽ lấy lại được.")
 	for drop in WorldDB.roll_drops_from(WorldDB.MONSTERS[m.kind].drops, _rng):
+		Progress.note_found(drop[0], drop[1])
 		if GameState.add_item(drop[0], drop[1]) > 0:
 			GameState.notify("Túi đồ đã đầy!")
 		_farm.fx.fly_item(ItemDB.get_icon(drop[0]), from, _farm.player, "+%d %s" % [drop[1], ItemDB.get_item_name(drop[0])])
+	Progress.add_stat("kills_" + m.kind)
 	Progress.add_stat("monsters")
-	Progress.add_xp("mining", 6)
+	if boss:
+		Progress.add_stat("boss")
+	Progress.add_xp("mining", 60 if boss else 6)
 	_farm.fx.dust(s.position)
 	_farm.day_cycle.remove_glow(m.glow)
 	s.queue_free()
@@ -125,7 +148,7 @@ func _physics_process(delta: float) -> void:
 			s.position = next
 		s.flip_h = m.dir.x < 0.0
 		(m.glow as Sprite2D).position = s.position + Vector2(0, -6)
-		if _hurt <= 0.0 and s.position.distance_to(target) < TOUCH_RANGE:
+		if _hurt <= 0.0 and s.position.distance_to(target) < TOUCH_RANGE + _reach(m):
 			touch(m)
 
 
@@ -139,6 +162,10 @@ func touch(m: Dictionary) -> void:
 	p.modulate = Color(1, 0.5, 0.5)
 	create_tween().tween_property(p, "modulate", Color.WHITE, 0.4)
 	GameState.hurt(data.damage)
+
+
+func _reach(m: Dictionary) -> float:
+	return BOSS_REACH if WorldDB.MONSTERS[m.kind].get("boss", false) else 0.0
 
 
 func _can_stand(m: Dictionary, pos: Vector2) -> bool:

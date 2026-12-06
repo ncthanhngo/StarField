@@ -133,6 +133,7 @@ func _remove(node: ResourceNode) -> void:
 	var delay := 0.0
 	for drop in WorldDB.roll_drops(node.kind, _rng):
 		drop[1] = Progress.drop_bonus(drop[0], drop[1])
+		Progress.note_found(drop[0], drop[1])
 		var left := GameState.add_item(drop[0], drop[1])
 		if left > 0:
 			GameState.notify("Túi đồ đã đầy!")

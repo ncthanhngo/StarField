@@ -46,7 +46,8 @@ const MINE_LEVELS := 20
 const IRON_FLOOR := 6 # iron veins from this floor down
 const GOLD_FLOOR := 12 # gold veins from this floor down
 const MINE_ELEVATOR_STEP := 5 # the lift at the entrance stops every 5 floors reached
-## Creatures that roam the mine floors from `from` down: hp (swords hit 3 / 5 / 8, axe and
+## Creatures that roam the mine floors from `from` down (boss: only the guardian of the last
+## floor, drawn from its own sheet and twice the size): hp (swords hit 3 / 5 / 8, axe and
 ## pickaxe 1), damage (health lost on contact), speed (px/s), fly (crosses rocks), frame in
 ## monsters.png, glow (halo colour in the dark), drops like RESOURCES.
 const MONSTERS := {
@@ -56,6 +57,11 @@ const MONSTERS := {
 		"drops": [["canh_doi", 1, 1, 1.0], ["coal", 1, 1, 0.3]]},
 	"ma_troi": {"name": "Ma trơi", "from": 14, "hp": 8, "damage": 18, "speed": 26.0, "fly": true, "frame": 2, "glow": Color(0.5, 1.0, 0.9),
 		"drops": [["lan_tinh", 1, 1, 1.0], ["gold_ore", 1, 1, 0.25]]},
+	# The guardian of the mine's bottom floor (Thạch Sanh's ogre): one waits on floor 20 every
+	# visit; the first win also gives its fang (Mine creatures: BOSS_TROPHY).
+	"chan_tinh": {"name": "Chằn Tinh", "boss": true, "from": MINE_LEVELS + 1, "hp": 60, "damage": 25, "speed": 20.0,
+		"fly": true, "frame": 0, "glow": Color(1.0, 0.55, 0.35),
+		"drops": [["gold_ore", 3, 5, 1.0], ["amethyst", 2, 3, 1.0]]},
 }
 const MONSTERS_MAX := 6 # per floor; one more every 3 floors from floor 2
 const FOREST_REGROW_CHANCE := 0.5 # per felled forest tree, each night
@@ -162,5 +168,6 @@ static func monster_count(level: int) -> int:
 
 
 static func pick_monster(rng: RandomNumberGenerator, level: int) -> String:
-	var kinds: Array = MONSTERS.keys().filter(func(k: String) -> bool: return level >= MONSTERS[k].from)
+	var kinds: Array = MONSTERS.keys().filter(func(k: String) -> bool:
+		return level >= MONSTERS[k].from and not MONSTERS[k].get("boss", false))
 	return kinds[rng.randi() % kinds.size()]

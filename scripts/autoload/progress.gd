@@ -20,6 +20,7 @@ var gifted: Dictionary = {} # villager -> last day given a gift
 var festival_prizes: Dictionary = {} # "festival id:year" -> true
 var heart_events: Dictionary = {} # "villager:hearts" -> true, scenes already seen
 var fish_log: Dictionary = {} # fish id -> {"count": int, "best": int (cm)}
+var found: Dictionary = {} # mineral / mine loot id (ItemDB.MINERALS) -> how many ever found
 var mail_seen: Dictionary = {} # letter id -> true, once delivered
 var mailbox: Array = [] # letter ids waiting in the mailbox, oldest first
 var blessed_day := 0 # day incense was lit at the islet shrine (rare fish that day); not saved
@@ -45,6 +46,7 @@ func reset() -> void:
 	festival_prizes.clear()
 	heart_events.clear()
 	fish_log.clear()
+	found.clear()
 	mail_seen.clear()
 	mailbox.clear()
 	blessed_day = 0
@@ -220,6 +222,12 @@ func note_fish(id: String, size_cm: int) -> void:
 	fish_log[id] = rec
 
 
+## Counts a mineral or mine loot drop for the collection page; other items are ignored.
+func note_found(id: String, count: int) -> void:
+	if ItemDB.is_mineral(id):
+		found[id] = found.get(id, 0) + count
+
+
 func note_planted(crop: String) -> void:
 	crop_kinds[crop] = true
 	_check_achievements()
@@ -266,7 +274,7 @@ func save_state() -> Dictionary:
 		"stats": stats.duplicate(), "crop_kinds": crop_kinds.duplicate(), "unlocked": unlocked.duplicate(),
 		"friendship": friendship.duplicate(), "talked": talked.duplicate(), "gifted": gifted.duplicate(),
 		"festival_prizes": festival_prizes.duplicate(), "heart_events": heart_events.duplicate(),
-		"fish_log": fish_log.duplicate(true), "mail_seen": mail_seen.duplicate(), "mailbox": mailbox.duplicate()}
+		"fish_log": fish_log.duplicate(true), "found": found.duplicate(), "mail_seen": mail_seen.duplicate(), "mailbox": mailbox.duplicate()}
 
 
 func load_state(s: Dictionary) -> void:
@@ -283,5 +291,6 @@ func load_state(s: Dictionary) -> void:
 	festival_prizes = s.festival_prizes.duplicate()
 	heart_events = s.get("heart_events", {}).duplicate()
 	fish_log = s.get("fish_log", {}).duplicate(true)
+	found = s.get("found", {}).duplicate()
 	mail_seen = s.get("mail_seen", {}).duplicate()
 	mailbox = s.get("mailbox", []).duplicate()

@@ -79,6 +79,8 @@ const ITEMS := {
 	"vo_bo": {"name": "Vỏ bọ cứng", "type": TYPE_MATERIAL, "icon": 71, "sell": 15},
 	"canh_doi": {"name": "Cánh dơi", "type": TYPE_MATERIAL, "icon": 72, "sell": 30},
 	"lan_tinh": {"name": "Lân tinh", "type": TYPE_MATERIAL, "icon": 73, "sell": 60},
+	# The Chằn Tinh's fang: first win over the mine's guardian; a trophy to set down at home.
+	"nanh_chan_tinh": {"name": "Nanh Chằn Tinh", "type": TYPE_MATERIAL, "icon": 77, "sell": 1},
 	# Picked up on the sand at the ferry landing (Forage).
 	"vo_so": {"name": "Vỏ sò", "type": TYPE_MATERIAL, "icon": 64, "sell": 25},
 	"con_hen": {"name": "Con hến", "type": TYPE_MATERIAL, "icon": 65, "sell": 35},
@@ -149,6 +151,20 @@ const FISH := [
 ## "where": the waters a fish lives in: "river" (farm and ferry), "pond" (village pond),
 ## "falls" (the pool under the forest waterfall), "islet" (round the islet; every river fish
 ## lives there too). Default: river and pond.
+## The minerals and mine loot on the collection page ("Khoáng & chiến lợi phẩm"):
+## where each comes from. Finds are counted in Progress.found.
+const MINERALS := [
+	{"id": "copper_ore", "from": "Mạch đồng, mỏ tầng 1+"},
+	{"id": "coal", "from": "Vỉa than, mỏ tầng 1+"},
+	{"id": "quartz", "from": "Đá thạch anh, tầng 4+"},
+	{"id": "iron_ore", "from": "Mạch sắt, tầng 6+"},
+	{"id": "amethyst", "from": "Mạch thạch anh tím, tầng 8+"},
+	{"id": "gold_ore", "from": "Mạch vàng, tầng 12+"},
+	{"id": "vo_bo", "from": "Bọ hang, tầng 2+"},
+	{"id": "canh_doi", "from": "Dơi, tầng 8+"},
+	{"id": "lan_tinh", "from": "Ma trơi, tầng 14+"},
+	{"id": "nanh_chan_tinh", "from": "Chằn Tinh, đáy mỏ (tầng 20)"},
+]
 const RARITY_NAMES := ["Thường", "Hiếm", "Huyền thoại"]
 const RARITY_COLORS := [Color("e9d3a4"), Color("7ec8ff"), Color("ffd24a")]
 
@@ -200,6 +216,10 @@ static func get_icon(id: String) -> Texture2D:
 
 ## reach 0..1: how far out the bobber landed. Far casts make rarer fish more likely
 ## (uncommon x2, rare x3 at full reach).
+static func is_mineral(id: String) -> bool:
+	return MINERALS.any(func(m: Dictionary) -> bool: return m.id == id)
+
+
 static func roll_fish(rng: RandomNumberGenerator, reach := 0.0, place := "river") -> Dictionary:
 	var pool := FISH.filter(func(f: Dictionary) -> bool:
 		var where: Array = f.get("where", ["river", "pond"])
