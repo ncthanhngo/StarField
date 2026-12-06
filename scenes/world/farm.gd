@@ -163,6 +163,7 @@ func _ready() -> void:
 	ferry.tea.interacted.connect(ferry.buy_tea)
 	ferry.boat.interacted.connect(_ask_ferry)
 	islet.boat.interacted.connect(func() -> void: travel_requested.emit("ferry", true))
+	islet.shrine.interacted.connect(islet.light_incense)
 	town.ferry_reached.connect(func() -> void: if zone == "town": travel_requested.emit("ferry", true))
 	services = TownServices.new(self)
 	for id: String in town.building_doors:

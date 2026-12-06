@@ -1118,6 +1118,8 @@ func _test_weather_and_villagers(main: Node, farm, gs, gt, spot: Vector2i) -> vo
 	await _test_ferry(farm, gs)
 	await _test_falls_and_islet(farm, gs, gt)
 	_test_tool_tiers(farm, gs)
+	_test_hoe_and_can_tiers(farm, gs)
+	await _test_monsters(farm, gs)
 	gt.day = 1
 	farm.go_to("farm")
 
@@ -1449,6 +1451,9 @@ func _test_falls_and_islet(farm, gs, gt) -> void:
 	check(fishable_next and reach.size() > 100, "walk round the islet and fish off its shore")
 	check(islet.shore_cells.size() > 10 and islet.shore_cells.all(func(c): return farm.forage.shore_cells.has(c)),
 		"shells wash up on the islet too")
+	var pr = root.get_node("Progress")
+	var luck: float = pr.rare_fish_bonus()
+	check(islet.light_incense() and pr.rare_fish_bonus() > luck and not islet.light_incense(), "incense at the shrine, once a day")
 	farm.go_to("ferry")
 	check(farm.zone == "ferry" and farm.player.global_position == ferry.pier_spot, "the boat brings you back to the pier")
 	farm.go_to("farm")
@@ -1478,3 +1483,79 @@ func _test_tool_tiers(farm, gs) -> void:
 	for i in 3:
 		farm.resources.hit(tree, "axe")
 	check(farm.resources.at(tree) == null, "the gold axe fells a tree in 3 swings")
+
+
+func _test_hoe_and_can_tiers(farm, gs) -> void:
+	print("[hoe & can tiers]")
+	var SDB = load("res://scripts/data/shop_db.gd")
+	gs.upgrade_tool("hoe", 1)
+	gs.upgrade_tool("watering_can", 1)
+	var stock: Array = SDB.stock_for("blacksmith", "spring")
+	check("upgrade_hoe" in stock and not "upgrade_hoe_iron" in stock and not "upgrade_axe" in stock,
+		"the smith offers only each tool's next tier")
+	farm.go_to("farm")
+	farm.player.face(Vector2i.RIGHT)
+	var start := Vector2i(-1, -1)
+	for c in farm.map.tillable:
+		var ok := true
+		for i in 5:
+			ok = ok and farm.can_till(c + Vector2i(i, 0))
+		if ok:
+			start = c
+			break
+	check(start.x >= 0, "a free strip of grass to hoe")
+	gs.upgrade_tool("hoe", 3)
+	gs.set_energy(gs.MAX_ENERGY)
+	farm.tools.use("hoe", start)
+	var tilled := 0
+	for i in 5:
+		tilled += 1 if farm.plots.has(start + Vector2i(i, 0)) else 0
+	check(tilled == 5 and gs.energy == gs.MAX_ENERGY - farm.tools.ENERGY_HOE, "the iron hoe tills 5 cells in one swing")
+	gs.upgrade_tool("watering_can", 2)
+	gs.can_water = gs.can_capacity()
+	check(gs.can_capacity() == 2 * gs.CAN_CAPACITY, "the copper can holds twice the water")
+	farm.tools.use("watering_can", start)
+	check(farm.plots[start].watered and farm.plots[start + Vector2i(2, 0)].watered and not farm.plots[start + Vector2i(3, 0)].watered
+		and gs.can_water == gs.can_capacity() - 3, "the copper can waters 3 cells")
+	gs.upgrade_tool("hoe", 1)
+	gs.upgrade_tool("watering_can", 1)
+	gs.can_water = gs.CAN_CAPACITY
+
+
+func _test_monsters(farm, gs) -> void:
+	print("[mine creatures]")
+	var WDB = load("res://scripts/data/world_db.gd")
+	var CDB = load("res://scripts/data/craft_db.gd")
+	var pr = root.get_node("Progress")
+	gs.add_item("wood", 25)
+	gs.add_item("sap", 5)
+	check(CDB.craft("kiem_go") and gs.count_of("kiem_go") == 1, "craft a wooden sword")
+	farm.go_to("farm")
+	farm.go_to("cave")
+	var mons = farm.mine.monsters
+	check(mons.live.is_empty(), "no creatures on floor 1")
+	farm.mine.go_to_level(15)
+	check(mons.live.size() == WDB.monster_count(15) and mons.live.size() > 2, "deeper floors have creatures")
+	var m: Dictionary = mons.live[0]
+	var cell := Vector2i((m.node.position / 16.0).floor())
+	m.node.position = farm.cell_center(cell)
+	var kills: int = pr.stats.get("monsters", 0)
+	var hp: int = m.hp
+	var swings := 0
+	while mons.live.has(m) and swings < 10:
+		swings += 1
+		farm.tools.use("kiem_go", Vector2i((m.node.position / 16.0).floor()))
+	check(swings == ceili(hp / 3.0) and pr.stats.monsters == kills + 1, "the sword hits for 3; the creature falls")
+	check(gs.count_of(WDB.MONSTERS[m.kind].drops[0][0]) > 0, "it drops its loot into the bag")
+	gs.set_energy(200)
+	var other: Dictionary = mons.live[0]
+	other.node.position = farm.player.global_position
+	mons._physics_process(0.016)
+	var dmg: int = WDB.MONSTERS[other.kind].damage
+	check(gs.energy == 200 - dmg, "a creature that reaches you costs energy")
+	mons._physics_process(0.016)
+	check(gs.energy == 200 - dmg, "then you are safe for a moment")
+	farm.go_to("farm")
+	farm.go_to("cave")
+	check(mons.live.is_empty() and farm.mine.level() == 1, "walking back in: floor 1, no creatures")
+	farm.go_to("farm")

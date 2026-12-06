@@ -66,7 +66,7 @@ func _draw() -> void:
 			# Water gauge along the bottom of the slot.
 			var well := Rect2(3, size.y - 5 + lift, size.x - 6, 3)
 			draw_rect(well, UiSkin.OUTLINE)
-			var share := float(GameState.can_water) / GameState.CAN_CAPACITY
+			var share := float(GameState.can_water) / GameState.can_capacity()
 			draw_rect(Rect2(well.position + Vector2.ONE, Vector2((well.size.x - 2) * share, 1)), Color("4fb0ff"))
 		if s.count > 1:
 			var font := get_theme_default_font()

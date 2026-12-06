@@ -22,6 +22,7 @@ const ITEMS := {
 	"axe": {"name": "Rìu", "type": TYPE_TOOL, "icon": 7},
 	"pickaxe": {"name": "Cuốc chim", "type": TYPE_TOOL, "icon": 17},
 	"scythe": {"name": "Liềm", "type": TYPE_TOOL, "icon": 18},
+	"kiem_go": {"name": "Kiếm gỗ", "type": TYPE_TOOL, "icon": 74},
 
 	"turnip_seed": {"name": "Hạt củ cải", "type": TYPE_SEED, "icon": 3, "price": 20, "sell": 10, "crop": "turnip"},
 	"potato_seed": {"name": "Hạt khoai tây", "type": TYPE_SEED, "icon": 4, "price": 30, "sell": 15, "crop": "potato"},
@@ -71,6 +72,10 @@ const ITEMS := {
 	"amethyst": {"name": "Thạch anh tím", "type": TYPE_MATERIAL, "icon": 63, "sell": 120},
 	"iron_ore": {"name": "Quặng sắt", "type": TYPE_MATERIAL, "icon": 66, "sell": 12},
 	"gold_ore": {"name": "Quặng vàng", "type": TYPE_MATERIAL, "icon": 67, "sell": 30},
+	# Dropped by the mine's creatures (WorldDB.MONSTERS).
+	"vo_bo": {"name": "Vỏ bọ cứng", "type": TYPE_MATERIAL, "icon": 71, "sell": 15},
+	"canh_doi": {"name": "Cánh dơi", "type": TYPE_MATERIAL, "icon": 72, "sell": 30},
+	"lan_tinh": {"name": "Lân tinh", "type": TYPE_MATERIAL, "icon": 73, "sell": 60},
 	# Picked up on the sand at the ferry landing (Forage).
 	"vo_so": {"name": "Vỏ sò", "type": TYPE_MATERIAL, "icon": 64, "sell": 25},
 	"con_hen": {"name": "Con hến", "type": TYPE_MATERIAL, "icon": 65, "sell": 35},

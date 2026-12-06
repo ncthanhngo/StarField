@@ -11,8 +11,9 @@ const SHOPS := {
 	"seeds": {"name": "Quầy hạt giống", "stock": SEEDS},
 	"general": {"name": "Tạp Hóa Bà Sáu", "hours": [9, 17], "stock": SEEDS + ["bread", "ginger_tea"]},
 	"blacksmith": {"name": "Lò Rèn Đá Đỏ", "hours": [9, 16],
-		"stock": ["upgrade_axe", "upgrade_pickaxe", "upgrade_axe_iron", "upgrade_pickaxe_iron", "upgrade_axe_gold",
-			"upgrade_pickaxe_gold", "coal", "copper_ore"]},
+		"stock": ["upgrade_axe", "upgrade_axe_iron", "upgrade_axe_gold", "upgrade_pickaxe", "upgrade_pickaxe_iron",
+			"upgrade_pickaxe_gold", "upgrade_hoe", "upgrade_hoe_iron", "upgrade_hoe_gold", "upgrade_can",
+			"upgrade_can_iron", "upgrade_can_gold", "coal", "copper_ore"]},
 	"carpenter": {"name": "Xưởng Mộc Gió Tây", "hours": [9, 17], "stock": ["wood", "stone", "sap"]},
 	"ranch": {"name": "Trại Gà Đồi Cỏ", "hours": [9, 16], "stock": ["hen", "fiber"]},
 	"diner": {"name": "Quán Cơm Ven Sông", "hours": [10, 23], "stock": ["ginger_tea", "bread", "fish_rice"]},
@@ -35,6 +36,18 @@ const SERVICES := {
 		"tool": "axe", "power": 4, "info": "Cần rìu sắt: mỗi nhát rìu tính 4"},
 	"upgrade_pickaxe_gold": {"name": "Cuốc chim vàng", "icon": "pickaxe", "price": 4000, "ore": 5, "ore_item": "gold_ore",
 		"tool": "pickaxe", "power": 4, "info": "Cần cuốc chim sắt: mỗi nhát tính 4"},
+	"upgrade_hoe": {"name": "Cuốc đồng", "icon": "hoe", "price": 500, "ore": 5, "ore_item": "copper_ore",
+		"tool": "hoe", "power": 2, "info": "Nâng cấp: cuốc 3 ô thẳng hàng một lần"},
+	"upgrade_hoe_iron": {"name": "Cuốc sắt", "icon": "hoe", "price": 1500, "ore": 5, "ore_item": "iron_ore",
+		"tool": "hoe", "power": 3, "info": "Cần cuốc đồng: cuốc 5 ô một lần"},
+	"upgrade_hoe_gold": {"name": "Cuốc vàng", "icon": "hoe", "price": 4000, "ore": 5, "ore_item": "gold_ore",
+		"tool": "hoe", "power": 4, "info": "Cần cuốc sắt: cuốc 7 ô một lần"},
+	"upgrade_can": {"name": "Bình tưới đồng", "icon": "watering_can", "price": 500, "ore": 5, "ore_item": "copper_ore",
+		"tool": "watering_can", "power": 2, "info": "Nâng cấp: tưới 3 ô, chứa gấp đôi nước"},
+	"upgrade_can_iron": {"name": "Bình tưới sắt", "icon": "watering_can", "price": 1500, "ore": 5, "ore_item": "iron_ore",
+		"tool": "watering_can", "power": 3, "info": "Cần bình đồng: tưới 5 ô, chứa gấp ba"},
+	"upgrade_can_gold": {"name": "Bình tưới vàng", "icon": "watering_can", "price": 4000, "ore": 5, "ore_item": "gold_ore",
+		"tool": "watering_can", "power": 4, "info": "Cần bình sắt: tưới 7 ô, chứa gấp bốn"},
 }
 
 
@@ -42,9 +55,12 @@ static func shop(id: String) -> Dictionary:
 	return SHOPS.get(id, {})
 
 
-## What shop `id` sells today: seeds out of season are left out.
+## What shop `id` sells today: seeds out of season are left out, and of each tool's
+## upgrades only the next tier (none once it is gold).
 static func stock_for(id: String, season: String) -> Array:
 	return shop(id).stock.filter(func(item: String) -> bool:
+		if SERVICES.get(item, {}).has("tool"):
+			return GameState.tool_power(SERVICES[item].tool) == SERVICES[item].power - 1
 		var data := ItemDB.get_item(item)
 		return data.get("type", "") != ItemDB.TYPE_SEED or ItemDB.in_season(data.crop, season))
 

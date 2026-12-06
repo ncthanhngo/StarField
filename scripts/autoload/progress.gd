@@ -22,6 +22,7 @@ var heart_events: Dictionary = {} # "villager:hearts" -> true, scenes already se
 var fish_log: Dictionary = {} # fish id -> {"count": int, "best": int (cm)}
 var mail_seen: Dictionary = {} # letter id -> true, once delivered
 var mailbox: Array = [] # letter ids waiting in the mailbox, oldest first
+var blessed_day := 0 # day incense was lit at the islet shrine (rare fish that day); not saved
 var _rng := RandomNumberGenerator.new()
 
 
@@ -46,6 +47,7 @@ func reset() -> void:
 	fish_log.clear()
 	mail_seen.clear()
 	mailbox.clear()
+	blessed_day = 0
 	_rng.randomize()
 
 
@@ -125,9 +127,14 @@ func double_forage() -> bool:
 	return has("gatherer") and _rng.randf() < 0.2
 
 
-## Extra pull toward rare fish (ItemDB.roll_fish reach): Rare Hunter, the copper hook in the bag.
+const SHRINE_LUCK := 0.3
+
+
+## Extra pull toward rare fish (ItemDB.roll_fish reach): Rare Hunter, the copper hook in the
+## bag, incense lit at the islet shrine today.
 func rare_fish_bonus() -> float:
-	return (0.35 if has("rare_hunter") else 0.0) + (0.2 if GameState.count_of("luoi_cau_dong") > 0 else 0.0)
+	return (0.35 if has("rare_hunter") else 0.0) + (0.2 if GameState.count_of("luoi_cau_dong") > 0 else 0.0) \
+		+ (SHRINE_LUCK if blessed_day == GameTime.day else 0.0)
 
 
 # --- friendship ----------------------------------------------------------------

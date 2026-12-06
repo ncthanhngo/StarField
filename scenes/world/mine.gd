@@ -5,7 +5,8 @@ extends Node
 ## next floor's rocks (ResourceField.set_mine_level: more ore deeper, quartz from 4,
 ## amethyst from 8), and the room grows darker. The lift by the entrance goes down to
 ## every 5th floor already reached (Progress.stats.mine_depth). Back on the farm, or the
-## next morning, the mine starts again at floor 1.
+## next morning, the mine starts again at floor 1. From floor 2 creatures roam each floor
+## (MineMonsters).
 
 const LADDER_TEX: Texture2D = preload("res://assets/sprites/mine_ladder.png")
 const LIFT_TEX: Texture2D = preload("res://assets/sprites/mine_lift.png")
@@ -16,6 +17,7 @@ const DEEP_TINT := Color(0.5, 0.55, 0.85)
 var ladder: Node2D
 var ladder_area: Interactable
 var lift: Interactable
+var monsters: MineMonsters
 var _farm: Farm
 var _broken := 0
 var _rng := RandomNumberGenerator.new()
@@ -24,6 +26,9 @@ var _rng := RandomNumberGenerator.new()
 func setup(farm: Farm) -> void:
 	_farm = farm
 	_rng.seed = 5151
+	monsters = MineMonsters.new()
+	add_child(monsters)
+	monsters.setup(farm)
 	ladder = Node2D.new()
 	ladder.name = "MineLadder"
 	var s := Sprite2D.new()
@@ -55,6 +60,7 @@ func level() -> int:
 ## Floor `n`: fresh rocks, no ladder yet, darker the deeper.
 func go_to_level(n: int) -> void:
 	_farm.resources.set_mine_level(n)
+	monsters.spawn(n)
 	_broken = 0
 	_show_ladder(false)
 	(_farm.zones.cave as Zone).modulate = Color.WHITE.lerp(DEEP_TINT, float(n - 1) / (WorldDB.MINE_LEVELS - 1))
@@ -74,6 +80,7 @@ func descend() -> void:
 func reset() -> void:
 	if level() != 1:
 		go_to_level(1)
+	monsters.clear()
 	_show_ladder(false)
 	(_farm.zones.cave as Zone).modulate = Color.WHITE
 

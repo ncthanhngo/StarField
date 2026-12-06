@@ -46,6 +46,18 @@ const MINE_LEVELS := 20
 const IRON_FLOOR := 6 # iron veins from this floor down
 const GOLD_FLOOR := 12 # gold veins from this floor down
 const MINE_ELEVATOR_STEP := 5 # the lift at the entrance stops every 5 floors reached
+## Creatures that roam the mine floors from `from` down: hp (sword hits 3, axe and pickaxe
+## 1), damage (energy lost on contact), speed (px/s), fly (crosses rocks), frame in
+## monsters.png, drops like RESOURCES.
+const MONSTERS := {
+	"bo_hang": {"name": "Bọ hang", "from": 2, "hp": 4, "damage": 8, "speed": 18.0, "fly": false, "frame": 0,
+		"drops": [["vo_bo", 1, 1, 1.0], ["copper_ore", 1, 2, 0.25]]},
+	"doi": {"name": "Dơi", "from": 8, "hp": 5, "damage": 12, "speed": 34.0, "fly": true, "frame": 1,
+		"drops": [["canh_doi", 1, 1, 1.0], ["coal", 1, 1, 0.3]]},
+	"ma_troi": {"name": "Ma trơi", "from": 14, "hp": 8, "damage": 18, "speed": 26.0, "fly": true, "frame": 2,
+		"drops": [["lan_tinh", 1, 1, 1.0], ["gold_ore", 1, 1, 0.25]]},
+}
+const MONSTERS_MAX := 6 # per floor; one more every 3 floors from floor 2
 const FOREST_REGROW_CHANCE := 0.5 # per felled forest tree, each night
 
 ## Map size and the creek that splits the north bank into two islands.
@@ -111,8 +123,12 @@ static func zone_name(id: String) -> String:
 
 ## Rolls the drops of a broken resource: Array of [item, count].
 static func roll_drops(kind: String, rng: RandomNumberGenerator) -> Array:
+	return roll_drops_from(resource(kind).get("drops", []), rng)
+
+
+static func roll_drops_from(drops: Array, rng: RandomNumberGenerator) -> Array:
 	var out: Array = []
-	for d in resource(kind).get("drops", []):
+	for d in drops:
 		if rng.randf() <= d[3]:
 			out.append([d[0], rng.randi_range(d[1], d[2])])
 	return out
@@ -139,3 +155,12 @@ static func pick_cave_rock(rng: RandomNumberGenerator, level := 1) -> String:
 		if roll <= 0:
 			return r[0]
 	return table[0][0]
+
+
+static func monster_count(level: int) -> int:
+	return 0 if level < 2 else mini(1 + (level - 2) / 3, MONSTERS_MAX)
+
+
+static func pick_monster(rng: RandomNumberGenerator, level: int) -> String:
+	var kinds: Array = MONSTERS.keys().filter(func(k: String) -> bool: return level >= MONSTERS[k].from)
+	return kinds[rng.randi() % kinds.size()]

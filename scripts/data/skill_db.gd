@@ -73,6 +73,7 @@ const ACHIEVEMENTS := [
 	{"id": "festival", "name": "Vui hội", "info": "Dự một lễ hội của làng.", "stat": "festivals", "goal": 1},
 	{"id": "mine_10", "name": "Xuống lòng đất", "info": "Xuống tới tầng 10 của mỏ.", "stat": "mine_depth", "goal": 10},
 	{"id": "mine_20", "name": "Đáy mỏ", "info": "Xuống tới tầng 20 của mỏ.", "stat": "mine_depth", "goal": 20},
+	{"id": "monsters_25", "name": "Người gác mỏ", "info": "Hạ 25 con vật trong mỏ.", "stat": "monsters", "goal": 25},
 ]
 
 

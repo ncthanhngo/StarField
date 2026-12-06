@@ -1,0 +1,141 @@
+class_name MineMonsters
+extends Node2D
+## The creatures roaming the mine floors (WorldDB.MONSTERS): a few per floor from floor 2,
+## more and nastier deeper down. They wander the floor, chase the player when near and
+## cost energy on contact (then leave the player alone for a moment). Sword, axe or pickaxe
+## swings hit them (hit); at 0 hp they drop their loot into the bag at once.
+## Walkers keep to free floor cells; flyers cross rocks too.
+
+const TEX: Texture2D = preload("res://assets/sprites/monsters.png")
+const CHASE_RANGE := 96.0
+const TOUCH_RANGE := 10.0
+const HURT_COOLDOWN := 1.2 # seconds the player is safe after a touch
+const HIT_RANGE := 14.0 # px from the target cell's centre
+const KNOCKBACK := 10.0
+
+## Live creatures: Array of {"kind", "hp", "node": Sprite2D, "dir": Vector2, "turn": float}.
+var live: Array[Dictionary] = []
+var _farm: Farm
+var _hurt := 0.0
+var _rng := RandomNumberGenerator.new()
+
+
+func setup(farm: Farm) -> void:
+	_farm = farm
+	name = "MineMonsters"
+	_rng.seed = 3131
+
+
+## Clears the floor and puts out its creatures (WorldDB.monster_count), away from the entry.
+func spawn(level: int) -> void:
+	clear()
+	var cave: Zone = _farm.zones.cave
+	var free: Array = _farm.resources.cave_cells.filter(func(c: Vector2i) -> bool:
+		return _farm.resources.at(c) == null and _farm.cell_center(c).distance_to(cave.entry_spot) > 56.0)
+	for i in WorldDB.monster_count(level):
+		if free.is_empty():
+			return
+		var cell: Vector2i = free.pop_at(_rng.randi() % free.size())
+		add(WorldDB.pick_monster(_rng, level), _farm.cell_center(cell))
+
+
+func add(kind: String, at: Vector2) -> Dictionary:
+	var data: Dictionary = WorldDB.MONSTERS[kind]
+	var s := Sprite2D.new()
+	s.texture = TEX
+	s.hframes = 6
+	s.frame = data.frame * 2
+	s.offset = Vector2(0, -8)
+	s.position = at
+	_farm.entities.add_child(s)
+	FxTextures.add_shadow(s, 8.0)
+	var m := {"kind": kind, "hp": data.hp, "node": s, "dir": Vector2.ZERO, "turn": 0.0}
+	live.append(m)
+	return m
+
+
+func clear() -> void:
+	for m in live:
+		m.node.queue_free()
+	live.clear()
+
+
+## A swing at `cell` for `damage`. Returns true if a creature was there.
+func hit(cell: Vector2i, damage: int) -> bool:
+	if _farm.zone != "cave":
+		return false
+	var center := _farm.cell_center(cell)
+	for m in live:
+		var s: Sprite2D = m.node
+		if s.position.distance_to(center) > HIT_RANGE:
+			continue
+		m.hp -= damage
+		var push := (s.position - _farm.player.global_position).normalized() * KNOCKBACK
+		if _can_stand(m, s.position + push):
+			s.position += push
+		_farm.fx.float_text(s.position + Vector2(0, -16), "-%d" % damage, Color("ff8a6a"))
+		Sfx.play("pick")
+		if m.hp <= 0:
+			_kill(m)
+		else:
+			Fx.bounce(s, 0.2)
+		return true
+	return false
+
+
+func _kill(m: Dictionary) -> void:
+	live.erase(m)
+	var s: Sprite2D = m.node
+	var from := s.position + Vector2(0, -8)
+	for drop in WorldDB.roll_drops_from(WorldDB.MONSTERS[m.kind].drops, _rng):
+		if GameState.add_item(drop[0], drop[1]) > 0:
+			GameState.notify("Túi đồ đã đầy!")
+		_farm.fx.fly_item(ItemDB.get_icon(drop[0]), from, _farm.player, "+%d %s" % [drop[1], ItemDB.get_item_name(drop[0])])
+	Progress.add_stat("monsters")
+	Progress.add_xp("mining", 6)
+	_farm.fx.dust(s.position)
+	s.queue_free()
+
+
+func _physics_process(delta: float) -> void:
+	if _farm == null or _farm.zone != "cave" or GameState.ui_open or live.is_empty():
+		return
+	_hurt = maxf(_hurt - delta, 0.0)
+	var target := _farm.player.global_position
+	var flap := (Time.get_ticks_msec() / 200) % 2
+	for m in live:
+		var s: Sprite2D = m.node
+		var data: Dictionary = WorldDB.MONSTERS[m.kind]
+		s.frame = data.frame * 2 + flap
+		if s.position.distance_to(target) < CHASE_RANGE:
+			m.dir = (target - s.position).normalized()
+		else:
+			m.turn -= delta
+			if m.turn <= 0.0:
+				m.turn = _rng.randf_range(0.8, 2.0)
+				m.dir = Vector2.from_angle(_rng.randf() * TAU) if _rng.randf() < 0.7 else Vector2.ZERO
+		var next: Vector2 = s.position + m.dir * data.speed * delta
+		if _can_stand(m, next):
+			s.position = next
+		s.flip_h = m.dir.x < 0.0
+		if _hurt <= 0.0 and s.position.distance_to(target) < TOUCH_RANGE:
+			touch(m)
+
+
+## The creature reaches the player: energy lost, a short safe spell.
+func touch(m: Dictionary) -> void:
+	_hurt = HURT_COOLDOWN
+	var data: Dictionary = WorldDB.MONSTERS[m.kind]
+	GameState.notify("%s cắn bạn! (-%d thể lực)" % [data.name, data.damage])
+	Sfx.play("error")
+	var p := _farm.player
+	p.modulate = Color(1, 0.5, 0.5)
+	create_tween().tween_property(p, "modulate", Color.WHITE, 0.4)
+	GameState.use_energy(data.damage)
+
+
+func _can_stand(m: Dictionary, pos: Vector2) -> bool:
+	var cell := Vector2i((pos / 16.0).floor())
+	if not _farm.resources.cave_cells.has(cell):
+		return false
+	return WorldDB.MONSTERS[m.kind].fly or _farm.resources.at(cell) == null

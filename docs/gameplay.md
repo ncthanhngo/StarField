@@ -105,6 +105,7 @@ Bố cục kiểu "trang trại ven sông": con sông lớn chia đôi Bắc/Nam
 - **Quán nước**: trà đá 30G, hồi 50 thể lực.
 - **Người lái đò** ngồi trên con đò cạnh cầu tàu: đứng cuối cầu tàu bấm X, trả 40G để sang **Cồn Giữa Sông** (`scenes/world/islet_area.gd`). Đò chạy 6:00–18:00; chiều về miễn phí, giờ nào cũng được (lên đò ở bờ Bắc của cồn, về tới cuối cầu tàu).
 - Cồn: bãi cát viền quanh, cỏ và vài cây ở giữa, sông bao quanh. Câu được mọi loại cá sông và **cá bông lau** (hiếm, 120G) chỉ có quanh cồn.
+- **Miếu Cồn** giữa đảo: thắp nhang (X) mỗi ngày một lần, cả ngày hôm đó dễ câu cá hiếm hơn (cộng như ném câu xa thêm 30%), ở mọi nơi.
 
 ## Mỏ nhiều tầng
 
@@ -112,16 +113,25 @@ Bố cục kiểu "trang trại ven sông": con sông lớn chia đôi Bắc/Nam
 - Càng sâu càng nhiều quặng đồng và than; từ tầng 4 có **thạch anh**, từ tầng 6 có **mạch sắt**, từ tầng 8 có **thạch anh tím**, từ tầng 12 có **mạch vàng**. Phòng tối dần theo độ sâu.
 - **Thang máy** cạnh cửa vào (bấm X): xuống thẳng các tầng 5, 10, 15, 20 đã từng tới. Tầng sâu nhất được lưu; có thành tựu tầng 10 và tầng 20.
 - Ra khỏi hang hoặc sang ngày mới thì mỏ quay về tầng 1.
+- **Con vật trong mỏ** (`scenes/world/mine_monsters.gd`, số liệu `WorldDB.MONSTERS`): từ tầng 2 mỗi tầng có vài con, thêm 1 con mỗi 3 tầng (tối đa 6), không có ở lối vào. Chúng đi lang thang, tới gần thì đuổi theo; chạm vào người thì mất thể lực, sau đó được yên 1,2 giây. Hết thể lực thì ngất như thường.
+
+| Con | Từ tầng | Máu | Chạm mất | Rơi |
+|---|---|---|---|---|
+| Bọ hang (bò, vòng qua đá) | 2 | 4 | 8 | vỏ bọ cứng (15G), 25% 1–2 quặng đồng |
+| Dơi (bay qua đá) | 8 | 5 | 12 | cánh dơi (30G), 30% than |
+| Ma trơi (bay qua đá) | 14 | 8 | 18 | lân tinh (60G), 25% quặng vàng |
+
+- **Kiếm gỗ** (chế tạo: 25 gỗ + 5 nhựa cây): mỗi nhát trúng trừ 3 máu, không tốn thể lực. Rìu / cuốc chim vung trúng con vật trừ 1. Hạ một con: +6 XP Khai khoáng; thành tựu "Người gác mỏ" khi hạ 25 con.
 
 ## Chế tạo, rương và đồ trang trí
 
-- Menu (E) → **Chế tạo**: **Rương gỗ** (50 gỗ, làm được ngay từ đầu game), **Đuốc** (1 gỗ + 2 nhựa cây, sáng về đêm), **Hàng rào gỗ** (2 gỗ), **Lối đá** (1 đá, lát phẳng dưới chân). Dữ liệu ở `scripts/data/craft_db.gd`.
+- Menu (E) → **Chế tạo**: **Rương gỗ** (50 gỗ, làm được ngay từ đầu game), **Đuốc** (1 gỗ + 2 nhựa cây, sáng về đêm), **Hàng rào gỗ** (2 gỗ), **Lối đá** (1 đá, lát phẳng dưới chân), **Kiếm gỗ** (25 gỗ + 5 nhựa cây, đánh con vật trong mỏ). Dữ liệu ở `scripts/data/craft_db.gd`.
 - Cầm đồ chế tạo (hoặc đồ kỷ niệm: nón lá, hộp gỗ, tranh, sổ tay) rồi bấm C vào ô trống trước mặt để đặt xuống, trên trang trại hoặc sàn nhà. Đất có đồ đặt thì không cuốc được. Rìu / cuốc chim nhặt lại (rương phải trống).
 - Rương: X để mở, 27 ô. Click một ô để chuyển cả chồng giữa rương và túi. Rương, đồ bên trong và mọi đồ đã đặt được lưu.
 
 ## Bộ sưu tập
 
-Menu → **Bộ sưu tập**: mọi loại cá, nơi sống (sông / ao làng), độ hiếm; cá đã câu hiện số lần câu và cỡ lớn nhất, chưa câu thì hiện bóng đen "???".
+Menu → **Bộ sưu tập**: mọi loại cá, nơi sống (sông / ao làng / thác Rừng Thông / cồn giữa sông), độ hiếm; cá đã câu hiện số lần câu và cỡ lớn nhất, chưa câu thì hiện bóng đen "???".
 
 ## Trồng trọt
 
@@ -266,7 +276,7 @@ Số liệu ở `WorldDB.RESOURCES`. Mỗi nhát tốn thể lực; dùng sai c�
 | Tiệm | Giờ mở | Bán |
 |---|---|---|
 | Tạp Hóa Bà Sáu | 9:00–17:00 | 4 loại hạt giống, bánh mì, trà gừng |
-| Lò Rèn Đá Đỏ | 9:00–16:00 | Nâng cấp lần lượt từng bậc: đồng (500G + 5 quặng đồng, mỗi nhát tính 2) → sắt (1500G + 5 quặng sắt, tính 3) → vàng (4000G + 5 quặng vàng, tính 4), cho rìu và cuốc chim; than 60G, quặng đồng 40G |
+| Lò Rèn Đá Đỏ | 9:00–16:00 | Nâng cấp lần lượt từng bậc, quầy chỉ bày bậc kế tiếp của mỗi món: đồng (500G + 5 quặng đồng) → sắt (1500G + 5 quặng sắt) → vàng (4000G + 5 quặng vàng). Rìu, cuốc chim: mỗi nhát tính 2 / 3 / 4. Cuốc: cuốc 3 / 5 / 7 ô thẳng hàng phía trước một nhát. Bình tưới: tưới 3 / 5 / 7 ô thẳng hàng, chứa gấp 2 / 3 / 4 lần nước. Một nhát vẫn tốn thể lực như một ô. Than 60G, quặng đồng 40G |
 | Xưởng Mộc Gió Tây | 9:00–17:00 | Gỗ 10G, đá 10G, nhựa cây 15G |
 | Trại Gà Đồi Cỏ | 9:00–16:00 | Gà mái 400G (tối đa 4 con, mỗi ổ 1 con), xơ cỏ 5G |
 | Quán Cơm Ven Sông | 10:00–23:00 | Trà gừng 30G (+75 thể lực), bánh mì 60G (+150), cơm cá kho 150G (+350) |

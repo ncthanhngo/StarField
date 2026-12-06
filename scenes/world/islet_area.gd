@@ -3,15 +3,19 @@ extends Zone
 ## Cồn Giữa Sông, a sandy islet in the middle of the river, reached by the ferry from the
 ## landing (FerryArea.ride). A grassy middle with a few trees, a sand rim where shells wash up
 ## (Forage.shore_cells) and river all round: every river fish plus the islet's own
-## (ItemDB "islet"). The moored boat takes the player back.
+## (ItemDB "islet"). The moored boat takes the player back. In the middle stands a little
+## shrine (miếu): incense lit there once a day draws rare fish closer (Progress.blessed_day).
 
 const SIZE := Vector2i(40, 24)
 const BOAT_TEX: Texture2D = preload("res://assets/sprites/ferry_boat.png")
 const CENTER := Vector2(20, 13)
 const RADII := Vector2(13, 7.5)
 const LANDING := Vector2i(20, 6) # sand cell where the boat puts in, on the north shore
+const SHRINE_TEX: Texture2D = preload("res://assets/sprites/islet_shrine.png")
+const SHRINE_CELL := Vector2i(20, 11) # bottom-centre of the shrine
 
 var boat: Interactable
+var shrine: Interactable
 var shore_cells: Array[Vector2i] = [] # sand cells (world) where shells wash up
 var _rng := RandomNumberGenerator.new()
 
@@ -58,8 +62,23 @@ func build(map: MapBuilder, ground: TileMapLayer) -> void:
 	map._entities.add_child(hull)
 	boat = map._add_interactable(hull, "Lên đò về Bến Đò", Vector2(0, 12), Vector2(48, 20))
 	boat.needs_interact = true
+	var temple := map.add_prop("Shrine", SHRINE_TEX, position + Vector2(SHRINE_CELL * TILE) + Vector2(8, 15),
+		Rect2(-12, -10, 24, 9), Rect2(), 26.0)
+	shrine = map._add_interactable(temple, "Thắp nhang ở Miếu Cồn", Vector2(0, 4), Vector2(24, 12))
+	shrine.needs_interact = true
 	_plant(map, origin, land, sand)
 	add_edges(SIZE)
+
+
+## Incense at the shrine: rare fish come easier for the rest of the day. Once a day.
+func light_incense() -> bool:
+	if Progress.blessed_day == GameTime.day:
+		GameState.notify("Hôm nay bạn đã thắp nhang ở miếu rồi.")
+		return false
+	Progress.blessed_day = GameTime.day
+	Sfx.play("new_day")
+	GameState.notify("Bạn thắp nén nhang ở Miếu Cồn. Hôm nay dễ câu được cá hiếm hơn.")
+	return true
 
 
 ## A few trees and bushes on the grass, flowers and tufts between them.
@@ -68,6 +87,9 @@ func _plant(map: MapBuilder, origin: Vector2i, land: Dictionary, sand: Dictionar
 	for dy in range(-1, 3):
 		for dx in range(-2, 3):
 			taken[origin + LANDING + Vector2i(dx, dy)] = true
+	for y in range(LANDING.y + 1, SHRINE_CELL.y + 3):
+		for dx in range(-3, 4):
+			taken[origin + Vector2i(SHRINE_CELL.x + dx, y)] = true
 	var grass: Array = land.keys().filter(func(c: Vector2i) -> bool: return not sand.has(c))
 	map._shuffle(grass)
 	var trees := 0

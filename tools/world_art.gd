@@ -1071,6 +1071,25 @@ func draw_icon(c: Image, idx: int) -> void:
 			else:
 				g._line(c, 2, 9, 0, 12, col.darkened(0.4))
 				g._line(c, 3, 9, 2, 13, col.darkened(0.4))
+		71: # vỏ bọ cứng: a beetle shell
+			g._ellipse(c, 8, 9, 5, 4, Color("3a4a2a"))
+			g._ellipse(c, 7, 8, 3.5, 2.5, Color("6a8a4a"))
+			g._rect(c, 8, 5, 1, 8, Color("2a3420"))
+		72: # cánh dơi: a leathery wing
+			for i in 3:
+				g._line(c, 3, 4, 6 + i * 4, 12 - i, Color("6a4a7a"))
+			g._line(c, 3, 4, 14, 6, Color("4a3a5a"))
+			g._rect(c, 5, 7, 6, 3, Color("6a4a7a"))
+		73: # lân tinh: a glowing vial
+			g._rect(c, 6, 4, 4, 2, Color("8b5a2b"))
+			g._ellipse(c, 8, 10, 4, 4, Color("d8e8f0"))
+			g._ellipse(c, 8, 10.5, 3, 3, Color("8af0d8"))
+			g._px(c, 7, 9, Color.WHITE)
+		74: # kiếm gỗ: a wooden sword
+			g._line(c, 4, 12, 12, 4, Color("c89a5a"))
+			g._line(c, 5, 12, 13, 4, Color("a87a3a"))
+			g._line(c, 3, 9, 7, 13, Color("5a3a1a"))
+			g._rect(c, 2, 13, 2, 2, Color("5a3a1a"))
 		64: # scallop shell
 			g._ellipse(c, 8, 8, 6, 5, Color("f0c8a8"))
 			g._rect(c, 2, 9, 13, 5, Color(0, 0, 0, 0))

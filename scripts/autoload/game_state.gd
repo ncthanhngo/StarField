@@ -19,7 +19,7 @@ const EXHAUSTED_LIMIT := -75
 ## Passing out (2:00 AM or exhaustion) costs this share of gold, at most PASS_OUT_MAX_FEE.
 const PASS_OUT_FEE := 0.1
 const PASS_OUT_MAX_FEE := 1000
-const CAN_CAPACITY := 40 # waterings per full watering can
+const CAN_CAPACITY := 40 # waterings per full basic watering can (times its tier: can_capacity)
 
 var gold := START_GOLD
 var energy := MAX_ENERGY
@@ -236,6 +236,10 @@ func add_energy(amount: int) -> int:
 	energy += gained
 	energy_changed.emit(energy, MAX_ENERGY)
 	return gained
+
+
+func can_capacity() -> int:
+	return CAN_CAPACITY * tool_power("watering_can")
 
 
 func tool_power(tool: String) -> int:

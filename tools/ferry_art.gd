@@ -17,6 +17,33 @@ func _init(world) -> void:
 func make_all() -> void:
 	w._save(_boat(), "ferry_boat.png")
 	w._save(_hut(), "tea_hut.png")
+	w._save(_shrine(), "islet_shrine.png")
+
+
+## 32x32: the little islet shrine (miếu): curled red-tiled roof, yellow walls, an incense
+## bowl on the step.
+func _shrine() -> Image:
+	var img: Image = w._img(32, 32)
+	var g = w.g
+	g._rect(img, 4, 26, 24, 5, Color("9a948a"))
+	g._rect(img, 4, 26, 24, 1, Color("c8c2b6"))
+	g._rect(img, 8, 14, 16, 12, Color("e8c870"))
+	g._rect(img, 13, 17, 6, 9, Color("7a2a1a"))
+	g._rect(img, 14, 18, 4, 3, Color("f2c230"))
+	for y in range(6, 14):
+		var half := 6 + (y - 6) * 1.3
+		g._rect(img, int(16 - half), y, int(half * 2), 1, Color("b8402a") if y % 2 == 0 else Color("983020"))
+	g._rect(img, 2, 12, 3, 2, Color("b8402a"))
+	g._rect(img, 27, 12, 3, 2, Color("b8402a"))
+	g._px(img, 2, 11, Color("b8402a"))
+	g._px(img, 29, 11, Color("b8402a"))
+	g._rect(img, 14, 4, 4, 2, Color("f2c230"))
+	g._rect(img, 13, 27, 6, 2, Color("6a6058"))
+	for x in [14, 16, 18]:
+		g._rect(img, x, 23, 1, 4, Color("c83020"))
+		g._px(img, x, 22, Color("ffb040"))
+	w.outline(img)
+	return img
 
 
 ## Long wooden sampan with a curved woven roof (mui) in the middle and an oar at the back.

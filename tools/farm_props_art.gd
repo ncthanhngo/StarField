@@ -24,6 +24,42 @@ func make_all() -> void:
 	w._save(_banyan(), "banyan.png")
 	w._save(_ladder(), "mine_ladder.png")
 	w._save(_lift(), "mine_lift.png")
+	w._save(_monsters(), "monsters.png")
+
+
+## 96x16: two frames each of the cave beetle (bọ hang), the bat (dơi) and the will-o'-wisp
+## (ma trơi), all facing right.
+func _monsters() -> Image:
+	var img: Image = w._img(96, 16)
+	var g = w.g
+	for f in 2:
+		var ox := f * 16
+		# beetle: dark shell, legs stepping
+		g._ellipse(img, ox + 8, 10, 6, 4, Color("5a7a3a"))
+		g._ellipse(img, ox + 7, 9, 4, 2.5, Color("8ab858"))
+		g._rect(img, ox + 8, 6, 1, 7, Color("2a3420"))
+		g._rect(img, ox + 13, 9, 2, 2, Color("2a3420"))
+		g._px(img, ox + 14, 9, Color("e0f060"))
+		for x in [4, 8, 11]:
+			g._rect(img, ox + x + (f if x == 8 else 1 - f), 13, 1, 2, Color("1a2010"))
+		w.outline(img, Rect2i(ox, 0, 16, 16))
+		# bat: wings up / down
+		ox = 32 + f * 16
+		g._ellipse(img, ox + 8, 8, 3, 3, Color("8a6aa8"))
+		var wy := 4 if f == 0 else 10
+		g._line(img, ox + 5, 8, ox + 1, wy, Color("a888c8"))
+		g._line(img, ox + 5, 9, ox + 2, wy + 1, Color("a888c8"))
+		g._line(img, ox + 11, 8, ox + 15, wy, Color("a888c8"))
+		g._line(img, ox + 11, 9, ox + 14, wy + 1, Color("a888c8"))
+		g._px(img, ox + 9, 7, Color("ff5050"))
+		w.outline(img, Rect2i(ox, 0, 16, 16))
+		# will-o'-wisp: flickering blue-green flame with a pale core
+		ox = 64 + f * 16
+		g._ellipse(img, ox + 8, 9, 4.5, 4.5, Color(0.4, 0.9, 0.8, 0.55))
+		g._ellipse(img, ox + 8, 8 - f, 3, 4, Color("8af0d8"))
+		g._ellipse(img, ox + 8, 9, 1.8, 2, Color("f0fff8"))
+		g._px(img, ox + 7 + f, 3 + f, Color("8af0d8"))
+	return img
 
 
 ## 32x32: two 16x32 frames, flag down / flag up (a letter is waiting).
