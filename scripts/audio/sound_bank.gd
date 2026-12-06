@@ -112,7 +112,7 @@ func _footstep(thud_hz: float, cutoff: float, scuff: float, seconds: float) -> P
 	return out
 
 
-## Seamless loops for the background: a soft brook, birds, crickets.
+## Seamless loops for the background: a soft brook, birds.
 func make_loop(kind: String) -> AudioStreamWAV:
 	var seconds := 8.0
 	var fade := int(0.25 * MIX_RATE)
@@ -150,15 +150,6 @@ func make_loop(kind: String) -> AudioStreamWAV:
 						var t := k / 1500.0
 						var env := sin(PI * t) * (1.0 - t)
 						raw[i] += sin(i * TAU * (f0 + 500.0 * sin(t * PI)) / MIX_RATE) * env * 0.22
-		"crickets":
-			for c in 30:
-				var start := _rng.randi_range(0, n - 4000)
-				var f := _rng.randf_range(3800, 4600)
-				for pulse in 3:
-					for k in 700:
-						var i := start + pulse * 1100 + k
-						var env := sin(PI * k / 700.0)
-						raw[i] += sin(i * TAU * f / MIX_RATE) * env * 0.25
 	var out := PackedFloat32Array()
 	out.resize(n)
 	for i in n:

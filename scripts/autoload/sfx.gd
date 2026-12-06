@@ -93,7 +93,7 @@ func _load_samples(sound: String) -> Variant:
 	return [takes, spec[1], spec[2]]
 
 
-## river: 0..1 closeness to the river; night: 0..1 darkness (crickets come out);
+## river: 0..1 closeness to the river; night: 0..1 darkness (the birds go quiet);
 ## indoors: outdoor sounds are muffled.
 func set_ambience(river: float, night: float, indoors := false) -> void:
 	if _ambient.is_empty():
@@ -102,7 +102,6 @@ func set_ambience(river: float, night: float, indoors := false) -> void:
 	# The brook is only heard near the water.
 	_fade(_ambient.river, 0.22 * river * river * outdoor)
 	_fade(_ambient.birds, 0.2 * (1.0 - night) * outdoor)
-	_fade(_ambient.crickets, 0.15 * night * outdoor)
 	_fade(_ambient.music, 0.32)
 
 
@@ -111,7 +110,7 @@ func _start_ambience() -> void:
 	# linger in the audio server at exit.
 	if DisplayServer.get_name() == "headless":
 		return
-	for kind in ["river", "birds", "crickets", "music"]:
+	for kind in ["river", "birds", "music"]:
 		var p := AudioStreamPlayer.new()
 		p.stream = _bank.make_music() if kind == "music" else _bank.make_loop(kind)
 		p.volume_db = -60.0

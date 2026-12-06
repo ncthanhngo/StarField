@@ -81,7 +81,7 @@ Bố cục kiểu "trang trại trên cao nguyên ven biển": ba bậc đất n
   - Mỗi lần phát có cao độ ngẫu nhiên nhẹ.
   - Bước chân phát âm khác nhau trên cỏ, đất và cầu gỗ.
   - Có tiếng cuốc, tưới, phao rơi tõm, guồng cần câu, chặt gỗ, cây đổ, cuốc chim gõ đá, đá vỡ, liềm, gà cục tác, nhặt trứng, cùng nhạc hiệu khi bắt cá và khi sang ngày mới. Chạy headless (test) thì không phát âm thanh.
-  - Âm nền nhẹ nhàng: một đoạn nhạc nền chậm (hợp âm êm và giai điệu kiểu kalimba), tiếng chim ban ngày, tiếng dế về đêm, tiếng suối nhỏ chỉ nghe rõ khi đứng gần sông. Vào nhà thì âm ngoài trời nhỏ lại.
+  - Âm nền nhẹ nhàng: một đoạn nhạc nền chậm (hợp âm êm và giai điệu kiểu kalimba), tiếng chim ban ngày (đêm thì im), tiếng suối nhỏ chỉ nghe rõ khi đứng gần sông. Vào nhà thì âm ngoài trời nhỏ lại.
 
 ## Điểm nhấn trên trang trại
 
