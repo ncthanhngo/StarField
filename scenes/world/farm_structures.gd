@@ -27,6 +27,8 @@ const LANDMARK_USE := {
 	"lighthouse": ["Hải đăng: hỏi thời tiết ngày mai", Vector2(0, 2), Vector2(24, 10)],
 	"watermill": ["Cối xay nước", Vector2(-10, 2), Vector2(20, 10)],
 	"boat": ["Thuyền: chèo ra Hòn Đảo Xa", Vector2(0, -8), Vector2(40, 20)],
+	"windmill": ["Cối xay gió", Vector2(0, 2), Vector2(26, 10)],
+	"tower": ["Tháp canh", Vector2(0, 2), Vector2(26, 10)],
 }
 
 var b: MapBuilder

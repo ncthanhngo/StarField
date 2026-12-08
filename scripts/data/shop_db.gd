@@ -5,20 +5,29 @@ extends RefCounted
 ## hours: [open, close) in game hours; no hours = always open.
 
 ## Seeds are only on sale in their season (stock_for).
+const SMITH_DISCOUNT := 0.25 # off tool upgrades once the đình's Gian Lò Rèn is restored
 const SEEDS := ["turnip_seed", "potato_seed", "strawberry_seed", "tomato_seed", "corn_seed", "melon_seed",
-	"pumpkin_seed", "eggplant_seed"]
+	"pumpkin_seed", "eggplant_seed", "green_bean_seed", "bok_choy_seed", "garlic_seed", "cauliflower_seed",
+	"chili_seed", "cucumber_seed", "bitter_melon_seed", "peanut_seed", "sweet_potato_seed", "gourd_seed",
+	"sugarcane_seed", "napa_cabbage_seed"]
 const SHOPS := {
 	"seeds": {"name": "Quầy hạt giống", "stock": SEEDS},
-	"general": {"name": "Tạp Hóa Bà Sáu", "hours": [9, 17], "stock": SEEDS + ["bread", "ginger_tea"]},
+	"general": {"name": "Tạp Hóa Bà Sáu", "hours": [9, 17], "stock": SEEDS + ["bread", "ginger_tea", "com_nam"]},
 	"blacksmith": {"name": "Lò Rèn Đá Đỏ", "hours": [9, 16],
 		"stock": ["upgrade_axe", "upgrade_axe_iron", "upgrade_axe_gold", "upgrade_pickaxe", "upgrade_pickaxe_iron",
 			"upgrade_pickaxe_gold", "upgrade_hoe", "upgrade_hoe_iron", "upgrade_hoe_gold", "upgrade_can",
 			"upgrade_can_iron", "upgrade_can_gold", "upgrade_sword", "upgrade_sword_iron", "upgrade_sword_gold",
-			"coal", "copper_ore"]},
+			"upgrade_axe_tinh_kim", "upgrade_pickaxe_tinh_kim", "upgrade_hoe_tinh_kim", "upgrade_can_tinh_kim",
+			"upgrade_sword_tinh_kim", "ao_da", "dao_gam_dong", "bua_go_lim", "forge_giap_tinh_kim", "coal", "copper_ore"]},
 	"carpenter": {"name": "Xưởng Mộc Gió Tây", "hours": [9, 17], "stock": ["wood", "stone", "sap"]},
 	"ranch": {"name": "Trại Gà Đồi Cỏ", "hours": [9, 16], "stock": ["hen", "fiber"]},
 	"diner": {"name": "Quán Cơm Ven Sông", "hours": [10, 23], "stock": ["ginger_tea", "bread", "fish_rice"]},
 }
+
+## Items the smith only sells once the mine is reached this deep (Progress.stats.mine_depth),
+## and only one of each ever (Progress.stats "bought_<id>").
+const GATED := {"ao_da": 10, "dao_gam_dong": 30, "bua_go_lim": 30}
+const TINH_KIM := {"price": 10000, "ore": 5, "ore_item": "tinh_kim_ore", "power": 5}
 
 ## Things sold once at a time that are not bag items.
 ## Tool upgrades: tool, power (the tier it reaches, one step at a time: copper 2, iron 3,
@@ -55,6 +64,19 @@ const SERVICES := {
 		"tool": "kiem", "power": 3, "info": "Cần kiếm đồng: mỗi nhát trừ 8 máu"},
 	"upgrade_sword_gold": {"name": "Rèn kiếm vàng", "icon": "kiem", "price": 5000, "ore": 5, "ore_item": "gold_ore",
 		"tool": "kiem", "power": 4, "info": "Cần kiếm sắt: mỗi nhát trừ 12 máu"},
+	# Tier 5, tinh kim (ore from the Hang Cổ): each hit counts 5; the can waters 3x3.
+	"upgrade_axe_tinh_kim": {"name": "Rìu tinh kim", "icon": "axe", "price": 10000, "ore": 5,
+		"ore_item": "tinh_kim_ore", "tool": "axe", "power": 5, "info": "Cần rìu vàng: mỗi nhát rìu tính 5"},
+	"upgrade_pickaxe_tinh_kim": {"name": "Cuốc chim tinh kim", "icon": "pickaxe", "price": 10000, "ore": 5,
+		"ore_item": "tinh_kim_ore", "tool": "pickaxe", "power": 5, "info": "Cần cuốc chim vàng: mỗi nhát tính 5"},
+	"upgrade_hoe_tinh_kim": {"name": "Cuốc tinh kim", "icon": "hoe", "price": 10000, "ore": 5,
+		"ore_item": "tinh_kim_ore", "tool": "hoe", "power": 5, "info": "Cần cuốc vàng: cuốc 9 ô một lần"},
+	"upgrade_can_tinh_kim": {"name": "Bình tưới tinh kim", "icon": "watering_can", "price": 10000, "ore": 5,
+		"ore_item": "tinh_kim_ore", "tool": "watering_can", "power": 5, "info": "Cần bình vàng: tưới vùng 3x3, chứa gấp năm"},
+	"upgrade_sword_tinh_kim": {"name": "Rèn kiếm tinh kim", "icon": "kiem", "price": 10000, "ore": 5,
+		"ore_item": "tinh_kim_ore", "tool": "kiem", "power": 5, "info": "Cần kiếm vàng: mỗi nhát trừ 22 máu"},
+	"forge_giap_tinh_kim": {"name": "Rèn giáp tinh kim", "icon": "giap_tinh_kim", "price": 5000, "ore": 10,
+		"ore_item": "tinh_kim_ore", "gives": "giap_tinh_kim", "info": "Giáp phòng thủ 14"},
 }
 
 
@@ -68,6 +90,8 @@ static func stock_for(id: String, season: String) -> Array:
 	return shop(id).stock.filter(func(item: String) -> bool:
 		if SERVICES.get(item, {}).has("tool"):
 			return GameState.tool_power(SERVICES[item].tool) == SERVICES[item].power - 1
+		if GATED.has(item):
+			return Progress.stats.get("mine_depth", 0) >= GATED[item] and Progress.stats.get("bought_" + item, 0) == 0
 		var data := ItemDB.get_item(item)
 		return data.get("type", "") != ItemDB.TYPE_SEED or ItemDB.in_season(data.crop, season))
 
@@ -85,11 +109,15 @@ static func hours_text(id: String) -> String:
 ## Buys `n` of item `id`. Returns "" or why not.
 static func buy_item(id: String, n: int) -> String:
 	var cost: int = ItemDB.get_item(id).price * n
-	if not GameState.can_fit(id):
+	if GATED.has(id) and (n != 1 or Progress.stats.get("bought_" + id, 0) > 0):
+		return "Món này chỉ bán một chiếc."
+	if not GameState.can_fit(id) or ItemDB.get_type(id) == ItemDB.TYPE_TOOL and GameState.slots.count(null) < n:
 		return "Túi đồ đã đầy!"
 	if not GameState.spend_gold(cost):
 		return "Không đủ Gold!"
 	GameState.add_item(id, n)
+	if GATED.has(id):
+		Progress.add_stat("bought_" + id, n)
 	return ""
 
 
@@ -106,13 +134,24 @@ static func service_block(id: String) -> String:
 		return "Cần nâng cấp bậc trước"
 	if s.get("tool", "") == "kiem" and GameState.count_of("kiem") == 0:
 		return "Mang kiếm tới mới rèn được"
+	if s.has("gives") and not GameState.can_fit(s.gives):
+		return "Túi đồ đã đầy!"
 	if id == "hen" and GameState.hens >= WorldDB.MAX_HENS:
 		return "Chuồng đã đủ %d con" % WorldDB.MAX_HENS
-	if GameState.gold < s.price:
+	if GameState.gold < service_price(id):
 		return "Không đủ Gold!"
 	if s.has("ore") and GameState.count_of(s.ore_item) < s.ore:
 		return "Cần %d %s" % [s.ore, ItemDB.get_item_name(s.ore_item).to_lower()]
 	return ""
+
+
+## Gold a service costs now: the smith's tool and sword work is 25% cheaper once the đình's
+## Gian Lò Rèn is restored (the ore stays the same). Shown and charged through this.
+static func service_price(id: String) -> int:
+	var s: Dictionary = SERVICES[id]
+	if (s.has("tool") or s.has("gives")) and Progress.room_unlocked("lo_ren"):
+		return roundi(s.price * (1.0 - SMITH_DISCOUNT))
+	return s.price
 
 
 ## Charges for a service and applies it. Returns false (with a message) if blocked.
@@ -122,7 +161,7 @@ static func buy_service(id: String) -> bool:
 		GameState.notify(why)
 		return false
 	var s: Dictionary = SERVICES[id]
-	GameState.spend_gold(s.price)
+	GameState.spend_gold(service_price(id))
 	if s.has("ore"):
 		GameState.remove_item(s.ore_item, s.ore)
 	if s.has("tool"):
@@ -132,6 +171,9 @@ static func buy_service(id: String) -> bool:
 				ItemDB.weapon_damage("kiem")])
 		else:
 			GameState.notify("%s xong! Mỗi nhát giờ tính %d." % [s.name, s.power])
+	elif s.has("gives"):
+		GameState.add_item(s.gives, 1)
+		GameState.notify("Chú Tư rèn xong %s!" % ItemDB.get_item_name(s.gives))
 	elif id == "hen":
 		GameState.hens += 1
 		Progress.check_achievements()

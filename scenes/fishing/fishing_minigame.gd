@@ -3,21 +3,25 @@ extends Control
 ## Reel mini-game: hold the action button to lift the catch bar, release to let it sink.
 ## Progress fills while the fish is inside the bar and drains while it is outside.
 
-signal finished(success: bool)
+## perfect: the fish never left the catch bar during the fight.
+signal finished(success: bool, perfect: bool)
 
 const TRACK := Vector2(20, 150)
-const CATCH_H := 54.0
+## Catch bar height: short for a beginner, longer with every Fishing level.
+const CATCH_H_BASE := 42.0
+const CATCH_H_PER_LEVEL := 2.4
+const TIP_MULT := 1.25 # Ông Năm's tip, once the đình's Gian Sông Nước is restored
 const FISH_SIZE := 16.0
 const RISE_ACCEL := 380.0
 const GRAVITY := 280.0
 ## Progress per second while the fish is in the bar: a fight lasts about 4 s for an easy
 ## fish and 6 s for the hardest one. Loss per second while it is outside.
 const GAIN := Vector2(0.18, 0.11)
-const LOSS := Vector2(0.07, 0.14)
+const LOSS := Vector2(0.09, 0.18)
 const START_PROGRESS := 0.3
 ## The fish swims with a capped speed and acceleration, so it glides instead of jumping.
-const FISH_MAX_SPEED := Vector2(28.0, 75.0) # px/s at difficulty 0 and 1
-const FISH_ACCEL := Vector2(70.0, 170.0)
+const FISH_MAX_SPEED := Vector2(32.0, 88.0) # px/s at difficulty 0 and 1
+const FISH_ACCEL := Vector2(80.0, 200.0)
 
 var active := false
 var fish: Dictionary = {}
@@ -26,6 +30,8 @@ var catch_vel := 0.0
 var fish_y := 0.0 # center of the fish inside the track
 var fish_vel := 0.0
 var progress := 0.0
+var catch_h := CATCH_H_BASE
+var perfect := true # the fish has stayed inside the bar so far
 
 var _fish_target := 0.0
 var _fish_timer := 0.0
@@ -48,7 +54,9 @@ func _ready() -> void:
 func start(fish_data: Dictionary) -> void:
 	fish = fish_data
 	_icon = ItemDB.get_icon(fish.id)
-	catch_y = TRACK.y - CATCH_H
+	catch_h = catch_height()
+	perfect = true
+	catch_y = TRACK.y - catch_h
 	catch_vel = 0.0
 	fish_y = TRACK.y * 0.7
 	fish_vel = 0.0
@@ -59,13 +67,19 @@ func start(fish_data: Dictionary) -> void:
 	visible = true
 
 
+## Catch bar height for the player's Fishing level.
+static func catch_height() -> float:
+	var h := CATCH_H_BASE + CATCH_H_PER_LEVEL * Progress.level("fishing")
+	return h * TIP_MULT if Progress.room_unlocked("song_nuoc") else h
+
+
 func stop() -> void:
 	active = false
 	visible = false
 
 
 func is_fish_inside() -> bool:
-	return fish_y >= catch_y and fish_y <= catch_y + CATCH_H
+	return fish_y >= catch_y and fish_y <= catch_y + catch_h
 
 
 func _process(delta: float) -> void:
@@ -98,14 +112,15 @@ func step(delta: float, holding: bool) -> void:
 	if catch_y < 0.0:
 		catch_y = 0.0
 		catch_vel = 0.0
-	elif catch_y > TRACK.y - CATCH_H:
-		catch_y = TRACK.y - CATCH_H
+	elif catch_y > TRACK.y - catch_h:
+		catch_y = TRACK.y - catch_h
 		catch_vel *= -0.35
 	_move_fish(delta)
 	var difficulty: float = fish.difficulty
 	if is_fish_inside():
 		progress += lerpf(GAIN.x, GAIN.y, difficulty) * delta
 	else:
+		perfect = false
 		progress -= lerpf(LOSS.x, LOSS.y, difficulty) * delta
 	progress = clampf(progress, 0.0, 1.0)
 	queue_redraw()
@@ -146,7 +161,7 @@ func _move_fish(delta: float) -> void:
 
 func _end(success: bool) -> void:
 	stop()
-	finished.emit(success)
+	finished.emit(success, perfect and success)
 
 
 func _draw() -> void:
@@ -172,7 +187,7 @@ func _draw() -> void:
 		draw_arc(o + b, 1.2, 0, TAU, 6, Color(1, 1, 1, 0.5), 1.0)
 
 	var inside := is_fish_inside()
-	var bar := Rect2(o + Vector2(1, catch_y), Vector2(TRACK.x - 2, CATCH_H))
+	var bar := Rect2(o + Vector2(1, catch_y), Vector2(TRACK.x - 2, catch_h))
 	var bar_col := Color(0.5, 1.0, 0.45, 0.8) if inside else Color(0.45, 0.85, 0.45, 0.45)
 	draw_rect(bar, bar_col)
 	draw_rect(Rect2(bar.position, Vector2(bar.size.x, 2)), Color(1, 1, 1, 0.6))

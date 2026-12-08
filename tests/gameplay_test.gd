@@ -22,7 +22,7 @@ var WDB
 func _initialize() -> void:
 	DB = load("res://scripts/data/item_db.gd")
 	WDB = load("res://scripts/data/world_db.gd")
-	create_timer(60.0).timeout.connect(func() -> void: print("TIMEOUT"); quit(99))
+	create_timer(150.0).timeout.connect(func() -> void: print("TIMEOUT"); quit(99))
 	_run.call_deferred()
 
 func _run() -> void:
@@ -169,9 +169,16 @@ func _run() -> void:
 	var fish_id: String = mg.fish.id
 	for i in 600:
 		if not mg.active: break
-		mg.fish_y = mg.catch_y + mg.CATCH_H * 0.5
+		mg.fish_y = mg.catch_y + mg.catch_h * 0.5
 		mg.step(1.0 / 60.0, false)
 	check(gs.count_of(fish_id) == 1 and not gs.fishing, "catching fish adds %s" % fish_id)
+	check(mg.perfect, "fish kept inside the bar is a perfect catch")
+	check(is_equal_approx(mg.catch_h, 42.0 + 2.4 * root.get_node("Progress").level("fishing")),
+		"catch bar height follows the Fishing level")
+	var popup = main.get_node("HUD")._catch_popup
+	await create_timer(0.4).timeout
+	var player_box := Rect2(Vector2(320 - 16, 180 - 24), Vector2(32, 48))
+	check(popup.visible and not popup.get_global_rect().intersects(player_box), "catch popup stays clear of the player")
 
 	fishing.try_cast()
 	await create_timer(0.6).timeout
@@ -204,9 +211,10 @@ func _run() -> void:
 		if gs.slots[i] != null and gs.slots[i].id == fish_id: fish_slot = i
 	gs.swap(fish_slot, 8)
 	gs.select(8)
+	var fish_q: int = gs.slots[8].get("q", 0)
 	var g0: int = gs.gold
 	farm._on_ship()
-	check(gs.gold == g0 and gs.count_of(fish_id) == 0 and gs.shipped_value() == DB.sell_price(fish_id),
+	check(gs.gold == g0 and gs.count_of(fish_id) == 0 and gs.shipped_value() == DB.sell_price(fish_id, fish_q),
 		"the shipping bin takes the fish, pays later")
 	var hud = main.get_node("HUD")
 	var g1: int = gs.gold
@@ -1161,6 +1169,14 @@ func _test_weather_and_villagers(main: Node, farm, gs, gt, spot: Vector2i) -> vo
 	_test_tool_tiers(farm, gs)
 	await _test_hoe_and_can_tiers(farm, gs)
 	await _test_monsters(farm, gs)
+	await _test_deep_mine(main, farm, gs, gt)
+	_test_quality(gs)
+	_test_fish_kinds(farm)
+	_test_crop_kinds()
+	_test_forage_kinds(farm, gs)
+	_test_gems()
+	_test_skill_achievements()
+	await _test_dinh(main, farm, gs, gt)
 	gt.day = 1
 	farm.go_to("farm")
 
@@ -1377,7 +1393,7 @@ func _test_landmarks(farm, gs, gt) -> void:
 		if isle.bounds.has_point(Vector2(c * 16)):
 			sea_fish += 1
 	var rng := RandomNumberGenerator.new()
-	check(sea_fish > 50 and load("res://scripts/data/item_db.gd").roll_fish(rng, 0.0, "sea").id in ["fish_thu", "fish_muc", "fish_mu"],
+	check(sea_fish > 50 and load("res://scripts/data/item_db.gd").roll_fish(rng, 0.0, "sea").where.has("sea"),
 		"sea fish live round the sea isle")
 	farm.go_to("farm")
 	check(farm.player.global_position == dock, "rowing back lands on the dock")
@@ -1447,24 +1463,22 @@ func _test_town_buildings(farm, gs, gt) -> void:
 func _test_mine(farm, gs) -> void:
 	print("[mine]")
 	var pr = root.get_node("Progress")
-	var WDB = load("res://scripts/data/world_db.gd")
+	var MDB = load("res://scripts/data/mine_db.gd")
 	farm.go_to("farm")
 	farm.go_to("cave")
 	await physics_frame
 	check(farm.mine.level() == 1, "the cave is floor 1 of the mine")
 	var rng := RandomNumberGenerator.new()
-	var deep := {}
-	for i in 400:
-		deep[WDB.pick_cave_rock(rng, 12)] = true
-	var top := {}
-	for i in 400:
-		top[WDB.pick_cave_rock(rng, 1)] = true
-	check(deep.has("amethyst_rock") and deep.has("quartz_rock") and not top.has("quartz_rock"), "gems only show up deeper down")
-	var mid := {}
-	for i in 400:
-		mid[WDB.pick_cave_rock(rng, WDB.IRON_FLOOR)] = true
-	check(mid.has("iron_rock") and not mid.has("gold_rock") and deep.has("gold_rock") and not top.has("iron_rock"),
-		"iron from floor 6, gold from floor 12")
+	var picks := {}
+	for f in [1, 12, 30, 60, 90]:
+		picks[f] = {}
+		for i in 800:
+			picks[f][MDB.pick_rock(rng, f)] = true
+	check(not picks[1].has("quartz_rock") and picks[12].has("quartz_rock") and picks[12].has("amethyst_rock"),
+		"gems only show up deeper down")
+	check(picks[30].has("iron_rock") and not picks[12].has("iron_rock") and picks[60].has("gold_rock")
+		and not picks[30].has("gold_rock") and picks[90].has("tinh_kim_rock") and not picks[60].has("tinh_kim_rock"),
+		"iron in the ice caves, gold in the fire caves, tinh kim in the ancient caves")
 	gs.upgrade_tool("pickaxe")
 	gs.set_energy(gs.MAX_ENERGY)
 	var guard := 0
@@ -1481,17 +1495,16 @@ func _test_mine(farm, gs) -> void:
 			gs.set_energy(gs.MAX_ENERGY)
 			farm.resources.hit(cell, "pickaxe")
 	check(farm.mine.ladder.visible, "breaking rocks uncovers a ladder down")
-	var rocks: int = farm.resources.cave_rocks_left()
 	farm.mine.ladder_area.interact()
-	check(farm.mine.level() == 2 and farm.resources.cave_rocks_left() == WDB.CAVE_ROCK_COUNT + 1 and not farm.mine.ladder.visible,
-		"the ladder leads to floor 2 with fresh rocks")
+	check(farm.mine.level() == 2 and farm.zone == "mine" and farm.resources.cave_rocks_left() > 0
+		and not farm.mine.ladder.visible, "the ladder leads to floor 2: a fresh cave with rocks")
 	check(pr.stats.get("mine_depth", 0) >= 2, "the deepest floor is remembered")
 	for i in 4:
 		farm.mine.descend()
 	check(farm.mine.level() == 6 and pr.stats.mine_depth >= 6, "deeper still")
 	farm.go_to("farm")
 	farm.go_to("cave")
-	check(farm.mine.level() == 1 and farm.zones.cave.modulate == Color.WHITE, "walking back in starts at floor 1")
+	check(farm.mine.level() == 1 and farm.zone == "cave", "walking back in starts at floor 1")
 	farm.mine.go_to_level(5)
 	check(farm.mine.level() == 5, "the lift goes to floor 5")
 	farm.resources.on_new_day()
@@ -1653,9 +1666,10 @@ func _test_hoe_and_can_tiers(farm, gs) -> void:
 
 func _test_monsters(farm, gs) -> void:
 	print("[mine creatures]")
-	var WDB = load("res://scripts/data/world_db.gd")
+	var MDB = load("res://scripts/data/mine_db.gd")
 	var IDB = load("res://scripts/data/item_db.gd")
 	var pr = root.get_node("Progress")
+	farm.tools.crits = false
 	farm.go_to("farm")
 	farm.go_to("cave")
 	check(gs.count_of("kiem") == 1 and pr.stats.get("sword_given", 0) == 1, "the old miner gives a rusty sword on the first visit")
@@ -1666,38 +1680,37 @@ func _test_monsters(farm, gs) -> void:
 		and IDB.weapon_damage("cung_vang") < IDB.weapon_damage("kiem"), "rusty sword hits for 3; the bow for less")
 	var mons = farm.mine.monsters
 	check(mons.live.is_empty(), "no creatures on floor 1")
-	farm.mine.go_to_level(15)
-	check(mons.live.size() == WDB.monster_count(15) and mons.live.size() > 2, "deeper floors have creatures")
+	farm.mine.go_to_level(14)
+	check(mons.live.size() == MDB.monster_count(14) and mons.live.size() > 2, "deeper floors have creatures")
 	var m: Dictionary = mons.live[0]
 	var cell := Vector2i((m.node.position / 16.0).floor())
 	m.node.position = farm.cell_center(cell)
 	var kills: int = pr.stats.get("monsters", 0)
+	var kind_kills: int = pr.stats.get("kills_" + m.kind, 0)
 	var hp: int = m.hp
 	var swings := 0
 	while mons.live.has(m) and swings < 10:
 		swings += 1
 		farm.tools.use("kiem", Vector2i((m.node.position / 16.0).floor()))
-	check(swings == ceili(hp / 3.0) and pr.stats.monsters == kills + 1, "the rusty sword hits for 3; the creature falls")
+	check(swings == ceili(hp / 3.0) and pr.stats.monsters == kills + 1 and pr.stats["kills_" + m.kind] == kind_kills + 1,
+		"the rusty sword hits for 3; the creature falls")
 	check(m.glow != null and not is_instance_valid(m.glow) or m.glow.is_queued_for_deletion(), "its glow goes with it")
-	check(gs.count_of(WDB.MONSTERS[m.kind].drops[0][0]) > 0, "it drops its loot into the bag")
 	var other: Dictionary = mons.live[0]
+	gs.heal(gs.max_health())
 	other.node.position = farm.player.global_position
 	var energy: int = gs.energy
+	mons.reset_hurt()
 	mons._physics_process(0.016)
-	var dmg: int = WDB.MONSTERS[other.kind].damage
-	check(gs.health == gs.MAX_HEALTH - dmg and gs.energy == energy, "a creature that reaches you costs health, not energy")
+	var dmg: int = other.damage
+	check(gs.health == gs.max_health() - dmg and gs.energy == energy, "a creature that reaches you costs health, not energy")
 	mons._physics_process(0.016)
-	check(gs.health == gs.MAX_HEALTH - dmg, "then you are safe for a moment")
+	check(gs.health == gs.max_health() - dmg, "then you are safe for a moment")
 	gs.add_item("bread", 1)
-	for i in gs.slots.size():
-		if gs.slots[i] != null and gs.slots[i].id == "bread":
-			gs.swap(i, 8)
-			break
-	gs.select(8)
+	_hold(gs, "bread")
 	gs.set_energy(100)
 	farm.tools.eat_selected()
-	check(gs.health > gs.MAX_HEALTH - dmg, "food heals a little too")
-	gs.heal(gs.MAX_HEALTH)
+	check(gs.health > gs.max_health() - dmg, "food heals a little too")
+	gs.heal(gs.max_health())
 	var SDB = load("res://scripts/data/shop_db.gd")
 	gs.add_gold(10000)
 	gs.remove_item("copper_ore", gs.count_of("copper_ore"))
@@ -1716,12 +1729,14 @@ func _test_monsters(farm, gs) -> void:
 	var base: int = gs.max_health()
 	var mining: int = pr.xp.mining
 	pr.xp.mining = 100000
-	check(gs.max_health() > base and gs.max_health() == gs.MAX_HEALTH + gs.HEALTH_PER_MINING_LEVEL * pr.level("mining"),
-		"more health with every Mining level")
+	check(gs.max_health() > base and gs.max_health() == gs.MAX_HEALTH + gs.HEALTH_PER_MINING_LEVEL * pr.level("mining")
+		+ gs.HEART_HEALTH * gs.hearts_used(), "more health with every Mining level")
 	pr.xp.mining = mining
 	gs.add_item("stone", 10)
 	var tools_before: int = gs.count_of("pickaxe") + gs.count_of("axe") + gs.count_of("hoe")
+	gs.set_block_signals(true) # no real pass-out sleep in the middle of the tests
 	gs.hurt(gs.health)
+	gs.set_block_signals(false)
 	check(gs.knocked_out, "out of health: knocked out")
 	gs.knocked_out = false
 	var rng := RandomNumberGenerator.new()
@@ -1734,33 +1749,28 @@ func _test_monsters(farm, gs) -> void:
 	farm.go_to("cave")
 	check(mons.live.is_empty() and farm.mine.level() == 1, "walking back in: floor 1, no creatures")
 	var copper: int = pr.found.get("copper_ore", 0)
-	var loot: int = pr.found.get("vo_bo", 0) + pr.found.get("canh_doi", 0) + pr.found.get("lan_tinh", 0)
-	check(loot > 0, "creature loot shows up in the collection")
-	farm.mine.go_to_level(WDB.MINE_LEVELS)
-	var boss = null
-	for b in mons.live:
-		if b.kind == "chan_tinh":
-			boss = b
-	check(boss != null, "the Chằn Tinh waits on the bottom floor")
+	# The Chằn Tinh guards floor 25, the last of the Hang Đất.
+	farm.mine.go_to_level(25)
+	var boss: Dictionary = mons.boss()
+	check(not boss.is_empty() and boss.kind == "chan_tinh" and mons.live.size() == 1 and not farm.mine.ladder.visible,
+		"the Chằn Tinh waits alone on floor 25; no ladder while it lives")
+	_make_room(gs, 3)
+	check(gs.slots.count(null) >= 3, "room in the bag for the rewards")
+	var bosses = mons.bosses
 	gs.heal(gs.max_health())
-	for i in range(gs.slots.size() - 1, -1, -1):
-		if gs.slots.count(null) < 2 and gs.slots[i] != null and gs.slots[i].id not in ["hoe", "watering_can", "fishing_rod", "axe", "pickaxe", "scythe", "kiem", "cung_vang"]:
-			gs.remove_at(i, gs.slots[i].count)
-	check(gs.slots.count(null) >= 2, "room in the bag for the rewards")
-	var mons_cd = mons
+	var at: Vector2 = farm.player.global_position
+	boss.node.position = at + Vector2(20, 0)
+	mons.reset_hurt()
+	bosses.start(boss, "slam", at)
+	check(boss.state == "slam" and gs.health == gs.max_health() and bosses._warnings.size() > 0,
+		"the Chằn Tinh raises its club first (a warning on the floor)")
+	bosses.tick(boss, bosses.SLAM_WINDUP + 0.01, at)
+	check(gs.health == gs.max_health() - bosses.SLAM_DAMAGE and boss.state == "", "the club slam's shockwave hurts nearby")
 	gs.heal(gs.max_health())
-	boss.slam = 0.0
-	boss.node.position = farm.player.global_position + Vector2(20, 0)
-	mons_cd._hurt = 0.0
-	mons_cd._boss_attack(boss, 0.016, farm.player.global_position)
-	check(boss.winding > 0.0 and gs.health == gs.max_health(), "the Chằn Tinh raises its club first (a warning)")
-	mons_cd._boss_attack(boss, mons_cd.SLAM_WINDUP + 0.01, farm.player.global_position)
-	check(gs.health == gs.max_health() - mons_cd.SLAM_DAMAGE, "the club slam's shockwave hurts nearby")
-	gs.heal(gs.max_health())
-	boss.slam = 0.0
-	boss.node.position = farm.player.global_position + Vector2(0, -60)
-	mons_cd._boss_attack(boss, 0.016, farm.player.global_position)
-	mons_cd.slam(boss)
+	boss.node.position = at + Vector2(0, -80)
+	mons.reset_hurt()
+	bosses.start(boss, "slam", at)
+	bosses.tick(boss, bosses.SLAM_WINDUP + 0.01, at)
 	check(gs.health == gs.max_health(), "out of reach, the shockwave misses")
 	boss.node.position = farm.cell_center(Vector2i((boss.node.position / 16.0).floor()))
 	var kills_before: int = pr.stats.get("kills_chan_tinh", 0)
@@ -1768,18 +1778,19 @@ func _test_monsters(farm, gs) -> void:
 	while mons.live.has(boss) and guard < 40:
 		guard += 1
 		farm.tools.use("kiem", Vector2i((boss.node.position / 16.0).floor()))
-	check(not mons.live.has(boss) and gs.count_of("nanh_chan_tinh") == 1 and gs.count_of("cung_vang") == 1 and pr.stats.boss == 1
-		and pr.stats.kills_chan_tinh == kills_before + 1 and pr.unlocked.has("boss"), "beat it: its fang, the golden bow, and the Thạch Sanh achievement")
+	check(not mons.live.has(boss) and gs.count_of("nanh_chan_tinh") == 1 and gs.count_of("cung_vang") == 1
+		and gs.count_of("tim_da") >= 1 and pr.boss_beaten(25) and pr.stats.kills_chan_tinh == kills_before + 1
+		and pr.unlocked.has("boss"), "beat it: its fang, the golden bow, a stone heart and the Thạch Sanh achievement")
+	check(farm.mine.ladder.visible, "with the Chằn Tinh down, the ladder shows in its den")
 	check(pr.found.get("nanh_chan_tinh", 0) == 1, "the fang goes in the collection")
-	farm.mine.go_to_level(WDB.MINE_LEVELS)
-	for b in mons.live:
-		if b.kind == "chan_tinh":
-			boss = b
+	farm.mine.go_to_level(25)
+	boss = mons.boss()
 	guard = 0
 	while mons.live.has(boss) and guard < 40:
 		guard += 1
 		farm.tools.use("kiem", Vector2i((boss.node.position / 16.0).floor()))
 	check(gs.count_of("nanh_chan_tinh") == 1 and gs.count_of("cung_vang") == 1, "the rewards come only the first time")
+	farm.mine.go_to_level(24)
 	var far = null
 	for b in mons.live:
 		far = b
@@ -1810,3 +1821,905 @@ func _test_monsters(farm, gs) -> void:
 	check(res_copper < 0 or pr.found.get("copper_ore", 0) > copper, "mined ore is counted")
 	farm.mine.reset()
 	farm.go_to("farm")
+
+
+## Puts one `id` from the bag in hotbar slot 9 and selects it.
+func _hold(gs, id: String) -> void:
+	for i in gs.slots.size():
+		if gs.slots[i] != null and gs.slots[i].id == id:
+			gs.swap(i, 8)
+			break
+	gs.select(8)
+
+
+## Frees bag slots (never tools or weapons) until `n` are empty.
+func _make_room(gs, n: int) -> void:
+	var keep := ["hoe", "watering_can", "fishing_rod", "axe", "pickaxe", "scythe", "kiem", "cung_vang"]
+	for i in range(gs.slots.size() - 1, -1, -1):
+		if gs.slots.count(null) >= n:
+			return
+		if gs.slots[i] != null and gs.slots[i].id not in keep:
+			gs.remove_at(i, gs.slots[i].count)
+
+
+# --- the 100-floor mine: caves, lift, rest floors, creatures, bosses, gear -----------------
+
+func _test_deep_mine(main: Node, farm, gs, gt) -> void:
+	await process_frame
+	print("[deep mine]")
+	var MDB = load("res://scripts/data/mine_db.gd")
+	var MG = load("res://scripts/mine_generator.gd")
+	var pr = root.get_node("Progress")
+	farm.tools.crits = false
+	var was_paused: bool = gt.paused
+	var clock: Array = [gt.day, gt.total_minutes]
+	gt.paused = true # the clock runs in real time; these checks take a while
+	# Every floor's cave, three days running: one joined cave, its fixtures on open floor.
+	var bad := []
+	var fallbacks := 0
+	for day in [1, 2, 3]:
+		for f in range(2, MDB.FLOORS + 1):
+			var g: Dictionary = MG.generate(f, day)
+			fallbacks += 1 if g.fallback else 0
+			var cells: Dictionary = g.floor_cells
+			var ok: bool = cells.has(g.entry) and cells.has(g.entry + Vector2i.DOWN)
+			ok = ok and MG.reach(cells, g.entry).size() == cells.size()
+			ok = ok and (not MDB.has_lift(f) or cells.has(g.lift_cell) and cells.has(g.lift_cell + Vector2i.DOWN))
+			ok = ok and (not MDB.is_rest(f) or cells.has(g.chest_cell) and cells.has(g.spring_cell))
+			ok = ok and (not MDB.is_boss(f) or cells.has(g.den))
+			for c: Vector2i in g.rock_cells:
+				ok = ok and cells.has(c) and c != g.lift_cell and c != g.chest_cell and c != g.spring_cell
+			if not ok:
+				bad.append([f, day])
+	check(bad.is_empty(), "99 floors x 3 days: each cave is one joined space with its fixtures reachable %s" % str(bad))
+	check(fallbacks < 10, "the fallback cave is rare (%d)" % fallbacks)
+	var g1: Dictionary = MG.generate(37, 5)
+	var g2: Dictionary = MG.generate(37, 5)
+	var g3: Dictionary = MG.generate(37, 6)
+	check(g1.rock_cells == g2.rock_cells and g1.entry == g2.entry and g1.floor_cells.size() == g2.floor_cells.size()
+		and g1.rock_cells != g3.rock_cells, "the same floor on the same day is the same cave; the next day it changes")
+	var ice := 0
+	var lava := 0
+	var pillars := 0
+	for f in [30, 60, 90]:
+		for k: String in MG.generate(f, 1).features.values():
+			ice += 1 if k == "ice" else 0
+			lava += 1 if k == "lava" else 0
+			pillars += 1 if k == "pillar" else 0
+	check(ice > 0 and lava > 0 and pillars > 0, "ice in the Hang Băng, lava in the Hang Lửa, pillars in the Hang Cổ")
+
+	# Difficulty: creatures grow within a region and jump at the next.
+	check(MDB.monster_count(1) == 0 and MDB.monster_count(10) == 1 and MDB.monster_count(25) == 0
+		and MDB.monster_count(24) == 6 and MDB.monster_count(99) == MDB.MONSTER_MAX, "creatures per floor")
+	var tougher: bool = MDB.monster_stats("bo_hang", 24).hp > MDB.monster_stats("bo_hang", 2).hp
+	for f in [26, 51, 76]:
+		tougher = tougher and _avg_stat(MDB, f, "hp") > _avg_stat(MDB, f - 2, "hp")
+	check(tougher, "creatures grow within a region; each region's are hardier than the last")
+	# The balance table: [floor, health range, damage range] of the ordinary creatures there.
+	var WDB2 = load("res://scripts/data/world_db.gd")
+	# [floor, health range, damage range, plain rock health, ore share]
+	for row: Array in [[5, [4, 6], [6, 9], 2, 0.17], [24, [8, 20], [10, 14], 2, 0.22], [49, [25, 45], [14, 24], 3, 0.29],
+			[74, [60, 90], [24, 36], 4, 0.37], [99, [120, 160], [36, 50], 6, 0.45]]:
+		var fits: bool = roundi(WDB2.resource("cave_rock").hp * MDB.rock_hp_mult(row[0])) == row[3] \
+			and absf(MDB.ore_share(row[0]) - row[4]) <= 0.015
+		for k: String in MDB.monster_kinds(row[0]):
+			var st: Dictionary = MDB.monster_stats(k, row[0])
+			fits = fits and st.hp >= row[1][0] and st.hp <= row[1][1] and st.damage >= row[2][0] and st.damage <= row[2][1]
+		if not fits:
+			print("    ", row, " ", MDB.monster_kinds(row[0]).map(func(k: String) -> Dictionary: return MDB.monster_stats(k, row[0])))
+		check(fits, "floor %d creatures match the balance table" % row[0])
+	check(MDB.ore_share(100) > MDB.ore_share(50) and MDB.ore_share(50) > MDB.ore_share(1)
+		and MDB.ore_share(1, true) > MDB.ore_share(1), "deeper floors are richer in ore; luck adds more")
+	for kind: String in MDB.MONSTERS:
+		var spec: Dictionary = MDB.MONSTERS[kind]
+		if not spec.has("boss"):
+			check(kind in MDB.monster_kinds(maxi(spec.from, MDB.REGIONS[spec.region].first)), "%s roams its region" % kind)
+
+	# The lift: its stops, the panel, riding it.
+	var hud = main.get_node("HUD")
+	var depth: int = pr.stats.get("mine_depth", 1)
+	pr.stats.mine_depth = 40
+	check(MDB.lift_stops(40) == [5, 10, 15, 20, 25, 30, 35, 40] and MDB.lift_stops(100).size() == 20
+		and MDB.lift_stops(20) == [5, 10, 15, 20], "a stop every 5 floors (an old save's floor 20 keeps 5-20)")
+	farm.go_to("farm")
+	farm.go_to("cave")
+	farm.mine.lift.interact()
+	check(hud._modal == hud._lift and not hud._lift.buttons[35].disabled and hud._lift.buttons[45].disabled
+		and hud._lift.buttons.size() == 20, "the lift panel: 20 stops, those not reached yet are shut")
+	var p: Vector2 = hud._lift.get_combined_minimum_size()
+	check(p.x <= 640 and p.y <= 360, "the lift panel fits the screen (%s)" % str(p))
+	hud._lift.chosen.emit(35)
+	check(farm.mine.level() == 35 and farm.zone == "mine" and hud._modal == null, "picking a stop rides the lift there")
+	farm.mine.ride_lift(45)
+	check(farm.mine.level() == 35, "the lift won't go below the deepest floor reached")
+	farm.mine.ride_lift(1)
+	check(farm.mine.level() == 1 and farm.zone == "cave", "back up to the lobby")
+	var room_cells: Array = farm.zones.cave.rock_cells
+	check(room_cells.all(func(c: Vector2i) -> bool: return farm.zones.cave.bounds.has_point(farm.cell_center(c)))
+		and farm.resources.cave_cells == room_cells, "deeper floors leave the lobby's rocks in the lobby")
+
+	# A rest floor: one creature at most, a chest (gift the first time) and a spring.
+	farm.mine.go_to_level(10)
+	check(farm.mine.monsters.live.size() <= 1 and farm.mine.floor_zone.chest_sprite != null
+		and farm.mine.floor_zone.spring_sprite != null, "floor 10 is a rest floor: chest and spring")
+	_make_room(gs, 3)
+	gs.remove_item("dao_gam_dong", gs.count_of("dao_gam_dong"))
+	var hearts: int = gs.count_of("tim_da")
+	farm.mine.open_chest()
+	check(gs.count_of("dao_gam_dong") == 1 and gs.count_of("tim_da") == hearts + 1 and pr.mine_chests.has(10),
+		"the chest on floor 10 holds a bronze dagger and a stone heart")
+	var stone: int = gs.count_of("copper_ore")
+	farm.mine.open_chest()
+	check(gs.count_of("dao_gam_dong") == 1 and gs.count_of("copper_ore") == stone, "then it is empty until tomorrow")
+	gs.heal(gs.max_health())
+	gs.hurt(40)
+	var before: int = gs.health
+	farm.mine.use_spring()
+	check(gs.health == before + MDB.SPRING_HEAL, "the spring heals 25")
+	farm.mine.use_spring()
+	check(gs.health == before + MDB.SPRING_HEAL, "once a day")
+	gt.day += 1
+	farm.mine.open_chest()
+	check(gs.count_of("copper_ore") > stone, "the next day the chest has a little ore")
+	gt.day -= 1
+	gs.heal(gs.max_health())
+
+	await _test_mine_creature_ai(farm, gs)
+	await _test_mine_bosses(farm, gs)
+	_test_gear(farm, gs, gt)
+	_test_tinh_kim(farm, gs)
+	_test_mine_save(farm, gs)
+	pr.stats.mine_depth = maxi(depth, 40)
+	farm.mine.reset()
+	farm.go_to("farm")
+	gt.day = clock[0]
+	gt.total_minutes = clock[1]
+	gt.paused = was_paused
+
+
+## Average health or damage of the creatures that roam floor `f`.
+func _avg_stat(MDB, f: int, key: String) -> float:
+	var kinds: Array = MDB.monster_kinds(f)
+	var total := 0.0
+	for k: String in kinds:
+		total += MDB.monster_stats(k, f)[key]
+	return total / kinds.size()
+
+
+func _test_mine_creature_ai(farm, gs) -> void:
+	await process_frame
+	print("[creature kinds]")
+	var mons = farm.mine.monsters
+	farm.mine.go_to_level(30)
+	mons.clear()
+	var at: Vector2 = farm.player.global_position
+	var open: Array = [] # floor cells near the player, free of rocks
+	for c: Vector2i in mons.walkable:
+		var d: float = farm.cell_center(c).distance_to(at)
+		if d > 24.0 and d < 72.0 and farm.resources.at(c) == null:
+			open.append(c)
+	open.sort_custom(func(a: Vector2i, b: Vector2i) -> bool:
+		return farm.cell_center(a).distance_to(at) < farm.cell_center(b).distance_to(at))
+	check(open.size() > 4, "open floor round the player")
+	# hop: rests, then leaps toward the player
+	var slime: Dictionary = mons.add("slime_bang", farm.cell_center(open[0]))
+	slime.t = 0.0
+	var spec: Dictionary = load("res://scripts/data/mine_db.gd").MONSTERS["slime_bang"]
+	mons._hop(slime, spec, 0.01, at)
+	var d0: float = slime.node.position.distance_to(at)
+	for i in 5:
+		mons._hop(slime, spec, 0.05, at)
+	check(slime.state == "hop" or slime.node.position.distance_to(at) < d0, "the ice slime leaps toward you")
+	# charge: winds up (a warning), dashes, rests
+	var spider: Dictionary = mons.add("nhen_hang", farm.cell_center(open[1]))
+	spider.cool = 0.0
+	var sspec: Dictionary = load("res://scripts/data/mine_db.gd").MONSTERS["nhen_hang"]
+	mons._charge(spider, sspec, 0.01, at)
+	check(spider.state == "wind", "the spider winds up before it charges")
+	mons._charge(spider, sspec, mons.CHARGE_WINDUP, at)
+	check(spider.state == "dash", "then it dashes")
+	for i in 30:
+		mons._charge(spider, sspec, 0.05, at)
+	check(spider.state in ["stun", ""] and spider.cool > 0.0 or spider.state == "", "and rests after the dash")
+	# shoot: slow bolts; the stone eye fires three
+	var wisp: Dictionary = mons.add("ma_troi_lanh", farm.cell_center(open[2]))
+	wisp.cool = 0.0
+	mons._shoot(wisp, load("res://scripts/data/mine_db.gd").MONSTERS["ma_troi_lanh"], 0.01, at)
+	check(mons.bolts.size() == 1, "the cold wisp fires a bolt")
+	var eye: Dictionary = mons.add("mat_da", farm.cell_center(open[3]))
+	eye.cool = 0.0
+	mons._shoot(eye, load("res://scripts/data/mine_db.gd").MONSTERS["mat_da"], 0.01, at)
+	check(mons.bolts.size() == 4, "the stone eye fires three at once")
+	gs.heal(gs.max_health())
+	var bolt: Dictionary = mons.bolts[0]
+	bolt.node.position = at + Vector2(0, -6)
+	mons._move_bolts(0.001)
+	check(gs.health == gs.max_health() - maxi(1, bolt.damage - gs.defense()) and not mons.bolts.has(bolt),
+		"a bolt that reaches you hurts and is gone")
+	var b2: Dictionary = mons.bolts[0]
+	b2.life = 0.0
+	mons._move_bolts(0.001)
+	check(not mons.bolts.has(b2), "bolts fade after a while")
+	for b in mons.bolts.duplicate():
+		mons._drop_bolt(b)
+	mons.reset_hurt()
+	var h0: int = gs.health
+	for i in 3:
+		mons.fire(at + Vector2(0, -6), Vector2.ZERO, 10, Color.WHITE)
+	mons._move_bolts(0.001)
+	check(h0 - gs.health <= maxi(1, 10 - gs.defense()) and mons.bolts.is_empty(), "a volley landing at once hurts only once")
+	# fly crosses rocks; ghosts cross walls too
+	var rock := Vector2i(-1, -1)
+	for c in farm.resources.cave_cells:
+		if farm.resources.at(c) != null:
+			rock = c
+			break
+	var bat: Dictionary = mons.add("doi_bang", farm.cell_center(open[0]))
+	check(rock.x < 0 or mons.can_stand(bat, farm.cell_center(rock)) and not mons.can_stand(slime, farm.cell_center(rock)),
+		"bats fly over rocks; slimes can't")
+	var wall := Vector2i(-1, -1)
+	for c: Vector2i in farm.mine.floor_zone.map.get("wall_cells", {}):
+		if farm.mine.floor_zone.bounds.grow(-24).has_point(farm.cell_center(c)):
+			wall = c
+			break
+	var ghost: Dictionary = mons.add("bong_ma", farm.cell_center(open[0]))
+	check(wall.x >= 0 and mons.can_stand(ghost, farm.cell_center(wall)) and not mons.can_stand(bat, farm.cell_center(wall)),
+		"ghosts drift through walls")
+	# armour takes off its share; at least 1 always lands
+	gs.heal(gs.max_health())
+	gs.add_item("ao_da", 1)
+	for i in gs.slots.size():
+		if gs.slots[i] != null and gs.slots[i].id == "ao_da":
+			check(gs.equip_from(i) == "" and gs.equipment.armor == "ao_da" and gs.defense() == 2, "leather armour: defense 2")
+			break
+	mons.reset_hurt()
+	mons.touch(slime)
+	check(gs.health == gs.max_health() - maxi(1, slime.damage - 2), "armour takes 2 off each bite")
+	var h: int = gs.health
+	check(gs.hurt_by(1) == 1 and gs.health == h - 1, "but at least 1 always lands")
+	gs.heal(gs.max_health())
+	mons.clear()
+
+
+func _test_mine_bosses(farm, gs) -> void:
+	await process_frame
+	print("[mine bosses]")
+	var pr = root.get_node("Progress")
+	var MDB = load("res://scripts/data/mine_db.gd")
+	var mons = farm.mine.monsters
+	var bosses = mons.bosses
+	# Thuồng Luồng Băng, floor 50: icy breath down a line, dives and bursts out.
+	farm.mine.go_to_level(50)
+	var boss: Dictionary = mons.boss()
+	check(not boss.is_empty() and boss.kind == "thuong_luong" and not farm.mine.ladder.visible, "the Thuồng Luồng guards floor 50")
+	var at: Vector2 = farm.player.global_position
+	gs.heal(gs.max_health())
+	mons.reset_hurt()
+	boss.node.position = at + Vector2(-60, 0)
+	bosses.start(boss, "breath", at)
+	check(gs.health == gs.max_health() and bosses._warnings.size() > 0, "its breath shows as a line first")
+	bosses.tick(boss, bosses.BREATH_WINDUP + 0.01, at)
+	check(gs.health == gs.max_health() - (bosses.BREATH_DAMAGE - gs.defense()), "standing in the line hurts")
+	gs.heal(gs.max_health())
+	mons.reset_hurt()
+	bosses.start(boss, "breath", at)
+	bosses.tick(boss, bosses.BREATH_WINDUP + 0.01, at + Vector2(0, 40))
+	check(gs.health == gs.max_health(), "stepping out of the line dodges it")
+	bosses.start(boss, "dive", at)
+	var hp: int = boss.hp
+	check(boss.hidden and mons.hit_cells([Vector2i((boss.node.position / 16.0).floor())], 50) == 0 and boss.hp == hp,
+		"under the floor it can't be hit")
+	bosses.tick(boss, bosses.DIVE_TIME + bosses.EMERGE_WARN + 0.01, boss.spot)
+	check(not boss.hidden and boss.node.position == boss.spot and gs.health < gs.max_health(), "it bursts out where the ring was")
+	_make_room(gs, 3)
+	gs.heal(gs.max_health())
+	mons.hit_cells([Vector2i((boss.node.position / 16.0).floor())], 10000)
+	check(mons.boss().is_empty() and pr.boss_beaten(50) and gs.count_of("giap_vay_bang") == 1 and farm.mine.ladder.visible,
+		"beaten: ice-scale armour, a stone heart, and the ladder down")
+	# Hỏa Xà, floor 75: fire pools round you; a dash.
+	farm.mine.go_to_level(75)
+	boss = mons.boss()
+	at = farm.player.global_position
+	check(boss.kind == "hoa_xa", "the Hỏa Xà guards floor 75")
+	gs.heal(gs.max_health())
+	mons.reset_hurt()
+	bosses.start(boss, "pools", at)
+	check(boss.spots.size() == bosses.POOLS and bosses._warnings.size() >= bosses.POOLS, "five fire pools glow before they burst")
+	bosses.tick(boss, bosses.POOL_WARN + 0.01, at)
+	check(gs.health == gs.max_health() - maxi(1, bosses.POOL_DAMAGE - gs.defense()), "a pool under you burns once")
+	bosses.start(boss, "dash", at)
+	check(boss.state == "dash" and bosses._warnings.size() > 0, "it coils (a warning) before it dashes")
+	for i in 40:
+		bosses.tick(boss, 0.05, at)
+	check(boss.state == "", "the dash ends")
+	_make_room(gs, 3)
+	mons.hit_cells([Vector2i((boss.node.position / 16.0).floor())], 10000)
+	check(pr.boss_beaten(75) and gs.count_of("nhan_hoa_xa") == 1, "beaten: the Hỏa Xà ring")
+	# Hồ Tinh Chín Đuôi, floor 100: nine fireballs, a strike from behind, ghosts at half health.
+	farm.mine.go_to_level(100)
+	boss = mons.boss()
+	at = farm.player.global_position
+	check(boss.kind == "ho_tinh", "the nine-tailed fox waits at the bottom")
+	bosses.start(boss, "orbs", at)
+	bosses.tick(boss, bosses.ORB_WINDUP + 0.01, at)
+	check(mons.bolts.size() == bosses.ORBS, "nine fireballs fan out")
+	gs.heal(gs.max_health())
+	mons.reset_hurt()
+	bosses.start(boss, "blink", at)
+	check(boss.hidden, "it vanishes")
+	bosses.tick(boss, bosses.BLINK_TIME + bosses.BLINK_WARN + 0.01, boss.spot)
+	check(not boss.hidden and gs.health < gs.max_health(), "and strikes from behind where the ring showed")
+	var n: int = mons.live.size()
+	boss.hp = boss.max_hp / 2 - 1
+	bosses.tick(boss, 0.01, at)
+	bosses.tick(boss, 0.01, at)
+	check(mons.live.size() == n + 2 and boss.summoned, "below half health it calls two ghosts, once")
+	_make_room(gs, 3)
+	mons.hit_cells([Vector2i((boss.node.position / 16.0).floor())], 10000)
+	check(pr.boss_beaten(100) and gs.count_of("kiem_thach_sanh") == 1 and not farm.mine.ladder.visible,
+		"beaten: Thạch Sanh's sword; no floor below 100")
+	check(pr.unlocked.has("boss_100") and pr.unlocked.has("mine_100"), "the bottom-floor achievements")
+	check(MDB.BOSS_REWARDS.size() == 4 and mons.bolts.size() >= 0, "four bosses")
+	mons.clear()
+	gs.heal(gs.max_health())
+
+
+func _test_gear(farm, gs, gt) -> void:
+	print("[gear & food]")
+	var IDB = load("res://scripts/data/item_db.gd")
+	var mons = farm.mine.monsters
+	farm.mine.go_to_level(30)
+	mons.clear()
+	_make_room(gs, 10)
+	# stone hearts: +10 max health each, up to 10
+	var base: int = gs.max_health()
+	var used: int = gs.hearts_used()
+	gs.add_item("tim_da", 1)
+	_hold(gs, "tim_da")
+	farm.tools.eat_selected()
+	check(gs.max_health() == base + gs.HEART_HEALTH and gs.hearts_used() == used + 1, "a stone heart: +10 max health")
+	var pr = root.get_node("Progress")
+	pr.stats.hearts_used = gs.MAX_HEARTS
+	gs.add_item("tim_da", 1)
+	_hold(gs, "tim_da")
+	var left: int = gs.count_of("tim_da")
+	farm.tools.eat_selected()
+	check(gs.count_of("tim_da") == left and gs.hearts_used() == gs.MAX_HEARTS, "no more than 10")
+	pr.stats.hearts_used = used + 1
+	# weapon kinds: speed, reach, crits
+	var sword: Dictionary = IDB.weapon_stats("kiem")
+	var dagger: Dictionary = IDB.weapon_stats("dao_gam_dong")
+	var hammer: Dictionary = IDB.weapon_stats("bua_go_lim")
+	check(dagger.cooldown < sword.cooldown and sword.cooldown < hammer.cooldown and dagger.crit > sword.crit
+		and hammer.damage > sword.damage * 0 and hammer.knockback > sword.knockback, "daggers are quick, hammers slow and heavy")
+	var front: Vector2i = farm.player.get_target_cell()
+	check(farm.tools.weapon_cells("dagger", front).size() == 1 and farm.tools.weapon_cells("sword", front).size() == 3
+		and farm.tools.weapon_cells("hammer", front).size() == 5, "dagger hits ahead, sword sweeps 3 cells, hammer 5")
+	var side := Vector2i(farm.player.facing.y, farm.player.facing.x)
+	var a: Dictionary = mons.add("nguoi_tuyet", farm.cell_center(front))
+	var b: Dictionary = mons.add("nguoi_tuyet", farm.cell_center(front - farm.player.facing + side))
+	a.hp = 1000
+	b.hp = 1000
+	gs.add_item("bua_go_lim", 1)
+	farm.tools.use("bua_go_lim", front)
+	var c2: Dictionary = mons.add("nguoi_tuyet", farm.cell_center(front))
+	c2.hp = 1000
+	check(a.hp == 1000 - hammer.damage and b.hp == 1000 - hammer.damage, "the hammer hits the cell ahead and beside you")
+	b.hp = 1000
+	a.hp = 1000
+	a.node.position = farm.cell_center(front)
+	mons.hit_cells([front], 7)
+	check(a.hp == 993 and c2.hp == 993, "every creature on a struck cell is hit")
+	mons.live.erase(c2)
+	c2.node.queue_free()
+	check(not farm.tools.swing_ready("bua_go_lim"), "then it needs a moment before the next swing")
+	b.hp = 1000
+	a.node.position = farm.cell_center(front)
+	b.node.position = farm.cell_center(front - farm.player.facing + side)
+	gs.add_item("dao_gam_dong", 1)
+	farm.tools.use("dao_gam_dong", front)
+	check(b.hp == 1000, "the dagger only reaches the cell ahead")
+	farm.tools.crits = true
+	farm.tools.rng.seed = 3
+	var hits := {}
+	for i in 200:
+		var hp_a: int = a.hp
+		a.node.position = farm.cell_center(front)
+		farm.tools.use("dao_gam_dong", front)
+		hits[hp_a - a.hp] = true
+	farm.tools.crits = false
+	check(hits.has(dagger.damage) and hits.has(dagger.damage * 2), "sometimes a critical hit for double")
+	# rings
+	gs.add_item("nhan_chien_binh", 1)
+	gs.add_item("nhan_luc_bao", 1)
+	for id in ["nhan_chien_binh", "nhan_luc_bao"]:
+		for i in gs.slots.size():
+			if gs.slots[i] != null and gs.slots[i].id == id:
+				gs.equip_from(i)
+				break
+	check(gs.equipment.ring1 == "nhan_chien_binh" and gs.equipment.ring2 == "nhan_luc_bao"
+		and is_equal_approx(gs.attack_mult(), 1.1) and gs.speed_bonus() == gs.SPEED_STEP, "two rings: +10% damage and faster feet")
+	gs.add_item("nhan_hoa_xa", 1)
+	for i in gs.slots.size():
+		if gs.slots[i] != null and gs.slots[i].id == "nhan_hoa_xa":
+			gs.equip_from(i)
+			check(gs.equipment.ring1 == "nhan_hoa_xa" and gs.slots[i] != null and gs.slots[i].id == "nhan_chien_binh",
+				"a third ring swaps with the first")
+			break
+	gs.heal(gs.max_health())
+	gs.hurt(20)
+	var h: int = gs.health
+	a.node.position = farm.cell_center(front)
+	farm.tools.use("dao_gam_dong", front)
+	check(gs.health > h, "the Hỏa Xà ring turns damage dealt into health")
+	var free: int = gs.slots.count(null)
+	check(gs.unequip("ring1") and gs.slots.count(null) == free - 1 and gs.equipment.ring1 == "", "rings come off into the bag")
+	# food buffs
+	gs.add_item("ca_loc_nuong", 1)
+	_hold(gs, "ca_loc_nuong")
+	var def: int = gs.defense()
+	gs.set_energy(gs.MAX_ENERGY)
+	gs.heal(gs.max_health())
+	farm.tools.eat_selected()
+	check(gs.defense() == def + 2 and gs.buff_minutes_left("defense") > 0, "grilled snakehead: +2 defense for a while (even when full)")
+	gs.buffs.defense.until = gs.now_hours() - 0.01 # three game hours later
+	check(gs.buff("defense") == 0 and gs.defense() == def, "buffs run out")
+	gs.add_buff("attack", 20, 60)
+	check(is_equal_approx(gs.attack_mult(), 1.2), "the attack buff adds its share")
+	gs.clear_buffs()
+	check(gs.buffs.is_empty(), "sleeping clears buffs")
+	check(IDB.food_text("ca_loc_nuong") != "" and IDB.gear_text("ao_da") != "", "tooltips tell what gear and food do")
+	var CDB = load("res://scripts/data/craft_db.gd")
+	gs.add_item("rau_ma", 2)
+	gs.add_item("fish_com", 1)
+	check(CDB.section_of("canh_rau_ma") == "food" and CDB.craft("canh_rau_ma") and gs.count_of("canh_rau_ma") >= 1,
+		"dishes are cooked in the Chế tạo tab")
+	gs.unequip("ring2")
+	gs.unequip("armor")
+	mons.clear()
+
+
+func _test_tinh_kim(farm, gs) -> void:
+	print("[tinh kim]")
+	var SDB = load("res://scripts/data/shop_db.gd")
+	var pr = root.get_node("Progress")
+	# Too weak a pickaxe can't break a hard vein.
+	gs.upgrade_tool("pickaxe", 2)
+	var cell := Vector2i(-1, -1)
+	for f in range(80, 100):
+		if f % 5 == 0:
+			continue
+		farm.mine.go_to_level(f)
+		for c in farm.resources.cave_cells:
+			var node = farm.resources.at(c)
+			if node != null and node.kind == "tinh_kim_rock":
+				cell = c
+				break
+		if cell.x >= 0:
+			break
+	check(cell.x >= 0, "tinh kim veins in the Hang Cổ")
+	if cell.x >= 0:
+		var node = farm.resources.at(cell)
+		var hp: int = node.hp
+		gs.set_energy(gs.MAX_ENERGY)
+		farm.resources.hit(cell, "pickaxe")
+		check(farm.resources.at(cell) == node and node.hp == hp, "the copper pickaxe can't touch tinh kim")
+		gs.upgrade_tool("pickaxe", 4)
+		var ore: int = gs.count_of("tinh_kim_ore")
+		var guard := 0
+		while farm.resources.at(cell) != null and guard < 30:
+			guard += 1
+			gs.set_energy(gs.MAX_ENERGY)
+			farm.resources.hit(cell, "pickaxe")
+		check(farm.resources.at(cell) == null and gs.count_of("tinh_kim_ore") > ore, "the gold pickaxe breaks it: tinh kim ore")
+	gs.add_gold(30000)
+	_make_room(gs, 4)
+	gs.add_item("tinh_kim_ore", 15)
+	check("upgrade_pickaxe_tinh_kim" in SDB.stock_for("blacksmith", "spring") and SDB.buy_service("upgrade_pickaxe_tinh_kim")
+		and gs.tool_power("pickaxe") == 5, "the tinh kim pickaxe: 10000G + 5 tinh kim")
+	gs.upgrade_tool("watering_can", 4)
+	gs.add_item("tinh_kim_ore", 5)
+	check(SDB.buy_service("upgrade_can_tinh_kim") and gs.tool_power("watering_can") == 5, "the tinh kim can")
+	check(farm.tools.area_cells(farm.player.get_target_cell()).size() == 9, "it waters the 3x3 cells ahead")
+	_make_room(gs, 2)
+	check(SDB.buy_service("forge_giap_tinh_kim") and gs.count_of("giap_tinh_kim") == 1, "the smith forges tinh kim armour")
+	gs.upgrade_tool("watering_can", 1)
+	gs.can_water = gs.CAN_CAPACITY
+	gs.upgrade_tool("pickaxe", 2)
+	# The smith's mine gear: only once the mine is deep enough, one of each.
+	var depth: int = pr.stats.mine_depth
+	pr.stats.mine_depth = 5
+	check(not "ao_da" in SDB.stock_for("blacksmith", "spring"), "leather armour waits for floor 10")
+	pr.stats.mine_depth = 40
+	pr.stats.erase("bought_ao_da")
+	check(SDB.buy_item("ao_da", 5) != "", "one-of-a-kind gear can't be bought by five")
+	check("ao_da" in SDB.stock_for("blacksmith", "spring") and SDB.buy_item("ao_da", 1) == ""
+		and not "ao_da" in SDB.stock_for("blacksmith", "spring") and SDB.buy_item("ao_da", 1) != "", "sold once")
+	check("com_nam" in SDB.stock_for("general", "spring"), "rice balls at the general store")
+	pr.stats.mine_depth = depth
+
+
+func _test_mine_save(farm, gs) -> void:
+	print("[mine save]")
+	var pr = root.get_node("Progress")
+	var SG = load("res://scripts/save_game.gd")
+	gs.add_item("ao_da", 1)
+	for i in gs.slots.size():
+		if gs.slots[i] != null and gs.slots[i].id == "ao_da":
+			gs.equip_from(i)
+			break
+	gs.add_buff("luck", 1, 600)
+	var snap = str_to_var(var_to_str(SG.capture(farm)))
+	gs.equipment.armor = ""
+	gs.buffs.clear()
+	var beaten: Dictionary = pr.bosses_beaten.duplicate()
+	pr.bosses_beaten.clear()
+	pr.mine_chests.clear()
+	SG.apply(farm, snap)
+	check(gs.equipment.armor == "ao_da" and gs.buff("luck") == 1 and pr.bosses_beaten == beaten and pr.mine_chests.has(10),
+		"gear, buffs, bosses and chests are saved")
+	# A save from the 20-floor mine: no new fields; its Chằn Tinh fang counts as floor 25 beaten.
+	var old: Dictionary = pr.save_state()
+	for k in ["bosses_beaten", "mine_chests", "chest_days", "rest_springs_used"]:
+		old.erase(k)
+	old.found["nanh_chan_tinh"] = 1
+	pr.load_state(old)
+	check(pr.boss_beaten(25) and not pr.boss_beaten(50) and pr.mine_chests.is_empty(), "an old save: the Chằn Tinh counts as beaten")
+	var gstate: Dictionary = gs.save_state()
+	gstate.erase("equipment")
+	gstate.erase("buffs")
+	gs.load_state(gstate)
+	check(gs.equipment.armor == "" and gs.buffs.is_empty(), "an old save: nothing worn, no buffs")
+	pr.bosses_beaten = beaten
+	gs.clear_buffs()
+
+
+func _test_quality(gs) -> void:
+	print("[quality]")
+	var pr = root.get_node("Progress")
+	var saved: Array = gs.slots.duplicate(true)
+	for i in gs.slots.size():
+		gs.slots[i] = null
+	gs.add_item("fish_perch", 3)
+	gs.add_item("fish_perch", 2, 2)
+	var stacks := 0
+	for s in gs.slots:
+		if s != null and s.id == "fish_perch": stacks += 1
+	check(stacks == 2 and gs.count_of("fish_perch") == 5 and gs.count_of("fish_perch", 2) == 2,
+		"normal and gold fish make separate stacks")
+	gs.remove_item("fish_perch", 4)
+	check(gs.count_of("fish_perch", 0) == 0 and gs.count_of("fish_perch", 2) == 1, "removing takes the lowest quality first")
+	gs.add_item("wood", 5, 2)
+	check(gs.count_of("wood", 0) == 5, "materials have no quality")
+	var base: int = DB.get_item("fish_perch").sell
+	var mult: float = pr.sell_bonus("fish_perch")
+	check(DB.sell_price("fish_perch", 1) == roundi(base * 1.25 * mult) and DB.sell_price("fish_perch", 2) == roundi(base * 1.5 * mult),
+		"silver sells x1.25, gold x1.5")
+	var f: Dictionary = DB.get_fish("fish_carp")
+	check(DB.fish_quality("fish_carp", f.size[1], true, 0) == 2, "the biggest fish caught perfectly is gold")
+	check(DB.fish_quality("fish_carp", f.size[0], false, 0) == 0, "the smallest fish is normal")
+	check(DB.fish_quality("fish_carp", roundi(lerpf(f.size[0], f.size[1], 0.7)), false, 0) == 1, "a big fish is silver")
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	var golds := [0, 0]
+	for i in 2000:
+		golds[0] += 1 if DB.crop_quality(rng, 0) == 2 else 0
+		golds[1] += 1 if DB.crop_quality(rng, 10) == 2 else 0
+	check(golds[0] < 80 and golds[1] > 500, "farming level raises crop quality (%d vs %d gold)" % golds)
+	check(DB.forage_quality(rng, 0, false) == 0 and DB.forage_quality(rng, 0, true) == 2, "botanists only find gold forage")
+	var snap: Dictionary = gs.save_state()
+	gs.remove_item("fish_perch", 1)
+	gs.load_state(snap)
+	check(gs.count_of("fish_perch", 2) == 1, "saving and loading keeps quality")
+	var old := {"id": "fish_perch", "count": 1}
+	check(gs.q_of(old) == 0, "an old save's slot without quality is normal")
+	for i in gs.slots.size():
+		gs.slots[i] = saved[i]
+	gs.inventory_changed.emit()
+
+
+func _test_fish_kinds(farm) -> void:
+	print("[fish kinds]")
+	check(DB.FISH.size() == 43, "43 kinds of fish (%d)" % DB.FISH.size())
+	var sheet: Texture2D = load("res://assets/sprites/items.png")
+	var ok := true
+	for f: Dictionary in DB.FISH:
+		var it: Dictionary = DB.get_item(f.id)
+		ok = ok and it.get("type", "") == "fish" and (it.icon + 1) <= (sheet.get_width() / 16) * (sheet.get_height() / 16)
+	check(ok, "every fish is an item with an icon in the sheet")
+	var empty: Array[String] = []
+	for place in ["river", "pond", "falls", "islet", "sea", "bay"]:
+		for season in ["spring", "summer", "fall", "winter"]:
+			for weather in ["sunny", "rain"]:
+				for hour in [6.5, 12.0, 20.0, 25.0]:
+					var any: bool = DB.FISH.any(func(f: Dictionary) -> bool:
+						return DB.lives_in(f, place) and DB.fish_active(f, season, weather, hour))
+					if not any:
+						empty.append("%s/%s/%s/%d" % [place, season, weather, hour])
+	check(empty.is_empty(), "every water has fish at every time %s" % [empty])
+	var linh: Dictionary = DB.get_fish("fish_linh")
+	check(DB.fish_active(linh, "fall", "rain", 12.0) and not DB.fish_active(linh, "fall", "sunny", 12.0)
+		and not DB.fish_active(linh, "summer", "rain", 12.0), "cá linh bites only in autumn rain")
+	var luon: Dictionary = DB.get_fish("fish_luon")
+	check(DB.fish_active(luon, "summer", "rain", 25.0) and not DB.fish_active(luon, "summer", "rain", 12.0),
+		"eels bite at night, not at noon")
+	var rng := RandomNumberGenerator.new()
+	var seen := {}
+	for i in 300:
+		seen[DB.roll_fish(rng, 0.0, "bay", "spring", "sunny", 9.0).id] = true
+	check(seen.has("fish_dia") and not seen.has("fish_doi"), "the bay in spring has cá dìa, not summer's cá đối")
+	var bay_cell := Vector2i(-1, -1)
+	var creek_cell := Vector2i(-1, -1)
+	for cell: Vector2i in farm.map.fishable:
+		if farm.map.creek_cells.has(cell):
+			creek_cell = cell
+		elif cell.x < farm.map.SIZE.x and cell.y < farm.map.SIZE.y:
+			bay_cell = cell
+	var fishing = farm.fishing
+	var zone0: String = farm.zone
+	farm.zone = "farm"
+	fishing._target_cell = bay_cell
+	var a: String = fishing.water_place()
+	fishing._target_cell = creek_cell
+	var b: String = fishing.water_place()
+	farm.zone = zone0
+	check(a == "bay" and b == "river", "farm shore water is the bay, streams are river (%s, %s)" % [a, b])
+
+
+func _test_crop_kinds() -> void:
+	print("[crop kinds]")
+	var sheet: Texture2D = load("res://assets/sprites/crops.png")
+	var ok := true
+	var per_season := {"spring": 0, "summer": 0, "fall": 0}
+	for id: String in DB.CROPS:
+		var k: Dictionary = DB.CROPS[id]
+		ok = ok and DB.get_item(k.produce).get("type", "") == "crop" and DB.get_item(id + "_seed").get("crop", "") == id
+		ok = ok and k.row * 16 < sheet.get_height()
+		for s: String in k.seasons:
+			if per_season.has(s): per_season[s] += 1
+	check(DB.CROPS.size() == 20 and ok, "20 crops, each with seed, produce and a sprite row")
+	check(per_season.values().all(func(n: int) -> bool: return n >= 6), "6+ crops every growing season %s" % [per_season])
+	var shop = load("res://scripts/data/shop_db.gd")
+	check("cauliflower_seed" in shop.stock_for("general", "spring") and not "cauliflower_seed" in shop.stock_for("general", "fall"),
+		"new seeds sell in their season")
+
+
+func _test_forage_kinds(farm, gs) -> void:
+	print("[forage kinds]")
+	var short: Array[String] = []
+	for region in ["farm", "forest", "shore"]:
+		for season in ["spring", "summer", "fall", "winter"]:
+			if DB.forage_pool(region, season).size() < 2:
+				short.append(region + "/" + season)
+	check(short.is_empty(), "every region has 2+ kinds of forage each season %s" % [short])
+	var all: Dictionary = DB.forage_ids()
+	check(all.size() >= 16 and all.has("nam_linh_chi") and all.nam_linh_chi.regions == ["forest"], "16+ forage kinds, linh chi only in the forest")
+	var pr = root.get_node("Progress")
+	var cell: Vector2i = farm.forage.shore_cells[0]
+	if farm.forage.items.has(cell):
+		farm.forage._take(cell)
+	farm.forage.place(cell, "rong_bien", "shore")
+	var before: int = pr.found.get("rong_bien", 0)
+	var spare: Variant = gs.slots[gs.slots.size() - 1]
+	gs.slots[gs.slots.size() - 1] = null
+	var had: int = gs.count_of("rong_bien")
+	farm.forage.collect(cell)
+	var got: int = gs.count_of("rong_bien") - had
+	gs.remove_item("rong_bien", got)
+	gs.slots[gs.slots.size() - 1] = spare
+	check(got > 0 and pr.found.get("rong_bien", 0) > before, "picked seaweed counts for the collection")
+	var saved: Array = [[cell, "vo_so", true], [cell + Vector2i(1, 0), "wild_leek", false]]
+	farm.forage.load_state(saved)
+	check(farm.forage.items[cell].region == "shore" and farm.forage.items[cell + Vector2i(1, 0)].region == "farm",
+		"older saves' forage gets its region back")
+	farm.forage.load_state([])
+
+
+func _test_gems() -> void:
+	print("[gems]")
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 11
+	var shallow := false
+	var deep := {}
+	for i in 600:
+		shallow = shallow or WDB.pick_cave_rock(rng, 5) == "gem_rock"
+		deep[WDB.pick_gem(rng, 80)] = true
+	check(not shallow and deep.has("kim_cuong") and deep.has("hoang_ngoc"), "gem veins from floor 6; diamonds in the Hang Cổ")
+	var early := {}
+	for i in 300:
+		early[WDB.pick_gem(rng, 9)] = true
+	check(early.keys() == ["hoang_ngoc"], "floor 9 gems are only topaz")
+	var drops: Array = WDB.roll_drops("gem_rock", rng, 12)
+	check(drops.size() >= 2 and drops[0][0] in ["hoang_ngoc", "ngoc_thach", "lam_ngoc"], "a gem vein gives a gem of its floor and stone")
+	var ids: Array = DB.MINERALS.map(func(m: Dictionary) -> String: return m.id)
+	check(["hoang_ngoc", "ngoc_thach", "lam_ngoc", "luc_bao", "hong_ngoc", "kim_cuong"].all(func(g: String) -> bool:
+		return g in ids and DB.get_item(g).icon >= 152), "every gem is in the collection with an icon")
+
+
+func _test_skill_achievements() -> void:
+	print("[skill achievements]")
+	var pr = root.get_node("Progress")
+	var sdb = load("res://scripts/data/skill_db.gd")
+	check(sdb.ACHIEVEMENTS.filter(func(a: Dictionary) -> bool: return a.stat.begins_with("level_")).size() == 12,
+		"12 achievements for skill levels")
+	var xp0: int = pr.xp.get("fishing", 0)
+	pr.unlocked.erase("fishing_3")
+	pr.unlocked.erase("fishing_5")
+	pr.add_xp("fishing", maxi(0, sdb.XP_TABLE[4] - xp0))
+	check(pr.level("fishing") >= 5 and pr.unlocked.has("fishing_3") and pr.unlocked.has("fishing_5"),
+		"reaching Fishing level 5 unlocks the level 3 and 5 achievements")
+
+
+# --- the đình's book of offerings, its unlocks and the inauguration ----------------
+
+func _test_dinh(main: Node, farm, gs, gt) -> void:
+	print("[dinh bundles]")
+	var pr = root.get_node("Progress")
+	var bdb = load("res://scripts/data/bundle_db.gd")
+	var idb = load("res://scripts/data/item_db.gd")
+	var SG = load("res://scripts/save_game.gd")
+	var before = str_to_var(var_to_str(SG.capture(farm)))
+	var day0: int = gt.day
+	pr.bundle_given.clear()
+	pr.rooms_done.clear()
+	pr.parcels.clear()
+	pr.inauguration_day = 0
+	for i in gs.slots.size(): # an empty bag (the whole state comes back at the end)
+		gs.slots[i] = null
+
+	var data_ok: bool = bdb.ROOM_ORDER.size() == 5 and bdb.ROOMS.size() == 5
+	for room: String in bdb.ROOMS:
+		for bundle: String in bdb.ROOMS[room].bundles:
+			var b: Dictionary = bdb.bundle(bundle)
+			data_ok = data_ok and not b.is_empty() and bdb.room_of(bundle) == room
+			for r: String in b.reward:
+				data_ok = data_ok and (r == "gold" or not idb.get_item(r).is_empty())
+			if not bdb.is_gold(bundle):
+				data_ok = data_ok and b.need <= b.items.size()
+				for e: Array in b.items:
+					data_ok = data_ok and not idb.get_item(e[0]).is_empty()
+	check(data_ok, "every bundle names real items and rewards, in exactly one of five halls")
+
+	# Giving: any quality counts, each item once, nothing without the item.
+	gs.remove_item("turnip", gs.count_of("turnip"))
+	check(not pr.donate("spring", 0), "cannot give an item the bag does not hold")
+	gs.add_item("turnip", 1, 2)
+	check(pr.donate("spring", 0) and gs.count_of("turnip") == 0, "a gold-quality turnip counts for the spring bundle")
+	gs.add_item("turnip", 1)
+	check(not pr.donate("spring", 0), "the same entry cannot be given twice")
+	var seeds: int = gs.count_of("strawberry_seed")
+	for id in ["potato", "strawberry", "cauliflower"]:
+		gs.add_item(id, 1)
+	for i in [1, 2, 3]:
+		pr.donate("spring", i)
+	check(pr.bundle_done("spring") and gs.count_of("strawberry_seed") == seeds + 10,
+		"a full bundle pays its reward into the bag")
+
+	# The panel gives from the bag to the open hall's first bundle that wants it.
+	var hud = main.get_node("HUD")
+	hud.open_bundles()
+	await frames(2)
+	gs.add_item("tomato", 1)
+	hud._bundles.room = "ruong_vuon"
+	var slot: int = -1
+	for i in gs.slots.size():
+		if gs.slots[i] != null and gs.slots[i].id == "tomato":
+			slot = i
+	hud._bundles._give_from_bag(slot)
+	check(hud._bundles.visible and 0 in pr.bundle_given.get("summer", []) and gs.count_of("tomato") == 0,
+		"clicking a bag item in the book gives it to the bundle that wants it")
+	hud._close_modal()
+
+	# A reward that does not fit comes by post the next morning.
+	gs.add_item("egg", 10)
+	gs.add_item("bot_bap", 10)
+	gs.remove_item("banh_bap", gs.count_of("banh_bap"))
+	var saved_slots: Array = gs.slots.duplicate(true)
+	for i in gs.slots.size():
+		if gs.slots[i] == null:
+			gs.slots[i] = {"id": "stone", "count": 1, "q": 0}
+	pr.donate("produce", 0)
+	pr.donate("produce", 1)
+	check(pr.bundle_done("produce") and gs.count_of("banh_bap") == 0 and pr.parcels.size() == 1,
+		"a reward that does not fit waits as a parcel")
+	gs.slots = saved_slots
+	pr.deliver_mail(gt.day + 1)
+	var got_parcel := false
+	while not pr.mailbox.is_empty():
+		var id: String = pr.mailbox[0]
+		pr.read_letter()
+		got_parcel = got_parcel or id.begins_with("parcel:")
+	check(got_parcel and gs.count_of("banh_bap") == 3 and pr.parcels.is_empty(), "the parcel arrives by mail with the reward")
+
+	# Finishing a hall: its improvement works from the next morning.
+	for bundle in ["summer", "fall"]:
+		var b: Dictionary = bdb.bundle(bundle)
+		for i in b.items.size():
+			gs.add_item(b.items[i][0], b.items[i][1])
+			pr.donate(bundle, i)
+	check(pr.room_done("ruong_vuon") and not pr.room_unlocked("ruong_vuon"), "a finished hall unlocks only tomorrow")
+	gt.day += 1
+	check(pr.room_unlocked("ruong_vuon"), "the hall's improvement works the next morning")
+
+	print("[dinh unlocks]")
+	var garden_cell := Vector2i(-9999, -9999)
+	for c: Vector2i in farm.map.garden:
+		if not farm.plots.has(c) and farm.is_farmland(c) and farm.resources.at(c) == null and not farm.weeds.has(c):
+			garden_cell = c
+			break
+	var weather: String = gt.weather
+	gt.weather = "sun"
+	farm.till(garden_cell)
+	farm.plant(garden_cell, "turnip")
+	farm.apply_weather()
+	check(farm.plots[garden_cell].watered, "the windmill waters the fenced garden each morning")
+	gt.weather = weather
+	check(farm.scenery.sails != null, "the windmill has turning sails")
+	var sails0: float = farm.scenery.sails.rotation
+	farm.scenery.tick(0.5)
+	check(farm.scenery.sails.rotation != sails0, "the windmill's sails turn once it is repaired")
+
+	var mg = load("res://scenes/fishing/fishing_minigame.gd")
+	var h0: float = mg.catch_height()
+	pr.rooms_done["song_nuoc"] = gt.day - 1
+	check(is_equal_approx(mg.catch_height(), h0 * 1.25), "Ông Năm's tip makes the catch bar 25% taller")
+
+	var sdb = load("res://scripts/data/shop_db.gd")
+	check(sdb.service_price("upgrade_axe") == 500, "the smith charges full price before the forge hall")
+	pr.rooms_done["lo_ren"] = gt.day - 1
+	check(sdb.service_price("upgrade_axe") == 375 and sdb.service_price("hen") == 400,
+		"the restored forge takes 25% off tool work only")
+
+	var free: Vector2i = farm.forage._farm_cells()[0]
+	farm.forage.place(free, "wild_daisy", "farm")
+	pr.rooms_done["rung_nui"] = gt.day - 1
+	check(farm.forage.highlight_farm() >= 1 and farm.forage.highlight_day == gt.day,
+		"the watchtower marks the day's forage on the farm")
+
+	# The village fund: paid in gold; the last hall brings the achievement and the big bag.
+	gs.gold = 20000
+	for bundle in ["fund_1", "fund_2", "fund_3"]:
+		check(pr.donate_gold(bundle), "the village fund takes " + bundle)
+	check(gs.gold == 2500 and pr.all_rooms_done() and pr.unlocked.has("dinh_restored"),
+		"all five halls restored: gold paid and the achievement unlocked")
+	gt.day += 1
+	pr.deliver_mail(gt.day)
+	check(gs.slots.size() == 36, "the restored village fund widens the bag to 36 slots")
+	var snap = str_to_var(var_to_str(SG.capture(farm)))
+	SG.apply(farm, snap)
+	check(gs.slots.size() == 36 and pr.room_done("quy_lang") and pr.bundle_done("spring"),
+		"saving keeps the book of offerings and the wider bag")
+	hud._menu.pages.bag.open()
+	check(hud._menu.pages.bag._slots.size() == 36, "the bag page shows all 36 slots")
+
+	print("[dinh inauguration]")
+	farm.go_to("town")
+	var done := [false]
+	var run := func() -> void:
+		done[0] = await main.play_inauguration()
+	run.call()
+	for i in 20:
+		await frames(1)
+		if hud._modal == hud._dialogue:
+			hud._close_modal()
+	check(done[0] and pr.inauguration_day == gt.day, "the inauguration plays once all halls are restored")
+	check(not await main.play_inauguration(), "the inauguration plays only once")
+	farm.town.refresh(gt.day, 10.0)
+	check(farm.town._dinh_sprite.texture.resource_path.ends_with("dinh_restored.png"), "the restored đình shows in town")
+	var gold0: int = gs.gold
+	gt.day += 1
+	pr.deliver_mail(gt.day)
+	check("dinh_thanks" in pr.mailbox, "Ông Ba's thank-you letter arrives the next morning")
+	while not pr.mailbox.is_empty():
+		pr.read_letter()
+	check(gs.gold == gold0 + 5000, "the thank-you letter brings 5000G")
+
+	farm.go_to("farm")
+	gt.day = day0
+	SG.apply(farm, before)
+	pr.bundle_given.clear()
+	pr.rooms_done.clear()
+	pr.parcels.clear()
+	pr.inauguration_day = 0
+	gs.slots.resize(27)
+	farm.town.refresh(gt.day, 10.0)

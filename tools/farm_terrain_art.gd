@@ -7,6 +7,7 @@ extends RefCounted
 ## after editing the layout pictures.
 
 const P := preload("res://tools/art_palette.gd")
+const DF := preload("res://tools/distance_field.gd")
 const TILE := 16
 const OUT := "res://assets/sprites/farm_terrain.png"
 enum { CLEAR, WATER, SAND, PATH, ROCK, FALLS, STAIRS }
@@ -46,6 +47,7 @@ func make_all() -> void:
 					_path(x, y)
 	_faces()
 	_water()
+	_shore_distance()
 	_ledges()
 	img.save_png(OUT)
 
@@ -278,6 +280,28 @@ func _water_px(x: int, y: int, up: int, down: int, above: int) -> void:
 	img.set_pixel(x, y, c)
 	if down == 1 and y + 1 < h and px[(y + 1) * w + x] == CLEAR:
 		img.set_pixel(x, y + 1, Color(P.OUTLINE, 0.45))
+
+
+## Water near a beach carries its distance from the sand in alpha, for the waves that roll
+## in to it (DF.shore_alpha, scenes/fx/water_shimmer.gdshader).
+func _shore_distance() -> void:
+	var kind := PackedByteArray()
+	kind.resize(w * h)
+	for y in h:
+		for x in w:
+			var i := y * w + x
+			if px[i] == SAND:
+				kind[i] = 2
+			elif px[i] == WATER and img.get_pixel(x, y) in P.WATER:
+				kind[i] = 1
+	var d := DF.chamfer(kind, w, h)
+	for y in h:
+		for x in w:
+			var i := y * w + x
+			if kind[i] == 1 and d[i] < 9999:
+				var c := img.get_pixel(x, y)
+				c.a = DF.shore_alpha(d[i])
+				img.set_pixel(x, y, c)
 
 
 func _side(x: int, y: int, dx: int) -> int:

@@ -4,9 +4,11 @@ extends RefCounted
 ## Soft, slightly noisy edge toward the grass with a darker rim and a pale grass lip; the
 ## water round the island is painted too (the zones lay no water tiles), the way the farm's
 ## is (farm_terrain_art.gd): wet sand, a foam line, then shallows deepening out to sea.
+## Water pixels carry their distance from the beach in alpha (DF.shore_alpha).
 
 const P := preload("res://tools/art_palette.gd")
 const SHAPES := preload("res://scripts/data/isle_shapes.gd")
+const DF := preload("res://tools/distance_field.gd")
 const TILE := 16
 enum { GRASS, LIP, RIM, SAND, WATER }
 
@@ -44,8 +46,15 @@ func _paint(size: Vector2i, dist: Callable, sand_edge: float, center: Vector2) -
 				var g := (d - sand_edge) * r - n # px into the sand
 				k = GRASS if g < -1.0 else (LIP if g < 0.0 else (RIM if g < 1.0 else SAND))
 			cls[py * pw + px] = k
-	var to_land := _distance(cls, pw, ph, func(k: int) -> bool: return k != WATER)
-	var to_water := _distance(cls, pw, ph, func(k: int) -> bool: return k == WATER)
+	var wet := PackedByteArray() # to the shore over water
+	var dry := PackedByteArray() # to the water over land
+	wet.resize(pw * ph)
+	dry.resize(pw * ph)
+	for i in pw * ph:
+		wet[i] = 1 if cls[i] == WATER else 2
+		dry[i] = 2 if cls[i] == WATER else 1
+	var to_land := DF.chamfer(wet, pw, ph)
+	var to_water := DF.chamfer(dry, pw, ph)
 	var img := Image.create_empty(pw, ph, false, Image.FORMAT_RGBA8)
 	for py in ph:
 		for px in pw:
@@ -62,7 +71,9 @@ func _paint(size: Vector2i, dist: Callable, sand_edge: float, center: Vector2) -
 						c = P.SAND[0] # wet sand at the water's edge
 					img.set_pixel(px, py, c)
 				WATER:
-					img.set_pixel(px, py, _water(px, py, to_land[i]))
+					var c := _water(px, py, to_land[i])
+					c.a = DF.shore_alpha(to_land[i]) # the shore waves (water_shimmer.gdshader)
+					img.set_pixel(px, py, c)
 	return img
 
 
@@ -89,38 +100,6 @@ func _water(x: int, y: int, dist: int) -> Color:
 	if d <= 48:
 		return P.WATER[1] if (x + y) % 2 == 0 else P.WATER[0]
 	return P.WATER[0]
-
-
-## Per pixel: chamfer distance (5 a side, 7 a diagonal) to the nearest pixel whose class
-## passes `target`; 5 next to it.
-func _distance(cls: PackedByteArray, pw: int, ph: int, target: Callable) -> PackedInt32Array:
-	var d := PackedInt32Array()
-	d.resize(pw * ph)
-	for i in pw * ph:
-		d[i] = 0 if target.call(cls[i]) else 9999
-	for py in ph:
-		for px in pw:
-			var i := py * pw + px
-			if px > 0:
-				d[i] = mini(d[i], d[i - 1] + 5)
-			if py > 0:
-				d[i] = mini(d[i], d[i - pw] + 5)
-				if px > 0:
-					d[i] = mini(d[i], d[i - pw - 1] + 7)
-				if px < pw - 1:
-					d[i] = mini(d[i], d[i - pw + 1] + 7)
-	for py in range(ph - 1, -1, -1):
-		for px in range(pw - 1, -1, -1):
-			var i := py * pw + px
-			if px < pw - 1:
-				d[i] = mini(d[i], d[i + 1] + 5)
-			if py < ph - 1:
-				d[i] = mini(d[i], d[i + pw] + 5)
-				if px < pw - 1:
-					d[i] = mini(d[i], d[i + pw + 1] + 7)
-				if px > 0:
-					d[i] = mini(d[i], d[i + pw - 1] + 7)
-	return d
 
 
 ## Smooth value noise in 0..1.

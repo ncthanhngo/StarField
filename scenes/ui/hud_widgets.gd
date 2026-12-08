@@ -81,9 +81,54 @@ class EnergyGauge:
 		draw_rect(Rect2(fill.position, Vector2(2, fill.size.y)), col.lightened(0.3))
 
 
+## The mine boss's health along the top of the screen: its name over a red bar.
+class BossBar:
+	extends Control
+
+	const WIDTH := 200.0
+	var boss_name := ""
+	var ratio := 1.0
+	var _flash := 0.0
+
+	func _init() -> void:
+		custom_minimum_size = Vector2(WIDTH, 22)
+		size = custom_minimum_size
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func set_boss(n: String, hp: int, max_hp: int) -> void:
+		var r := float(hp) / maxi(max_hp, 1)
+		if r < ratio:
+			_flash = 1.0
+		boss_name = n
+		ratio = r
+		queue_redraw()
+
+	func _process(delta: float) -> void:
+		if _flash > 0.0:
+			_flash = maxf(_flash - delta * 3.0, 0.0)
+			queue_redraw()
+
+	func _draw() -> void:
+		var font := get_theme_default_font()
+		var tw := font.get_string_size(boss_name, HORIZONTAL_ALIGNMENT_LEFT, -1, UiSkin.FONT).x
+		var tp := Vector2((WIDTH - tw) * 0.5, 8)
+		draw_string_outline(font, tp, boss_name, HORIZONTAL_ALIGNMENT_LEFT, -1, UiSkin.FONT, 3, UiSkin.OUTLINE)
+		draw_string(font, tp, boss_name, HORIZONTAL_ALIGNMENT_LEFT, -1, UiSkin.FONT, UiSkin.CREAM)
+		var bar := Rect2(0, 12, WIDTH, 8)
+		draw_rect(bar, UiSkin.OUTLINE)
+		draw_rect(bar.grow(-1), Color("2a1a0e"))
+		var fill := Rect2(bar.position + Vector2(1, 1), Vector2((WIDTH - 2) * clampf(ratio, 0.0, 1.0), 6))
+		draw_rect(fill, Color("c8302a").lerp(Color.WHITE, _flash * 0.6))
+		draw_rect(Rect2(fill.position, Vector2(fill.size.x, 2)), Color("e8604a"))
+
+
 ## Celebration card: fish icon, name, length and rarity; pops in and fades out.
 class CatchPopup:
 	extends PanelContainer
+	## Compact card in the top-left corner: never over the player, who stays mid-screen.
+
+	const MARGIN := Vector2(4, 4)
+	const SHOW_TIME := 3.0
 
 	var _icon := TextureRect.new()
 	var _name := Label.new()
@@ -93,47 +138,45 @@ class CatchPopup:
 
 	func _init() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var box := VBoxContainer.new()
-		box.alignment = BoxContainer.ALIGNMENT_CENTER
-		box.add_theme_constant_override("separation", 0)
-		add_child(box)
-		var title := Label.new()
-		title.text = "Bắt được cá!"
-		title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		title.add_theme_font_size_override("font_size", UiSkin.FONT)
-		title.add_theme_color_override("font_color", UiSkin.WOOD_DARK)
-		box.add_child(title)
-		_icon.custom_minimum_size = Vector2(48, 48)
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 4)
+		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(row)
+		_icon.custom_minimum_size = Vector2(32, 32)
 		_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		_icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		box.add_child(_icon)
-		for l in [_name, _size, _rarity]:
-			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		row.add_child(_icon)
+		var box := VBoxContainer.new()
+		box.alignment = BoxContainer.ALIGNMENT_CENTER
+		box.add_theme_constant_override("separation", 0)
+		row.add_child(box)
+		for l in [_name, _rarity, _size]:
+			l.add_theme_font_size_override("font_size", UiSkin.FONT)
 			box.add_child(l)
-		_name.add_theme_font_size_override("font_size", UiSkin.FONT)
-		_size.add_theme_font_size_override("font_size", UiSkin.FONT)
-		_rarity.add_theme_font_size_override("font_size", UiSkin.FONT)
+		_name.add_theme_color_override("font_color", UiSkin.WOOD_DARK)
 		_rarity.add_theme_constant_override("outline_size", 3)
 		_rarity.add_theme_color_override("font_outline_color", UiSkin.OUTLINE)
 		visible = false
 
-	func show_fish(id: String, size_cm: int) -> void:
+	## q: quality (0 normal, 1 silver, 2 gold).
+	func show_fish(id: String, size_cm: int, q := 0) -> void:
 		var fish := ItemDB.get_fish(id)
 		var rarity: int = fish.get("rarity", 0)
 		_icon.texture = ItemDB.get_icon(id)
-		_name.text = ItemDB.get_item_name(id)
-		_size.text = "Dài %d cm · nặng %.1f kg · %d Gold" % [size_cm, ItemDB.fish_weight_kg(size_cm), ItemDB.sell_price(id)]
-		_rarity.text = "★".repeat(rarity + 1) + " " + ItemDB.RARITY_NAMES[rarity]
+		_name.text = "Bắt được %s!" % ItemDB.quality_name(id, q)
+		_size.text = "%d cm · %.1f kg · %d G" % [size_cm, ItemDB.fish_weight_kg(size_cm), ItemDB.sell_price(id, q)]
+		_name.add_theme_color_override("font_color", ItemDB.QUALITY_COLORS[q].darkened(0.35) if q > 0 else UiSkin.WOOD_DARK)
+		_rarity.text = ItemDB.RARITY_NAMES[rarity] # the pixel font has no star glyph
 		_rarity.add_theme_color_override("font_color", ItemDB.RARITY_COLORS[rarity])
+		reset_size()
 		visible = true
-		pivot_offset = size * 0.5
-		scale = Vector2(0.3, 0.3)
+		position = Vector2(-size.x, MARGIN.y)
 		modulate.a = 1.0
 		if _tween:
 			_tween.kill()
 		_tween = create_tween()
-		_tween.tween_property(self, "scale", Vector2.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-		_tween.tween_interval(2.4)
-		_tween.tween_property(self, "modulate:a", 0.0, 0.4)
+		_tween.tween_property(self, "position:x", MARGIN.x, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		_tween.tween_interval(SHOW_TIME - 0.6)
+		_tween.tween_property(self, "modulate:a", 0.0, 0.35)
 		_tween.tween_callback(hide)

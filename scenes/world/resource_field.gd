@@ -10,7 +10,9 @@ signal broken(kind: String, cell: Vector2i)
 
 var nodes: Dictionary = {} # hit cell -> ResourceNode
 var mine_level := 1 # floor whose rocks stand on cave_cells
-var cave_cells: Array[Vector2i] = [] # cave floor cells where rocks may appear
+## Cells where the current mine floor's rocks may stand: the cave room's on floor 1, the
+## generated floor's below (set_cave_cells).
+var cave_cells: Array[Vector2i] = []
 var _farm: Farm
 var _rng := RandomNumberGenerator.new()
 var _regrow: Array[Dictionary] = [] # specs of felled forest trees
@@ -55,20 +57,23 @@ func hit(cell: Vector2i, tool: String) -> bool:
 			Sfx.play("error")
 			return true
 		return false
-	if GameState.tool_power(tool) < data.get("min_power", 1):
-		# Too tough for the basic tool: it bounces off, no energy spent.
+	# The mining buff (food) adds to the pickaxe's tier.
+	var power := GameState.tool_power(tool) + (GameState.buff("mining") if tool == "pickaxe" else 0)
+	if power < data.get("min_power", 1):
+		# Too tough for the tool's tier: it bounces off, no energy spent.
 		node.play_hit((node.global_position - _farm.player.global_position).normalized())
 		_farm.player.play_tool(tool)
 		Sfx.play("error")
-		GameState.notify("%s quá cứng. Cần %s đồng (nâng cấp ở Lò Rèn trong làng)." % [data.name,
-			ItemDB.get_item_name(tool)])
+		GameState.notify("%s chưa đủ cứng: %s cần %s %s (nâng cấp ở Lò Rèn trong làng)." % [
+			ItemDB.get_item_name(tool), data.name, ItemDB.get_item_name(tool).to_lower(),
+			ItemDB.TIER_NAMES[data.get("min_power", 1)]])
 		return true
 	if not GameState.use_energy(Progress.energy_cost(tool, data.energy)):
 		return true
 	var player := _farm.player
 	var from := (node.global_position - player.global_position).normalized()
 	player.play_tool(tool)
-	var broke := node.take_hit(GameState.tool_power(tool))
+	var broke := node.take_hit(power)
 	if broke:
 		_remove(node)
 		Progress.add_xp(SkillDB.skill_of_tool(tool), SkillDB.RESOURCE_XP.get(node.kind, 1))
@@ -131,7 +136,7 @@ func _remove(node: ResourceNode) -> void:
 		_regrow.append(node.spec)
 	var from := node.global_position + Vector2(0, -10)
 	var delay := 0.0
-	for drop in WorldDB.roll_drops(node.kind, _rng):
+	for drop in WorldDB.roll_drops(node.kind, _rng, mine_level):
 		drop[1] = Progress.drop_bonus(drop[0], drop[1])
 		Progress.note_found(drop[0], drop[1])
 		var left := GameState.add_item(drop[0], drop[1])
@@ -166,7 +171,8 @@ func load_state(s: Dictionary) -> void:
 	_regrow.assign(s.regrow)
 
 
-## Overnight: some felled forest trees grow back, the cave gets fresh rocks.
+## Overnight: some felled forest trees grow back, the cave room gets fresh rocks (a deeper
+## floor is left to Mine.reset, which brings the mine back to floor 1).
 func on_new_day() -> void:
 	var waiting := _regrow
 	_regrow = []
@@ -175,40 +181,64 @@ func on_new_day() -> void:
 			spawn(spec)
 		else:
 			_regrow.append(spec)
-	if mine_level != 1:
-		set_mine_level(1) # back to the top floor overnight
-	else:
+	if mine_level == 1:
 		refill_cave()
 
 
 ## Clears the mine floor and fills it with `level`'s rocks.
 func set_mine_level(level: int) -> void:
+	set_cave_cells(cave_cells, level)
+
+
+## The rocks of the current floor go; floor `level`'s fill `cells` instead.
+func set_cave_cells(cells: Array, level: int) -> void:
 	for cell in cave_cells:
 		var node := at(cell)
 		if node != null:
 			for c: Vector2i in node.spec.cells:
 				nodes.erase(c)
 			node.queue_free()
+	var fresh: Array[Vector2i] = []
+	fresh.assign(cells)
+	cave_cells = fresh # never the caller's array
 	mine_level = level
 	refill_cave()
 
 
 func cave_rocks_left() -> int:
-	var n := 0
+	var seen := {}
 	for cell in cave_cells:
-		n += 1 if at(cell) != null else 0
-	return n
+		var node := at(cell)
+		if node != null:
+			seen[node] = true
+	return seen.size()
 
 
+## Tops the floor up to its number of rocks (MineDB.rock_count; the cave room keeps
+## WorldDB.CAVE_ROCK_COUNT). Deeper rocks are tougher (MineDB.rock_hp_mult); from the
+## second region a floor may hold one big 2x1 vein.
 func refill_cave() -> void:
 	var free: Array[Vector2i] = []
 	for cell in cave_cells:
 		if at(cell) == null:
 			free.append(cell)
-	var have := cave_cells.size() - free.size()
-	for i in range(have, WorldDB.CAVE_ROCK_COUNT + mine_level - 1):
+	var target := WorldDB.CAVE_ROCK_COUNT if mine_level == 1 else MineDB.rock_count(mine_level, cave_cells.size())
+	var have := cave_rocks_left()
+	var mult := MineDB.rock_hp_mult(mine_level)
+	var big := MineDB.big_vein(mine_level)
+	if mine_level > 1 and big != "" and have == 0 and _rng.randf() < MineDB.BIG_VEIN_CHANCE:
+		var spots: Array = free.filter(func(c: Vector2i) -> bool: return free.has(c + Vector2i.RIGHT))
+		if not spots.is_empty():
+			var c: Vector2i = spots[_rng.randi() % spots.size()]
+			spawn({"kind": big, "foot": Vector2((c + Vector2i.RIGHT) * 16) + Vector2(0, 14), "cells": [c, c + Vector2i.RIGHT],
+				"footprint": [], "hp_mult": mult})
+			free.erase(c)
+			free.erase(c + Vector2i.RIGHT)
+			have += 1
+	var luck := GameState.buff("luck") > 0
+	for i in range(have, target):
 		if free.is_empty():
 			return
 		var cell: Vector2i = free.pop_at(_rng.randi() % free.size())
-		spawn({"kind": WorldDB.pick_cave_rock(_rng, mine_level), "foot": Vector2(cell * 16) + Vector2(8, 14),
-			"cells": [cell], "footprint": []})
+		spawn({"kind": MineDB.pick_rock(_rng, mine_level, luck), "foot": Vector2(cell * 16) + Vector2(8, 14),
+			"cells": [cell], "footprint": [], "hp_mult": mult})

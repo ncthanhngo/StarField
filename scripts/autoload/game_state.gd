@@ -13,12 +13,20 @@ signal collapsed
 
 const HOTBAR_SIZE := 9
 const INVENTORY_SIZE := 27
+const BIG_BAG_SIZE := 36 # once the đình's Gian Quỹ Làng is restored (fit_bag)
 const MAX_ENERGY := 500
 ## Health: only the mine's creatures take it (hurt). Full again every morning, so it is not
 ## saved; food and the clinic bring it back up. The maximum grows with the Mining level
 ## (max_health).
 const MAX_HEALTH := 100
 const HEALTH_PER_MINING_LEVEL := 5
+## Stone hearts (tim_da) eaten add HEART_HEALTH each, up to MAX_HEARTS (Progress.stats.hearts_used).
+const MAX_HEARTS := 10
+const HEART_HEALTH := 10
+const EQUIP_SLOTS := ["armor", "ring1", "ring2"]
+const WARRIOR_BONUS := 0.1 # nhẫn chiến binh: more damage
+const LIFESTEAL := 0.1 # nhẫn hỏa xà: this share of damage dealt comes back as health
+const SPEED_STEP := 8.0 # px/s per point of speed (ring, buff)
 ## Knocked out in the mine: a few random stacks (never tools) lose half of what they hold.
 const KNOCKOUT_STACKS := 3
 const START_GOLD := 500
@@ -35,7 +43,8 @@ var health := MAX_HEALTH
 ## Health ran out (not energy): the night's collapse also costs some items (lose_items).
 var knocked_out := false
 var selected := 0
-## Each slot is null or {"id": String, "count": int}.
+## Each slot is null or {"id": String, "count": int, "q": int}; q is the quality
+## (ItemDB.QUALITY_*, 0 when missing). Stacks only join the same id and quality.
 var slots: Array = []
 ## True while a menu, dialog or transition owns the input.
 var ui_open := false
@@ -49,11 +58,17 @@ var shipped: Array[Dictionary] = []
 var can_water := CAN_CAPACITY
 ## Hens living in the coop (Livestock shows them).
 var hens := WorldDB.START_CHICKENS
-## tool id -> hit power (1 = basic, 2 = copper upgrade).
+## tool id -> hit power (1 = basic, 2 copper, 3 iron, 4 gold, 5 tinh kim).
 var _tool_power: Dictionary = {}
+## Worn gear, out of the bag: armour and two rings (item id or "").
+var equipment := {"armor": "", "ring1": "", "ring2": ""}
+## Food buffs: kind (ItemDB.BUFFS) -> {"amount", "until"}; until in absolute game hours
+## (day x 24 + hour). Eating another of the same kind replaces it; sleeping clears them.
+var buffs: Dictionary = {}
 
 
 func _ready() -> void:
+	GameTime.day_started.connect(func(_d: int) -> void: clear_buffs()) # sleeping ends every buff
 	slots.resize(INVENTORY_SIZE)
 	for id in ["hoe", "watering_can", "fishing_rod"]:
 		add_item(id, 1)
@@ -66,22 +81,38 @@ func _ready() -> void:
 ## What SaveGame keeps of the player.
 func save_state() -> Dictionary:
 	return {"gold": gold, "energy": energy, "selected": selected, "slots": slots.duplicate(true),
-		"hens": hens, "tool_power": _tool_power.duplicate(), "can_water": can_water}
+		"hens": hens, "tool_power": _tool_power.duplicate(), "can_water": can_water,
+		"equipment": equipment.duplicate(), "buffs": buffs.duplicate(true)}
 
 
 func load_state(s: Dictionary) -> void:
 	gold = s.gold
 	energy = s.energy
 	slots = s.slots.duplicate(true)
-	slots.resize(INVENTORY_SIZE)
+	slots.resize(maxi(slots.size(), INVENTORY_SIZE))
 	hens = s.hens
 	_tool_power = s.tool_power.duplicate()
 	can_water = s.can_water
+	equipment = {"armor": "", "ring1": "", "ring2": ""}
+	equipment.merge(s.get("equipment", {}), true)
+	buffs = s.get("buffs", {}).duplicate(true)
 	shipped.clear()
 	gold_changed.emit(gold)
 	energy_changed.emit(energy, MAX_ENERGY)
 	inventory_changed.emit()
 	select(s.selected)
+
+
+## Slots the bag should have now: 36 from the morning after the village fund is complete.
+func bag_size() -> int:
+	return BIG_BAG_SIZE if Progress.room_unlocked("quy_lang") else INVENTORY_SIZE
+
+
+## Widens the bag when it should be bigger (never shrinks it: nothing is lost).
+func fit_bag() -> void:
+	if slots.size() < bag_size():
+		slots.resize(bag_size())
+		inventory_changed.emit()
 
 
 func is_input_locked() -> bool:
@@ -112,12 +143,19 @@ func cycle_selection(step: int) -> void:
 	select(posmod(selected + step, HOTBAR_SIZE))
 
 
-## Adds items, stacking first. Returns how many did not fit.
-func add_item(id: String, count: int) -> int:
+## Quality of a slot (or 0 for an old save's slot without one).
+static func q_of(s: Variant) -> int:
+	return s.get("q", 0) if s != null else 0
+
+
+## Adds items of quality q, stacking first. Returns how many did not fit.
+func add_item(id: String, count: int, q := 0) -> int:
 	var left := count
+	if not ItemDB.has_quality(id):
+		q = 0
 	if ItemDB.is_stackable(id):
 		for s in slots:
-			if s != null and s.id == id and s.count < ItemDB.MAX_STACK:
+			if s != null and s.id == id and q_of(s) == q and s.count < ItemDB.MAX_STACK:
 				var add := mini(left, ItemDB.MAX_STACK - s.count)
 				s.count += add
 				left -= add
@@ -128,17 +166,17 @@ func add_item(id: String, count: int) -> int:
 			break
 		if slots[i] == null:
 			var add := mini(left, ItemDB.MAX_STACK) if ItemDB.is_stackable(id) else 1
-			slots[i] = {"id": id, "count": add}
+			slots[i] = {"id": id, "count": add, "q": q}
 			left -= add
 	inventory_changed.emit()
 	return left
 
 
-func can_fit(id: String) -> bool:
+func can_fit(id: String, q := 0) -> bool:
 	for s in slots:
 		if s == null:
 			return true
-		if ItemDB.is_stackable(id) and s.id == id and s.count < ItemDB.MAX_STACK:
+		if ItemDB.is_stackable(id) and s.id == id and q_of(s) == q and s.count < ItemDB.MAX_STACK:
 			return true
 	return false
 
@@ -153,22 +191,25 @@ func remove_at(index: int, count: int) -> void:
 	inventory_changed.emit()
 
 
-## Removes `count` of item `id` from wherever it sits in the bag.
-func remove_item(id: String, count: int) -> void:
-	for i in slots.size():
-		var s: Variant = slots[i]
-		if count == 0:
-			return
-		if s != null and s.id == id:
-			var n := mini(count, s.count)
-			remove_at(i, n)
-			count -= n
+## Removes `count` of item `id` from wherever it sits in the bag: only quality q, or
+## (q = -1) any quality, lowest first.
+func remove_item(id: String, count: int, q := -1) -> void:
+	for want in ([q] if q >= 0 else [0, 1, 2]):
+		for i in slots.size():
+			var s: Variant = slots[i]
+			if count == 0:
+				return
+			if s != null and s.id == id and q_of(s) == want:
+				var n := mini(count, s.count)
+				remove_at(i, n)
+				count -= n
 
 
-func count_of(id: String) -> int:
+## How many of `id` the bag holds: of quality q, or (q = -1) of any quality.
+func count_of(id: String, q := -1) -> int:
 	var total := 0
 	for s in slots:
-		if s != null and s.id == id:
+		if s != null and s.id == id and (q < 0 or q_of(s) == q):
 			total += s.count
 	return total
 
@@ -188,16 +229,17 @@ func ship_selected() -> int:
 	if id == "" or ItemDB.get_type(id) == ItemDB.TYPE_TOOL:
 		return 0
 	var count: int = slots[selected].count
-	shipped.append({"id": id, "count": count})
+	var q := q_of(slots[selected])
+	shipped.append({"id": id, "count": count, "q": q})
 	slots[selected] = null
 	inventory_changed.emit()
-	return ItemDB.sell_price(id) * count
+	return ItemDB.sell_price(id, q) * count
 
 
 func shipped_value() -> int:
 	var total := 0
 	for s: Dictionary in shipped:
-		total += ItemDB.sell_price(s.id) * s.count
+		total += ItemDB.sell_price(s.id, s.get("q", 0)) * s.count
 	return total
 
 
@@ -239,7 +281,15 @@ func use_energy(amount: int) -> bool:
 	return true
 
 
-## A creature's hit. At 0 health the player collapses like at the end of their strength.
+## A creature's hit of `raw` damage: armour and the defense buff take off their share,
+## but at least 1 always lands. Returns the health lost.
+func hurt_by(raw: int) -> int:
+	var amount := maxi(1, raw - defense())
+	hurt(amount)
+	return amount
+
+
+## A hit that ignores armour. At 0 health the player collapses like at the end of their strength.
 func hurt(amount: int) -> void:
 	health = maxi(health - amount, 0)
 	health_changed.emit(health, max_health())
@@ -257,7 +307,101 @@ func heal(amount: int) -> int:
 
 
 func max_health() -> int:
-	return MAX_HEALTH + HEALTH_PER_MINING_LEVEL * Progress.level("mining")
+	return MAX_HEALTH + HEALTH_PER_MINING_LEVEL * Progress.level("mining") + HEART_HEALTH * hearts_used()
+
+
+func hearts_used() -> int:
+	return Progress.stats.get("hearts_used", 0)
+
+
+## Eats a stone heart: +HEART_HEALTH maximum health for good. False once MAX_HEARTS are used.
+func use_heart() -> bool:
+	if hearts_used() >= MAX_HEARTS:
+		return false
+	Progress.add_stat("hearts_used")
+	health += HEART_HEALTH
+	health_changed.emit(health, max_health())
+	return true
+
+
+# --- gear and buffs -----------------------------------------------------------
+
+func defense() -> int:
+	return ItemDB.get_item(equipment.armor).get("defense", 0) + buff("defense")
+
+
+func has_ring(id: String) -> bool:
+	return equipment.ring1 == id or equipment.ring2 == id
+
+
+## Damage multiplier of rings and the attack buff.
+func attack_mult() -> float:
+	return 1.0 + (WARRIOR_BONUS if has_ring("nhan_chien_binh") else 0.0) + buff("attack") / 100.0
+
+
+## Extra walking speed (px/s) from the emerald ring and the speed buff.
+func speed_bonus() -> float:
+	return SPEED_STEP * ((1 if has_ring("nhan_luc_bao") else 0) + buff("speed"))
+
+
+## Wears the armour or ring in bag slot `index`; what was worn there goes back into that
+## slot. Rings fill an empty ring slot first, else replace the first ring. Returns "" or why not.
+func equip_from(index: int) -> String:
+	var s: Variant = slots[index]
+	if s == null:
+		return "Ô trống."
+	var kind := ItemDB.equip_slot(s.id)
+	if kind == "":
+		return "%s không mặc hay đeo được." % ItemDB.get_item_name(s.id)
+	var slot := "armor"
+	if kind == "ring":
+		slot = "ring2" if equipment.ring1 != "" and equipment.ring2 == "" else "ring1"
+	var old: String = equipment[slot]
+	equipment[slot] = s.id
+	slots[index] = {"id": old, "count": 1, "q": 0} if old != "" else null
+	inventory_changed.emit()
+	health_changed.emit(health, max_health())
+	return ""
+
+
+## Takes off what `slot` holds into the bag. False when the bag has no room (nothing moves).
+func unequip(slot: String) -> bool:
+	var id: String = equipment.get(slot, "")
+	if id == "" or slots.count(null) == 0:
+		return false
+	equipment[slot] = ""
+	add_item(id, 1)
+	return true
+
+
+## Absolute game hours now (day x 24 + hour of the day, which runs past 24 after midnight).
+func now_hours() -> float:
+	return GameTime.day * 24.0 + GameTime.get_day_hour()
+
+
+## Eating a buff food: `kind` +amount for `minutes` game minutes (replaces the same kind).
+func add_buff(kind: String, amount: int, minutes: int) -> void:
+	buffs[kind] = {"amount": amount, "until": now_hours() + minutes / 60.0}
+	inventory_changed.emit()
+
+
+## The buff's amount now (0 once it ran out, which also drops it).
+func buff(kind: String) -> int:
+	if not buffs.has(kind):
+		return 0
+	if now_hours() >= buffs[kind].until:
+		buffs.erase(kind)
+		return 0
+	return buffs[kind].amount
+
+
+## Game minutes left on a buff.
+func buff_minutes_left(kind: String) -> int:
+	return maxi(roundi((buffs[kind].until - now_hours()) * 60.0), 0) if buff(kind) > 0 else 0
+
+
+func clear_buffs() -> void:
+	buffs.clear()
 
 
 ## After a knock-out: up to KNOCKOUT_STACKS random non-tool stacks lose half (rounded up).

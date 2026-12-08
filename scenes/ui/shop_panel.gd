@@ -62,7 +62,7 @@ func _make_row(id: String) -> Control:
 		b.pressed.connect(_buy_service.bind(id))
 		row.add_child(b)
 	else:
-		for n in [1, 5]:
+		for n in ([1] if ItemDB.get_type(id) == ItemDB.TYPE_TOOL else [1, 5]):
 			var b := Button.new()
 			b.text = "Mua %d" % n
 			b.pressed.connect(_buy.bind(id, n))
@@ -73,7 +73,7 @@ func _make_row(id: String) -> Control:
 func _describe(id: String) -> String:
 	if ShopDB.is_service(id):
 		var s: Dictionary = ShopDB.SERVICES[id]
-		var cost := "%dG" % s.price + (" + %d %s" % [s.ore, ItemDB.get_item_name(s.ore_item).to_lower()] if s.has("ore") else "")
+		var cost := "%dG" % ShopDB.service_price(id) + (" + %d %s" % [s.ore, ItemDB.get_item_name(s.ore_item).to_lower()] if s.has("ore") else "")
 		var note: String = s.info
 		if id == "hen":
 			note += " (%d/%d con)" % [GameState.hens, WorldDB.MAX_HENS]
@@ -103,6 +103,8 @@ func _buy(id: String, n: int) -> void:
 		return
 	GameState.notify("Đã mua %d %s (-%dG)" % [n, ItemDB.get_item_name(id), cost])
 	Sfx.play("coin")
+	if ShopDB.GATED.has(id):
+		open(shop_id) # sold once: it leaves the stock
 
 
 func _buy_service(id: String) -> void:

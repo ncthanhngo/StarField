@@ -130,13 +130,13 @@ func transfer(cell: Vector2i, from_bag: bool, index: int) -> void:
 		var s: Variant = GameState.slots[index]
 		if s == null:
 			return
-		var left := _stack_into(items, s.id, s.count)
+		var left := _stack_into(items, s.id, s.count, GameState.q_of(s))
 		GameState.remove_at(index, s.count - left)
 	else:
 		var s: Variant = items[index]
 		if s == null:
 			return
-		var left := GameState.add_item(s.id, s.count)
+		var left := GameState.add_item(s.id, s.count, GameState.q_of(s))
 		if left == 0:
 			items[index] = null
 		else:
@@ -144,17 +144,17 @@ func transfer(cell: Vector2i, from_bag: bool, index: int) -> void:
 	GameState.inventory_changed.emit()
 
 
-func _stack_into(items: Array, id: String, count: int) -> int:
+func _stack_into(items: Array, id: String, count: int, q := 0) -> int:
 	var left := count
 	for s in items:
-		if left > 0 and s != null and s.id == id and ItemDB.is_stackable(id):
+		if left > 0 and s != null and s.id == id and GameState.q_of(s) == q and ItemDB.is_stackable(id):
 			var add := mini(left, ItemDB.MAX_STACK - s.count)
 			s.count += add
 			left -= add
 	for i in items.size():
 		if left > 0 and items[i] == null:
 			var add := mini(left, ItemDB.MAX_STACK) if ItemDB.is_stackable(id) else 1
-			items[i] = {"id": id, "count": add}
+			items[i] = {"id": id, "count": add, "q": q}
 			left -= add
 	return left
 

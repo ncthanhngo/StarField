@@ -10,12 +10,18 @@ const ENERGY_HOE := 10
 const ENERGY_WATER := 10
 const ENERGY_WEED := 5 # hoe or axe on weeds; the scythe is free
 const TOOL_DAMAGE := 1 # axe or pickaxe swung at a creature
-const FOOD_HEAL_SHARE := 0.2 # food heals this share of its energy as health
+const FOOD_HEAL_SHARE := 0.2 # food without its own "health" heals this share of its energy
+const CAN_AREA_TIER := 5 # the tinh kim can waters the 3x3 cells ahead at full charge
 
 var farm: Farm # a Node: no reference cycle with this RefCounted
+## Critical hits (ItemDB.WEAPON_KINDS crit): tests turn them off to count swings exactly.
+var crits := true
+var rng := RandomNumberGenerator.new()
+var _next_swing := 0 # ticks (ms) when the weapon is ready again
 
 
 func _init(owner_farm: Farm) -> void:
+	rng.seed = 7171
 	farm = owner_farm
 
 
@@ -41,7 +47,10 @@ func use(id: String, cell: Vector2i) -> void:
 				"scythe":
 					_use_scythe(cell)
 				_ when ItemDB.is_weapon(id):
-					_use_sword(id, cell)
+					_use_weapon(id, cell)
+				_ when ItemDB.equip_slot(id) != "":
+					var why := GameState.equip_from(GameState.selected)
+					GameState.notify(why if why != "" else "Đã mặc / đeo %s." % ItemDB.get_item_name(id))
 		ItemDB.TYPE_SEED:
 			_use_seed(id, cell)
 		ItemDB.TYPE_FOOD:
@@ -92,7 +101,7 @@ func _use_hoe(cell: Vector2i, level := 1) -> void:
 
 
 ## The cells a swing charged to `level` works: `cell` and the next ones straight ahead,
-## 1 / 3 / 5 / 7 in all for levels 1-4 (a tool charges up to its tier).
+## 1 / 3 / 5 / 7 / 9 in all for levels 1-5 (a tool charges up to its tier).
 static func line_length(level: int) -> int:
 	return 1 + 2 * (level - 1)
 
@@ -104,19 +113,67 @@ func line_cells(cell: Vector2i, level: int) -> Array:
 	return out
 
 
-## Sword swing: hits a mine creature in front for the sword's damage (by its tier); the
-## golden bow hits the first one along the line ahead, for less. Free, like every swing
-## at nothing.
-func _use_sword(id: String, cell: Vector2i) -> void:
-	var data := ItemDB.get_item(id)
+## The tinh kim can at full charge: the 3x3 cells centred one step ahead of `cell`.
+func area_cells(cell: Vector2i) -> Array:
+	var out: Array = []
+	var mid: Vector2i = cell + farm.player.facing
+	for dy in range(-1, 2):
+		for dx in range(-1, 2):
+			out.append(mid + Vector2i(dx, dy))
+	return out
+
+
+## Whether the weapon is ready to swing again (its kind's cooldown since the last swing).
+func swing_ready(_id: String) -> bool:
+	return Time.get_ticks_msec() >= _next_swing
+
+
+## Seconds between swings of weapon `id`.
+static func swing_cooldown(id: String) -> float:
+	return ItemDB.weapon_stats(id).cooldown
+
+
+## The cells a weapon reaches from the player: the sword the cell ahead and both diagonals
+## beyond the player's sides; the dagger only the cell ahead; the hammer the cell ahead,
+## its two neighbours and the cells right beside the player.
+func weapon_cells(kind: String, cell: Vector2i) -> Array:
+	var side := Vector2i(farm.player.facing.y, farm.player.facing.x)
+	match kind:
+		"dagger":
+			return [cell]
+		"hammer":
+			return [cell, cell + side, cell - side, cell - farm.player.facing + side, cell - farm.player.facing - side]
+		_:
+			return [cell, cell + side, cell - side]
+
+
+## A weapon swing: every creature in reach takes the weapon's damage (rings and the attack
+## buff add theirs; a crit doubles it); the hỏa xà ring turns some into health. The bow
+## hits the first creature along the line ahead, for less. Free, like every swing at nothing.
+func _use_weapon(id: String, cell: Vector2i) -> void:
+	var w := ItemDB.weapon_stats(id)
+	_next_swing = Time.get_ticks_msec() + roundi(w.cooldown * 1000.0)
 	farm.player.play_tool(id)
 	Sfx.play("scythe")
-	for i in data.get("range", 1):
-		var c: Vector2i = cell + farm.player.facing * i
-		if farm.mine.monsters.hit(c, ItemDB.weapon_damage(id)):
-			if i > 0:
-				farm.fx.sparkle(farm.cell_center(c), 4)
-			return
+	var damage := roundi(w.damage * GameState.attack_mult())
+	var crit: bool = crits and rng.randf() < w.crit
+	if crit:
+		damage *= 2
+	var dealt := 0
+	if w.kind == "bow":
+		for i in w.range:
+			var c: Vector2i = cell + farm.player.facing * i
+			dealt = farm.mine.monsters.hit_cells([c], damage, w.knockback)
+			if dealt > 0:
+				if i > 0:
+					farm.fx.sparkle(farm.cell_center(c), 4)
+				break
+	else:
+		dealt = farm.mine.monsters.hit_cells(weapon_cells(w.kind, cell), damage, w.knockback)
+	if dealt > 0 and crit:
+		farm.fx.float_text(farm.cell_center(cell) + Vector2(0, -26), "Chí mạng!", Color("ffe066"))
+	if dealt > 0 and GameState.has_ring("nhan_hoa_xa"):
+		GameState.heal(maxi(roundi(dealt * GameState.LIFESTEAL), 1))
 
 
 ## Axe and pickaxe: trees and rocks first; the axe also hacks through weeds.
@@ -124,7 +181,7 @@ func _use_breaker(tool: String, cell: Vector2i) -> void:
 	if farm.placeables.pick_up(cell):
 		farm.player.play_tool(tool)
 		return
-	if farm.mine.monsters.hit(cell, TOOL_DAMAGE):
+	if farm.mine.monsters.hit(cell, roundi(TOOL_DAMAGE * GameState.attack_mult())):
 		farm.player.play_tool(tool)
 		return
 	if farm.resources.hit(cell, tool):
@@ -160,7 +217,8 @@ func _use_watering_can(cell: Vector2i, level := 1) -> void:
 		GameState.notify("Hãy tưới lên ô đất đã cuốc.")
 		Sfx.play("error")
 		return
-	var dry := line_cells(cell, level).filter(func(c: Vector2i) -> bool:
+	var reach := area_cells(cell) if level >= CAN_AREA_TIER else line_cells(cell, level)
+	var dry := reach.filter(func(c: Vector2i) -> bool:
 		return farm.plots.has(c) and not farm.plots[c].watered)
 	if dry.is_empty():
 		return
@@ -234,18 +292,48 @@ func _use_seed(seed_id: String, cell: Vector2i) -> void:
 	Fx.bounce(farm.plots[cell].sprite, 0.35)
 
 
-## Eats one of the selected food: energy back, unless already full.
+## Eats one of the selected food: energy and health back (its own "health", or a share of
+## its energy), and its buff (replacing one of the same kind). Not when already full, unless
+## it brings a buff. A stone heart raises maximum health instead.
 func eat_selected() -> void:
 	var id := GameState.selected_id()
-	if GameState.energy >= GameState.MAX_ENERGY and GameState.health >= GameState.max_health():
+	var data := ItemDB.get_item(id)
+	if data.get("heart", false):
+		_eat_heart()
+		return
+	var full := GameState.energy >= GameState.MAX_ENERGY and GameState.health >= GameState.max_health()
+	if full and not data.has("buff"):
 		GameState.notify("Bạn đang no và khỏe, chưa cần ăn.")
 		return
-	var energy: int = ItemDB.get_item(id).energy
+	var energy: int = data.get("energy", 0)
 	var gained := GameState.add_energy(energy)
-	var healed := GameState.heal(ceili(energy * FOOD_HEAL_SHARE))
+	var healed := GameState.heal(data.get("health", ceili(energy * FOOD_HEAL_SHARE)))
 	GameState.remove_at(GameState.selected, 1)
 	Sfx.play("eat")
 	farm.player.play_use_animation()
-	farm.fx.float_text(farm.player.global_position + Vector2(0, -20), "+%d E" % gained, Color("9ae06a"))
-	GameState.notify("Đã ăn %s: +%d thể lực%s." % [ItemDB.get_item_name(id), gained,
-		", +%d máu" % healed if healed > 0 else ""])
+	var at := farm.player.global_position + Vector2(0, -20)
+	if healed > 0 and data.has("health"):
+		farm.fx.float_text(at, "+%d máu" % healed, Color("ff8a8a"))
+	else:
+		farm.fx.float_text(at, "+%d E" % gained, Color("9ae06a"))
+	var note := ""
+	if data.has("buff"):
+		var b: Array = data.buff
+		GameState.add_buff(b[0], b[1], b[2])
+		note = " %s +%d%s trong %s." % [ItemDB.BUFFS[b[0]].name, b[1], ItemDB.BUFFS[b[0]].unit, ItemDB._minutes_text(b[2])]
+	GameState.notify("Đã ăn %s: +%d thể lực%s.%s" % [ItemDB.get_item_name(id), gained,
+		", +%d máu" % healed if healed > 0 else "", note])
+
+
+func _eat_heart() -> void:
+	if not GameState.use_heart():
+		GameState.notify("Đã ăn đủ %d quả tim đá, không tăng thêm được nữa." % GameState.MAX_HEARTS)
+		Sfx.play("error")
+		return
+	GameState.remove_at(GameState.selected, 1)
+	Sfx.play("eat")
+	farm.player.play_use_animation()
+	farm.fx.float_text(farm.player.global_position + Vector2(0, -20), "+%d máu tối đa" % GameState.HEART_HEALTH,
+		Color("ff8a8a"))
+	GameState.notify("Tim đá tan vào người: máu tối đa lên %d (%d/%d quả)." % [GameState.max_health(),
+		GameState.hearts_used(), GameState.MAX_HEARTS])

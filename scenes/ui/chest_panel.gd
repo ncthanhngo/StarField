@@ -7,6 +7,7 @@ var _placeables: Placeables
 var _cell := Vector2i.ZERO
 var _chest_slots: Array[ItemSlot] = []
 var _bag_slots: Array[ItemSlot] = []
+var _bag_grid: GridContainer
 
 
 func _ready() -> void:
@@ -15,7 +16,8 @@ func _ready() -> void:
 	box.add_child(_title("Rương gỗ"))
 	box.add_child(_grid(_chest_slots, CraftDB.CHEST_SIZE, true))
 	box.add_child(_title("Túi đồ"))
-	box.add_child(_grid(_bag_slots, GameState.INVENTORY_SIZE, false))
+	_bag_grid = _grid(_bag_slots, GameState.slots.size(), false)
+	box.add_child(_bag_grid)
 	var hint := Label.new()
 	hint.text = "Click một ô để chuyển cả chồng sang bên kia · Esc / X để đóng"
 	hint.add_theme_font_size_override("font_size", UiSkin.FONT)
@@ -26,6 +28,8 @@ func _ready() -> void:
 func open(placeables: Placeables, cell: Vector2i) -> void:
 	_placeables = placeables
 	_cell = cell
+	while _bag_slots.size() < GameState.slots.size(): # the bag widened (village fund)
+		_bag_grid.add_child(_slot(_bag_slots.size(), false, _bag_slots))
 	for s in _chest_slots:
 		s.store = placeables.objects[cell].items
 	_refresh()
@@ -44,13 +48,17 @@ func _grid(into: Array[ItemSlot], count: int, chest: bool) -> GridContainer:
 	grid.add_theme_constant_override("h_separation", 2)
 	grid.add_theme_constant_override("v_separation", 2)
 	for i in count:
-		var slot := ItemSlot.new(i)
-		slot.clicked.connect(func(idx: int) -> void:
-			_placeables.transfer(_cell, not chest, idx)
-			Sfx.play("select"))
-		grid.add_child(slot)
-		into.append(slot)
+		grid.add_child(_slot(i, chest, into))
 	return grid
+
+
+func _slot(i: int, chest: bool, into: Array[ItemSlot]) -> ItemSlot:
+	var slot := ItemSlot.new(i)
+	slot.clicked.connect(func(idx: int) -> void:
+		_placeables.transfer(_cell, not chest, idx)
+		Sfx.play("select"))
+	into.append(slot)
+	return slot
 
 
 func _refresh() -> void:

@@ -37,7 +37,7 @@ const PROFESSIONS := {
 	"woodcutter": {"name": "Tiều phu", "info": "Chặt cây được thêm 25% gỗ."},
 	"gatherer": {"name": "Người hái lượm", "info": "Đồ hái lượm có 20% cơ hội được gấp đôi."},
 	"lumberjack": {"name": "Thợ rừng", "info": "Rìu chỉ tốn một nửa thể lực."},
-	"botanist": {"name": "Nhà thực vật", "info": "Đồ hái lượm bán được giá hơn 50%."},
+	"botanist": {"name": "Nhà thực vật", "info": "Đồ hái lượm nhặt được luôn đạt chất lượng vàng."},
 	"miner": {"name": "Thợ mỏ", "info": "Mỗi mạch quặng cho thêm 1 quặng."},
 	"stonecutter": {"name": "Thợ đá", "info": "Đập đá được thêm 50% đá."},
 	"smelter": {"name": "Thợ luyện", "info": "Quặng và than bán được giá hơn 50%."},
@@ -50,8 +50,8 @@ const RESOURCE_XP := {
 	"rock": 3, "boulder": 15, "cave_rock": 3, "copper_rock": 7, "coal_rock": 7, "quartz_rock": 10, "amethyst_rock": 15,
 }
 
-## stat: counter in Progress.stats; goal: value to reach. "skill_max" counts skills at
-## level 10; "hens" and "year" read the game state; "met" / "best_hearts" read friendship.
+## stat: counter in Progress.stats; goal: value to reach. "level_<skill>" is that skill's
+## level; "skill_max" counts skills at level 10; "hens" and "year" read the game state; "met" / "best_hearts" read friendship.
 const ACHIEVEMENTS := [
 	{"id": "first_harvest", "name": "Mùa đầu tiên", "info": "Thu hoạch nông sản đầu tiên.", "stat": "harvested", "goal": 1},
 	{"id": "harvest_100", "name": "Tay làm hàm nhai", "info": "Thu hoạch 100 nông sản.", "stat": "harvested", "goal": 100},
@@ -72,9 +72,25 @@ const ACHIEVEMENTS := [
 	{"id": "best_friend", "name": "Tri kỷ", "info": "Đạt 5 tim với một dân làng.", "stat": "best_hearts", "goal": 5},
 	{"id": "festival", "name": "Vui hội", "info": "Dự một lễ hội của làng.", "stat": "festivals", "goal": 1},
 	{"id": "mine_10", "name": "Xuống lòng đất", "info": "Xuống tới tầng 10 của mỏ.", "stat": "mine_depth", "goal": 10},
-	{"id": "mine_20", "name": "Đáy mỏ", "info": "Xuống tới tầng 20 của mỏ.", "stat": "mine_depth", "goal": 20},
-	{"id": "boss", "name": "Thạch Sanh", "info": "Hạ Chằn Tinh dưới đáy mỏ.", "stat": "boss", "goal": 1},
+	{"id": "mine_20", "name": "Sâu hai mươi tầng", "info": "Xuống tới tầng 20 của mỏ.", "stat": "mine_depth", "goal": 20},
+	{"id": "mine_50", "name": "Lòng Hang Băng", "info": "Xuống tới tầng 50 của mỏ.", "stat": "mine_depth", "goal": 50},
+	{"id": "mine_100", "name": "Trăm tầng", "info": "Xuống tới tầng 100 của mỏ.", "stat": "mine_depth", "goal": 100},
+	{"id": "boss", "name": "Thạch Sanh", "info": "Hạ Chằn Tinh ở tầng 25 của mỏ.", "stat": "kills_chan_tinh", "goal": 1},
+	{"id": "boss_100", "name": "Đáy mỏ", "info": "Hạ Hồ Tinh Chín Đuôi ở tầng 100.", "stat": "kills_ho_tinh", "goal": 1},
 	{"id": "monsters_25", "name": "Người gác mỏ", "info": "Hạ 25 con vật trong mỏ.", "stat": "monsters", "goal": 25},
+	{"id": "farming_3", "name": "Nhà nông tập sự", "info": "Đạt cấp 3 Trồng trọt.", "stat": "level_farming", "goal": 3},
+	{"id": "farming_5", "name": "Nhà nông chăm chỉ", "info": "Đạt cấp 5 Trồng trọt.", "stat": "level_farming", "goal": 5},
+	{"id": "farming_10", "name": "Lão nông tri điền", "info": "Đạt cấp 10 Trồng trọt.", "stat": "level_farming", "goal": 10},
+	{"id": "fishing_3", "name": "Tay câu mới", "info": "Đạt cấp 3 Câu cá.", "stat": "level_fishing", "goal": 3},
+	{"id": "fishing_5", "name": "Tay câu lành nghề", "info": "Đạt cấp 5 Câu cá.", "stat": "level_fishing", "goal": 5},
+	{"id": "fishing_10", "name": "Ngư ông", "info": "Đạt cấp 10 Câu cá.", "stat": "level_fishing", "goal": 10},
+	{"id": "foraging_3", "name": "Người đi rừng", "info": "Đạt cấp 3 Lâm nghiệp.", "stat": "level_foraging", "goal": 3},
+	{"id": "foraging_5", "name": "Thợ rừng", "info": "Đạt cấp 5 Lâm nghiệp.", "stat": "level_foraging", "goal": 5},
+	{"id": "foraging_10", "name": "Chúa sơn lâm", "info": "Đạt cấp 10 Lâm nghiệp.", "stat": "level_foraging", "goal": 10},
+	{"id": "mining_3", "name": "Thợ đá", "info": "Đạt cấp 3 Khai khoáng.", "stat": "level_mining", "goal": 3},
+	{"id": "mining_5", "name": "Thợ mỏ lão luyện", "info": "Đạt cấp 5 Khai khoáng.", "stat": "level_mining", "goal": 5},
+	{"id": "mining_10", "name": "Vua hầm mỏ", "info": "Đạt cấp 10 Khai khoáng.", "stat": "level_mining", "goal": 10},
+	{"id": "dinh_restored", "name": "Trùng tu đình làng", "info": "Hoàn thành cả năm gian của sổ công đức.", "stat": "dinh_restored", "goal": 1},
 ]
 
 

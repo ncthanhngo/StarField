@@ -18,6 +18,7 @@ func _init(world) -> void:
 func make_all() -> void:
 	w._save(_finish(_lighthouse()), "lighthouse.png")
 	w._save(_finish(_windmill()), "windmill.png")
+	w._save(_windmill_sails(), "windmill_sails.png")
 	w._save(_finish(_watermill()), "watermill.png")
 	w._save(_finish(_watchtower()), "watchtower.png")
 	w._save(_boat(), "boat.png")
@@ -77,8 +78,15 @@ func _windmill() -> Image:
 	for y in range(22, 37):
 		var half := (y - 22) * 10 / 15 + 2
 		g._rect(img, cx - half, y, half * 2, 1, Color("5e2430") if y % 3 == 0 else Color("9a3634"))
-	# Sails: four lattice blades from the hub.
-	var hub := Vector2(cx, 34)
+	g._disc(img, cx, 34, 2, P.STONE_DARK)
+	return img
+
+
+## 48x48: the windmill's four lattice sails around their hub at the centre (24, 24),
+## a separate sprite so the game can turn them (FarmScenery).
+func _windmill_sails() -> Image:
+	var img: Image = w._img(48, 48)
+	var hub := Vector2(24, 24)
 	for k in 4:
 		var a := PI / 4.0 + k * PI / 2.0
 		var dir := Vector2(cos(a), sin(a))
@@ -90,6 +98,7 @@ func _windmill() -> Image:
 				var q := p + side * s
 				g._px(img, roundi(q.x), roundi(q.y), P.TRIM if (t + s) % 3 != 0 else P.WOOD_HI)
 	g._disc(img, hub.x, hub.y, 2, P.STONE_DARK)
+	w.outline(img)
 	return img
 
 

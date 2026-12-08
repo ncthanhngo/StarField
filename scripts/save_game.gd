@@ -74,6 +74,7 @@ static func apply(farm: Farm, state: Dictionary) -> void:
 	GameState.load_state(state.player)
 	GameTime.day = state.day - 1
 	GameTime.start_new_day() # morning of the saved day
+	GameState.buffs = state.player.get("buffs", {}).duplicate(true) # the new day cleared them; ended ones drop on their own
 	for cell: Vector2i in farm.plots.keys():
 		farm.clear_plot(cell)
 	for cell: Vector2i in farm.weeds.keys():

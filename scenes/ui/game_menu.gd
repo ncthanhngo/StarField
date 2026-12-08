@@ -3,7 +3,7 @@ extends PanelContainer
 ## The game menu (E): tabs along the top, one page shown below. Pages are Controls with
 ## an `open()` that rebuilds them from the game state.
 
-const TABS := [["bag", "Túi đồ"], ["craft", "Chế tạo"], ["skills", "Kỹ năng"], ["social", "Dân làng"],
+const TABS := [["bag", "Túi đồ"], ["gear", "Trang bị"], ["craft", "Chế tạo"], ["skills", "Kỹ năng"], ["social", "Dân làng"],
 	["collection", "Bộ sưu tập"]]
 
 var pages: Dictionary = {} # tab id -> Control
@@ -18,7 +18,7 @@ func _ready() -> void:
 	var bar := HBoxContainer.new()
 	bar.add_theme_constant_override("separation", 2)
 	box.add_child(bar)
-	pages = {"bag": InventoryPanel.new(), "craft": CraftingPage.new(), "skills": JournalPanel.new(),
+	pages = {"bag": InventoryPanel.new(), "gear": EquipmentPage.new(), "craft": CraftingPage.new(), "skills": JournalPanel.new(),
 		"social": SocialPage.new(), "collection": CollectionPage.new()}
 	for t: Array in TABS:
 		var b := Button.new()

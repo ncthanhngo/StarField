@@ -25,6 +25,7 @@ func make_all() -> void:
 		img.blit_rect(frames[i], Rect2i(0, 0, 80, 80), Vector2i(i * 80, 0))
 	w._save(img, "town_buildings.png")
 	w._save(_dinh(), "dinh.png")
+	w._save(_dinh(true), "dinh_restored.png")
 
 
 func _clinic() -> Image:
@@ -84,10 +85,12 @@ func _cottage(wall: Color, roof: Color) -> Image:
 
 ## Communal hall: stone plinth, red columns, dark wooden walls, a heavy tiled roof with
 ## upturned corners and a ridge ornament, wide double doors in the middle.
-func _dinh() -> Image:
+## `restored`: after the đình's restoration (dinh_restored.png, same frame): new brighter
+## tiles, freshly painted columns with gold couplets, a gilded name board and red lanterns.
+func _dinh(restored := false) -> Image:
 	var img: Image = w._img(128, 96)
 	var g = w.g
-	var roof := Color("7a3a28")
+	var roof := Color("9a4630") if restored else Color("7a3a28")
 	g._rect(img, 4, 82, 120, 14, STONE)
 	g._rect(img, 4, 82, 120, 2, STONE_HI)
 	g._rect(img, 48, 88, 32, 8, STONE_HI)
@@ -125,5 +128,26 @@ func _dinh() -> Image:
 	g._disc(img, 64, 8, 2, Color("c83a20"))
 	for side in [-1, 1]:
 		g._rect(img, 64 + side * 8 - 2, 8, 4, 4, Color("d8b048"))
+	if restored:
+		_dinh_restoration(img)
 	w.outline(img)
 	return img
+
+
+func _dinh_restoration(img: Image) -> void:
+	var g = w.g
+	var gold := Color("e8c050")
+	for x in [16, 40, 84, 108]: # couplet boards on the columns
+		g._rect(img, x, 50, 5, 26, Color("c8321f"))
+		g._rect(img, x + 1, 50, 1, 26, Color("e05a40"))
+		for y in range(53, 74, 5):
+			g._rect(img, x + 2, y, 1, 2, gold)
+	g._rect(img, 50, 47, 28, 6, Color("2a1a10")) # name board above the doors
+	g._rect(img, 51, 48, 26, 4, Color("8a2a1a"))
+	for x in range(53, 76, 4):
+		g._rect(img, x, 49, 2, 2, gold)
+	for lx in [30, 98]: # red lanterns under the eave
+		g._rect(img, lx, 46, 1, 3, Color("4a2e1a"))
+		g._disc(img, lx, 51, 3, Color("d0302a"))
+		g._rect(img, lx - 2, 51, 5, 1, gold)
+		g._rect(img, lx, 55, 1, 2, gold)

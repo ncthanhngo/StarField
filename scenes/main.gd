@@ -16,6 +16,10 @@ func _ready() -> void:
 	farm.dialogue_requested.connect(hud.say)
 	farm.neighbour_scene_ready.connect(func() -> void: if not GameState.ui_open: play_heart_event(true))
 	farm.chest_requested.connect(func(cell: Vector2i) -> void: hud.open_chest(farm.placeables, cell))
+	farm.bundles_requested.connect(hud.open_bundles)
+	farm.lift_requested.connect(func() -> void: hud.open_lift(farm.mine.level()))
+	hud.lift_chosen.connect(farm.mine.ride_lift)
+	farm.mine.monsters.boss_changed.connect(hud.set_boss_bar)
 	farm.choice_requested.connect(func(title: String, text: String, options: Array, done: Callable) -> void:
 		done.call(await hud.ask(title, text, options)))
 	farm.games.status_changed.connect(hud.set_game_status)
@@ -46,7 +50,7 @@ func _greet(resumed: bool) -> void:
 
 func _process(_delta: float) -> void:
 	hud.set_prompt("" if GameState.is_input_locked() else farm.prompt_text())
-	hud.show_health(farm.zone == "cave" or GameState.health < GameState.max_health())
+	hud.show_health(farm.zone == "cave" or farm.zone == "mine" or GameState.health < GameState.max_health())
 
 
 ## Door or map exit: ask first when needed, then fade out, move the player, fade back in.
@@ -71,7 +75,25 @@ func _do_travel(target: String) -> void:
 	if target != "farm" and target != "house" and not from.begins_with("shop_"):
 		hud.toast(WorldDB.zone_name(target))
 	if target == "town":
-		await play_heart_event()
+		if not await play_inauguration():
+			await play_heart_event()
+
+
+## All five halls of the đình restored: the inauguration scene, once, on coming to town.
+## The clock stops while it plays; the restored đình shows from then on (TownArea.refresh).
+func play_inauguration() -> bool:
+	if not Progress.all_rooms_done() or Progress.inauguration_day > 0:
+		return false
+	Progress.inauguration_day = GameTime.day
+	var was_paused := GameTime.paused
+	GameTime.paused = true
+	for line: Array in TownDB.INAUGURATION:
+		var who: String = TownDB.VILLAGERS[line[0]].name if line[0] != "" else ""
+		hud.say(who, line[1])
+		await hud.dialogue_closed
+	GameTime.paused = was_paused
+	GameState.notify("Đình làng đã trùng tu xong! Sáng mai có thư của Ông Ba.")
+	return true
 
 
 ## Plays the next unlocked heart scene (TownDB.HEART_EVENTS), line by line: the villagers'

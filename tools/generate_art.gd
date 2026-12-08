@@ -23,6 +23,14 @@ const WOOD := P.WOOD
 
 var rng := RandomNumberGenerator.new()
 var _world: RefCounted
+var _extra: RefCounted
+
+
+## Icons from 88 on (fish, crops, forage, gems), drawn from parameter tables.
+func _extra_art() -> RefCounted:
+	if _extra == null:
+		_extra = load("res://tools/item_art_extra.gd").new(self)
+	return _extra
 
 
 func _world_art() -> RefCounted:
@@ -110,7 +118,9 @@ func _outline(img: Image, ox: int, oy: int) -> void:
 
 # --- crops: row = crop, column = stage (seed, sprout, growing, ripe) --------
 
-const CROPS := ["turnip", "potato", "strawberry", "tomato", "corn", "melon", "pumpkin", "eggplant"]
+const CROPS := ["turnip", "potato", "strawberry", "tomato", "corn", "melon", "pumpkin", "eggplant",
+	"green_bean", "bok_choy", "garlic", "cauliflower", "chili", "cucumber", "bitter_melon", "peanut",
+	"sweet_potato", "gourd", "sugarcane", "napa_cabbage"]
 
 
 func _make_crops() -> void:
@@ -136,6 +146,9 @@ func _draw_crop(c: Image, crop: String, stage: int) -> void:
 		_line(c, 8, 14, 8, 10, STEM)
 		_ellipse(c, 6, 10, 2, 1.2, LEAF)
 		_ellipse(c, 10, 9, 2, 1.2, LEAF)
+		return
+	if _extra_art().has_crop(crop):
+		_extra_art().draw_crop(c, crop, stage)
 		return
 	match crop:
 		"turnip":
@@ -214,15 +227,16 @@ func _draw_crop(c: Image, crop: String, stage: int) -> void:
 
 # --- item icons (8 per row) ------------------------------------------------
 # 0 hoe, 1 watering can, 2 fishing rod, 3-6 seeds, 8-11 produce, 12-16 fish;
-# 7 and 17-87 (tools, materials, food, new seeds and crops, forage, festival items, keepsakes, fish, ores, mine drops, swords, the ogre fang, golden bow, corn flour, sea fish, honey, corn cake) are drawn by tools/world_art.gd
+# 88 on: tools/item_art_extra.gd. 7 and 17-87 (tools, materials, food, new seeds and crops, forage, festival items, keepsakes, fish, ores, mine drops, swords, the ogre fang, golden bow, corn flour, sea fish, honey, corn cake) are drawn by tools/world_art.gd
 
 const PRODUCE_COLORS := [Color("a05ab4"), Color("b98a4e"), Color("e03c3c"), Color("e0402a")]
 const FISH_COLORS := [Color("8a9a4a"), Color("d89a3a"), Color("6a5e54"), Color("4a6a5a"), Color("f0c030")]
 
 
 func _make_items() -> void:
-	var img := Image.create_empty(128, 176, false, Image.FORMAT_RGBA8)
-	for idx in 88:
+	var total: int = _extra_art().count()
+	var img := Image.create_empty(128, 16 * ceili(total / 8.0), false, Image.FORMAT_RGBA8)
+	for idx in total:
 		var cell := Image.create_empty(16, 16, false, Image.FORMAT_RGBA8)
 		_draw_item(cell, idx)
 		var o := Vector2i((idx % 8) * 16, (idx / 8) * 16)
@@ -232,6 +246,9 @@ func _make_items() -> void:
 
 
 func _draw_item(c: Image, idx: int) -> void:
+	if idx >= _extra_art().FIRST:
+		_extra_art().draw_icon(c, idx)
+		return
 	if idx == 7 or idx >= 17:
 		_world_art().draw_icon(c, idx)
 		return

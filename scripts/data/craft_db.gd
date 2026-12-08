@@ -10,8 +10,18 @@ const RECIPES := {
 	"wood_fence": {"needs": {"wood": 2}, "count": 1},
 	"stone_path": {"needs": {"stone": 1}, "count": 1},
 	"banh_bap": {"needs": {"bot_bap": 2, "egg": 1}, "count": 1}, # corn flour from the water mill
+	"nhan_luc_bao": {"needs": {"luc_bao": 3, "gold_ore": 2}, "count": 1},
+	# Food for the mine (ItemDB "health" and "buff").
+	"canh_rau_ma": {"needs": {"rau_ma": 2, "fish_com": 1}, "count": 1},
+	"ca_loc_nuong": {"needs": {"fish_snakehead": 1, "garlic": 1}, "count": 1},
+	"lau_ca_linh": {"needs": {"fish_linh": 2, "bok_choy": 1}, "count": 1},
+	"ga_nuong": {"needs": {"egg": 2, "chili": 1, "garlic": 1}, "count": 1},
+	"che_dau_xanh": {"needs": {"green_bean": 2, "sugarcane": 1}, "count": 1},
+	"chao_linh_chi": {"needs": {"nam_linh_chi": 1, "sweet_potato": 1}, "count": 1},
+	"goi_ca_thu": {"needs": {"fish_thu": 1, "cucumber": 1, "hoa_mai": 1}, "count": 1},
 }
-const RECIPE_ORDER: Array[String] = ["chest", "torch", "wood_fence", "stone_path", "banh_bap"]
+const RECIPE_ORDER: Array[String] = ["chest", "torch", "wood_fence", "stone_path", "nhan_luc_bao", "banh_bap",
+	"canh_rau_ma", "ca_loc_nuong", "lau_ca_linh", "ga_nuong", "che_dau_xanh", "chao_linh_chi", "goi_ca_thu"]
 
 ## Placeable item -> how it sits on the ground: solid (blocks walking), light (glows at
 ## night), floor (drawn flat under everything). Keepsakes are decorations too.
@@ -27,6 +37,11 @@ const PLACEABLE := {
 	"nanh_chan_tinh": {"solid": true},
 }
 const CHEST_SIZE := 27
+
+
+## The Chế tạo tab's sections: things to make, and dishes ("Món ăn": every food recipe).
+static func section_of(id: String) -> String:
+	return "food" if ItemDB.get_type(id) == ItemDB.TYPE_FOOD else "craft"
 
 
 static func can_craft(id: String) -> bool:

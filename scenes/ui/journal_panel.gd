@@ -5,6 +5,7 @@ extends PanelContainer
 ## Rebuilt from Progress each time it opens.
 
 const DIM := Color("8a7a66")
+const LIST_HEIGHT := 190.0
 
 var _skills: VBoxContainer
 var _achievements: VBoxContainer
@@ -15,7 +16,11 @@ func _ready() -> void:
 	cols.add_theme_constant_override("separation", 10)
 	add_child(cols)
 	_skills = _column(cols, "Kỹ năng", 230)
-	_achievements = _column(cols, "Thành tựu", 250)
+	var scroll := ScrollContainer.new() # 30+ achievements: scroll instead of growing the menu
+	scroll.custom_minimum_size = Vector2(262, LIST_HEIGHT)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	cols.add_child(scroll)
+	_achievements = _column(scroll, "Thành tựu", 250)
 	_achievements.add_theme_constant_override("separation", 1)
 
 

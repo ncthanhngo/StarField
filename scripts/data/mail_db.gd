@@ -14,6 +14,13 @@ const LETTERS := {
 	"shop_hours": {"day": 3, "from": "ba_sau",
 		"text": "Tiệm tạp hoá của bà mở từ 9 giờ sáng tới 5 giờ chiều. Hạt giống đổi theo mùa, con nhớ ghé xem nhé.",
 		"items": {}},
+	"dinh_intro": {"day": 4, "from": "ong_ba",
+		"text": "Cháu à, đình làng mình xuống cấp lắm rồi: mái dột, cột mọt. Làng đang góp công đức để trùng tu. Cháu ghé đình mở sổ công đức xem, góp được gì thì góp. Mỗi gian xong, làng sẽ có thêm cái hay cho cháu đấy!",
+		"items": {}},
+	# Sent the morning after the inauguration (Progress.deliver_mail), never by date.
+	"dinh_thanks": {"day": 1 << 30, "from": "ong_ba",
+		"text": "Cháu à, cả làng cảm ơn cháu. Đình làng mình giờ đẹp như hồi ông còn nhỏ. Có chút quà của bà con gửi cháu, đừng từ chối nhé. Mỗi lần đi ngang đình, cả làng lại nhắc tên cháu đấy.",
+		"items": {"gold": 5000, "banh_chung": 5}},
 	"fishing": {"day": 5, "from": "ong_nam",
 		"text": "Ông thấy cháu có cần câu. Cá sông với cá ao làng khác nhau đấy, rảnh thì thử cả hai. Gửi cháu mấy nắm cơm mang theo mà ăn.",
 		"items": {"fish_rice": 2}},

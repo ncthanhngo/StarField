@@ -27,6 +27,7 @@ const STALL_TEX: Texture2D = preload("res://assets/sprites/stall.png")
 const LANTERN_TEX: Texture2D = preload("res://assets/sprites/lantern.png")
 const BUILDINGS_TEX: Texture2D = preload("res://assets/sprites/town_buildings.png")
 const DINH_TEX: Texture2D = preload("res://assets/sprites/dinh.png")
+const DINH_RESTORED_TEX: Texture2D = preload("res://assets/sprites/dinh_restored.png")
 ## Buildings on the third street: door cell (local, as in DOORS) and frame of
 ## town_buildings.png (the đình has its own sprite). Villagers go in by `goal_door`.
 const BUILDINGS := {
@@ -63,6 +64,7 @@ const LAMPS: Array[Vector2i] = [Vector2i(15, 9), Vector2i(33, 9), Vector2i(14, 2
 	Vector2i(12, 34), Vector2i(20, 34), Vector2i(29, 34), Vector2i(37, 34)]
 const BENCHES: Array[Vector2i] = [Vector2i(19, 14), Vector2i(29, 14), Vector2i(19, 19), Vector2i(29, 19)]
 
+var _dinh_sprite: Sprite2D
 var doors: Dictionary = {} # shop id -> Interactable
 var building_doors: Dictionary = {} # BUILDINGS id -> Interactable
 var window_rects: Array[Rect2] = []
@@ -155,6 +157,10 @@ func build(map: MapBuilder, ground: TileMapLayer) -> void:
 ## Who is out and where for `day` at `hour`. With `walk`, villagers walk to new spots (the
 ## player is in town); otherwise they are simply there. Cheap when nothing changed.
 func refresh(day: int, hour: float, walk := false) -> void:
+	# The restored đình shows once its inauguration has been held (Progress).
+	var dinh_tex := DINH_RESTORED_TEX if Progress.inauguration_day > 0 else DINH_TEX
+	if _dinh_sprite != null and _dinh_sprite.texture != dinh_tex:
+		_dinh_sprite.texture = dinh_tex
 	var fest := TownDB.festival(day)
 	var at_fest := is_festival_now(day, hour)
 	if day != _day:
@@ -398,6 +404,7 @@ func _make_building(map: MapBuilder, id: String) -> void:
 	var prop: StaticBody2D
 	if b.frame < 0:
 		prop = map.add_prop("Dinh", DINH_TEX, foot, Rect2(-58, -40, 116, 38), Rect2(), 120.0)
+		_dinh_sprite = prop.get_node("Sprite")
 		_mark(Rect2i(door_cell.x - 4, door_cell.y - 6, 8, 6))
 		for wx in [-38, 28]:
 			window_rects.append(Rect2(foot + Vector2(wx, -40), Vector2(10, 12)))

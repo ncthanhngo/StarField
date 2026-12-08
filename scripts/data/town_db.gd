@@ -21,7 +21,7 @@ const VILLAGERS := {
 	"ong_ba": {"name": "Ông Ba", "role": "trưởng làng", "house": "ranch", "keeper": true,
 		"schedule": [[8, Vector2i(23, 13)], [9, "shop"], [16, Vector2i(20, 13)], [19, "home"]],
 		"look": [Color("d8d8d8"), Color("6a4a8a"), Color("3a3a3a")], "birthday": ["spring", 20],
-		"love": ["pumpkin", "fish_golden"], "like": ["melon", "corn", "ginger_tea"], "hate": ["fiber", "stone"],
+		"love": ["pumpkin", "fish_golden"], "like": ["melon", "corn", "ginger_tea", "sweet_potato"], "hate": ["fiber", "stone"],
 		"lines": {0: ["Chào cháu, người mới ở trang trại ven sông phải không? Làng mình nhỏ nhưng ấm áp lắm.",
 			"Mùa nào việc nấy. Nhớ xem lịch lễ hội nhé!"],
 			3: ["Cháu chăm thật đấy. Trang trại ấy lâu lắm rồi mới có người chăm.",
@@ -31,7 +31,7 @@ const VILLAGERS := {
 	"ba_sau": {"name": "Bà Sáu", "role": "chủ tiệm tạp hóa", "house": "general", "keeper": true,
 		"schedule": [[8, Vector2i(13, 11)], [9, "shop"], [17, Vector2i(18, 17)], [19, "home"]],
 		"look": [Color("9a9aa8"), Color("c84a5a"), Color("4a3a5a")], "birthday": ["summer", 6],
-		"love": ["strawberry", "wild_leek"], "like": ["turnip", "potato", "egg", "bread"], "hate": ["coal", "sap"],
+		"love": ["strawberry", "wild_leek"], "like": ["turnip", "potato", "egg", "bread", "garlic", "bok_choy"], "hate": ["coal", "sap"],
 		"lines": {0: ["Hạt giống tươi mới về đây! Nhớ gieo đúng mùa nha con.",
 			"Trời này mà trồng củ cải thì hợp lắm."],
 			3: ["Con mang trứng gà tới bán cho bà hoài cũng được đó.",
@@ -41,7 +41,7 @@ const VILLAGERS := {
 	"chu_tu": {"name": "Chú Tư", "role": "thợ rèn", "house": "blacksmith", "keeper": true,
 		"schedule": [[8, Vector2i(35, 11)], [9, "shop"], [16, Vector2i(30, 17)], [18, "home"]],
 		"look": [Color("2a2a2a"), Color("7a5a3a"), Color("3a3a48")], "birthday": ["fall", 9],
-		"love": ["copper_ore", "coal"], "like": ["stone", "fish_rice", "bread"], "hate": ["wild_daisy", "strawberry"],
+		"love": ["copper_ore", "coal", "hong_ngoc"], "like": ["stone", "fish_rice", "bread", "hoang_ngoc"], "hate": ["wild_daisy", "strawberry"],
 		"lines": {0: ["Rìu cùn thì mang đây, chú rèn lại cho. Có quặng đồng thì càng tốt.",
 			"Lửa lò hôm nay đượm lắm."],
 			3: ["Cháu đập đá trong hang hả? Cẩn thận đó.",
@@ -51,7 +51,7 @@ const VILLAGERS := {
 	"co_lan": {"name": "Cô Lan", "role": "chủ quán cơm", "house": "diner", "keeper": true,
 		"schedule": [[9, Vector2i(27, 13)], [10, "shop"], [23, "home"]],
 		"look": [Color("3a2418"), Color("e8a83a"), Color("5a3a2a")], "birthday": ["winter", 14],
-		"love": ["fish_snakehead", "tomato"], "like": ["fish_carp", "fish_perch", "eggplant", "egg"],
+		"love": ["fish_snakehead", "tomato", "bitter_melon"], "like": ["fish_carp", "fish_perch", "eggplant", "egg", "chili", "napa_cabbage"],
 		"hate": ["pine_cone", "copper_ore"],
 		"lines": {0: ["Ghé quán cô ăn dĩa cơm cá kho cho có sức làm vườn nha.",
 			"Cá lóc kho tộ là món tủ của quán đó."],
@@ -73,7 +73,7 @@ const VILLAGERS := {
 		"schedule": [[8, "school"], [12, Vector2i(41, 11)], [15, Vector2i(21, 17)], [16, Vector2i(10, 33)],
 			[18, "shop"], [21, "home"]],
 		"look": [Color("2a1a10"), Color("e86a9a"), Color("3a6aaa")], "birthday": ["summer", 22],
-		"love": ["wild_berry", "strawberry", "melon"], "like": ["wild_daisy", "bread", "corn"], "hate": ["stone", "coal", "fiber"],
+		"love": ["wild_berry", "strawberry", "melon", "sugarcane"], "like": ["wild_daisy", "bread", "corn", "peanut"], "hate": ["stone", "coal", "fiber"],
 		"lines": {0: ["Anh chị có thấy con bướm nào bay qua đây không?",
 			"Đài phun nước này có cá không ta?"],
 			3: ["Lần trước anh chị cho em quả mâm xôi ngon ghê!",
@@ -83,7 +83,7 @@ const VILLAGERS := {
 	"ong_nam": {"name": "Ông Năm", "role": "ông lão câu cá", "house": "carpenter", "home": "nam_house",
 		"schedule": [[6, Vector2i(9, 13)], [11, Vector2i(19, 13)], [13, Vector2i(10, 13)], [18, "home"]],
 		"look": [Color("e8e8e8"), Color("5a7a9a"), Color("4a4038")], "birthday": ["fall", 24],
-		"love": ["fish_golden", "fish_snakehead"], "like": ["fish_carp", "ruou_nep", "ginger_tea"], "hate": ["wild_daisy", "fiber"],
+		"love": ["fish_golden", "fish_snakehead", "fish_ho"], "like": ["fish_carp", "ruou_nep", "ginger_tea", "fish_lang"], "hate": ["wild_daisy", "fiber"],
 		"lines": {0: ["Suỵt... nói khẽ thôi, cá nó nghe đấy.",
 			"Ao làng này nhỏ mà cá lóc to lắm, cháu thử câu xem."],
 			3: ["Bí quyết câu cá à? Kiên nhẫn. Cá không vội, mình càng không được vội.",
@@ -94,7 +94,7 @@ const VILLAGERS := {
 		"schedule": [[7, Vector2i(14, 11)], [8, "school"], [12, "shop"], [13, "school"], [15, Vector2i(33, 22)],
 			[17, Vector2i(20, 18)], [18, Vector2i(26, 33)], [20, "home"]],
 		"look": [Color("1a1010"), Color("f0f0f8"), Color("2a3a6a")], "birthday": ["winter", 5],
-		"love": ["wild_daisy", "banh_trung_thu"], "like": ["tomato", "egg", "bread"], "hate": ["coal", "fish_catfish"],
+		"love": ["wild_daisy", "banh_trung_thu", "cauliflower", "lam_ngoc"], "like": ["tomato", "egg", "bread", "cucumber", "hoa_mai"], "hate": ["coal", "fish_catfish"],
 		"lines": {0: ["Chào bạn! Mình dạy ở lớp học của làng. Bọn trẻ quý bạn lắm đó.",
 			"Hôm nay lớp học về các mùa trong năm. Bạn biết mùa nào trồng dưa lưới không?"],
 			3: ["Bé Na khoe với mình là được bạn cho quả mâm xôi. Bạn tốt bụng thật.",
@@ -127,6 +127,20 @@ const HEART_GIFTS := {
 ## Heart events: reaching 3 / 6 / 9 hearts with someone plays a short scene the next time the
 ## player walks into town (once each). Lines: [speaker id ("" = narration), text].
 const HEART_LEVELS: Array[int] = [3, 6, 9]
+## The đình's inauguration (lễ khánh thành), played once all five halls are restored
+## (main.play_inauguration): [speaker or "" for narration, line].
+const INAUGURATION := [
+	["", "Trống chiêng vang lên. Cả làng tụ trước đình, mái ngói mới đỏ au dưới nắng."],
+	["ong_ba", "Bà con ơi! Hôm nay đình làng mình khánh thành, sau bao nhiêu năm dột nát."],
+	["ba_sau", "Xôi gấc nóng đây, mời cả làng! Hôm nay Bà Sáu không lấy tiền ai hết."],
+	["chu_tu", "Tấm biển đồng này tôi rèn suốt ba đêm đấy. Treo lên cho thẳng nào!"],
+	["", "Bé Na gõ trống thùng thùng, lũ trẻ reo hò chạy quanh sân đình."],
+	["ong_nam", "Hồi tôi bằng tuổi con Na, đình cũng đẹp thế này. Tưởng không bao giờ thấy lại."],
+	["co_lan", "Từ mai lớp học được mượn gian bên để dạy chữ cho tụi nhỏ rồi."],
+	["ong_ba", "Công này trước hết là của cháu nó, người về làm vườn ở trang trại. Cả làng cảm ơn cháu!"],
+	["", "Mọi người vỗ tay. Ông Ba cắt dải lụa đỏ trước cửa đình. Đình làng đã được trùng tu."],
+]
+
 const HEART_EVENTS := {
 	"chi_mai": {
 		3: [["", "Chị Mai đứng bên mấy đõ ong, đội nón có mạng che."], ["chi_mai", "Em lại đây xem này, đàn ong mới chia tổ đấy."],

@@ -40,7 +40,7 @@ Bố cục kiểu "trang trại trên cao nguyên ven biển": ba bậc đất n
 - **Cối xay nước:** bỏ bắp vào (tối đa 20, lấy từ túi), sáng hôm sau ra bấy nhiêu **bột bắp** (80G). Mỗi lần một mẻ; trạng thái lưu cùng game. Chế tạo **bánh bắp** = 2 bột bắp + 1 trứng (ăn +120 thể lực, bán 240G).
 - **Thuyền ở cầu tàu:** chèo ra **Hòn Đảo Xa** (`scenes/world/sea_isle_area.gd`, tốn 20 thể lực): đảo đá giữa biển, sáng ra có vỏ sò/hến trên bãi. Biển quanh đảo có cá riêng: cá thu (thường), mực (hiếm), cá mú (huyền thoại). Lên thuyền ở bến đảo để về cầu tàu.
 - **Nhà hàng xóm:** Chị Mai nuôi ong sống ở nhà gỗ phía Tây (`scenes/npc/farm_neighbour.gd`). Ban ngày (7:00–18:00) chị làm việc quanh sân, tối vào nhà. Nói chuyện, tặng quà, sinh nhật như dân làng; có trong trang Bạn bè. Sự kiện tim 3/6/9 phát khi đi tới gần chị trên trang trại; mốc 6 tim chị cho 3 hũ **mật ong** (ăn được, +80 thể lực).
-- Cối xay gió và tháp canh hiện chỉ để trang trí.
+- Cối xay gió và tháp canh hỏng cho tới khi trùng tu gian tương ứng của đình làng (xem Trùng tu đình làng).
 
 ## Hình ảnh, hiệu ứng và âm thanh
 
@@ -76,7 +76,7 @@ Bố cục kiểu "trang trại trên cao nguyên ven biển": ba bậc đất n
   - Dây câu là đường cong Bézier, chùng khi chờ và căng khi kéo; cần câu cong theo lực cá.
   - Phao tạo vòng gợn sóng.
   - Khi cá cắn, màn hình rung nhẹ, dấu "!" bật nảy và nước bắn tung tóe.
-  - Bắt được cá thì hiện popup có hình cá, chiều dài (cm) và độ hiếm.
+  - Bắt được cá thì hiện một thẻ nhỏ ở **góc trên bên trái** (không che nhân vật): hình cá, tên kèm chất lượng, độ hiếm, chiều dài (cm), cân nặng và giá bán; tự ẩn sau 3 giây.
 - **Nhân vật:** vung cuốc/rìu/cuốc chim, quét liềm, nghiêng bình tưới hoặc giật cần theo hướng nhìn (`scenes/player/tool_swing.gd`). Ô mục tiêu trượt mượt tới ô đích và đổi màu: xanh là làm được, đỏ là không làm được, trắng là trung tính.
 - **Giao diện gỗ và giấy da** (`scenes/ui/ui_skin.gd`):
   - Đồng hồ có mặt trời hoặc mặt trăng chạy theo giờ; thanh thể lực dọc có chữ "E".
@@ -104,33 +104,71 @@ Bố cục kiểu "trang trại trên cao nguyên ven biển": ba bậc đất n
 - Cồn: bãi cát viền quanh, cỏ và vài cây ở giữa, sông bao quanh. Câu được mọi loại cá sông và **cá bông lau** (hiếm, 120G) chỉ có quanh cồn.
 - **Miếu Cồn** giữa đảo: thắp nhang (X) mỗi ngày một lần, cả ngày hôm đó dễ câu cá hiếm hơn (cộng như ném câu xa thêm 30%), ở mọi nơi.
 
-## Mỏ nhiều tầng
+## Mỏ 100 tầng
 
-- Hang là tầng 1 của mỏ, sâu 20 tầng (`scenes/world/mine.gd`). Mỗi hòn đá đập vỡ có cơ hội lộ ra **thang xuống**; hòn cuối cùng của tầng chắc chắn có thang. Xuống tầng thì tầng mới đầy đá, mỗi tầng thêm 1 hòn.
-- Càng sâu càng nhiều quặng đồng và than; từ tầng 4 có **thạch anh**, từ tầng 6 có **mạch sắt**, từ tầng 8 có **thạch anh tím**, từ tầng 12 có **mạch vàng**. Phòng tối dần theo độ sâu.
-- **Thang máy** cạnh cửa vào (bấm X): xuống thẳng các tầng 5, 10, 15, 20 đã từng tới. Tầng sâu nhất được lưu; có thành tựu tầng 10 và tầng 20.
-- Ra khỏi hang hoặc sang ngày mới thì mỏ quay về tầng 1.
-- **Con vật trong mỏ** (`scenes/world/mine_monsters.gd`, số liệu `WorldDB.MONSTERS`): từ tầng 2 mỗi tầng có vài con, thêm 1 con mỗi 3 tầng (tối đa 6), không có ở lối vào. Chúng đi lang thang, tới gần thì đuổi theo, có quầng sáng nhẹ cho dễ thấy trong tối; chạm vào người thì mất **máu**, sau đó được yên 1,2 giây.
-- **Máu** (thanh đỏ "H" cạnh thanh thể lực, hiện khi ở trong mỏ hoặc khi bị thương): tối đa 100, thêm 5 mỗi cấp Khai khoáng (150 ở cấp 10); chỉ con vật trong mỏ làm mất. Hết máu thì ngất như kiệt sức (đưa về nhà, mất tiền thuốc) và còn đánh rơi đồ: tối đa 3 chồng đồ ngẫu nhiên trong túi mất một nửa (làm tròn lên), không bao giờ mất công cụ. Ăn đồ ăn hồi máu bằng 1/5 lượng thể lực của món đó; trạm y tế hồi đầy cả máu; sáng nào cũng đầy lại.
+Số liệu ở `scripts/data/mine_db.gd`; điều khiển ở `scenes/world/mine.gd`, hang sinh ngẫu nhiên ở `scripts/mine_generator.gd`, vẽ tầng ở `scenes/world/mine_floor.gd`.
 
-| Con | Từ tầng | Máu con vật | Chạm mất (máu) | Rơi |
+- **Bốn vùng:** Hang Đất (tầng 1–25), Hang Băng (26–50, sàn **băng** trơn trượt), Hang Lửa (51–75, ô **nham thạch** chạm vào mất 5 máu mỗi giây), Hang Cổ (76–100, cột đá cổ). Mỗi vùng có màu, quái và quặng riêng; xuống sâu trong một vùng thì phòng tối dần.
+- **Tầng 1** là căn hang cũ (sảnh mỏ): 12 cục đá mỗi sáng, thang máy, lối ra trang trại. **Tầng 2–100** là hang sinh mới **mỗi ngày** (cùng ngày cùng tầng thì giống nhau), luôn là một khoảng nối liền; đến nơi ở đầu thang dây.
+- Mỗi hòn đá đập vỡ có cơ hội lộ ra **thang xuống** (hòn cuối cùng chắc chắn có). **Thang dây** ở chỗ đến (bấm X) leo về sảnh. Ra khỏi mỏ hoặc sang ngày mới thì mỏ quay về tầng 1.
+- **Thang máy** ở sảnh và mọi tầng chia hết cho 5: bảng chọn 20 điểm dừng (5, 10 … 100) và sảnh; tầng chưa tới bị mờ, tầng trùm viền đỏ (có dấu * khi đã hạ trùm).
+- **Tầng nghỉ** (5, 10, 15 … trừ tầng trùm): ít đá, tối đa 1 con quái, một **rương gỗ** và một **mạch nước**. Rương mở lần đầu có quà cố định (nhẫn, vũ khí, áo giáp, tim đá: `MineDB.CHEST_GIFTS`), những lần sau mỗi ngày một ít quặng của vùng và 1 đá quý. Mạch nước hồi 25 máu, mỗi ngày một lần ở mỗi tầng.
+- **Đá và quặng:** số đá theo diện tích hang (~18% ô sàn, tối đa 70; tầng nghỉ 8%, hang trùm 5%). Tỉ lệ mạch quặng tăng từ 15% (tầng 1) lên 45% (tầng 100). Máu đá ×1 / ×1,5 / ×2 / ×3 theo vùng. Hang Đất: đồng, than, thạch anh (4+), mạch đá quý (6+), thạch anh tím (8+). Hang Băng: **sắt**. Hang Lửa: **vàng**. Hang Cổ: **tinh kim** (quặng mới, 60G). Từ Hang Băng mỗi tầng có 30% một **mạch lớn** 2×1 (4–8 quặng). Mạch sắt / vàng / tinh kim cần cuốc chim đồng / sắt / vàng trở lên (công cụ yếu hơn không làm sứt mẻ). Số quặng mỗi mạch 1–2 ở Hang Đất lên 2–4 ở Hang Cổ.
+- **Đá quý** trong mạch đá quý theo vùng: hoàng ngọc (Hang Đất), ngọc thạch, lam ngọc (Hang Băng), lục bảo, hồng ngọc (Hang Lửa), **kim cương** chỉ ở Hang Cổ. Khoáng sản không có chất lượng.
+
+### Quái
+
+Từ tầng 2 mỗi tầng có `2 + tầng/6` con (tối đa 14; tầng nghỉ 1; tầng trùm chỉ có trùm), không ở gần chỗ đến. Máu quái tăng 4,5%, sức cắn 3% mỗi tầng tính từ đầu vùng; vùng sau quái khỏe hơn hẳn. Chạm vào người thì mất máu (trừ phòng thủ, ít nhất 1), sau đó được yên 1,2 giây.
+
+| Vùng | Quái | Kiểu |
+|---|---|---|
+| Hang Đất | bọ hang (2+), dơi (4+), chuột đất (8+), nhện hang (12+) | đi / bay qua đá / đi nhanh / lao tới |
+| Hang Băng | dơi băng, slime băng, người tuyết đá, ma trơi lạnh | bay / nhảy cóc / đi chậm, máu trâu / bắn đạn |
+| Hang Lửa | bọ lửa, dơi lửa, rắn nham, ma trơi | nhảy / bay / lao tới / bắn đạn |
+| Hang Cổ | lính đá, bóng ma, nhện cổ, mắt đá | đi / bay xuyên tường, chập chờn / lao tới / bắn 3 viên |
+
+- **Lao tới:** đứng nhấp nháy đỏ 0,6 giây rồi lao thẳng; đâm vào vách thì choáng 1 giây. **Nhảy:** nghỉ rồi nhảy về phía bạn. **Bắn:** giữ khoảng cách, cứ 2,2 giây bắn một viên đạn chậm; đạn tan khi chạm vách hoặc sau 4 giây.
+- Rơi: vỏ bọ, cánh dơi, tơ nhện (40G), chất nhờn (35G), vảy rắn (90G), lân tinh, tinh chất ma (150G), quặng của vùng, đôi khi đá quý. Hạ một con: XP Khai khoáng (6 ở Hang Đất, thêm 3 mỗi vùng sâu hơn).
+
+### Trùm
+
+Tầng 25, 50, 75, 100 là hang trùm: trùm đứng giữa hang, thanh máu hiện trên đầu màn hình, **thang xuống chỉ hiện khi trùm đã gục** (tầng 100 không có). Mọi đòn của trùm đều báo trước (vùng sáng trên sàn ít nhất 0,6 giây), chỉ trúng nếu bạn còn đứng trong vùng đó khi đòn tới.
+
+| Tầng | Trùm | Máu | Đòn | Lần thắng đầu tiên |
 |---|---|---|---|---|
-| Bọ hang (bò, vòng qua đá) | 2 | 4 | 8 | vỏ bọ cứng (15G), 25% 1–2 quặng đồng |
-| Dơi (bay qua đá) | 8 | 5 | 12 | cánh dơi (30G), 30% than |
-| Ma trơi (bay qua đá) | 14 | 8 | 18 | lân tinh (60G), 25% quặng vàng |
+| 25 | Chằn Tinh | 160 | giơ gậy 0,7 giây rồi đập: sóng chấn 26 trong 44 px | Nanh Chằn Tinh, Cung vàng, tim đá; thành tựu "Thạch Sanh" |
+| 50 | Thuồng Luồng Băng | 420 | hơi thở băng theo một đường thẳng (34); lặn xuống sàn (không đánh được) rồi trồi lên chỗ vòng tròn (32) | Vảy Thuồng Luồng, Giáp vảy băng, tim đá |
+| 75 | Hỏa Xà | 800 | 5 vũng lửa quanh bạn (40); cuộn mình rồi lao thẳng (44) | Nanh Hỏa Xà, Nhẫn hỏa xà, tim đá |
+| 100 | Hồ Tinh Chín Đuôi | 1400 | 9 quả cầu lửa tỏa ra (40); biến mất rồi hiện sau lưng bạn (50); dưới nửa máu gọi 2 bóng ma (một lần) | Ngọc hồ ly, Kiếm Thạch Sanh (45), tim đá; thành tựu "Đáy mỏ" |
 
-- **Chằn Tinh** (trùm, lấy từ truyện Thạch Sanh) canh giữ tầng 20 mỗi lần xuống tới đáy: to gấp đôi, 60 máu, chạm mất 25 máu, đi xuyên qua đá. Cứ 3,5 giây, khi bạn ở gần, nó giơ gậy (đứng yên, nhấp nháy đỏ 0,7 giây để báo trước) rồi **đập xuống**: sóng chấn trừ 20 máu nếu bạn đứng trong 44 px quanh nó. Hạ được: 3–5 quặng vàng, 2–3 thạch anh tím, +60 XP Khai khoáng. Lần thắng đầu tiên còn được **Nanh Chằn Tinh** (đồ kỷ niệm, đặt trưng bày được), **Cung vàng** và thành tựu "Thạch Sanh"; cần 2 ô trống, nếu túi không đủ thì lần sau hạ lại vẫn nhận được.
-- **Kiếm:** lần đầu từ trang trại bước vào mỏ, **Bác Tám thợ mỏ** tặng **kiếm rỉ** (trừ 3 máu mỗi nhát; túi đầy thì lần sau vào mới nhận). Lò Rèn rèn lại từng bậc như công cụ: **kiếm đồng** (800G + 5 quặng đồng) trừ 5, **kiếm sắt** (2000G + 5 quặng sắt) trừ 8, **kiếm vàng** (5000G + 5 quặng vàng) trừ 12. Vung kiếm không tốn thể lực. **Cung vàng** (phần thưởng Chằn Tinh) chỉ để bắn con vật trong mỏ từ xa: trúng con đầu tiên trong 5 ô thẳng phía trước, trừ 2 (yếu hơn mọi kiếm). Rìu / cuốc chim vung trúng con vật trừ 1. Hạ một con: +6 XP Khai khoáng; thành tựu "Người gác mỏ" khi hạ 25 con.
+Phần thưởng lần đầu cần 3 ô trống trong túi; túi không đủ thì lần sau hạ lại vẫn nhận. Trùm hạ lại lần nữa chỉ rơi quặng và đá quý. Lưu lại tầng trùm đã hạ (`Progress.bosses_beaten`); bản lưu cũ đã có Nanh Chằn Tinh tính là đã hạ trùm tầng 25.
+
+### Máu, trang bị, đồ ăn
+
+- **Máu** (thanh đỏ "H", hiện trong mỏ hoặc khi bị thương): 100, thêm 5 mỗi cấp Khai khoáng, thêm 10 mỗi **tim đá** đã ăn (tối đa 10 quả, từ trùm và rương tầng nghỉ). Hết máu thì ngất (đưa về nhà, mất tiền thuốc) và tối đa 3 chồng đồ trong túi mất một nửa, không bao giờ mất công cụ. Trạm y tế hồi đầy; sáng nào cũng đầy lại.
+- **Vũ khí** (vung không tốn thể lực):
+
+| Loại | Trúng | Nghỉ giữa hai nhát | Chí mạng (×2) | Đẩy lùi |
+|---|---|---|---|---|
+| Kiếm | ô trước mặt và hai ô chéo hai bên | 0,4 giây | 5% | vừa |
+| Dao găm | chỉ ô trước mặt | 0,25 giây | 15% | ít |
+| Búa | ô trước mặt, hai ô bên nó và hai ô sát người | 0,7 giây | 3% | mạnh |
+| Cung vàng | con đầu tiên trong 5 ô thẳng phía trước, trừ 2 | 0,5 giây | 0 | ít |
+
+  Kiếm của Bác Tám (lần đầu vào mỏ) rèn ở Lò Rèn: rỉ 3 → đồng 5 (800G + 5 quặng đồng) → sắt 8 (2000G + 5 quặng sắt) → vàng 12 (5000G + 5 quặng vàng) → **tinh kim 22** (10000G + 5 tinh kim). Dao găm: đồng 4 (Lò Rèn 1200G từ khi xuống tầng 30, hoặc rương tầng 10), băng 11 (rương tầng 40), hỏa ngọc 20 (rương tầng 70). Búa: gỗ lim 9 (Lò Rèn 1500G từ tầng 30, hoặc rương tầng 15), đá băng 20 (tầng 45), nham thạch 34 (tầng 65). Rìu / cuốc chim vung trúng quái trừ 1.
+- **Trang bị** (menu E → **Trang bị**, hoặc cầm rồi bấm C): một ô giáp, hai ô nhẫn. Giáp trừ bớt mỗi đòn: áo da 2 (Lò Rèn 1000G từ tầng 10), áo vảy đồng 4 (rương tầng 20), giáp vảy băng 7 (trùm 50), giáp nham 10 (rương tầng 80), giáp tinh kim 14 (Lò Rèn rèn: 5000G + 10 tinh kim). Nhẫn: **đom đóm** (sáng quanh người trong mỏ, rương 5), **nam châm** (tự nhặt đồ hái lượm trong 2 ô, rương 30), **hồi sức** (+1 máu mỗi 3 giây không bị đánh, rương 35), **chiến binh** (+10% sát thương, rương 55), **hỏa xà** (hút 10% sát thương gây ra thành máu, trùm 75), **lục bảo** (đi nhanh hơn, chế tạo: 3 lục bảo + 2 quặng vàng).
+- **Đồ ăn** (menu → Chế tạo → **Món ăn**): hồi thể lực và máu, nhiều món có **hiệu ứng** tính theo giờ trong game (icon dưới đồng hồ, rê chuột xem còn bao lâu; ăn món cùng loại thì thay; đi ngủ là hết). Canh rau má (2 rau má + 1 cá cơm): +40 máu. Cá lóc nướng trui (cá lóc + tỏi): +80 máu, phòng thủ +2 trong 3 giờ. Lẩu cá linh (2 cá linh + cải bẹ): sức cuốc +1 trong 4 giờ. Gà nướng sả ớt (2 trứng + ớt + tỏi): tấn công +15% trong 3 giờ. Chè đậu xanh (2 đậu xanh + mía): tốc độ +1 trong 4 giờ. Cháo nấm linh chi (nấm linh chi + khoai lang): +150 máu. Gỏi cá thu may mắn (cá thu + dưa leo + hoa mai): may mắn (thêm mạch quặng) trong 5 giờ. **Cơm nắm muối mè** bán ở Tạp Hóa Bà Sáu (60G): +30 máu.
+- **Công cụ tinh kim** (bậc 5, Lò Rèn, cần bậc vàng trước): rìu, cuốc chim, cuốc, bình tưới, kiếm, mỗi món 10000G + 5 tinh kim (Chú Tư giảm 25% tiền khi đã trùng tu Lò Rèn). Mỗi nhát tính 5; cuốc tích đủ lực cuốc 9 ô; bình tưới tích đủ lực tưới vùng 3×3 phía trước.
 
 ## Chế tạo, rương và đồ trang trí
 
-- Menu (E) → **Chế tạo**: **Rương gỗ** (50 gỗ, làm được ngay từ đầu game), **Đuốc** (1 gỗ + 2 nhựa cây, sáng về đêm), **Hàng rào gỗ** (2 gỗ), **Lối đá** (1 đá, lát phẳng dưới chân). Dữ liệu ở `scripts/data/craft_db.gd`.
+- Menu (E) → **Chế tạo**: **Rương gỗ** (50 gỗ, làm được ngay từ đầu game), **Đuốc** (1 gỗ + 2 nhựa cây, sáng về đêm), **Hàng rào gỗ** (2 gỗ), **Lối đá** (1 đá, lát phẳng dưới chân), **Nhẫn ngọc lục bảo** (3 lục bảo + 2 quặng vàng). Cột bên phải là **Món ăn** (xem Mỏ 100 tầng). Dữ liệu ở `scripts/data/craft_db.gd`.
 - Cầm đồ chế tạo (hoặc đồ kỷ niệm: nón lá, hộp gỗ, tranh, sổ tay) rồi bấm C vào ô trống trước mặt để đặt xuống, trên trang trại hoặc sàn nhà. Đất có đồ đặt thì không cuốc được. Rìu / cuốc chim nhặt lại (rương phải trống).
 - Rương: X để mở, 27 ô. Click một ô để chuyển cả chồng giữa rương và túi. Rương, đồ bên trong và mọi đồ đã đặt được lưu.
 
 ## Bộ sưu tập
 
-Menu → **Bộ sưu tập**, hai mục bấm chọn ở trên. **Khoáng & chiến lợi phẩm**: quặng, đá quý, đồ rơi từ con vật trong mỏ và nanh Chằn Tinh (`ItemDB.MINERALS`), nguồn gốc và số đã tìm (`Progress.found`, lưu cùng game), cuối trang có số con mỗi loại đã hạ. **Cá**: mọi loại cá, nơi sống (sông / ao làng / thác Rừng Thông / cồn giữa sông), độ hiếm; cá đã câu hiện số lần câu và cỡ lớn nhất, chưa câu thì hiện bóng đen "???".
+Menu → **Bộ sưu tập**, hai mục bấm chọn ở trên. **Khoáng & chiến lợi phẩm**: quặng, đá quý, đồ rơi từ quái trong mỏ và chiến lợi phẩm của trùm (`ItemDB.MINERALS`), nguồn gốc và số đã tìm (`Progress.found`, lưu cùng game); sau đó là 20 loại quái và trùm (vùng, số đã hạ; chưa gặp thì "???"). **Cá**: mọi loại cá, nơi sống (sông / ao làng / thác Rừng Thông / cồn giữa sông), độ hiếm; cá đã câu hiện số lần câu và cỡ lớn nhất, chưa câu thì hiện bóng đen "???".
 
 ## Trồng trọt
 
@@ -160,6 +198,20 @@ Khi ngủ, cây được tưới hôm đó lớn thêm 1 ngày, sau đó mọi �
 | Dưa hấu (Hạ) | 80 | 8 | không | 1 | 250 |
 | Bí đỏ (Thu) | 100 | 9 | không | 1 | 320 |
 | Cà tím (Thu) | 40 | 5 | sau 3 ngày | 1 | 60 |
+| Đậu cô ve (Xuân) | 60 | 9 | sau 3 ngày | 1 | 40 |
+| Cải bẹ (Xuân) | 30 | 4 | không | 1 | 60 |
+| Tỏi (Xuân) | 40 | 4 | không | 1 | 60 |
+| Súp lơ (Xuân) | 80 | 12 | không | 1 | 175 |
+| Ớt (Hạ) | 40 | 5 | sau 3 ngày | 1 | 40 |
+| Dưa leo (Hạ) | 50 | 6 | sau 3 ngày | 1 | 45 |
+| Khổ qua (Hạ) | 60 | 7 | sau 3 ngày | 1 | 55 |
+| Đậu phộng (Hạ) | 50 | 6 | không | 3 | 30 |
+| Khoai lang (Thu) | 60 | 6 | không | 2 | 80 |
+| Bầu (Thu) | 70 | 8 | sau 4 ngày | 1 | 70 |
+| Mía (Thu) | 80 | 10 | không | 1 | 200 |
+| Cải thảo (Thu) | 50 | 4 | không | 1 | 110 |
+
+**Chất lượng nông sản:** mỗi lần thu hoạch, một nông sản được tung chất lượng theo cấp Trồng trọt: vàng 2% + 3% mỗi cấp, bạc gấp đôi tỉ lệ vàng (tối đa 75%). Sản lượng phụ (cây cho nhiều trái, Bàn tay xanh) là hàng thường. Xem mục Chất lượng ở phần Ngày và kinh tế.
 
 ## Mùa vụ
 
@@ -178,14 +230,18 @@ Khi ngủ, cây được tưới hôm đó lớn thêm 1 ngày, sau đó mọi �
 
 ## Đồ hái lượm
 
-Mỗi sáng có thêm vài món đồ hái lượm của mùa nằm trên bãi cỏ trống: 2 món trên trang trại (tối đa 6), 4 món trong Rừng Thông (tối đa 14). Đứng trước và bấm hành động để nhặt (+7 XP Lâm nghiệp). Sang mùa mới thì đồ của mùa cũ biến mất. Đồ có ghi thể lực thì ăn được.
+Mỗi sáng có thêm vài món đồ hái lượm của mùa ở ba vùng: 2 món trên bãi cỏ trống của trang trại (tối đa 6), 4 món trong Rừng Thông (tối đa 14), 5 món trên bãi cát (bến đò, cồn, bãi cát và đảo đá trang trại, Hòn Đảo Xa; tối đa 14). Mỗi vùng có món riêng, món hiếm ra ít hơn (`ItemDB.FORAGE`). Đứng trước và bấm hành động để nhặt (+7 XP Lâm nghiệp). Sang mùa mới thì đồ của mùa cũ biến mất. Đồ có ghi thể lực thì ăn được.
 
-| Mùa | Đồ hái lượm (giá bán, thể lực khi ăn) |
-|---|---|
-| Xuân | Hành dại 60G (+40), Cúc dại 30G |
-| Hạ | Mâm xôi 20G (+25), Cúc dại 30G |
-| Thu | Nấm rừng 40G (+45), Hạt dẻ 50G (+30) |
-| Đông | Củ từ 60G (+50), Quả thông 8G |
+| Mùa | Trang trại | Rừng Thông (thêm) |
+|---|---|---|
+| Xuân | Hành dại 60G (+40), Cúc dại 30G, Rau má 40G (+30) | Măng tre 70G (+35) |
+| Hạ | Mâm xôi 20G (+25), Cúc dại 30G | Sim rừng 45G (+25), Nấm mèo 55G (+30) |
+| Thu | Nấm rừng 40G (+45), Hạt dẻ 50G (+30) | Quả trám 60G (+20), **Nấm linh chi** 250G (+80, hiếm) |
+| Đông | Củ từ 60G (+50), Quả thông 8G, Hoa mai 80G | Mộc nhĩ 65G (+30) |
+
+Bãi cát quanh năm: vỏ sò 25G, con hến 35G, rong biển 20G (+15); Hạ và Thu thêm sao biển 90G (hiếm).
+
+**Chất lượng đồ hái lượm** theo cấp Lâm nghiệp: vàng 3% mỗi cấp, bạc 5% mỗi cấp. Nghề Nhà thực vật: mọi đồ hái lượm đều vàng. Vỏ sò, con hến và quả thông là vật liệu, không có chất lượng. Bộ sưu tập có trang **Hái lượm** ghi nơi, mùa và số đã nhặt.
 
 ## Kỹ năng và nghề
 
@@ -206,12 +262,21 @@ Số liệu ở `scripts/data/skill_db.gd`, trạng thái ở autoload `Progress
 |---|---|---|
 | Trồng trọt | Nhà vườn: nông sản +10% giá / Chủ trại gà: trứng +20% giá | Thương lái: nông sản thêm +15% / Bàn tay xanh: 20% thu hoạch gấp đôi |
 | Câu cá | Ngư dân: cá +25% giá / Kiên nhẫn: quăng câu tốn nửa thể lực | Săn cá hiếm: dễ gặp cá hiếm / Lái cá: cá thêm +25% |
-| Lâm nghiệp | Tiều phu: +25% gỗ / Người hái lượm: 20% nhặt gấp đôi | Thợ rừng: rìu tốn nửa thể lực / Nhà thực vật: đồ hái lượm +50% giá |
+| Lâm nghiệp | Tiều phu: +25% gỗ / Người hái lượm: 20% nhặt gấp đôi | Thợ rừng: rìu tốn nửa thể lực / Nhà thực vật: đồ hái lượm luôn chất lượng vàng |
 | Khai khoáng | Thợ mỏ: +1 quặng (đồng, sắt, vàng) / Thợ đá: +50% đá | Thợ luyện: quặng, than +50% giá / Sức trâu: cuốc chim tốn nửa thể lực |
 
 ## Thành tựu
 
-18 thành tựu, mở khóa có thông báo, xem trong sổ tay (K) kèm tiến độ: thu hoạch đầu tiên / 100 nông sản, trồng đủ 8 loại cây, cá đầu tiên / 50 cá, câu được cá tầm vàng, chặt 25 cây, đập 50 đá, nhặt 30 đồ hái lượm, kiếm 1.000 / 10.000 / 100.000G từ thùng bán, nuôi đủ 4 gà, một kỹ năng cấp 10, sống trọn một năm, trò chuyện với cả 8 dân làng, 5 tim với một người, dự một lễ hội.
+38 thành tựu, mở khóa có thông báo, xem trong sổ tay (K) kèm tiến độ (danh sách cuộn được): thu hoạch đầu tiên / 100 nông sản, trồng đủ 8 loại cây, cá đầu tiên / 50 cá, câu được cá tầm vàng, chặt 25 cây, đập 50 đá, nhặt 30 đồ hái lượm, kiếm 1.000 / 10.000 / 100.000G từ thùng bán, nuôi đủ 4 gà, một kỹ năng cấp 10, sống trọn một năm, trò chuyện với cả 8 dân làng, 5 tim với một người, dự một lễ hội, xuống tầng 10 / 20 / 50 / 100 của mỏ, hạ Chằn Tinh, hạ Hồ Tinh ở đáy mỏ, hạ 25 con vật trong mỏ, trùng tu đình làng.
+
+Mỗi kỹ năng còn có thành tựu ở cấp 3, 5 và 10:
+
+| Kỹ năng | Cấp 3 | Cấp 5 | Cấp 10 |
+|---|---|---|---|
+| Trồng trọt | Nhà nông tập sự | Nhà nông chăm chỉ | Lão nông tri điền |
+| Câu cá | Tay câu mới | Tay câu lành nghề | Ngư ông |
+| Lâm nghiệp | Người đi rừng | Thợ rừng | Chúa sơn lâm |
+| Khai khoáng | Thợ đá | Thợ mỏ lão luyện | Vua hầm mỏ |
 
 ## Nhà kính
 
@@ -234,9 +299,10 @@ Số liệu ở `WorldDB.RESOURCES`. Mỗi nhát tốn thể lực; dùng sai c�
 | Gốc cây lớn (2×2 ô) | **Rìu đồng** | 10 (5 nhát rìu đồng) | 10 | 10–15 gỗ, 80% 1–3 nhựa cây |
 | Đá nhỏ | Cuốc chim | 2 | 10 | 1–3 đá |
 | Tảng đá lớn (2×2 ô) | Cuốc chim | 8 | 10 | 10–15 đá |
-| Đá hang / mạch đồng / vỉa than | Cuốc chim | 2 / 3 / 3 | 10 | 1–2 đá / 1–2 quặng đồng + 1 đá / 1 than + 1 đá |
+| Đá hang / mạch đồng / vỉa than | Cuốc chim | 2 / 3 / 3 (×máu đá của vùng) | 10 | 1–2 đá / quặng đồng + 1 đá / than + 1 đá |
 | Đá thạch anh / mạch thạch anh tím (mỏ tầng 4+ / 8+) | Cuốc chim | 4 / 5 | 10 | 1 thạch anh (50G) + 1 đá / 1 thạch anh tím (120G) + 1–2 đá |
-| Mạch sắt / mạch vàng (mỏ tầng 6+ / 12+) | Cuốc chim | 4 / 6 | 10 | 1–2 quặng sắt (12G) + 1 đá / 1–2 quặng vàng (30G) + 1 đá |
+| Mạch sắt / vàng / tinh kim (Hang Băng / Lửa / Cổ) | Cuốc chim đồng / sắt / vàng trở lên | 4 / 6 / 8 | 10 | quặng sắt (12G) / vàng (30G) / tinh kim (60G) + 1 đá; số quặng theo vùng |
+| Mạch lớn 2×1 sắt / vàng / tinh kim | như trên | 10 / 14 / 18 | 10 | 4–8 quặng + 2–4 đá |
 
 - Cây hoặc đá bị phá xong thì ô đất bên dưới thành cỏ trống, cuốc được.
 - Tảng đá ở cửa hang chặn lối vào hang; tảng đá trên đường Đông chắn một phần đường đi.
@@ -255,7 +321,7 @@ Số liệu ở `WorldDB.RESOURCES`. Mỗi nhát tốn thể lực; dùng sai c�
 
 - Đập vỡ tảng đá chắn cửa hang, rồi mở cửa (chuột phải/E). Có hộp xác nhận trước khi vào.
 - Trong hang tối, ánh sáng mờ tím, ba đèn treo luôn sáng.
-- Mỗi sáng hang có lại đủ 12 cục đá ở các ô trống: 60% đá hang, 28% mạch đồng, 12% vỉa than.
+- Mỗi sáng hang có lại đủ 12 cục đá ở các ô trống (đá hang, mạch đồng, vỉa than). Đây là tầng 1 của mỏ (xem **Mỏ 100 tầng**).
 - Đi xuống lối sáng ở cuối hang để ra ngoài, xuất hiện ngay trước cửa hang.
 
 ## Rừng Thông (bản đồ khác)
@@ -274,7 +340,7 @@ Số liệu ở `WorldDB.RESOURCES`. Mỗi nhát tốn thể lực; dùng sai c�
 
 | Tiệm | Giờ mở | Bán |
 |---|---|---|
-| Tạp Hóa Bà Sáu | 9:00–17:00 | 4 loại hạt giống, bánh mì, trà gừng |
+| Tạp Hóa Bà Sáu | 9:00–17:00 | Hạt giống của mùa (7 loại mỗi mùa Xuân, Hạ, Thu), bánh mì, trà gừng |
 | Lò Rèn Đá Đỏ | 9:00–16:00 | Nâng cấp lần lượt từng bậc, quầy chỉ bày bậc kế tiếp của mỗi món: đồng (500G + 5 quặng đồng) → sắt (1500G + 5 quặng sắt) → vàng (4000G + 5 quặng vàng). Rìu, cuốc chim: mỗi nhát tính 2 / 3 / 4. Cuốc và bình tưới (bình chứa gấp 2 / 3 / 4 lần nước): **giữ phím dùng công cụ để gom lực**, mỗi 0,35 giây lên một nấc tới đúng bậc của công cụ (1 / 3 / 5 / 7 ô thẳng hàng phía trước, ô ngắm kéo dài theo), thả ra thì cuốc / tưới cả hàng. Bấm nhanh = 1 ô. Thể lực: thêm nửa mức cơ bản mỗi nấc (cuốc 10 / 15 / 20 / 25). Đứng yên khi đang gom. Rèn kiếm: đồng 800G + 5 quặng đồng, sắt 2000G + 5 quặng sắt, vàng 5000G + 5 quặng vàng (cần mang kiếm theo). Than 60G, quặng đồng 40G |
 | Xưởng Mộc Gió Tây | 9:00–17:00 | Gỗ 10G, đá 10G, nhựa cây 15G |
 | Trại Gà Đồi Cỏ | 9:00–16:00 | Gà mái 400G (tối đa 4 con, mỗi ổ 1 con), xơ cỏ 5G |
@@ -331,23 +397,87 @@ Phía Nam quảng trường có thêm một con đường với các công trìn
 
 - **Trạm y tế** (9:00–17:00): khám 150G, hồi đầy thể lực.
 - **Lớp học**: Cô Hạnh dạy và Bé Na đi học buổi sáng (8:00–12:00, chiều Cô Hạnh quay lại lớp tới 15:00).
-- **Đình làng**: điểm nhấn của làng. Bảng tin ghi thời tiết ngày mai, lễ hội sắp tới và sinh nhật dân làng trong tuần.
+- **Đình làng**: điểm nhấn của làng. Gõ cửa để chọn **Xem bảng tin** (thời tiết ngày mai, lễ hội sắp tới, sinh nhật dân làng trong tuần) hoặc **Sổ công đức** (xem Trùng tu đình làng).
 - **Nhà Ông Năm, nhà Cô Hạnh**: tối về nhà riêng. Gõ cửa khi họ ở nhà thì họ trả lời.
+
+## Trùng tu đình làng
+
+Mục tiêu dài hạn: đình làng xuống cấp, cả làng góp công đức để trùng tu. Ngày 4, Ông Ba gửi thư giới thiệu. Gõ cửa đình, chọn **Sổ công đức** (`scenes/ui/bundle_panel.gd`, số liệu `scripts/data/bundle_db.gd`).
+
+- Sổ có **5 gian**, mỗi gian vài **gói**. Bên trái chọn gian, bên phải là các gói và món cần nộp (món đã nộp sáng, chưa nộp mờ), dưới là túi đồ. Click một món trong túi để nộp vào gói đầu tiên của gian đang mở còn cần món đó. Đồ chất lượng nào cũng được, lấy chất lượng thấp trước. Đồ đã nộp không lấy lại được.
+- Nhiều gói cho chọn: cần đủ một số món trong danh sách (ví dụ 4 trong 6 loại cá sông).
+- Đủ gói thì nhận quà ngay. Túi đầy thì quà gửi qua thư sáng hôm sau.
+- Xong cả gian thì một tiện ích chạy **từ sáng hôm sau**, sáng đó có thông báo:
+
+| Gian | Gói | Tiện ích |
+|---|---|---|
+| Ruộng Vườn | Xuân, Hạ, Thu (4 nông sản mỗi mùa), Sản vật (5 trứng, 5 bột bắp) | **Cối xay gió** quay cánh, mỗi sáng tự tưới mọi ô đất trong vườn rào |
+| Sông Nước | Cá sông (4/6), Cá ao và thác (3/4), Biển và bãi (4/6), Cá mưa cá đêm (3/5), Cá quý (1/3) | **Ông Năm dạy mẹo câu:** thanh bắt cá dài thêm 25% |
+| Rừng Núi | Lộc Xuân – Hạ, Lộc Thu – Đông (4 đồ hái lượm mỗi gói), Gỗ đá (99 gỗ, 99 đá, 10 nhựa) | **Tháp canh:** bấm X để đánh dấu nhấp nháy mọi đồ hái lượm trên trang trại tới hết ngày |
+| Lò Rèn | Quặng, Đá quý (3/4), Chiến lợi phẩm trong mỏ | **Chú Tư giảm giá:** nâng cấp công cụ và rèn kiếm rẻ hơn 25% (quặng giữ nguyên) |
+| Quỹ Làng | Góp 2.500G, 5.000G, 10.000G | **Túi đồ 36 ô** (thêm một hàng) |
+
+- Trước khi trùng tu, bấm vào cối xay gió hoặc tháp canh thì có lời nhắc rằng làng đang góp công đức để sửa.
+- **Lễ khánh thành:** xong cả 5 gian thì lần sau vào làng có cảnh lễ (đồng hồ dừng, dân làng lần lượt nói). Sau lễ, đình đổi sang diện mạo mới (mái ngói mới, câu đối, biển vàng, đèn lồng), mở thành tựu "Trùng tu đình làng", sáng hôm sau Ông Ba gửi thư cảm ơn kèm 5.000G và 5 bánh chưng.
 
 ## Câu cá
 
 1. Cầm cần câu, quay mặt về phía sông hoặc suối (trong vòng 6 ô). Giữ nút hành động: nhân vật cầm cần bằng hai tay và vung cần ra sau, một thanh lực bên cạnh nhấp nhô lên xuống. Thả nút để quăng (tốn 20 thể lực). Lực càng cao thì phao bay càng xa, từ 1 đến 6 ô, dừng ở ô nước xa nhất trong tầm.
    - Quăng càng xa thì cá hiếm càng dễ cắn câu: ở tầm xa nhất, tỉ lệ cá hiếm vừa gấp 2, cá rất hiếm gấp 3. Cá câu được ở xa cũng thường dài và nặng hơn. Popup bắt cá hiện chiều dài và cân nặng.
-2. Sau 1,5–5 giây, phao giật và hiện "!" kèm âm thanh. Bấm hành động trong 1,3 giây để giật câu; bấm sớm sẽ thu cần.
-3. Mini-game: giữ nút để thanh xanh nổi lên, thả để chìm. Cá trong thanh thì tiến độ tăng, ra ngoài thì giảm chậm. Đạt 100% bắt được cá, về 0% cá thoát. Cá bơi lướt với tốc độ và gia tốc có giới hạn, không nhảy giật; thanh bắt cao 54 px. Một trận kéo mất khoảng 4 giây với cá dễ và 6 giây với cá khó nhất. Sau khi cá cắn có 1,3 giây để giật câu.
+2. Sau 1,5–5 giây, phao giật và hiện "!" kèm âm thanh. Bấm hành động trong **1 giây** để giật câu; bấm sớm sẽ thu cần.
+3. Mini-game: giữ nút để thanh xanh nổi lên, thả để chìm. Cá trong thanh thì tiến độ tăng, ra ngoài thì giảm (0,09–0,18 mỗi giây theo độ khó). Đạt 100% bắt được cá, về 0% cá thoát. Cá bơi lướt với tốc độ và gia tốc có giới hạn (32–88 px/s), không nhảy giật. Một trận kéo mất khoảng 4 giây với cá dễ và 6 giây với cá khó nhất.
+   - **Thanh bắt dài theo cấp Câu cá:** 42 px ở cấp 0, thêm 2,4 px mỗi cấp (66 px ở cấp 10). Đầu game khó, lên cấp thì dễ dần.
+   - **Kéo hoàn hảo:** cá không lần nào ra khỏi thanh. Thông báo bắt cá ghi "Kéo hoàn hảo!" và cá dễ đạt chất lượng cao hơn.
 
-| Cá | Tỉ lệ | Độ khó | Kiểu bơi | Giá bán |
+**Chất lượng cá:** điểm = vị trí chiều dài con cá trong khoảng cỡ của loài (0 nhỏ nhất, 1 lớn nhất; cân nặng đi theo chiều dài) + 0,15 nếu kéo hoàn hảo + 0,01 mỗi cấp Câu cá. Từ 0,65 là **bạc**, từ 0,9 là **vàng**. Cá to (quăng xa thì cá thường to hơn) và kéo khéo thì bán được giá hơn.
+
+**Nơi sống, mùa, thời tiết và giờ:** mỗi loài sống ở vùng nước riêng; nhiều loài chỉ cắn trong mùa của nó, khi trời mưa (mưa hoặc tuyết) hay nắng, hoặc ban đêm (18h–2h). Nếu lúc đó không loài nào hợp, loài nào ở vùng đó cũng có thể cắn. Vùng nước: **sông, suối** (suối và hồ trên trang trại, sông ở bến đò), **vịnh trang trại** (biển dưới bờ trang trại, quanh đảo đá và cầu tàu), **ao làng**, **thác Rừng Thông**, **cồn giữa sông** (có cả mọi cá sông), **biển Hòn Đảo Xa**. Bộ sưu tập ghi nơi và lúc câu của từng loài. Tổng 43 loài (`ItemDB.FISH`).
+
+| Cá | Vùng | Mùa · thời tiết · giờ | Hiếm | Giá |
 |---|---|---|---|---|
-| Cá rô | 40% | 0.25 | trôi đều | 30 |
-| Cá chép | 30% | 0.4 | trôi đều | 45 |
-| Cá trê | 15% | 0.55 | ở đáy, thỉnh thoảng vọt lên | 65 |
-| Cá lóc | 10% | 0.7 | lao nhanh | 90 |
-| Cá tầm vàng | 5% | 0.9 | lao nhanh | 200 |
+| Cá rô | sông, ao, thác | quanh năm | thường | 30 |
+| Cá chép | sông | quanh năm | thường | 45 |
+| Cá trê | sông, ao | quanh năm | hiếm | 65 |
+| Cá lóc | sông, ao | quanh năm | hiếm | 90 |
+| Cá tầm vàng | sông | quanh năm | huyền thoại | 200 |
+| Cá lăng | sông | Xuân, Thu | hiếm | 140 |
+| Cá ba sa | sông | 18h–2h | thường | 75 |
+| Cá linh | sông | Thu · mưa | thường | 25 |
+| Cá he | sông | Hạ | thường | 55 |
+| Cá mè | sông | Xuân, Đông | thường | 40 |
+| Cá chạch | sông | mưa | thường | 30 |
+| Lươn | sông | Hạ, Thu · mưa · 18h–2h | hiếm | 70 |
+| Tôm càng xanh | sông | Hạ, Thu | hiếm | 90 |
+| Cá hô | sông | Đông · mưa | huyền thoại | 450 |
+| Cá diếc | ao | quanh năm | thường | 35 |
+| Cá trắm | ao | quanh năm | hiếm | 80 |
+| Cá rô phi | ao | quanh năm | thường | 30 |
+| Cá trôi | ao | Xuân | thường | 40 |
+| Cá thát lát | ao | Thu | hiếm | 85 |
+| Cá chép đỏ | ao | Đông, Xuân · 6h–10h | huyền thoại | 160 |
+| Cá bống suối | thác | quanh năm | thường | 40 |
+| Cá anh vũ | thác | quanh năm | huyền thoại | 260 |
+| Cá hồi suối | thác | Đông | hiếm | 120 |
+| Cá chình | thác | Hạ, Thu · mưa · 18h–2h | hiếm | 160 |
+| Cá niên | thác | Hạ · nắng | thường | 60 |
+| Cá bông lau | cồn | quanh năm | hiếm | 120 |
+| Cá kèo | cồn | nắng | thường | 30 |
+| Cá bống tượng | cồn | 18h–2h | hiếm | 130 |
+| Cá chim trắng | cồn | Hạ | thường | 65 |
+| Cá tra dầu | cồn | Thu · mưa | huyền thoại | 400 |
+| Cá thu | biển | quanh năm | thường | 80 |
+| Mực | biển | quanh năm | hiếm | 110 |
+| Cá mú | biển | quanh năm | huyền thoại | 260 |
+| Cá ngừ | biển | Hạ | hiếm | 150 |
+| Cá cơm | biển, vịnh | quanh năm | thường | 15 |
+| Cá đuối | biển | mưa | hiếm | 140 |
+| Cá hồng | biển | Thu | hiếm | 110 |
+| Cá chim đen | biển | Đông | thường | 90 |
+| Cá nhám | biển | 18h–2h | hiếm | 120 |
+| Tôm hùm | biển | Đông · 18h–2h | huyền thoại | 220 |
+| Cá dìa | vịnh | Xuân | thường | 45 |
+| Cá đối | vịnh | Hạ | thường | 40 |
+| Cá bơn | vịnh | Thu, Đông | hiếm | 85 |
 
 ## Ngày và kinh tế
 
@@ -358,6 +488,7 @@ Phía Nam quảng trường có thêm một con đường với các công trìn
 - **Ngất** (làm tới −75 thể lực, hoặc thức tới 2:00): tỉnh dậy ở nhà với 50% thể lực, mất 10% Gold (tối đa 1000G) tiền thuốc. Đi ngủ khi đang kiệt sức cũng chỉ hồi 50%.
 - Thùng bán hàng: bỏ cả chồng vật phẩm đang chọn vào thùng (thông báo giá trị trong thùng). Tiền được cộng khi ngủ (kể cả ngủ gục), báo "Thùng bán: +NG" sáng hôm sau. Quầy hạt giống: mua 1 hoặc 5.
 - Bắt đầu với 500 Gold, 500 thể lực (thanh thể lực tối đa 500), cuốc, bình tưới, cần câu, 10 hạt củ cải, 5 hạt khoai tây, rìu, cuốc chim, liềm.
+- **Chất lượng:** cá, nông sản và đồ hái lượm có ba mức: thường, **bạc** (ngôi sao bạc ở góc ô, bán ×1,25) và **vàng** (sao vàng, ×1,5), cộng thêm phần thưởng nghề. Cùng loại khác chất lượng thì nằm thành chồng riêng. Chế tạo, tặng quà và nộp đồ lấy hàng chất lượng thấp trước. Tooltip ghi tên kèm chất lượng và giá theo chất lượng.
 - Giá bán vật liệu: gỗ 2, đá 2, xơ cỏ 1, nhựa cây 3, quả thông 8, quặng đồng 6, than 15, trứng gà 50; đồ ăn: trà gừng 10, bánh mì 20, cơm cá kho 50.
 
 Số liệu nằm ở `scripts/data/item_db.gd`.

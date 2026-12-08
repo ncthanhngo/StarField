@@ -54,6 +54,7 @@ func make_all() -> void:
 	_save(_ice(), "ice.png")
 	_save(_large_stump(), "large_stump.png")
 	load("res://tools/farm_props_art.gd").new(self).make_all()
+	load("res://tools/mine_art.gd").new(self).make_all()
 	load("res://tools/town_buildings_art.gd").new(self).make_all()
 	load("res://tools/ferry_art.gd").new(self).make_all()
 	load("res://tools/forest_art.gd").new(self).make_all()
@@ -372,17 +373,24 @@ func _boulder() -> Image:
 	return img
 
 
-## 112x16: plain cave rock, copper vein, coal seam, quartz, amethyst, iron, gold.
+## 144x16: plain cave rock, copper vein, coal seam, quartz, amethyst, iron, gold, gem vein,
+## tinh kim vein.
 func _cave_rocks() -> Image:
-	var img := _img(112, 16)
+	var img := _img(144, 16)
 	var specks := [Color(), Color("e08a3a"), Color("1c1a20"), Color("f0f0ff"), Color("a050e0"), Color("b8603a"),
-		Color("f2c230")]
-	for f in 7:
+		Color("f2c230"), Color(), Color("c8b8ff")]
+	for f in 9:
 		var ox := f * 16
 		g._ellipse(img, ox + 8, 10, 7, 5.5, Color("4f4c58"))
 		g._ellipse(img, ox + 7.5, 9.5, 6, 4.5, Color("6e6a78"))
 		g._ellipse(img, ox + 6, 8, 3, 2, Color("8e8a98"))
-		if f > 0:
+		if f == 7: # gem vein: small crystals of several colours
+			var gems := [Color("3ac070"), Color("e04050"), Color("4aa8f0"), Color("f2c230")]
+			for k in 4:
+				var p: Vector2i = [Vector2i(4, 9), Vector2i(8, 6), Vector2i(11, 10), Vector2i(7, 11)][k]
+				g._rect(img, ox + p.x, p.y, 2, 2, gems[k])
+				g._px(img, ox + p.x, p.y, (gems[k] as Color).lightened(0.5))
+		elif f > 0:
 			for p in [Vector2i(4, 10), Vector2i(9, 8), Vector2i(11, 11), Vector2i(7, 12), Vector2i(10, 6)]:
 				g._px(img, ox + p.x, p.y, specks[f])
 				g._px(img, ox + p.x + 1, p.y, (specks[f] as Color).lightened(0.25))

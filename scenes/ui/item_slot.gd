@@ -68,6 +68,9 @@ func _draw() -> void:
 			draw_rect(well, UiSkin.OUTLINE)
 			var share := float(GameState.can_water) / GameState.can_capacity()
 			draw_rect(Rect2(well.position + Vector2.ONE, Vector2((well.size.x - 2) * share, 1)), Color("4fb0ff"))
+		var q: int = s.get("q", 0)
+		if q > 0:
+			_draw_star(Vector2(3, size.y - 8 + lift), ItemDB.QUALITY_COLORS[q])
 		if s.count > 1:
 			var font := get_theme_default_font()
 			var txt := str(s.count)
@@ -78,3 +81,16 @@ func _draw() -> void:
 		draw_string(get_theme_default_font(), Vector2(3, 8 + lift), hotkey, HORIZONTAL_ALIGNMENT_LEFT, -1, UiSkin.FONT, UiSkin.WOOD_DARK)
 	if marked:
 		draw_rect(r.grow(-1), Color("3aa0ff"), false, 1.0)
+
+
+## Quality star (5x5 px with an outline) at the slot's bottom-left corner.
+func _draw_star(at: Vector2, col: Color) -> void:
+	var rows := [[2], [1, 2, 3], [0, 1, 2, 3, 4], [1, 2, 3], [1, 3]]
+	for pass_i in 2:
+		for y in rows.size():
+			for x: int in rows[y]:
+				var p := at + Vector2(x, y)
+				if pass_i == 0:
+					draw_rect(Rect2(p - Vector2.ONE, Vector2(3, 3)), UiSkin.OUTLINE)
+				else:
+					draw_rect(Rect2(p, Vector2.ONE), col if y > 0 else col.lightened(0.4))

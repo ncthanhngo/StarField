@@ -18,9 +18,20 @@ func _init(f: Farm) -> void:
 func use(id: String) -> void:
 	match id:
 		"clinic": clinic()
-		"dinh": farm.dialogue_requested.emit("Bảng tin đình làng", board_text(GameTime.day))
+		"dinh": dinh()
 		"school": _school()
 		_: _home(id)
+
+
+## The đình: the notice board, or the book of offerings for its restoration.
+func dinh() -> void:
+	farm.choice_requested.emit("Đình làng", "Đình đang góp công đức để trùng tu.",
+		[["board", "Xem bảng tin", ""], ["book", "Sổ công đức", ""], ["", "Thôi", ""]],
+		func(k: String) -> void:
+			if k == "board":
+				farm.dialogue_requested.emit("Bảng tin đình làng", board_text(GameTime.day))
+			elif k == "book":
+				farm.bundles_requested.emit())
 
 
 func clinic() -> void:

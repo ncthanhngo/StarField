@@ -36,6 +36,13 @@ var _dialogue: DialogueBox
 var _game_status: Label
 var _menu: GameMenu
 var _chest: ChestPanel
+var _bundles: BundlePanel
+var _lift: MineLiftPanel
+var _boss_bar: HudWidgets.BossBar
+var _buff_row: HBoxContainer
+
+## A floor was picked in the mine lift panel.
+signal lift_chosen(floor_n: int)
 
 ## A villager's line (say) was closed.
 signal dialogue_closed
@@ -55,7 +62,10 @@ func _ready() -> void:
 	_build_messages()
 	_build_panels()
 
-	GameTime.time_changed.connect(func(_d: int, _h: int, _m: int) -> void: _update_clock())
+	GameTime.time_changed.connect(func(_d: int, _h: int, _m: int) -> void:
+		_update_clock()
+		_refresh_buffs())
+	GameState.inventory_changed.connect(_refresh_buffs)
 	GameState.gold_changed.connect(func(_g: int) -> void: _update_gold())
 	GameState.energy_changed.connect(func(_e: int, _m: int) -> void: _update_energy())
 	GameState.health_changed.connect(func(h: int, m: int) -> void: _health.ratio = float(h) / m)
@@ -127,8 +137,8 @@ func toast(text: String) -> void:
 
 
 ## Celebration card for a landed fish.
-func show_catch(id: String, size_cm: int) -> void:
-	_catch_popup.show_fish(id, size_cm)
+func show_catch(id: String, size_cm: int, q := 0) -> void:
+	_catch_popup.show_fish(id, size_cm, q)
 
 
 func set_prompt(text: String) -> void:
@@ -170,6 +180,45 @@ func say(speaker: String, text: String) -> void:
 func open_menu(tab: String) -> void:
 	_open_modal(_menu)
 	_menu.open(tab)
+
+
+## The đình's book of offerings.
+func open_lift(here: int) -> void:
+	_open_modal(_lift)
+	_lift.open(here)
+
+
+## The boss health bar along the top (hp < 0 hides it).
+func set_boss_bar(boss_name: String, hp: int, max_hp: int) -> void:
+	_boss_bar.visible = hp >= 0
+	if hp >= 0:
+		_boss_bar.set_boss(boss_name, hp, max_hp)
+
+
+## Small icons of the food buffs running now, under the clock (tooltip: what and how long).
+func _refresh_buffs() -> void:
+	for c in _buff_row.get_children():
+		c.queue_free()
+	for kind: String in ItemDB.BUFFS:
+		var amount := GameState.buff(kind)
+		if amount <= 0:
+			continue
+		var icon := TextureRect.new()
+		var tex := AtlasTexture.new()
+		var idx: int = ItemDB.BUFFS[kind].icon
+		tex.atlas = ItemDB.ICON_SHEET
+		tex.region = Rect2((idx % 8) * 16, (idx / 8) * 16, 16, 16)
+		icon.texture = tex
+		icon.mouse_filter = Control.MOUSE_FILTER_PASS
+		var left := GameState.buff_minutes_left(kind)
+		icon.tooltip_text = "%s +%d%s · còn %d:%02d" % [ItemDB.BUFFS[kind].name, amount, ItemDB.BUFFS[kind].unit,
+			left / 60, left % 60]
+		_buff_row.add_child(icon)
+
+
+func open_bundles() -> void:
+	_open_modal(_bundles)
+	_bundles.open()
 
 
 func open_chest(placeables: Placeables, cell: Vector2i) -> void:
@@ -280,6 +329,16 @@ func _build_top_bar() -> void:
 	_gold_label = Label.new()
 	_gold_label.add_theme_font_size_override("font_size", UiSkin.FONT_BIG)
 	gold_row.add_child(_gold_label)
+	_buff_row = HBoxContainer.new()
+	_buff_row.alignment = BoxContainer.ALIGNMENT_END
+	_buff_row.add_theme_constant_override("separation", 1)
+	box.add_child(_buff_row)
+
+	_boss_bar = HudWidgets.BossBar.new()
+	_boss_bar.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	_boss_bar.position = Vector2(-HudWidgets.BossBar.WIDTH * 0.5, 4)
+	_boss_bar.visible = false
+	_root.add_child(_boss_bar)
 
 	_energy = HudWidgets.EnergyGauge.new()
 	_energy.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
@@ -357,14 +416,8 @@ func _build_messages() -> void:
 	_game_status.add_theme_constant_override("outline_size", 4)
 	_root.add_child(_game_status)
 
-	var center := CenterContainer.new()
-	center.set_anchors_preset(Control.PRESET_FULL_RECT)
-	center.offset_bottom = -60
-	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_root.add_child(center)
 	_catch_popup = HudWidgets.CatchPopup.new()
-	_catch_popup.custom_minimum_size = Vector2(120, 0)
-	center.add_child(_catch_popup)
+	_root.add_child(_catch_popup)
 
 
 func _make_centered_label(y_from_bottom: float) -> Label:
@@ -385,6 +438,11 @@ func _build_panels() -> void:
 	_dialogue = DialogueBox.new()
 	_menu = GameMenu.new()
 	_chest = ChestPanel.new()
+	_bundles = BundlePanel.new()
+	_lift = MineLiftPanel.new()
+	_lift.chosen.connect(func(n: int) -> void:
+		_close_modal()
+		lift_chosen.emit(n))
 	_shop = ShopPanel.new()
 	_shop.closed.connect(_close_modal)
 	_confirm = PanelContainer.new()
@@ -404,7 +462,7 @@ func _build_panels() -> void:
 	no.pressed.connect(_close_modal)
 	buttons.add_child(no)
 
-	for panel: Control in [_menu, _shop, _confirm, _choice, _dialogue, _chest]:
+	for panel: Control in [_menu, _shop, _confirm, _choice, _dialogue, _chest, _bundles, _lift]:
 		var center := CenterContainer.new()
 		center.set_anchors_preset(Control.PRESET_FULL_RECT)
 		center.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -493,11 +551,19 @@ func _show_tooltip_for(i: int, hide_after: float) -> void:
 		_tooltip.modulate.a = 0.0
 		return
 	var id: String = s.id
-	_tooltip_name.text = ItemDB.get_item_name(id)
-	var price := ItemDB.sell_price(id)
+	var q := GameState.q_of(s)
+	_tooltip_name.text = ItemDB.quality_name(id, q)
+	if q > 0:
+		_tooltip_name.add_theme_color_override("font_color", ItemDB.QUALITY_COLORS[q])
+	else:
+		_tooltip_name.remove_theme_color_override("font_color")
+	var price := ItemDB.sell_price(id, q)
 	match ItemDB.get_type(id):
 		ItemDB.TYPE_TOOL:
-			_tooltip_info.text = "Công cụ"
+			var gear := ItemDB.gear_text(id)
+			_tooltip_info.text = gear if gear != "" else "Công cụ"
+		ItemDB.TYPE_FOOD:
+			_tooltip_info.text = ItemDB.food_text(id) + " · bán %d G" % price
 		ItemDB.TYPE_SEED:
 			_tooltip_info.text = "Hạt giống · bán %d G" % price
 		_:

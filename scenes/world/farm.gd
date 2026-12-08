@@ -21,6 +21,10 @@ signal dialogue_requested(speaker: String, text: String)
 signal choice_requested(title: String, text: String, options: Array, done: Callable)
 ## A placed chest was opened (Placeables).
 signal chest_requested(cell: Vector2i)
+## The đình's book of offerings (BundlePanel).
+signal bundles_requested
+## A mine lift was used: pick a floor (MineLiftPanel, then Mine.ride_lift).
+signal lift_requested
 ## A shop door (or the farm's seed stall) was opened during opening hours.
 signal shop_requested(shop_id: String)
 
@@ -37,6 +41,7 @@ const CHARGE_STEP := 0.35 # seconds per charge level of an upgraded hoe or can
 const REVERTED_WEED_CHANCE := 0.5
 const WEED_SPREAD_GARDEN := 0.03 # daily chance per free garden cell
 const WEED_SPREAD_MEADOW := 0.004 # daily chance per other free grass cell
+const MAGNET_REACH := 2 # cells round the player the magnet ring picks forage from
 
 var map := MapBuilder.new()
 var fx: Fx
@@ -48,6 +53,7 @@ var interior: HouseInterior
 var greenhouse: GreenhouseInterior
 var coop: CoopInterior
 var cave: CaveInterior
+var mine_floor: MineFloor
 var forest: ForestArea
 ## A hoe or can swing being charged (start_charge): tool, cell, t, level; empty otherwise.
 var _charge: Dictionary = {}
@@ -115,7 +121,7 @@ func _ready() -> void:
 	resources.setup(self)
 	for spec in map.resource_spawns + forest.spawns:
 		resources.spawn(spec)
-	resources.cave_cells = cave.rock_cells
+	resources.cave_cells.assign(cave.rock_cells) # a copy: deeper floors replace the field's list, never the room's
 	resources.refill_cave()
 	for cell in greenhouse.beds:
 		greenhouse_beds[cell] = true
@@ -202,6 +208,7 @@ func _process(delta: float) -> void:
 	else:
 		cursor.hide_cursor()
 	_ambient_effects(delta)
+	scenery.tick(delta)
 	town.refresh(GameTime.day, GameTime.get_day_hour(), zone == "town")
 	neighbour.refresh(GameTime.get_day_hour(), zone == "farm")
 	if _mail_day != GameTime.day:
@@ -211,6 +218,7 @@ func _process(delta: float) -> void:
 	if _open_chest.x != -9999 and not GameState.ui_open:
 		placeables.set_open(_open_chest, false)
 		_open_chest = Vector2i(-9999, -9999)
+	player.on_ice = mine.on_ice()
 	var winter := GameTime.season() == "winter"
 	if _ice.visible != winter:
 		_ice.visible = winter
@@ -297,7 +305,10 @@ func _on_player_action(interact: bool) -> void:
 	if plots.has(cell) and is_ripe(cell):
 		harvest(cell)
 		return
-	tools.use(GameState.selected_id(), cell)
+	var held := GameState.selected_id()
+	if ItemDB.is_weapon(held) and not tools.swing_ready(held):
+		return # still recovering from the last swing
+	tools.use(held, cell)
 
 
 # --- farming state ---------------------------------------------------------
@@ -406,8 +417,13 @@ func harvest(cell: Vector2i) -> void:
 		Sfx.play("error")
 		return
 	var amount: int = data.yield * (2 if Progress.double_harvest() else 1)
-	GameState.add_item(data.produce, amount)
-	GameState.notify("+%d %s" % [amount, ItemDB.get_item_name(data.produce)])
+	# One crop of rolled quality; the extra yield is normal (as in Stardew).
+	var q := ItemDB.crop_quality(_rng, Progress.level("farming"))
+	var lost := GameState.add_item(data.produce, 1, q) + GameState.add_item(data.produce, amount - 1)
+	if lost > 0:
+		GameState.notify("Túi đầy! Rơi mất %d %s." % [lost, ItemDB.get_item_name(data.produce)])
+	else:
+		GameState.notify("+%d %s" % [amount, ItemDB.quality_name(data.produce, q)])
 	fx.fly_item(ItemDB.get_icon(data.produce), cell_center(cell) + Vector2(0, -4), player, "+%d" % amount)
 	Progress.add_stat("harvested", amount)
 	Progress.add_xp("farming", 3 + roundi(ItemDB.get_item(data.produce).sell / 8.0))
@@ -518,11 +534,17 @@ func is_frozen(cell: Vector2i) -> bool:
 
 
 ## Rain waters every outdoor plot (the greenhouse is watered anyway).
+## Morning watering that needs no can: rain waters every outdoor plot, and the windmill
+## (once the đình's Gian Ruộng Vườn is restored) waters the fenced garden.
 func apply_weather() -> void:
-	if GameTime.weather != "rain":
+	var rain := GameTime.weather == "rain"
+	var windmill := Progress.room_unlocked("ruong_vuon")
+	if not rain and not windmill:
 		return
 	for cell: Vector2i in plots:
-		if not greenhouse_beds.has(cell) and not plots[cell].watered:
+		if greenhouse_beds.has(cell) or plots[cell].watered:
+			continue
+		if rain or map.garden.has(cell):
 			water_cell(cell)
 
 
@@ -563,6 +585,11 @@ func go_to(target: String) -> void:
 		var z: Zone = zones[target]
 		var facing: Vector2i = {"forest": Vector2i.RIGHT, "town": Vector2i.DOWN}.get(target, Vector2i.UP)
 		_set_zone(target, z.entry_spot, facing)
+
+
+## The mine moves the player between its floors (the cave room and the MineFloor zone).
+func enter_mine_zone(target: String, spot: Vector2) -> void:
+	_set_zone(target, spot, Vector2i.DOWN)
 
 
 func _set_zone(target: String, spot: Vector2, facing: Vector2i) -> void:
@@ -669,7 +696,7 @@ func _fit_camera() -> void:
 	var cam: Camera2D = player.get_node("Camera2D")
 	var area := Rect2(Vector2.ZERO, Vector2(MapBuilder.SIZE * TILE))
 	var z: Zone = zones.get(zone)
-	if z != null and z.outdoor:
+	if z != null and (z.outdoor or z is MineFloor):
 		area = z.bounds
 	elif z != null:
 		var view := get_viewport_rect().size / cam.zoom
@@ -712,6 +739,7 @@ func _build_zones() -> void:
 	greenhouse = GreenhouseInterior.new()
 	coop = CoopInterior.new()
 	cave = CaveInterior.new()
+	mine_floor = MineFloor.new()
 	forest = ForestArea.new()
 	town = TownArea.new()
 	ferry = FerryArea.new()
@@ -722,7 +750,7 @@ func _build_zones() -> void:
 		var room := ShopInterior.new(id)
 		town.shop_rooms[id] = room
 		rooms.append(room)
-	for z: Zone in [interior, greenhouse, coop, cave, forest, town, ferry, islet, sea_isle] + rooms:
+	for z: Zone in [interior, greenhouse, coop, cave, mine_floor, forest, town, ferry, islet, sea_isle] + rooms:
 		zones[z.zone_id] = z
 		add_child(z)
 		move_child(z, entities.get_index())
@@ -909,8 +937,12 @@ func _on_player_stepped(feet: Vector2) -> void:
 	var cell := Vector2i(floori(feet.x / TILE), floori((feet.y - 2.0) / TILE))
 	if zone == "farm" and neighbour.is_near(feet) and not Progress.next_heart_event(true).is_empty():
 		neighbour_scene_ready.emit()
-	if zone == "cave":
+	if GameState.has_ring("nhan_nam_cham"):
+		_magnet(cell)
+	if zone == "cave" or zone == "mine":
 		Sfx.play("step_stone")
+		if zone == "mine" and mine.on_ice():
+			fx.sparkle(feet, 1)
 	elif inside or map.bridge_cells.has(cell):
 		Sfx.play("step_wood")
 	elif GameTime.season() == "winter":
@@ -942,6 +974,15 @@ func _ambient_effects(delta: float) -> void:
 	var dist: float = maxf(0.0, maxf(map.river_top[col] - row, row - map.river_bottom[col]))
 	var river := clampf(1.0 - dist / 8.0, 0.0, 1.0) if zone == "farm" else 0.0
 	Sfx.set_ambience(river, day_cycle.night, inside)
+
+
+## Nhẫn nam châm: forage within MAGNET_REACH cells of the player's feet is picked up.
+func _magnet(at: Vector2i) -> void:
+	for dy in range(-MAGNET_REACH, MAGNET_REACH + 1):
+		for dx in range(-MAGNET_REACH, MAGNET_REACH + 1):
+			var c := at + Vector2i(dx, dy)
+			if forage.at(c) != "":
+				forage.collect(c)
 
 
 func after(seconds: float, callback: Callable) -> void:

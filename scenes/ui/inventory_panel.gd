@@ -5,6 +5,7 @@ extends PanelContainer
 var _slots: Array[ItemSlot] = []
 var _picked := -1
 var _name_label: Label
+var _grid: GridContainer
 
 
 func _ready() -> void:
@@ -18,12 +19,8 @@ func _ready() -> void:
 	grid.add_theme_constant_override("h_separation", 2)
 	grid.add_theme_constant_override("v_separation", 2)
 	box.add_child(grid)
-	for i in GameState.INVENTORY_SIZE:
-		var slot := ItemSlot.new(i)
-		slot.clicked.connect(_on_slot_clicked)
-		slot.mouse_entered.connect(_show_name.bind(i))
-		grid.add_child(slot)
-		_slots.append(slot)
+	_grid = grid
+	_build_slots()
 	_name_label = Label.new()
 	_name_label.text = " "
 	box.add_child(_name_label)
@@ -34,7 +31,18 @@ func _ready() -> void:
 	GameState.inventory_changed.connect(_refresh)
 
 
+## One slot per bag slot (the bag widens when the village fund is complete).
+func _build_slots() -> void:
+	while _slots.size() < GameState.slots.size():
+		var slot := ItemSlot.new(_slots.size())
+		slot.clicked.connect(_on_slot_clicked)
+		slot.mouse_entered.connect(_show_name.bind(_slots.size()))
+		_grid.add_child(slot)
+		_slots.append(slot)
+
+
 func open() -> void:
+	_build_slots()
 	_picked = -1
 	_refresh()
 	show()
@@ -57,8 +65,8 @@ func _show_name(i: int) -> void:
 	if s == null:
 		_name_label.text = " "
 		return
-	var price := ItemDB.sell_price(s.id)
-	_name_label.text = ItemDB.get_item_name(s.id) + ("  (bán %d G)" % price if price > 0 else "")
+	var price := ItemDB.sell_price(s.id, GameState.q_of(s))
+	_name_label.text = ItemDB.quality_name(s.id, GameState.q_of(s)) + ("  (bán %d G)" % price if price > 0 else "")
 
 
 func _refresh() -> void:

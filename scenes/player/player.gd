@@ -10,17 +10,23 @@ signal stepped(feet: Vector2)
 ## LimeZu character sheet: row 1 = idle, row 2 = walk; 6 frames per direction
 ## in the order right, up, left, down.
 const SHEET: Texture2D = preload("res://assets/limezu/farmer.png")
+## The player's own look, same layout as SHEET (villagers keep recolouring SHEET).
+const PLAYER_SHEET: Texture2D = preload("res://assets/sprites/player_girl.png")
 const FRAME_SIZE := Vector2i(16, 32)
 const FRAMES_PER_DIR := 6
 const ANIM_ROWS := {"idle": 1, "walk": 2}
 const DIR_INDEX := {Vector2i.RIGHT: 0, Vector2i.UP: 1, Vector2i.LEFT: 2, Vector2i.DOWN: 3}
 const TILE := 16
 const STEP_DISTANCE := 15.0
+## On mine ice the player keeps sliding: velocity eases toward the input this fast (1/s).
+const ICE_GRIP := 3.0
 
 @export var speed := 80.0
 
 ## Last movement direction; picks the tile in front of the player.
 var facing := Vector2i.DOWN
+## Standing on mine ice (Farm sets it each frame).
+var on_ice := false
 
 var _step_accum := 0.0
 var _tool: ToolSwing
@@ -30,18 +36,19 @@ var _tool: ToolSwing
 
 
 func _ready() -> void:
-	sprite.sprite_frames = build_frames(SHEET)
+	sprite.sprite_frames = build_frames(PLAYER_SHEET)
 	_play_anim(false)
 	FxTextures.add_shadow(self, 14.0)
 	_tool = ToolSwing.new()
 	add_child(_tool)
 
 
-func _physics_process(_delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	var input := Vector2.ZERO
 	if not GameState.is_input_locked():
 		input = Input.get_vector("move_left", "move_right", "move_up", "move_down")
-	velocity = input * speed * (0.6 if GameState.is_exhausted() else 1.0)
+	var want := input * (speed + GameState.speed_bonus()) * (0.6 if GameState.is_exhausted() else 1.0)
+	velocity = velocity.lerp(want, clampf(ICE_GRIP * delta, 0.0, 1.0)) if on_ice else want
 	if input != Vector2.ZERO:
 		facing = _to_cardinal(input)
 	_play_anim(input != Vector2.ZERO)

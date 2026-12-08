@@ -6,6 +6,8 @@ extends StaticBody2D
 
 const BOULDER_TEX: Texture2D = preload("res://assets/sprites/boulder.png")
 const CAVE_ROCKS_TEX: Texture2D = preload("res://assets/sprites/cave_rocks.png")
+const CAVE_ROCK_FRAMES := 9 # cave_rocks.png: plain, copper, coal, quartz, amethyst, iron, gold, gem, tinh kim
+const BIG_VEINS_TEX: Texture2D = preload("res://assets/sprites/mine_big_veins.png") # 3 x 32x16
 const TWIG_TEX: Texture2D = preload("res://assets/sprites/twig.png")
 const LARGE_STUMP_TEX: Texture2D = preload("res://assets/sprites/large_stump.png")
 const SWAY_SHADER: Shader = preload("res://scenes/fx/sway.gdshader")
@@ -17,12 +19,13 @@ var spec: Dictionary = {}
 var sprite := Sprite2D.new()
 
 
-## spec: {"kind", "foot", "cells", "footprint", optional "tex" (DecorCatalog file), "trunk_w"}.
+## spec: {"kind", "foot", "cells", "footprint", optional "tex" (DecorCatalog file), "trunk_w",
+## "hp_mult" (mine rocks are tougher deeper: MineDB.rock_hp_mult)}.
 func setup(resource_spec: Dictionary) -> void:
 	spec = resource_spec
 	kind = spec.kind
 	var data := WorldDB.resource(kind)
-	max_hp = data.hp
+	max_hp = maxi(roundi(data.hp * spec.get("hp_mult", 1.0)), 1)
 	hp = max_hp
 	name = kind.to_pascal_case()
 	position = spec.foot
@@ -44,9 +47,15 @@ func setup(resource_spec: Dictionary) -> void:
 			sprite.texture = TWIG_TEX
 			body = Rect2(-5, -6, 10, 5)
 			shadow = 0.0
-		"cave_rock", "copper_rock", "coal_rock", "quartz_rock", "amethyst_rock", "iron_rock", "gold_rock":
+		_ when data.has("big"):
+			sprite.texture = BIG_VEINS_TEX
+			sprite.hframes = 3
+			sprite.frame = data.big
+			body = Rect2(-14, -7, 28, 6)
+			shadow = 28.0
+		_ when data.has("frame"):
 			sprite.texture = CAVE_ROCKS_TEX
-			sprite.hframes = 7
+			sprite.hframes = CAVE_ROCK_FRAMES
 			sprite.frame = data.frame
 			body = Rect2(-6, -7, 12, 6)
 			shadow = 14.0

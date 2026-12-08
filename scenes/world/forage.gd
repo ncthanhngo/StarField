@@ -1,8 +1,9 @@
 class_name Forage
 extends Node
 ## Wild things to pick up: each morning a few of the season's forage items (ItemDB.FORAGE)
-## turn up on free meadow grass on the farm and in the forest. The action button picks
-## the one in front of the player. A new season clears what is left of the old one.
+## turn up in each region: free meadow grass on the farm, the forest, and shore sand.
+## The action button picks the one in front of the player. A new season clears what is
+## left of the old one.
 
 const FARM_DAILY := 2
 const FOREST_DAILY := 4
@@ -10,14 +11,16 @@ const FARM_MAX := 6
 const FOREST_MAX := 14
 const SHORE_DAILY := 5
 const SHORE_MAX := 14
-const SHORE_POOL := ["vo_so", "vo_so", "con_hen"]
 
-var items: Dictionary = {} # cell -> {"id": String, "node": Sprite2D, "forest": bool}
+var items: Dictionary = {} # cell -> {"id": String, "node": Sprite2D, "region": String}
 var _farm: Farm
 var _forest_cells: Array[Vector2i] = []
 ## Sand at the ferry landing and round the islet: shells and clams wash up there all year.
 var shore_cells: Array[Vector2i] = []
 var _rng := RandomNumberGenerator.new()
+## Day the watchtower was used: the farm's forage glows until that day ends.
+var highlight_day := -1
+var _glow_t := 0.0
 
 
 func setup(farm: Farm, forest_cells: Array[Vector2i]) -> void:
@@ -25,6 +28,23 @@ func setup(farm: Farm, forest_cells: Array[Vector2i]) -> void:
 	_forest_cells = forest_cells
 	_rng.seed = 6161
 	grow(GameTime.season())
+
+
+## The watchtower: makes today's forage on the farm glow. Returns how many there are.
+func highlight_farm() -> int:
+	highlight_day = GameTime.day
+	return items.values().filter(func(f: Dictionary) -> bool: return f.region == "farm").size()
+
+
+func _process(delta: float) -> void:
+	var on := highlight_day == GameTime.day
+	if not on and _glow_t == 0.0:
+		return
+	_glow_t = _glow_t + delta if on else 0.0
+	var glow := 1.0 + 0.7 * (0.5 + 0.5 * sin(_glow_t * 5.0)) if on else 1.0
+	for f: Dictionary in items.values():
+		if f.region == "farm":
+			(f.node as Sprite2D).modulate = Color(glow, glow, glow * 0.8)
 
 
 func at(cell: Vector2i) -> String:
@@ -40,11 +60,10 @@ func on_new_day(season: String, new_season: bool) -> void:
 
 
 func grow(season: String) -> void:
-	var pool: Array = ItemDB.FORAGE[season]
-	_scatter(_farm_cells(), FARM_DAILY, FARM_MAX, pool, false)
+	_scatter(_farm_cells(), FARM_DAILY, FARM_MAX, "farm", season)
 	_scatter(_forest_cells.filter(func(c: Vector2i) -> bool: return _farm.resources.at(c) == null),
-		FOREST_DAILY, FOREST_MAX, pool, true)
-	_scatter(shore_cells.duplicate(), SHORE_DAILY, SHORE_MAX, SHORE_POOL, true)
+		FOREST_DAILY, FOREST_MAX, "forest", season)
+	_scatter(shore_cells.duplicate(), SHORE_DAILY, SHORE_MAX, "shore", season)
 
 
 ## Picks up the forage on `cell`. Returns false when there is none.
@@ -57,31 +76,34 @@ func collect(cell: Vector2i) -> bool:
 		Sfx.play("error")
 		return true
 	var count := 2 if Progress.double_forage() else 1
-	GameState.add_item(id, count)
+	var q := ItemDB.forage_quality(_rng, Progress.level("foraging"), Progress.has("botanist"))
+	if GameState.add_item(id, count, q) > 0:
+		GameState.notify("Túi đồ đã đầy!")
 	_farm.fx.fly_item(ItemDB.get_icon(id), _farm.cell_center(cell), _farm.player, "+%d %s" % [count,
-		ItemDB.get_item_name(id)])
+		ItemDB.quality_name(id, q)])
 	_take(cell)
 	_farm.player.play_use_animation()
 	Sfx.play("harvest")
 	Progress.add_stat("forage", count)
+	Progress.note_found(id, count)
 	Progress.add_xp("foraging", 7)
 	return true
 
 
-func place(cell: Vector2i, id: String, forest: bool) -> void:
+func place(cell: Vector2i, id: String, region: String) -> void:
 	var s := Sprite2D.new()
 	s.texture = ItemDB.get_icon(id)
 	s.position = _farm.cell_center(cell) + Vector2(0, 2)
 	s.offset = Vector2(0, -6)
 	_farm.entities.add_child(s)
 	FxTextures.add_shadow(s, 9.0)
-	items[cell] = {"id": id, "node": s, "forest": forest}
+	items[cell] = {"id": id, "node": s, "region": region}
 
 
 func save_state() -> Array:
 	var out: Array = []
 	for cell: Vector2i in items:
-		out.append([cell, items[cell].id, items[cell].forest])
+		out.append([cell, items[cell].id, items[cell].region])
 	return out
 
 
@@ -89,7 +111,10 @@ func load_state(saved: Array) -> void:
 	for cell: Vector2i in items.keys():
 		_take(cell)
 	for f: Array in saved:
-		place(f[0], f[1], f[2])
+		var region: Variant = f[2]
+		if region is bool: # older saves: true = forest or shore, false = farm
+			region = ("shore" if f[1] in ["vo_so", "con_hen"] else "forest") if region else "farm"
+		place(f[0], f[1], region)
 
 
 func _take(cell: Vector2i) -> void:
@@ -97,17 +122,18 @@ func _take(cell: Vector2i) -> void:
 	items.erase(cell)
 
 
-func _scatter(cells: Array, daily: int, cap: int, pool: Array, forest: bool) -> void:
+func _scatter(cells: Array, daily: int, cap: int, region: String, season: String) -> void:
+	var pool := ItemDB.forage_pool(region, season)
 	var have := 0
 	for f: Dictionary in items.values():
-		if f.forest == forest and (f.id in SHORE_POOL) == (pool == SHORE_POOL):
+		if f.region == region:
 			have += 1
 	for i in mini(daily, cap - have):
 		if cells.is_empty():
 			return
 		var cell: Vector2i = cells.pop_at(_rng.randi() % cells.size())
 		if not items.has(cell):
-			place(cell, pool[_rng.randi() % pool.size()], forest)
+			place(cell, ItemDB.pick_weighted(_rng, pool), region)
 
 
 ## Free grass on the farm: tillable, not soil, weeds, rocks or trees.

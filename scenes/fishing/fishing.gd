@@ -6,14 +6,14 @@ extends Node2D
 ## power bar are drawn here in world space.
 
 ## Emitted when a fish is landed and fits in the bag; size in centimetres (presentation only).
-signal fish_caught(id: String, size_cm: int)
+signal fish_caught(id: String, size_cm: int, q: int)
 
 enum State { IDLE, CASTING, WAITING, BITE, MINIGAME, CHARGING }
 
 const CAST_RANGE := 6 # cells in front of the player at full power
 const CHARGE_SPEED := 0.85 # power bar sweeps 0 -> 1 -> 0 this many times per second
 const ENERGY_CAST := 20
-const BITE_WINDOW := 1.3
+const BITE_WINDOW := 1.0
 const WAIT_RANGE := Vector2(1.5, 5.0)
 const ALERT_REGION := Rect2(32, 128, 16, 16) # "!" bubble in objects.png
 
@@ -25,6 +25,7 @@ var rng := RandomNumberGenerator.new()
 var _bobber := Vector2.ZERO
 var _cast_from := Vector2.ZERO
 var _cast_to := Vector2.ZERO
+var _target_cell := Vector2i.ZERO # water cell the bobber lands on
 var _timer := 0.0
 var _anim_t := 0.0
 var _fish: Dictionary = {}
@@ -91,6 +92,7 @@ func try_cast(power := 1.0) -> void:
 	_show_rod()
 	Sfx.play("cast")
 	var feet := player.global_position
+	_target_cell = target
 	_cast_to = farm.cell_center(target)
 	_reach = clampf((feet.distance_to(_cast_to) / 16.0 - 1.0) / (CAST_RANGE - 1.0), 0.0, 1.0)
 	if _tween:
@@ -185,11 +187,20 @@ func _set_cast_progress(t: float) -> void:
 func _on_landed() -> void:
 	state = State.WAITING
 	_timer = rng.randf_range(WAIT_RANGE.x, WAIT_RANGE.y)
-	_fish = ItemDB.roll_fish(rng, _reach + Progress.rare_fish_bonus(), {"town": "pond", "forest": "falls", "islet": "islet", "sea_isle": "sea"}.get(farm.zone, "river"))
+	_fish = ItemDB.roll_fish(rng, _reach + Progress.rare_fish_bonus(), water_place(), GameTime.season(),
+		GameTime.weather, GameTime.get_day_hour())
 	_ripple_timer = 0.4
 	Sfx.play("splash")
 	farm.fx.splash(_bobber)
 	farm.water_fx.lure(_bobber)
+
+
+## Which waters the bobber is in (ItemDB.FISH "where"): on the farm, the streams and the
+## mill pond (high ground) are river water and the shore below is the bay.
+func water_place() -> String:
+	if farm.zone == "farm":
+		return "river" if farm.map.creek_cells.has(_target_cell) else "bay"
+	return {"town": "pond", "forest": "falls", "islet": "islet", "sea_isle": "sea"}.get(farm.zone, "river")
 
 
 func _start_bite() -> void:
@@ -204,18 +215,20 @@ func _start_bite() -> void:
 	tw.tween_property(alert, "scale", Vector2.ONE, 0.35).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
 
 
-func _on_minigame_finished(success: bool) -> void:
+func _on_minigame_finished(success: bool, perfect := false) -> void:
 	if success:
 		var id: String = _fish.id
-		if GameState.add_item(id, 1) > 0:
+		var size_cm := ItemDB.roll_fish_size(id, rng, _reach)
+		var q := ItemDB.fish_quality(id, size_cm, perfect, Progress.level("fishing"))
+		if GameState.add_item(id, 1, q) > 0:
 			GameState.notify("Túi đầy! %s đã nhảy về sông." % ItemDB.get_item_name(id))
 		else:
-			GameState.notify("Bắt được %s! Giá bán: %d Gold" % [ItemDB.get_item_name(id), ItemDB.sell_price(id)])
+			GameState.notify("Bắt được %s! Giá bán: %d Gold" % [ItemDB.quality_name(id, q), ItemDB.sell_price(id, q)]
+				+ (" · Kéo hoàn hảo!" if perfect else ""))
 			farm.fx.splash(_bobber, 14)
 			farm.fx.fly_item(ItemDB.get_icon(id), _bobber, player)
-			var size_cm := ItemDB.roll_fish_size(id, rng, _reach)
-			Progress.note_fish(id, size_cm)
-			fish_caught.emit(id, size_cm)
+			Progress.note_fish(id, size_cm, q)
+			fish_caught.emit(id, size_cm, q)
 			Progress.add_stat("fish")
 			if id == "fish_golden":
 				Progress.add_stat("golden_fish")
