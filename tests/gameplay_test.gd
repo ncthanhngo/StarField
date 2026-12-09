@@ -212,7 +212,7 @@ func _run() -> void:
 	check(fishing.state == 0, "missing the bite window loses the fish")
 
 	player.global_position = farm.cell_center(farm.map.garden_cleared.position)
-	player.face(Vector2i.UP)
+	player.face(Vector2i.DOWN) # the pool lies just north of the field
 	await frames(2)
 	fishing.try_cast()
 	check(fishing.state == 0, "cannot cast away from water")
@@ -498,9 +498,9 @@ func _test_world(main: Node, farm, gs) -> void:
 	for z in ["greenhouse", "coop", "barn", "town", "sea_isle"]:
 		check(reach.has(_cell_of(map.return_spots[z])), "path from the house to the %s" % z)
 	var levels := {}
-	for id in ["coop", "house", "barn"]:
+	for id in ["cave", "house", "coop"]:
 		levels[map.layout.height(map.marker(id))] = true
-	check(levels.size() == 3, "house, coop and barn stand on three levels of the farm")
+	check(levels.size() == 3, "the cave plateau, the house and the coop meadow lie on three levels")
 	var house_door: Vector2 = map.return_spots["house"]
 	var coop_foot := Vector2(map.marker("coop") * 16)
 	var barn_foot := Vector2(map.marker("barn") * 16)

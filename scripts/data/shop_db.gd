@@ -53,7 +53,7 @@ const SERVICES := {
 	"upgrade_coop": {"name": "Nâng cấp chuồng gà", "icon": "egg", "price": 4000, "materials": {"wood": 150},
 		"building": "coop2", "chapter": 1, "info": "8 ổ đẻ, nuôi thêm được vịt. Xong sau 3 ngày"},
 	"build_barn": {"name": "Xây chuồng lớn", "icon": "sua_bo", "price": 6000, "materials": {"wood": 300, "stone": 100},
-		"building": "barn", "chapter": 2, "info": "Trên đồi phía Tây Bắc. Nuôi 8 con bò, dê. Xong sau 3 ngày"},
+		"building": "barn", "chapter": 2, "info": "Ở góc Tây Bắc, dưới chân vách. Nuôi 8 con bò, dê. Xong sau 3 ngày"},
 	"house1": {"name": "Nâng cấp nhà: bếp", "icon": "fish_rice", "price": 10000, "materials": {"wood": 300},
 		"building": "house1", "chapter": 2, "info": "Gian bếp: nấu được món mới, bấm vào bếp để mở Món ăn. Xong sau 3 ngày"},
 	"house2": {"name": "Nâng cấp nhà: hầm và gian thờ", "icon": "thung_u", "price": 30000, "materials": {"go_lim": 150},

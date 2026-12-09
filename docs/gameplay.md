@@ -23,15 +23,15 @@ Gợi ý ở cuối màn hình: vật tương tác trước mặt ("[E] …"), c
 
 Bố cục vẽ trong hai ảnh `assets/maps/farm_kind.png` (loại ô + điểm đánh dấu công trình) và `farm_height.png` (độ cao 0–3), mỗi pixel là một ô (`scripts/data/farm_layout.gd`). `scenes/world/map_builder.gd` dựng bản đồ theo hai ảnh đó; cây và trang trí rải theo seed cố định, nên lần nào mở cũng giống nhau.
 
-Bố cục kiểu "trang trại châu thổ": hai con sông từ rừng đổ ra biển, các nhánh sông chia vùng giữa thành nhiều đảo nối bằng cầu gỗ; các bậc đất ngăn bằng vách đá, nối bằng bậc thang đá. Chỉ có ba công trình, mỗi cái một dáng, đứng ở ba độ cao khác nhau và quay cửa ba hướng: nhà chính (cửa hướng Nam), chuồng gà (cửa ở đầu hồi phía Đông), chuồng bò (cửa đôi ở đầu hồi phía Tây). Chuồng gà và chuồng bò vẽ góc nhìn chéo, thấy cả mặt trước và đầu hồi (`tools/farm_building_art.gd`).
+Bố cục kiểu "trang trại châu thổ": hai con sông từ rừng đổ ra biển, các nhánh sông chia vùng giữa thành nhiều đảo nối bằng cầu gỗ; các bậc đất ngăn bằng vách đá, nối bằng bậc thang đá. Chỉ có ba công trình, mỗi cái một dáng, đặt ở ba góc khác nhau và quay cửa ba hướng: nhà chính (cửa hướng Nam), chuồng gà (cửa ở đầu hồi phía Đông), chuồng bò (cửa đôi ở đầu hồi phía Tây). Chuồng gà và chuồng bò vẽ góc nhìn chéo, thấy cả mặt trước và đầu hồi (`tools/farm_building_art.gd`).
 
-- **Rừng (trên cùng):** dải rừng rậm không chặt được chạy suốt mép Bắc, dưới là vách đá. Hai con sông đổ thác từ rừng xuống, chảy dọc trang trại ra biển.
-- **Đồi chuồng bò (Tây Bắc, bậc 2):** lô đất chuồng bò trên đồi (xây ở Xưởng Mộc từ chương 2); cửa đôi ở đầu hồi phía Tây, lối đi vòng bên trái rồi xuống bậc thang đá.
+- **Rừng (trên cùng):** dải rừng rậm không chặt được chạy suốt mép Bắc, dưới là vách đá. Sông Tây chảy ra từ chân vách, sông Đông đổ thác từ rừng xuống rồi chảy chéo về phía Tây Nam; cả hai rộng, uốn qua trang trại rồi đổ ra biển.
+- **Chuồng bò (góc Tây Bắc):** lô đất chuồng bò dưới chân vách (xây ở Xưởng Mộc từ chương 2); cửa đôi ở đầu hồi phía Tây, lối đi vòng phía Nam xuống đường chính.
 - **Đồng cỏ phía Tây (bậc 1):** đất trống nhiều cây. Cuối đường có tảng đá kẹt giữa bụi rậm chắn **lối ra Rừng Thông**: phải đập đá mới đi được.
 - **Vùng giữa (bậc 1), chia bởi các nhánh sông, nối bằng cầu gỗ:**
   - Bờ nhà kính: nhà kính đổ nát phía trên bên trái: kính vỡ, khung mục, cửa đóng ván. Xưởng Mộc Gió Tây nhận sửa (5.000G, 200 gỗ, 100 đá, xong sau 3 ngày); sửa xong mới vào được.
-  - Đảo nhà: nhà gỗ mái đỏ dưới chân vách, giếng nước, hộp thư và hòm bán hàng quanh sân trước. Ra khỏi nhà thì đứng trên bậc đá trước cửa; sân trước cửa không có cây đá. Đường chính chạy ngang trước sân, từ lối ra Rừng ở mép Tây tới lối ra Làng ở mép Đông.
-  - Đảo trống bên trái và đảo ruộng phía dưới (qua cầu trước nhà). Trên đảo ruộng có một mảnh đất nhỏ đã dọn sẵn. Phần còn lại của trang trại phủ cây chặt lấy gỗ, đá, cành khô, gốc cây và cỏ dại; không có vườn rào, người chơi tự chọn chỗ dọn và trồng.
+  - Bán đảo nhà: nhà gỗ mái đỏ giữa vườn cây, nối liền bờ nhà kính phía trên; giếng nước, hộp thư và hòm bán hàng quanh sân trước, hồ nước ngay dưới đường. Ra khỏi nhà thì đứng trên bậc đá trước cửa; sân trước cửa không có cây đá. Đường chính chạy ngang trước sân, từ lối ra Rừng ở mép Tây tới lối ra Làng ở mép Đông.
+  - Đảo trống bên trái (giữa sông Tây và hai nhánh) và đảo ruộng phía dưới (qua cầu gỗ dài trước nhà). Trên đảo ruộng có một mảnh đất nhỏ đã dọn sẵn. Phần còn lại của trang trại phủ cây chặt lấy gỗ, đá, cành khô, gốc cây và cỏ dại; không có vườn rào, người chơi tự chọn chỗ dọn và trồng.
   - Vài gốc cây lớn (2×2 ô) rải trên trang trại. Rìu thường không chặt nổi, cần Rìu đồng.
 - **Cao nguyên Đông Bắc (bậc 2):** cửa hang (lối vào mỏ) ở vách trên, một tảng đá lớn chắn ngay cửa; lên bằng bậc thang đá.
 - **Bậc giữa phía Đông (bậc 1):** cây đa; đường chính đi tiếp ra mép Đông: lối ra **Xóm Trăng Non**.
