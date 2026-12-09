@@ -1,7 +1,7 @@
 ---
 title: "Lộ trình hai năm: tám mùa, tám chương, nội dung mới để người chơi không hết việc trước cuối năm 2"
 description: "Kế hoạch màn chơi theo lịch trong game. Một chuỗi 8 chương (mỗi mùa một chương) làm xương sống, cộng nội dung mới có nhịp chậm (chuồng lớn, máy chế biến, cây ăn quả, nhà truyền thống, chợ phiên, dân làng mới, nâng cấp nhà). Có bài test đo ngày sớm nhất có thể xong game."
-status: in-progress
+status: completed
 priority: P1
 effort: 69h
 branch: main
@@ -92,14 +92,14 @@ Luật kèm theo:
 | 1 | Hệ chương cốt truyện: `ProgressionDB` (chương, điều kiện, khóa mùa), trang Nhiệm vụ trong sổ tay, thư đầu mùa, **test đo ngày sớm nhất** | 6h | — | completed |
 | 2 | Cân bằng lại nội dung có sẵn theo lộ trình: quà 2 lần/tuần, sự kiện 8 và 10 tim, thành tựu năm 2 | 4h | 1 | completed |
 | 3 | Chuồng lớn (bò, dê), nâng cấp chuồng gà, vịt | 8h | 1 | completed |
-| 4 | Máy chế biến (chum mắm, vò rượu nếp, nồi đường, lò sấy), hầm ủ và đồ hảo hạng | 8h | 3 | pending |
+| 4 | Máy chế biến (chum mắm, vò rượu nếp, nồi đường, lò sấy), hầm ủ và đồ hảo hạng | 8h | 3 | completed |
 | 5 | Cây ăn quả (6 loại) và tổ ong | 6h | 1 | completed |
 | 6 | Nhà truyền thống: 40 cổ vật, nguồn rơi, quà mỗi mốc 10 món | 7h | 1 | completed |
-| 7 | Chợ phiên Chủ nhật và bảng đơn hàng ở đình | 6h | 1, 4 | pending |
-| 8 | Ba dân làng mới ở năm 2 và chương 5–8 | 10h | 1, 2 | pending |
-| 9 | Nâng cấp nhà (bếp nấu ăn, gian thờ, hầm) | 6h | 4 | pending |
-| 10 | Bình bầu nông hộ tiêu biểu cuối năm 2, cảnh Tết năm 3, chơi tiếp sau khi kết | 4h | 1–9 | pending |
-| 11 | Test, cân bằng kinh tế, cập nhật `docs/gameplay.md` | 4h | 1–10 | pending |
+| 7 | Chợ phiên Chủ nhật và bảng đơn hàng ở đình | 6h | 1, 4 | completed |
+| 8 | Ba dân làng mới ở năm 2 và chương 5–8 | 10h | 1, 2 | completed |
+| 9 | Nâng cấp nhà (bếp nấu ăn, gian thờ, hầm) | 6h | 4 | completed |
+| 10 | Bình bầu nông hộ tiêu biểu cuối năm 2, cảnh Tết năm 3, chơi tiếp sau khi kết | 4h | 1–9 | completed |
+| 11 | Test, cân bằng kinh tế, cập nhật `docs/gameplay.md` | 4h | 1–10 | completed |
 
 Thứ tự gợi ý: 1 → 2 → (3, 5, 6 song song) → 4 → (7, 9) → 8 → 10 → 11. Phase 1 và 2 tự nó đã đẩy game ra khỏi năm 1, nên làm trước và kiểm bằng test đo nhịp.
 
@@ -120,6 +120,16 @@ Thứ tự gợi ý: 1 → 2 → (3, 5, 6 song song) → 4 → (7, 9) → 8 → 
 - Test: `tests/year2_content_test.gd` (85 kiểm tra).
 
 Ngày mở sớm nhất của 8 chương (`ProgressionDB.earliest_days`): 1, 29, 57, 85, 113, 141, 169, 197. Chương 8 mở sớm nhất Đông 1 năm 2. Điểm kết ở phase 10 là Đông 28 năm 2 (ngày 224).
+
+## Đã làm (phase 4, 7, 8, 9, 10, 11, 2026-12-09)
+
+- **Phase 4, máy chế biến:** chum mắm, vò rượu, nồi đường (sau chương 3), lò sấy (mốc 10 cổ vật), máy phô mai (có chuồng lớn), thùng ủ (có hầm). Chỉ đồ ủ trong hầm lên hảo hạng (×2). Chương 4 thêm "làm 10 món chế biến", chương 7 thêm "ủ một món hảo hạng".
+- **Phase 9, nâng cấp nhà:** bếp (sau chương 2, 4 món mới), gian thờ + hầm (sau chương 6, cần gỗ lim từ gốc lớn), nhà ngói (sau chương 8).
+- **Phase 7:** bảng đơn hàng ở đình (3 đơn/tuần, sau chương 1), chợ phiên Chủ nhật (sau chương 4, chương 5 thêm "bán 4 phiên"), giải lễ hội và câu đố khác từ năm 2.
+- **Phase 8:** Thầy Lục (chương 5, sạp thuốc + vị thuốc mỗi mùa), Chị Thoa (chương 7, lò gốm ở bến đò: mua đất sét, đổi cổ vật trùng lấy đồ gốm), Sư Tịnh ở vùng mới Chùa Núi (đường thông khi góp đủ ba việc của chương 7; 3 cá suối, chè Shan, sâm núi, bàn thờ đổi lễ). Mỗi người có cảnh 3/6/8/9/10 tim. Tổng 46 loài cá.
+- **Phase 10:** bình bầu sáng cuối Đông từ năm 2 (6 phần điểm, 1–4 bông lúa, bầu lại tới khi đủ 4), cảnh Tết năm 3 (ngày 225) với thư cảm ơn, trang Nhiệm vụ ghi đã xong và điểm bình bầu. Thêm 4 thành tựu (tổng 46).
+- **Phase 11:** giữ nguyên giá: máy lời từ +25% (đường thốt nốt) tới ×2,4 (phô mai), ủ thêm tối đa ×2; mốc 300.000G cho điểm "tiền làm ra" ứng với trung bình khoảng 1.300G/ngày trong hai năm. `docs/gameplay.md` và `CLAUDE.md` cập nhật. Ba bộ test PASS.
+- Lệch so với thiết kế: Thầy Lục đứng ở sạp ngoài trời, không có nhà riêng; chùa là một vùng ngoài trời, không có phòng bên trong.
 
 ## Cách đo nhịp (phase 1)
 

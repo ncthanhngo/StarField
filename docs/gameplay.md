@@ -172,14 +172,6 @@ Phần thưởng lần đầu cần đủ ô trống cho mọi món (4 ô ở t�
 - Menu (E) → **Chế tạo**: **Rương gỗ** (50 gỗ, làm được ngay từ đầu game), **Đuốc** (1 gỗ + 2 nhựa cây, sáng về đêm), **Hàng rào gỗ** (2 gỗ), **Lối đá** (1 đá, lát phẳng dưới chân), **Nhẫn ngọc lục bảo** (3 lục bảo + 2 quặng vàng). Cột bên phải là **Món ăn** (xem Mỏ 100 tầng). Dữ liệu ở `scripts/data/craft_db.gd`.
 - Cầm đồ chế tạo (hoặc đồ kỷ niệm: nón lá, hộp gỗ, tranh, sổ tay) rồi bấm C vào ô trống trước mặt để đặt xuống, trên trang trại hoặc sàn nhà. Đất có đồ đặt thì không cuốc được. Rìu / cuốc chim nhặt lại (rương phải trống).
 - Rương: X để mở, 27 ô. Click một ô để chuyển cả chồng giữa rương và túi. Rương, đồ bên trong và mọi đồ đã đặt được lưu.
-
-## Bộ sưu tập
-
-Menu → **Bộ sưu tập**, các mục bấm chọn ở trên (thêm **Cổ vật**, xem Nhà truyền thống). **Khoáng & chiến lợi phẩm**: quặng, đá quý, đồ rơi từ quái trong mỏ và chiến lợi phẩm của trùm (`ItemDB.MINERALS`), nguồn gốc và số đã tìm (`Progress.found`, lưu cùng game); sau đó là 20 loại quái và trùm (vùng, số đã hạ; chưa gặp thì "???"). **Cá**: mọi loại cá, nơi sống (sông / ao làng / thác Rừng Thông / cồn giữa sông), độ hiếm; cá đã câu hiện số lần câu và cỡ lớn nhất, chưa câu thì hiện bóng đen "???".
-
-## Trồng trọt
-
-Không có ruộng đất sẵn. Mọi ô cỏ trống đều cuốc được: trong vườn hoặc ngoài đồng, miễn không phải đường đất, sông, nhà, cửa hàng, hàng rào, gốc cây, đá hay bụi. Các ô đất cạnh nhau liền thành một vùng đất có mép ngoằn ngoèo (`scenes/world/soil_renderer.gd`).
 - **Tổ ong** (40 gỗ + 8 nhựa cây + 1 than): xem Cây ăn quả và tổ ong.
 
 ## Cây ăn quả và tổ ong
@@ -205,6 +197,14 @@ Số liệu ở `scripts/data/heritage_db.gd`, 40 cổ vật ở `ItemDB` (loạ
 - Gõ cửa đình, chọn **Nhà truyền thống** (có sau khi xong chương 5): mỗi loại cổ vật trong túi được góp một món; món trùng giữ lại trong túi để bán.
 - Quà theo mốc: 10 món 2.000G + 2 tổ ong; 20 món nhẫn may mắn (gấp đôi cơ hội gặp cổ vật, trong mỏ dễ gặp mạch quặng quý); 30 món tượng đồng ông Đồ (đặt trang trí); 40 món 10.000G.
 - Bộ sưu tập → **Cổ vật**: nơi gặp từng món, câu chuyện của món đã tìm, món nào đình đã có.
+
+## Bộ sưu tập
+
+Menu → **Bộ sưu tập**, các mục bấm chọn ở trên (thêm **Cổ vật**, xem Nhà truyền thống). **Khoáng & chiến lợi phẩm**: quặng, đá quý, đồ rơi từ quái trong mỏ và chiến lợi phẩm của trùm (`ItemDB.MINERALS`), nguồn gốc và số đã tìm (`Progress.found`, lưu cùng game); sau đó là 20 loại quái và trùm (vùng, số đã hạ; chưa gặp thì "???"). **Cá**: mọi loại cá, nơi sống (sông / ao làng / thác Rừng Thông / cồn giữa sông), độ hiếm; cá đã câu hiện số lần câu và cỡ lớn nhất, chưa câu thì hiện bóng đen "???".
+
+## Trồng trọt
+
+Không có ruộng đất sẵn. Mọi ô cỏ trống đều cuốc được: trong vườn hoặc ngoài đồng, miễn không phải đường đất, sông, nhà, cửa hàng, hàng rào, gốc cây, đá hay bụi. Các ô đất cạnh nhau liền thành một vùng đất có mép ngoằn ngoèo (`scenes/world/soil_renderer.gd`).
 
 | Hành động | Điều kiện | Thể lực |
 |---|---|---|
@@ -299,7 +299,7 @@ Số liệu ở `scripts/data/skill_db.gd`, trạng thái ở autoload `Progress
 
 ## Thành tựu
 
-38 thành tựu, mở khóa có thông báo, xem trong sổ tay (K) kèm tiến độ (danh sách cuộn được): thu hoạch đầu tiên / 100 nông sản, trồng đủ 8 loại cây, cá đầu tiên / 50 cá, câu được cá tầm vàng, chặt 25 cây, đập 50 đá, nhặt 30 đồ hái lượm, kiếm 1.000 / 10.000 / 100.000G từ thùng bán, nuôi đủ 4 gà, một kỹ năng cấp 10, sống trọn một năm, trò chuyện với cả 8 dân làng, 5 tim với một người, dự một lễ hội, xuống tầng 10 / 20 / 50 / 100 của mỏ, hạ Chằn Tinh, hạ Hồ Tinh ở đáy mỏ, hạ 25 con vật trong mỏ, trùng tu đình làng.
+46 thành tựu, mở khóa có thông báo, xem trong sổ tay (K) kèm tiến độ (danh sách cuộn được): thu hoạch đầu tiên / 100 nông sản, trồng đủ 8 loại cây, cá đầu tiên / 50 cá, câu được cá tầm vàng, chặt 25 cây, đập 50 đá, nhặt 30 đồ hái lượm, kiếm 1.000 / 10.000 / 100.000G từ thùng bán, nuôi đủ 4 gà, một kỹ năng cấp 10, sống trọn một năm, trò chuyện với cả 8 dân làng, 5 tim với một người, dự một lễ hội, xuống tầng 10 / 20 / 50 / 100 của mỏ, hạ Chằn Tinh, hạ Hồ Tinh ở đáy mỏ, hạ 25 con vật trong mỏ, trùng tu đình làng; và các thành tựu năm 2 (xem Cốt truyện tám mùa và Bình bầu).
 
 Mỗi kỹ năng còn có thành tựu ở cấp 3, 5 và 10:
 
@@ -348,14 +348,6 @@ Số liệu ở `WorldDB.RESOURCES`. Mỗi nhát tốn thể lực; dùng sai c�
 - Trong chuồng có máng ăn ở tường trái: tương tác để đổ toàn bộ xơ cỏ trong túi vào máng (tối đa 20).
 - Mỗi đêm, con gà nào đã ra ăn cỏ trong ngày, hoặc được ăn 1 xơ từ máng, sẽ đẻ 1 trứng trước một ổ (4 ổ). Gà không được ăn thì không đẻ.
 - Nhặt trứng bằng nút hành động khi đứng trước trứng.
-
-## Hang đá
-
-- Đập vỡ tảng đá chắn cửa hang, rồi mở cửa (chuột phải/E). Có hộp xác nhận trước khi vào.
-- Trong hang tối, ánh sáng mờ tím, ba đèn treo luôn sáng.
-- Mỗi sáng hang có lại đủ 12 cục đá ở các ô trống (đá hang, mạch đồng, vỉa than). Đây là tầng 1 của mỏ (xem **Mỏ 100 tầng**).
-- Đi xuống lối sáng ở cuối hang để ra ngoài, xuất hiện ngay trước cửa hang.
-
 - **Nâng cấp chuồng gà** ở Xưởng Mộc (sau chương 1): 4.000G + 150 gỗ, xong sau 3 ngày. Chuồng có 8 ổ và nuôi thêm được **vịt** (800G ở Trại Gà). Gà và vịt dùng chung ổ. Vịt ăn như gà và đẻ trứng vịt (bán 95G); từ năm 2, thỉnh thoảng để lại **lông vịt** (250G) thay cho trứng.
 
 ## Chuồng lớn
@@ -367,6 +359,14 @@ Số liệu ở `WorldDB` (`BARN_MAX`, `GROWN_DAYS`, `LOVE_*`), logic ở `scene
 - **Bò** 1.500G và **dê** 2.000G bán ở Trại Gà, cần có chuồng lớn, tối đa 8 con. Con mới mua còn nhỏ, sau 10 ngày mới lớn.
 - Máng cỏ ở tường trái nhận tối đa 40 xơ cỏ. Mỗi đêm mỗi con ăn 1 xơ. Con đã lớn và được ăn thì sáng hôm sau để sữa trước một ô chuồng: bò mỗi ngày (**sữa bò** 125G), dê cách ngày (**sữa dê** 225G). Nhặt bằng nút hành động.
 - **Thương:** vuốt ve (nút hành động vào con vật) mỗi ngày một lần +15, được ăn +10, đói −20, tối đa 1.000. Sữa đạt bạc khi thương từ 400, vàng từ 800, nên cần chăm khoảng một mùa mới có sữa vàng.
+
+## Hang đá
+
+- Đập vỡ tảng đá chắn cửa hang, rồi mở cửa (chuột phải/E). Có hộp xác nhận trước khi vào.
+- Trong hang tối, ánh sáng mờ tím, ba đèn treo luôn sáng.
+- Mỗi sáng hang có lại đủ 12 cục đá ở các ô trống (đá hang, mạch đồng, vỉa than). Đây là tầng 1 của mỏ (xem **Mỏ 100 tầng**).
+- Đi xuống lối sáng ở cuối hang để ra ngoài, xuất hiện ngay trước cửa hang.
+
 ## Rừng Thông (bản đồ khác)
 
 - Đi theo đường phía Nam sông về phía Đông tới mép bản đồ: hiện hộp "Đi tới Rừng Thông?". Đồng ý thì màn hình mờ đi và chuyển sang rừng.
@@ -478,24 +478,62 @@ Số liệu ở `scripts/data/progression_db.gd`, trạng thái ở `Progress` (
 | 1 | Xuân năm 1 | Khai hoang | 15 nông sản, trò chuyện với 8 người, xuống tầng 5, góp đủ 1 gói ở sổ công đức |
 | 2 | Hạ năm 1 | Mùa nước | 15 loài cá, xong 1 gian ở sổ công đức, dự Vu Lan, trồng 8 loại cây |
 | 3 | Thu năm 1 | Lửa lò rèn | Hạ Thuồng Luồng Băng, một công cụ bậc sắt, cấp 5 ở 2 kỹ năng, dự Trung Thu, nuôi con bò hoặc dê đầu tiên |
-| 4 | Đông năm 1 | Đêm dài | Khánh thành đình, kiếm 30.000G, dự Tiễn Ông Táo, 4 con gà |
-| 5 | Xuân năm 2 | Chợ phiên | 6 tim với 4 người, trồng 15 loại cây, 30 loài cá, trồng 3 cây ăn quả |
+| 4 | Đông năm 1 | Đêm dài | Khánh thành đình, kiếm 30.000G, dự Tiễn Ông Táo, 4 con gà, làm 10 món chế biến |
+| 5 | Xuân năm 2 | Chợ phiên | 6 tim với 4 người, trồng 15 loại cây, 30 loài cá, trồng 3 cây ăn quả, bán ở chợ phiên 4 Chủ nhật |
 | 6 | Hạ năm 2 | Vườn trái | Hạ Hỏa Xà, cấp 10 một kỹ năng, kiếm 100.000G, hái lứa quả đầu tiên, đặt 2 tổ ong, góp 15 cổ vật |
-| 7 | Thu năm 2 | Đường lên chùa | Góp 200 gỗ, 150 đá, 20 quặng tinh kim; 8 tim với 3 người; 38 loài cá |
+| 7 | Thu năm 2 | Đường lên chùa | Góp 200 gỗ, 150 đá, 20 quặng tinh kim; 8 tim với 3 người; 38 loài cá; ủ một món hảo hạng |
 | 8 | Đông năm 2 | Hội làng lớn | Hạ Hồ Tinh Chín Đuôi, 10 tim với 5 người, mâm sản vật bốn mùa (súp lơ, dưa hấu, bí đỏ, hoa mai) |
 
-Chương 8 mở sớm nhất vào Đông 1 năm 2, nên không ai xong câu chuyện trước mùa Đông năm 2. `tests/progression_test.gd` kiểm điều này (`ProgressionDB.earliest_days`). Thành tựu mới: Tròn năm đầu (4 chương), Tám mùa bên sông (8 chương), Tri âm (10 tim với 5 người), Đủ mặt sông nước (đủ 43 loài cá).
+Xong chương mở thêm: chương 1 nâng cấp chuồng gà và bảng đơn hàng, chương 2 chuồng lớn và gian bếp, chương 3 chum mắm / vò rượu / nồi đường, chương 4 cây ăn quả và chợ phiên, chương 5 Nhà truyền thống, chương 6 hầm nhà, chương 8 nhà ngói. Chương mở ra cũng đưa người mới tới làng: chương 5 Thầy Lục, chương 7 Chị Thoa và Sư Tịnh; góp đủ ba việc "góp" của chương 7 thì đường lên Chùa Núi thông.
 
-**Chất lượng cá:** điểm = vị trí chiều dài con cá trong khoảng cỡ của loài (0 nhỏ nhất, 1 lớn nhất; cân nặng đi theo chiều dài) + 0,15 nếu kéo hoàn hảo + 0,01 mỗi cấp Câu cá. Từ 0,65 là **bạc**, từ 0,9 là **vàng**. Cá to (quăng xa thì cá thường to hơn) và kéo khéo thì bán được giá hơn.
+Chương 8 mở sớm nhất vào Đông 1 năm 2, nên không ai xong câu chuyện trước mùa Đông năm 2. `tests/progression_test.gd` kiểm điều này (`ProgressionDB.earliest_days`). Thành tựu mới: Tròn năm đầu (4 chương), Tám mùa bên sông (8 chương), Tri âm (10 tim với 5 người), Đủ mặt sông nước (đủ 46 loài cá), Hai năm bên sông (cảnh Tết năm 3), Nông hộ tiêu biểu (bốn bông lúa), Người mới, bạn mới (6 tim với cả ba người mới), Lộc chùa (dâng lễ 10 lần).
 
-**Nơi sống, mùa, thời tiết và giờ:** mỗi loài sống ở vùng nước riêng; nhiều loài chỉ cắn trong mùa của nó, khi trời mưa (mưa hoặc tuyết) hay nắng, hoặc ban đêm (18h–2h). Nếu lúc đó không loài nào hợp, loài nào ở vùng đó cũng có thể cắn. Vùng nước: **sông, suối** (suối và hồ trên trang trại, sông ở bến đò), **vịnh trang trại** (biển dưới bờ trang trại, quanh đảo đá và cầu tàu), **ao làng**, **thác Rừng Thông**, **cồn giữa sông** (có cả mọi cá sông), **biển Hòn Đảo Xa**. Bộ sưu tập ghi nơi và lúc câu của từng loài. Tổng 43 loài (`ItemDB.FISH`).
+## Máy chế biến và hầm ủ
 
-| Cá | Vùng | Mùa · thời tiết · giờ | Hiếm | Giá |
+Số liệu ở `scripts/data/machine_db.gd`, logic ở `scenes/world/machines.gd`. Máy chế tạo ở trang Chế tạo khi đã mở (chương, mốc cổ vật hoặc công trình), đặt như đồ thường trên trang trại, trong nhà hoặc trong hầm.
+
+| Máy | Mở khi | Cho vào | Ra | Ngày |
 |---|---|---|---|---|
-Xong chương mở thêm: chương 1 nâng cấp chuồng gà, chương 2 chuồng lớn, chương 4 cây ăn quả, chương 5 Nhà truyền thống.
+| Chum mắm | xong chương 3 | 3 cá | nước mắm | 7 |
+| Vò rượu nếp | xong chương 3 | 2 quả / 2 bắp | rượu trái cây / rượu bắp | 5 |
+| Nồi đường | xong chương 3 | 3 mía | đường thốt nốt | 2 |
+| Lò sấy | mốc 10 cổ vật | 3 cá / quả / nấm | cá khô / trái sấy / nấm sấy | 1 |
+| Máy phô mai | có chuồng lớn | sữa bò / sữa dê | phô mai / phô mai dê | 3 |
 
-| Cá rô | sông, ao, thác | quanh năm | thường | 30 |
-| Cá chép | sông | quanh năm | thường | 45 |
+- Cầm đồ đúng loại và bấm C vào máy để cho vào; xong thì bấm C lấy ra. Máy đang làm không nhặt lên được.
+- **Thùng ủ** (có khi xây hầm nhà) chỉ đặt trong hầm, và hầm chỉ đặt máy. Rượu, phô mai và nước mắm ủ trong thùng lên một bậc chất lượng mỗi 14 ngày, tới **hảo hạng** (bậc thứ tư, chữ đỏ, bán ×2). Chỉ đồ ủ trong hầm mới thành hảo hạng.
+
+## Nâng cấp nhà
+
+Đặt ở Xưởng Mộc (`ShopDB`), mỗi lần xong sau 3 ngày, `Progress.house_level()`:
+
+1. **Gian bếp** (sau chương 2; 10.000G + 300 gỗ): bếp trong nhà, bấm vào mở trang Chế tạo. Có 4 món mới: cá kho tộ, bánh flan, chè nhãn, gỏi bưởi.
+2. **Gian thờ và hầm** (sau chương 6; 30.000G + 150 gỗ lim): bàn thờ thắp hương mỗi ngày một lần, thêm may mắn tới đêm; cửa hầm xuống **Hầm nhà** để đặt thùng ủ. Gỗ lim rơi từ gốc lớn, hoặc mua ở Xưởng Mộc sau chương 4.
+3. **Nhà ngói** (sau chương 8; 60.000G): nhà ngoài trang trại đổi sang mái ngói tường vôi.
+
+Giấy khen bình bầu (xem dưới) treo trên tường trong nhà.
+
+## Bảng đơn hàng và chợ phiên
+
+- **Bảng đơn hàng** (cửa đình, sau chương 1; `scripts/data/order_db.gd`): mỗi tuần 3 đơn của dân làng, chọn theo tuần và mùa. Mỗi đơn cần một số món ở chất lượng tối thiểu, trả gấp đôi giá bán và 60 điểm tình bạn với người đặt.
+- **Chợ phiên Chủ nhật** (quảng trường làng, 8:00–14:00, sau chương 4; `scripts/data/market_db.gd`, `scenes/world/market.gd`): sạp của bạn nhận 6 chồng hàng, cứ 30 phút bán một món với giá ×1,1 (×1,3 nếu người mua thích món đó). Sạp thương lái bán cây non, hạt trái mùa, cổ vật còn thiếu hoặc nấm linh chi.
+- Từ năm 2, lễ hội có giải khác (mứt Tết…) và câu đố đèn mới.
+
+## Người mới tới làng và Chùa Núi
+
+Ba người tới làng theo chương (`TownDB.NEWCOMERS`, `Progress.arrived`). Họ chỉ có trong danh sách bạn bè từ khi tới, sống ở chỗ của mình (`scenes/npc/resident.gd`), và cảnh tim (3, 6, 8, 9, 10) phát khi bạn đứng cạnh họ. Dịch vụ ở `scenes/world/newcomer_services.gd`, số liệu `scripts/data/newcomer_db.gd`.
+
+- **Thầy Lục**, thầy thuốc nam (từ chương 5): sạp thuốc giữa trạm y tế và lớp học, 8:00–18:00. Bán thuốc bổ, dầu gió (đi nhanh 8 giờ), cao sâm. Mỗi mùa nhờ một vị thuốc (Xuân 5 rau má, Hạ 4 sim rừng, Thu 2 nấm linh chi, Đông 1 sâm núi), mang tới được 1.200G, 1 cao sâm và 100 điểm tình bạn.
+- **Chị Thoa**, thợ gốm (từ chương 7): lò gốm ở bến đò. Mua đất sét 25G một cục. Đổi cổ vật mà đình đã có lấy đồ gốm trang trí (bình gốm, chậu cây, trâu đất nung).
+- **Sư Tịnh** ở **Chùa Núi** (vùng mới, lối mòn ở cuối đường mòn phía Tây Rừng Thông). Trước khi góp xong gỗ, đá, quặng tinh kim cho chương 7, đường còn sạt lở. Trên núi có suối lạnh với 3 loài cá riêng (cá mát, cá dầm xanh, cá chiên ban đêm), chè Shan tuyết và sâm núi mọc trên cỏ. Bàn thờ trước chùa đổi lễ lấy lộc: 50 gỗ + 50 đá → 10 gỗ lim; 3 nấm linh chi → 1 sâm núi; 10 quặng vàng → 3 cao sâm; 10 chè Shan → 3 hoa mai.
+
+## Bình bầu nông hộ tiêu biểu và cảnh kết
+
+- Sáng ngày cuối mùa Đông, từ năm 2, làng bình bầu (`ProgressionDB.AWARD_PARTS`, `Progress._hold_vote`). Điểm trên 100: tiền làm ra (20, đủ ở 300.000G), tay nghề (20, tổng cấp bốn kỹ năng), bà con 8 tim (15, đủ ở 6 người), bộ sưu tập cá và cổ vật (15, đủ ở 60), công trình (10, đủ ở 5), câu chuyện (20, 8 chương). Từ 45 điểm được hai bông lúa, 65 ba bông, 85 bốn bông (Nông hộ tiêu biểu); dưới 45 một bông.
+- Ông Ba gửi thư báo kết quả kèm 2.000G mỗi bông lúa. Vào làng hôm đó có cảnh công bố ở đình. Giấy khen treo trong nhà, chỉ lên không xuống. Chưa đủ bốn bông thì cuối Đông năm sau bầu lại.
+- Trang Nhiệm vụ cho xem điểm nếu bầu hôm nay, từng phần.
+- **Sáng mùng Một Tết năm 3** (ngày 225): cả làng tới xông đất, rồi có thư cảm ơn kèm 10.000G và bánh chưng. Thành tựu Hai năm bên sông. Trang Nhiệm vụ ghi "Đã xong cốt truyện". Game vẫn chơi tiếp: mùa vụ, đơn hàng, chợ phiên, bình bầu (nếu chưa đủ bốn bông).
+
 ## Câu cá
 
 1. Cầm cần câu, quay mặt về phía sông hoặc suối (trong vòng 6 ô). Giữ nút hành động: nhân vật cầm cần bằng hai tay và vung cần ra sau, một thanh lực bên cạnh nhấp nhô lên xuống. Thả nút để quăng (tốn 20 thể lực). Lực càng cao thì phao bay càng xa, từ 1 đến 6 ô, dừng ở ô nước xa nhất trong tầm.
@@ -505,6 +543,14 @@ Xong chương mở thêm: chương 1 nâng cấp chuồng gà, chương 2 chuồ
    - **Thanh bắt dài theo cấp Câu cá:** 42 px ở cấp 0, thêm 2,4 px mỗi cấp (66 px ở cấp 10). Đầu game khó, lên cấp thì dễ dần.
    - **Kéo hoàn hảo:** cá không lần nào ra khỏi thanh. Thông báo bắt cá ghi "Kéo hoàn hảo!" và cá dễ đạt chất lượng cao hơn.
 
+**Chất lượng cá:** điểm = vị trí chiều dài con cá trong khoảng cỡ của loài (0 nhỏ nhất, 1 lớn nhất; cân nặng đi theo chiều dài) + 0,15 nếu kéo hoàn hảo + 0,01 mỗi cấp Câu cá. Từ 0,65 là **bạc**, từ 0,9 là **vàng**. Cá to (quăng xa thì cá thường to hơn) và kéo khéo thì bán được giá hơn.
+
+**Nơi sống, mùa, thời tiết và giờ:** mỗi loài sống ở vùng nước riêng; nhiều loài chỉ cắn trong mùa của nó, khi trời mưa (mưa hoặc tuyết) hay nắng, hoặc ban đêm (18h–2h). Nếu lúc đó không loài nào hợp, loài nào ở vùng đó cũng có thể cắn. Vùng nước: **sông, suối** (suối và hồ trên trang trại, sông ở bến đò), **vịnh trang trại** (biển dưới bờ trang trại, quanh đảo đá và cầu tàu), **ao làng**, **thác Rừng Thông**, **cồn giữa sông** (có cả mọi cá sông), **biển Hòn Đảo Xa**, **suối Chùa Núi**. Bộ sưu tập ghi nơi và lúc câu của từng loài. Tổng 46 loài (`ItemDB.FISH`).
+
+| Cá | Vùng | Mùa · thời tiết · giờ | Hiếm | Giá |
+|---|---|---|---|---|
+| Cá rô | sông, ao, thác | quanh năm | thường | 30 |
+| Cá chép | sông | quanh năm | thường | 45 |
 | Cá trê | sông, ao | quanh năm | hiếm | 65 |
 | Cá lóc | sông, ao | quanh năm | hiếm | 90 |
 | Cá tầm vàng | sông | quanh năm | huyền thoại | 200 |
@@ -546,6 +592,9 @@ Xong chương mở thêm: chương 1 nâng cấp chuồng gà, chương 2 chuồ
 | Cá dìa | vịnh | Xuân | thường | 45 |
 | Cá đối | vịnh | Hạ | thường | 40 |
 | Cá bơn | vịnh | Thu, Đông | hiếm | 85 |
+| Cá mát | suối Chùa Núi | quanh năm | thường | 140 |
+| Cá dầm xanh | suối Chùa Núi | Xuân, Hạ, Thu | hiếm | 200 |
+| Cá chiên | suối Chùa Núi | 18h–2h | huyền thoại | 320 |
 
 ## Ngày và kinh tế
 
