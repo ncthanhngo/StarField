@@ -63,6 +63,8 @@ func _title() -> void:
 		farm.place_player_at_home()
 	GameTime.paused = false
 	_greet(resume)
+	if resume:
+		play_new_year()
 
 
 func _greet(resumed: bool) -> void:
@@ -91,8 +93,6 @@ func _travel(target: String, ask: bool) -> void:
 func _do_travel(target: String) -> void:
 	GameState.ui_open = true
 	var from: String = farm.zone
-	if resume:
-		play_new_year()
 	await hud.fade(true)
 	farm.go_to(target)
 	await hud.fade(false)
@@ -121,35 +121,6 @@ func play_inauguration() -> bool:
 	return true
 
 
-## Plays the next unlocked heart scene (TownDB.HEART_EVENTS), line by line: the villagers'
-## in town; with `near`, those of `person` (the neighbour, a newcomer) beside them. It counts
-## as seen at once. Returns false when there is none.
-func play_heart_event(near := false, person := "") -> bool:
-	var ev := Progress.next_heart_event(near, person)
-	if ev.is_empty():
-		return false
-	Progress.heart_events["%s:%d" % ev] = true
-	var lines: Array = TownDB.heart_event(ev[0], ev[1]).duplicate()
-	if ev[1] == 6 and TownDB.HEART_GIFTS.has(ev[0]):
-		var gift: Array = TownDB.HEART_GIFTS[ev[0]]
-		GameState.add_item(gift[0], gift[1])
-		lines.append(["", "Nhận được: %d %s." % [gift[1], ItemDB.get_item_name(gift[0])]])
-	for line: Array in lines:
-		var who: String = TownDB.VILLAGERS[line[0]].name if line[0] != "" else ""
-		hud.say(who, line[1])
-		await hud.dialogue_closed
-	return true
-
-
-func _ask_sleep() -> void:
-	hud.confirm("Đi ngủ và kết thúc ngày hôm nay?", sleep.bind(false))
-
-
-## Ends the day: fade out, grow crops, pay for the shipping bin, start the next day.
-## Energy comes back in full only after an early night (GameState.wake_energy); passing
-## out also costs a fee, and being knocked out in the mine some items (GameState.lose_items).
-func sleep(passed_out: bool) -> void:
-	if _sleeping:
 ## The day of the year-end vote (Progress._hold_vote): the announcement at the đình, once,
 ## on coming to town.
 func play_award() -> bool:
@@ -187,6 +158,35 @@ func play_new_year() -> bool:
 	return true
 
 
+## Plays the next unlocked heart scene (TownDB.HEART_EVENTS), line by line: the villagers'
+## in town; with `near`, those of `person` (the neighbour, a newcomer) beside them. It counts
+## as seen at once. Returns false when there is none.
+func play_heart_event(near := false, person := "") -> bool:
+	var ev := Progress.next_heart_event(near, person)
+	if ev.is_empty():
+		return false
+	Progress.heart_events["%s:%d" % ev] = true
+	var lines: Array = TownDB.heart_event(ev[0], ev[1]).duplicate()
+	if ev[1] == 6 and TownDB.HEART_GIFTS.has(ev[0]):
+		var gift: Array = TownDB.HEART_GIFTS[ev[0]]
+		GameState.add_item(gift[0], gift[1])
+		lines.append(["", "Nhận được: %d %s." % [gift[1], ItemDB.get_item_name(gift[0])]])
+	for line: Array in lines:
+		var who: String = TownDB.VILLAGERS[line[0]].name if line[0] != "" else ""
+		hud.say(who, line[1])
+		await hud.dialogue_closed
+	return true
+
+
+func _ask_sleep() -> void:
+	hud.confirm("Đi ngủ và kết thúc ngày hôm nay?", sleep.bind(false))
+
+
+## Ends the day: fade out, grow crops, pay for the shipping bin, start the next day.
+## Energy comes back in full only after an early night (GameState.wake_energy); passing
+## out also costs a fee, and being knocked out in the mine some items (GameState.lose_items).
+func sleep(passed_out: bool) -> void:
+	if _sleeping:
 		return
 	_sleeping = true
 	if farm.fishing.is_active():
@@ -215,6 +215,7 @@ func play_new_year() -> bool:
 	while not Progress.pending.is_empty():
 		var p: Array = Progress.pending[0]
 		Progress.choose(p[0], p[1], await hud.choose_profession(p[0], p[1]))
+	await play_new_year()
 	SaveGame.save(farm)
 	GameState.ui_open = false
 	_sleeping = false
@@ -244,5 +245,4 @@ func _announce_day() -> void:
 	if bday != "":
 		news.append("Hôm nay là sinh nhật %s." % TownDB.VILLAGERS[bday].name)
 	if not news.is_empty():
-	await play_new_year()
 		GameState.notify(" ".join(news))
