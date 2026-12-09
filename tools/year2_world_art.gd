@@ -9,8 +9,10 @@ extends RefCounted
 ## - cellar_inside.png: the house's cellar (CellarInterior), 192x144, stairs up in the back wall;
 ## - house_props.png: 32x32 frames for the upgraded house: kitchen stove, altar, cellar trapdoor,
 ##   then the village certificate with one to four rice ears (frames 3..6);
-## - market_stall.png: 2 frames of 32x32 for the Sunday market (Market): the player's stall
-##   with baskets, the merchants' stall with cloth bolts under a blue awning.
+## - market_stall.png: 3 frames of 32x32: the Sunday market's stall with baskets (Market), the
+##   merchants' stall with cloth under a blue awning, Thầy Lục's herb stall (green awning);
+## - chua_nui.png: the mountain pagoda (MountainArea), 96x80, door at the bottom middle;
+## - lo_gom.png: Chị Thoa's pottery kiln by the ferry (FerryArea), 64x56.
 
 const P := preload("res://tools/art_palette.gd")
 ## Fruit colour per tree, in OrchardDB.TREES order (vải, nhãn, xoài, bưởi, hồng, quất), and
@@ -41,6 +43,8 @@ func make_all() -> void:
 	w._save(_cellar_inside(), "cellar_inside.png")
 	w._save(_house_props(), "house_props.png")
 	w._save(_market_stall(), "market_stall.png")
+	w._save(_pagoda(), "chua_nui.png")
+	w._save(_kiln(), "lo_gom.png")
 
 
 # --- fruit trees ---------------------------------------------------------------
@@ -267,10 +271,10 @@ func _house_props() -> Image:
 
 
 func _market_stall() -> Image:
-	var img: Image = w._img(64, 32)
-	for f in 2:
+	var img: Image = w._img(96, 32)
+	for f in 3:
 		var ox := f * 32
-		var awning: Color = Color("e8c860") if f == 0 else Color("4a8ad0")
+		var awning: Color = [Color("e8c860"), Color("4a8ad0"), Color("5cb83a")][f]
 		for x in [ox + 3, ox + 27]:
 			g._rect(img, x, 6, 2, 24, P.WOOD_DARK)
 		for x in range(ox + 1, ox + 31, 4):
@@ -283,10 +287,78 @@ func _market_stall() -> Image:
 				var bx := ox + 5 + k * 8
 				g._ellipse(img, bx + 3, 17, 4, 2.5, Color("c8a040"))
 				g._ellipse(img, bx + 3, 15, 3, 1.5, [Color("d83a48"), Color("8cc96a"), Color("f08030")][k])
+		elif f == 2: # bundles of herbs and medicine jars
+			for k in 2:
+				g._rect(img, ox + 5 + k * 6, 13, 4, 5, Color("3f8f2f"))
+				g._rect(img, ox + 5 + k * 6, 16, 4, 1, Color("8a5a34"))
+			for k in 2:
+				g._ellipse(img, ox + 19 + k * 6, 16, 2.5, 2.5, Color("8a5a34"))
+				g._rect(img, ox + 18 + k * 6, 12, 3, 2, Color("f4ecd0"))
 		else: # rolls of cloth and a jar
 			for k in 3:
 				g._rect(img, ox + 5 + k * 6, 12, 5, 6, [Color("c44a3a"), Color("f2c230"), Color("5cb83a")][k])
 			g._ellipse(img, ox + 25, 15, 3, 3, Color("8a5a34"))
+	return img
+
+
+## A small two-tier pagoda: plastered walls on a stone base, dark tiled roofs with curled
+## corners, a red door and a round window; a bell frame on the right.
+func _pagoda() -> Image:
+	var img: Image = w._img(96, 80)
+	var roof := [Color("2e3048"), Color("44506e"), Color("5a6a8a")]
+	g._rect(img, 14, 68, 68, 10, P.STONE_DARK)
+	g._rect(img, 14, 68, 68, 2, P.STONE)
+	g._rect(img, 20, 42, 56, 26, Color("f2e2b8"))
+	for x in [20, 44, 72]:
+		g._rect(img, x, 42, 4, 26, Color("8a3a2c"))
+	g._rect(img, 40, 50, 16, 18, Color("c44a3a"))
+	g._rect(img, 47, 50, 2, 18, Color("8a3a2c"))
+	g._disc(img, 32, 54, 4, Color("6e4526"))
+	g._disc(img, 32, 54, 3, Color("f2c230"))
+	g._disc(img, 64, 54, 4, Color("6e4526"))
+	g._disc(img, 64, 54, 3, Color("f2c230"))
+	for tier in 2:
+		var top := 26 - tier * 20
+		var half := 40 - tier * 12
+		for y in range(top, top + 16):
+			var hw := half - (top + 16 - y) * 2 / 3
+			g._rect(img, 48 - hw, y, hw * 2, 1, roof[1] if y % 3 else roof[0])
+		g._rect(img, 48 - half - 2, top + 14, half * 2 + 4, 3, roof[0])
+		for s in [-1, 1]:
+			g._rect(img, 48 + s * (half + 2) - 2, top + 10, 4, 5, roof[0])
+		if tier == 1:
+			g._rect(img, 30, top + 16, 36, 6, Color("f2e2b8"))
+	g._rect(img, 46, 0, 4, 8, Color("f2c230"))
+	g._rect(img, 84, 52, 2, 16, P.WOOD_DARK)
+	g._rect(img, 92, 52, 2, 16, P.WOOD_DARK)
+	g._rect(img, 83, 52, 12, 2, P.WOOD_DARK)
+	g._ellipse(img, 89, 59, 3, 4, Color("c8a040"))
+	w.outline(img)
+	w.bake_shadow(img, Vector2i(4, 2))
+	return img
+
+
+## A brick kiln with a chimney under a thatched lean-to, pots drying beside it.
+func _kiln() -> Image:
+	var img: Image = w._img(64, 56)
+	g._rect(img, 6, 22, 40, 4, Color("c8a040"))
+	for x in range(6, 46, 3):
+		g._rect(img, x, 22, 1, 4, Color("8a6a20"))
+	g._rect(img, 8, 26, 2, 24, P.WOOD_DARK)
+	g._rect(img, 42, 26, 2, 24, P.WOOD_DARK)
+	g._ellipse(img, 26, 40, 12, 12, Color("a0503a"))
+	g._rect(img, 14, 40, 24, 12, Color("a0503a"))
+	for y in [32, 38, 44, 50]:
+		g._rect(img, 14, y, 24, 1, Color("6e3020"))
+	g._rect(img, 22, 42, 8, 8, Color("2a1a14"))
+	g._rect(img, 23, 45, 6, 5, Color("f8a020"))
+	g._rect(img, 32, 6, 6, 22, Color("8a4030"))
+	g._rect(img, 31, 5, 8, 2, Color("6e3020"))
+	for p: Vector2i in [Vector2i(50, 46), Vector2i(57, 48), Vector2i(53, 40)]:
+		g._ellipse(img, p.x, p.y, 3.5, 4, Color("c8823a"))
+		g._rect(img, p.x - 2, p.y - 5, 4, 1, Color("8a5a34"))
+	w.outline(img)
+	w.bake_shadow(img, Vector2i(3, 2))
 	return img
 
 

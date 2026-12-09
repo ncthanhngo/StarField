@@ -14,7 +14,7 @@ signal sleep_requested
 ## outside). `ask`: confirm first (map exits, the cave).
 signal travel_requested(target: String, ask: bool)
 ## The player came near the neighbour and one of her heart scenes is waiting.
-signal neighbour_scene_ready
+signal neighbour_scene_ready(who: String)
 ## A villager says something (talking, a gift, a festival prize).
 signal dialogue_requested(speaker: String, text: String)
 ## A question with buttons (options: [[key, text, note], ...]); `done` gets the key picked.
@@ -65,6 +65,8 @@ var _charge: Dictionary = {}
 var town: TownArea
 var ferry: FerryArea
 var islet: IsletArea
+var mountain: MountainArea
+var newcomers: NewcomerServices
 var sea_isle: SeaIsleArea
 var zones: Dictionary = {} # zone id -> Zone
 var zone := "farm"
@@ -149,6 +151,7 @@ func _ready() -> void:
 	forage.shore_cells = ferry.shore_cells + islet.shore_cells + sea_isle.shore_cells
 	forage.shore_cells.append_array(map.islands.keys())
 	forage.shore_cells.append_array(map.sand.keys())
+	forage.mountain_cells = mountain.free_cells
 	forage.setup(self, forest.free_cells)
 	interior.bed.interacted.connect(func() -> void: sleep_requested.emit())
 	for id in map.doors:
@@ -219,6 +222,10 @@ func _ready() -> void:
 	scenery.connect_landmarks(map.landmarks)
 	neighbour = FarmNeighbour.new(map)
 	neighbour.villager.area.interacted.connect(social.interact.bind(neighbour.villager))
+	newcomers = NewcomerServices.new()
+	newcomers.name = "Newcomers"
+	add_child(newcomers)
+	newcomers.setup(self)
 	_build_bounds()
 	_fit_camera()
 	player.action_pressed.connect(_on_player_action)
@@ -241,6 +248,7 @@ func _process(delta: float) -> void:
 	scenery.tick(delta)
 	town.refresh(GameTime.day, GameTime.get_day_hour(), zone == "town")
 	neighbour.refresh(GameTime.get_day_hour(), zone == "farm")
+	newcomers.refresh(GameTime.get_day_hour())
 	if _mail_day != GameTime.day:
 		_mail_day = GameTime.day
 		Progress.deliver_mail(GameTime.day)
@@ -617,6 +625,8 @@ func go_to(target: String) -> void:
 		_set_zone("house", interior.trapdoor_spot, Vector2i.DOWN)
 	elif target == "ferry" and zone == "islet":
 		_set_zone("ferry", ferry.pier_spot, Vector2i.UP)
+	elif target == "forest" and zone == "mountain":
+		_set_zone("forest", forest.mountain_spot, Vector2i.DOWN)
 	else:
 		if target == "cave" and zone == "farm":
 			mine.reset()
@@ -734,8 +744,8 @@ func _on_zone_exit(id: String) -> void:
 	var z: Zone = zones[id]
 	if not z.outdoor:
 		Sfx.play("door")
-	travel_requested.emit("town" if id.begins_with("shop_") or id == "ferry" else "house" if id == "cellar" else "farm",
-		z.outdoor)
+	travel_requested.emit("town" if id.begins_with("shop_") or id == "ferry" else "house" if id == "cellar"
+		else "forest" if id == "mountain" else "farm", z.outdoor)
 
 
 # --- map bounds & camera -----------------------------------------------------
@@ -843,12 +853,13 @@ func _build_zones() -> void:
 	ferry = FerryArea.new()
 	islet = IsletArea.new()
 	sea_isle = SeaIsleArea.new()
+	mountain = MountainArea.new()
 	var rooms: Array[Zone] = []
 	for id: String in TownArea.SHOP_FRAMES:
 		var room := ShopInterior.new(id)
 		town.shop_rooms[id] = room
 		rooms.append(room)
-	for z: Zone in [interior, cellar, greenhouse, coop, barn, cave, mine_floor, forest, town, ferry, islet, sea_isle] + rooms:
+	for z: Zone in [interior, cellar, greenhouse, coop, barn, cave, mine_floor, forest, town, ferry, islet, sea_isle, mountain] + rooms:
 		zones[z.zone_id] = z
 		add_child(z)
 		move_child(z, entities.get_index())
@@ -864,6 +875,7 @@ func _build_zones() -> void:
 	ferry.build(map, ground)
 	islet.build(map, ground)
 	sea_isle.build(map, ground)
+	mountain.build(map, ground)
 
 
 ## What to tell the player about the spot in front of them (HUD prompt), or "".
@@ -893,7 +905,8 @@ func prompt_text() -> String:
 		return "[C] " + orchard.prompt(cell)
 	if digs.has_spot(cell):
 		return "Ô đất xáo — dùng Cuốc"
-	var hints: Array = map.hints + [forest.exit_hint, forest.falls_hint, town.exit_hint, town.south_hint, ferry.exit_hint]
+	var hints: Array = map.hints + [forest.exit_hint, forest.falls_hint, town.exit_hint, town.south_hint, ferry.exit_hint,
+		mountain.exit_hint]
 	for h in hints:
 		if player.global_position.distance_to(h[0]) < 40.0:
 			return h[1]
@@ -1048,8 +1061,10 @@ func _close_bin_lid() -> void:
 
 func _on_player_stepped(feet: Vector2) -> void:
 	var cell := Vector2i(floori(feet.x / TILE), floori((feet.y - 2.0) / TILE))
-	if zone == "farm" and neighbour.is_near(feet) and not Progress.next_heart_event(true).is_empty():
-		neighbour_scene_ready.emit()
+	if zone == "farm" and neighbour.is_near(feet) and not Progress.next_heart_event(true, TownDB.NEIGHBOUR).is_empty():
+		neighbour_scene_ready.emit(TownDB.NEIGHBOUR)
+	elif newcomers.scene_near(feet) != "":
+		neighbour_scene_ready.emit(newcomers.scene_near(feet))
 	if GameState.has_ring("nhan_nam_cham"):
 		_magnet(cell)
 	if zone == "cave" or zone == "mine":

@@ -91,9 +91,21 @@ const ICONS := [
 	["bowl", "e8d8a8", "c8a868"], # che_nhan
 	["salad", "f4f4f0", "f08a7a"], # goi_buoi
 	["jam_tray", "c44a3a", "f2c230"], # mut_tet
+	["fish", "5a5a48", "c8c0a0", {"rx": 6.5, "ry": 2.6, "marks": ["spots", "whiskers"]}], # fish_chien
+	["fish", "8a9aa8", "e8eef2", {"rx": 4.5, "ry": 2.4, "marks": ["red_fins"]}], # fish_mat
+	["fish", "3a8a6a", "c8e8d0", {"rx": 5.0, "ry": 2.8, "marks": ["dorsal"]}], # fish_dam_xanh
+	["tea", "3f8f2f", "c8e8b0"], # che_shan
+	["root", "e8c890", "8a6a3a"], # sam_nui
+	["bottle", "6a8a3a", "f4ecd0"], # thuoc_bo
+	["vial", "5cb83a", "e8e0c0"], # dau_gio
+	["urn", "4a3020", "f2c230"], # cao_sam
+	["vase", "8a5a34", "c8823a"], # binh_gom
+	["planter", "b05a3a", "5cb83a"], # chau_gom
+	["buffalo", "a0503a", "6e3a20"], # tuong_gom
 ]
 
 var g # the generator (tools/generate_art.gd)
+var _extra # tools/item_art_extra.gd, for its fish drawing
 
 
 func _init(generator) -> void:
@@ -110,6 +122,49 @@ func draw(c: Image, i: int) -> void:
 	var b := Color(row[2])
 	var d := a.darkened(0.35)
 	match row[0]:
+		"fish": # the fish drawing of item_art_extra.gd, with this row's colours and shape
+			if _extra == null:
+				_extra = load("res://tools/item_art_extra.gd").new(g)
+			var f: Dictionary = row[3].duplicate()
+			f.body = row[1]
+			f.belly = row[2]
+			_extra._fish(c, f)
+		"tea": # a sprig of downy tea leaves
+			g._line(c, 8, 14, 8, 3, P.WOOD_DARK)
+			for k in 4:
+				var y := 4 + k * 3
+				g._ellipse(c, 6 if k % 2 else 10, y, 2.5, 1.5, a)
+				g._px(c, 6 if k % 2 else 10, y - 1, b)
+		"root": # a forked ginseng root with leaves
+			g._ellipse(c, 8, 9, 2.5, 4, a)
+			g._line(c, 7, 12, 4, 15, a)
+			g._line(c, 9, 12, 12, 15, a)
+			g._line(c, 8, 5, 8, 2, P.LEAF_DARK)
+			g._ellipse(c, 6, 2, 2, 1, P.LEAF)
+			g._ellipse(c, 10, 2, 2, 1, P.LEAF)
+			g._px(c, 8, 9, b)
+		"vial": # a tiny green oil bottle
+			g._rect(c, 6, 6, 4, 8, a)
+			g._rect(c, 7, 3, 2, 3, b)
+			g._rect(c, 6, 9, 4, 2, b)
+		"vase": # a brown glazed vase
+			g._ellipse(c, 8, 10, 5, 4.5, a)
+			g._rect(c, 6, 3, 4, 4, a)
+			g._rect(c, 5, 2, 6, 1, d)
+			g._line(c, 4, 10, 12, 10, b)
+			g._px(c, 6, 8, a.lightened(0.35))
+		"planter": # a terracotta pot with a small plant
+			g._rect(c, 4, 9, 8, 6, a)
+			g._rect(c, 3, 8, 10, 2, a.lightened(0.15))
+			for x in [6, 8, 10]:
+				g._line(c, x, 8, x + (x - 8), 3, b)
+		"buffalo": # a little clay buffalo with curved horns
+			g._ellipse(c, 8, 10, 5, 3, a)
+			g._rect(c, 4, 12, 2, 3, b)
+			g._rect(c, 10, 12, 2, 3, b)
+			g._disc(c, 12, 8, 2.5, a)
+			g._line(c, 11, 5, 14, 6, Color("f4ecd0"))
+			g._px(c, 13, 8, P.OUTLINE)
 		"drum": # a broken drum face: rings, a sun, a notch out of the rim
 			g._disc(c, 8, 8, 6, d)
 			g._disc(c, 8, 8, 5, a)

@@ -1416,7 +1416,7 @@ func _test_landmarks(farm, gs, gt) -> void:
 	check(pr2.next_heart_event(true) == ["chi_mai", 3] and not pr2.next_heart_event().has("chi_mai"),
 		"her heart scenes play on the farm, not in town")
 	var fired := [false]
-	var on_ready := func() -> void: fired[0] = true
+	var on_ready := func(_who: String) -> void: fired[0] = true
 	farm.neighbour_scene_ready.connect(on_ready)
 	farm._on_player_stepped(mai.global_position + Vector2(16, 0))
 	farm.neighbour_scene_ready.disconnect(on_ready)
@@ -2480,7 +2480,7 @@ func _test_quality(gs) -> void:
 
 func _test_fish_kinds(farm) -> void:
 	print("[fish kinds]")
-	check(DB.FISH.size() == 43, "43 kinds of fish (%d)" % DB.FISH.size())
+	check(DB.FISH.size() == 46, "46 kinds of fish (%d)" % DB.FISH.size())
 	var sheet: Texture2D = load("res://assets/sprites/items.png")
 	var ok := true
 	for f: Dictionary in DB.FISH:

@@ -11,12 +11,16 @@ const FARM_MAX := 6
 const FOREST_MAX := 14
 const SHORE_DAILY := 5
 const SHORE_MAX := 14
+const MOUNTAIN_DAILY := 3
+const MOUNTAIN_MAX := 8
 
 var items: Dictionary = {} # cell -> {"id": String, "node": Sprite2D, "region": String}
 var _farm: Farm
 var _forest_cells: Array[Vector2i] = []
 ## Sand at the ferry landing and round the islet: shells and clams wash up there all year.
 var shore_cells: Array[Vector2i] = []
+## Open grass round Chùa Núi (MountainArea): tea and mountain herbs.
+var mountain_cells: Array[Vector2i] = []
 var _rng := RandomNumberGenerator.new()
 ## Day the watchtower was used: the farm's forage glows until that day ends.
 var highlight_day := -1
@@ -64,6 +68,7 @@ func grow(season: String) -> void:
 	_scatter(_forest_cells.filter(func(c: Vector2i) -> bool: return _farm.resources.at(c) == null),
 		FOREST_DAILY, FOREST_MAX, "forest", season)
 	_scatter(shore_cells.duplicate(), SHORE_DAILY, SHORE_MAX, "shore", season)
+	_scatter(mountain_cells.duplicate(), MOUNTAIN_DAILY, MOUNTAIN_MAX, "mountain", season)
 
 
 ## Picks up the forage on `cell`. Returns false when there is none.

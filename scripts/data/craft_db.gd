@@ -59,6 +59,9 @@ const PLACEABLE := {
 	"lo_say": {"solid": true, "machine": true},
 	"may_pho_mai": {"solid": true, "machine": true},
 	"thung_u": {"solid": true, "machine": true},
+	"binh_gom": {"solid": true},
+	"chau_gom": {"solid": true},
+	"tuong_gom": {"solid": true},
 }
 const CHEST_SIZE := 27
 

@@ -94,7 +94,7 @@ const ACHIEVEMENTS := [
 	{"id": "story_year1", "name": "Tròn năm đầu", "info": "Xong bốn chương đầu của câu chuyện.", "stat": "chapters_done", "goal": 4},
 	{"id": "story_done", "name": "Tám mùa bên sông", "info": "Xong cả tám chương của câu chuyện.", "stat": "chapters_done", "goal": 8},
 	{"id": "soulmates", "name": "Tri âm", "info": "Đạt 10 tim với 5 người.", "stat": "friends_10", "goal": 5},
-	{"id": "all_fish", "name": "Đủ mặt sông nước", "info": "Câu được đủ 43 loài cá.", "stat": "fish_kinds", "goal": 43},
+	{"id": "all_fish", "name": "Đủ mặt sông nước", "info": "Câu được đủ 46 loài cá.", "stat": "fish_kinds", "goal": 46},
 ]
 
 

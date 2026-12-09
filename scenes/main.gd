@@ -34,7 +34,7 @@ func _ready() -> void:
 	farm.travel_requested.connect(_travel)
 	farm.shop_requested.connect(hud.open_shop)
 	farm.dialogue_requested.connect(hud.say)
-	farm.neighbour_scene_ready.connect(func() -> void: if not GameState.ui_open: play_heart_event(true))
+	farm.neighbour_scene_ready.connect(func(person: String) -> void: if not GameState.ui_open: play_heart_event(true, person))
 	farm.chest_requested.connect(func(cell: Vector2i) -> void: hud.open_chest(farm.placeables, cell))
 	farm.bundles_requested.connect(hud.open_bundles)
 	farm.lift_requested.connect(func() -> void: hud.open_lift(farm.mine.level()))
@@ -120,9 +120,10 @@ func play_inauguration() -> bool:
 
 
 ## Plays the next unlocked heart scene (TownDB.HEART_EVENTS), line by line: the villagers'
-## in town, the neighbour's on the farm. It counts as seen at once. Returns false when there is none.
-func play_heart_event(on_farm := false) -> bool:
-	var ev := Progress.next_heart_event(on_farm)
+## in town; with `near`, those of `person` (the neighbour, a newcomer) beside them. It counts
+## as seen at once. Returns false when there is none.
+func play_heart_event(near := false, person := "") -> bool:
+	var ev := Progress.next_heart_event(near, person)
 	if ev.is_empty():
 		return false
 	Progress.heart_events["%s:%d" % ev] = true

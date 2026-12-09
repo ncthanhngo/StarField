@@ -18,7 +18,7 @@ func open() -> void:
 	for c in _list.get_children():
 		c.queue_free()
 	_add("Dân làng", 10, UiSkin.WOOD_DARK)
-	for id in TownDB.friends():
+	for id in Progress.friends_here():
 		var v: Dictionary = TownDB.VILLAGERS[id]
 		var h := Progress.hearts(id)
 		var today := ""

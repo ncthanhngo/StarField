@@ -113,7 +113,41 @@ const VILLAGERS := {
 			"Mùa hè hoa cúc dại nở đầy đồi, mật năm ấy thơm nhất."],
 			6: ["Có em làm hàng xóm, chị không còn thấy đồi này vắng nữa.",
 			"Hũ mật đầu mùa chị để phần em đấy."]}},
+	# Newcomers of the second year (NEWCOMERS): each lives at their own place (Resident), comes
+	# once story chapter "arrive" has opened, and plays heart scenes when the player is near.
+	"thay_luc": {"name": "Thầy Lục", "role": "thầy thuốc nam", "house": "", "near": true, "arrive": 5, "place": "town",
+		"schedule": [[8, Vector2i(2, 1)], [11, Vector2i(-2, 2)], [14, Vector2i(2, 1)], [18, "home"]],
+		"look": [Color("e8e8e8"), Color("6a7a4a"), Color("3a3a3a")], "birthday": ["fall", 9],
+		"love": ["nam_linh_chi", "sam_nui"], "like": ["rau_ma", "ginger_tea", "che_shan", "mat_ong"], "hate": ["coal", "nuoc_mam"],
+		"lines": {0: ["Ta là Lục, nghề thuốc nam gia truyền. Làng này cây cỏ tốt, ta xin ở lại ít lâu.",
+			"Lá nào trong rừng cũng có thể là thuốc, cũng có thể là độc. Đừng hái bừa nhé."],
+			3: ["Cháu biết không, rau má ngoài bờ ruộng mát gan lắm. Người ta cứ chê là cỏ.",
+			"Nấm linh chi mọc dưới gốc cây già, mùa Thu mới gặp."],
+			6: ["Ta đi nhiều làng rồi, mà chưa đâu người ta đối với ta tử tế như ở đây.",
+			"Sâm núi trên Chùa Núi quý lắm. Ai tìm được là có phúc."]}},
+	"chi_thoa": {"name": "Chị Thoa", "role": "thợ gốm", "house": "", "near": true, "arrive": 7, "place": "ferry",
+		"schedule": [[7, Vector2i(-1, 1)], [10, Vector2i(2, 2)], [14, Vector2i(-2, 2)], [17, Vector2i(1, 1)], [19, "home"]],
+		"look": [Color("2a1a14"), Color("c86a3a"), Color("5a3a2a")], "birthday": ["winter", 4],
+		"love": ["dat_set", "binh_gom_lam"], "like": ["ruou_trai", "nhan", "vai", "fish_carp"], "hate": ["sap", "fiber"],
+		"lines": {0: ["Chị là Thoa, làm gốm. Đất sét bờ sông này dẻo lắm, nung lên ra màu đẹp.",
+			"Em có đất sét thì mang qua, chị mua giá tốt. Cổ vật trùng thì chị đổi đồ gốm cho."],
+			3: ["Lửa lò phải giữ đều cả đêm. Mất lửa một canh là hỏng cả mẻ.",
+			"Hồi nhỏ chị theo bà ngoại nặn con giống bán chợ Tết."],
+			6: ["Cái bình men lam em góp cho đình, chị ngắm hoài. Người xưa khéo tay thật.",
+			"Có em ghé chơi, lò gốm bớt quạnh."]}},
+	"su_tinh": {"name": "Sư Tịnh", "role": "sư trụ trì Chùa Núi", "house": "", "near": true, "arrive": 7, "place": "mountain",
+		"schedule": [[6, Vector2i(0, 1)], [9, Vector2i(-3, 2)], [12, Vector2i(3, 2)], [16, Vector2i(0, 2)], [20, "home"]],
+		"look": [Color("c8a878"), Color("c88a3a"), Color("8a5a2a")], "birthday": ["spring", 8],
+		"love": ["che_shan", "hoa_mai"], "like": ["mat_ong", "wild_yam", "sweet_potato", "chestnut", "quat"], "hate": ["ca_kho", "ruou_trai", "ruou_bap"],
+		"lines": {0: ["A Di Đà Phật. Đường lên núi sửa xong, chùa lại có khách. Thí chủ cứ tự nhiên.",
+			"Bàn thờ trước chùa nhận đồ cúng, chùa có gì thì đổi lại cho thí chủ."],
+			3: ["Thí chủ có biết chuyện con Thuồng Luồng dưới Hang Băng? Xưa nó là rồng sông, giận người phá rừng mà hóa ác.",
+			"Hỏa Xà vốn là lửa lò của thợ mỏ năm xưa, bị bỏ quên dưới đất sâu."],
+			6: ["Hồ Tinh Chín Đuôi không ác từ đầu. Nó chỉ giữ của, mà của thì làm người ta tham.",
+			"Người làm ruộng mà biết đủ, là đã tu một nửa rồi."]}},
 }
+## Second-year newcomers: friends once they have come (Progress.arrived), not in the town crowd.
+const NEWCOMERS: Array[String] = ["thay_luc", "chi_thoa", "su_tinh"]
 const VILLAGER_ORDER: Array[String] = ["ong_ba", "ba_sau", "chu_tu", "co_lan", "anh_bay", "be_na", "ong_nam", "co_hanh"]
 ## The neighbour living on the farm (FarmNeighbour), not in town: her schedule cells are
 ## relative to the cabin door and her heart scenes play on the farm.
@@ -124,6 +158,7 @@ const HEART_GIFTS := {
 	"ong_ba": ["non_la", 1], "ba_sau": ["keo_lac", 5], "chu_tu": ["copper_ore", 5], "co_lan": ["canh_chua", 3],
 	"anh_bay": ["hop_go", 1], "be_na": ["buc_tranh", 1], "ong_nam": ["luoi_cau_dong", 1], "co_hanh": ["so_tay", 1],
 	"chi_mai": ["mat_ong", 3],
+	"thay_luc": ["cao_sam", 2], "chi_thoa": ["binh_gom", 1], "su_tinh": ["che_shan", 5],
 }
 
 ## Heart events: reaching 3 / 6 / 9 hearts with someone plays a short scene the next time the
@@ -149,6 +184,26 @@ const INAUGURATION := [
 ]
 
 const HEART_EVENTS := {
+	"thay_luc": {
+		3: [["", "Thầy Lục ngồi trước sạp thuốc, giã lá trong cối đá."], ["thay_luc", "Cháu ngửi thử đi. Lá ngải đấy, đau bụng là khỏi."],
+			["thay_luc", "Ông ta dạy ta: thuốc nam không chữa bệnh nhanh, mà chữa người bền."]],
+		6: [["thay_luc", "Mấy hôm nay cháu làm lụng nhiều, mắt thâm cả rồi."], ["", "Thầy Lục gói cho bạn hai gói cao sâm."],
+			["thay_luc", "Uống lúc mệt. Đừng có để dành tới hết hạn đấy."]],
+		9: [["", "Trời mưa. Thầy Lục ngồi đọc một cuốn sách chữ Nôm đã ố vàng."], ["thay_luc", "Sách thuốc của dòng họ ta. Ta không có con cháu."],
+			["thay_luc", "Ta chép lại cho cháu mấy bài thuốc dễ. Biết đâu có lúc cần."]]},
+	"chi_thoa": {
+		3: [["", "Chị Thoa đang chuốt một chiếc bình trên bàn xoay."], ["chi_thoa", "Em thử không? Tay ướt, giữ đều, đừng ấn mạnh."],
+			["", "Chiếc bình của bạn méo một bên. Chị Thoa cười to."], ["chi_thoa", "Mẻ đầu của chị còn méo hơn."]],
+		6: [["chi_thoa", "Mẻ này ra lò đẹp nhất năm. Chị để cho em một cái."], ["", "Chiếc bình men nâu còn ấm hơi lò."],
+			["chi_thoa", "Cắm hoa hay để không cũng đẹp."]],
+		9: [["", "Đêm nung gốm. Chị Thoa ngồi canh lửa, bạn ngồi cạnh."], ["chi_thoa", "Làng chị ngày xưa cả trăm lò. Giờ còn mỗi chị."],
+			["chi_thoa", "Chị về đây vì nghe nói đất sông này tốt. Giờ thì chị ở vì người ở đây tốt."]]},
+	"su_tinh": {
+		3: [["", "Tiếng chuông chùa ngân xa trong sương sớm."], ["su_tinh", "Thí chủ dậy sớm vậy. Ngồi uống chén trà với bần tăng."],
+			["su_tinh", "Chè này mọc trên núi, sương nhiều nên ngọt hậu."]],
+		6: [["su_tinh", "Bần tăng hái được ít chè búp, thí chủ mang về."], ["su_tinh", "Pha nước thứ hai mới thơm. Nước đầu để tráng chén."]],
+		9: [["", "Hoàng hôn trên sân chùa. Sư Tịnh quét lá đa."], ["su_tinh", "Ba mươi năm bần tăng quét sân này, lá rụng chưa bao giờ hết."],
+			["su_tinh", "Việc đời cũng vậy. Làm mà không mong hết, thì lòng nhẹ."]]},
 	"chi_mai": {
 		3: [["", "Chị Mai đứng bên mấy đõ ong, đội nón có mạng che."], ["chi_mai", "Em lại đây xem này, đàn ong mới chia tổ đấy."],
 			["chi_mai", "Ông chị bảo: nhà nào có ong về làm tổ là nhà đó có phúc."]],
@@ -300,6 +355,22 @@ static func heart_event(villager: String, hearts: int) -> Array:
 
 ## The 8- and 10-heart scenes, from the second year (HEART_LEVEL_YEAR).
 const HEART_EVENTS_LATE := {
+	"thay_luc": {
+		8: [["thay_luc", "Cháu theo ta lên núi một chuyến. Ta chỉ chỗ mọc sâm."], ["", "Hai người đi tới trưa, Thầy Lục vạch lá chỉ một cây nhỏ."],
+			["thay_luc", "Đừng nhổ hết. Để lại cây mẹ, năm sau còn có."]],
+		10: [["thay_luc", "Ta già rồi, không đi nữa. Ta ở lại làng này."], ["thay_luc", "Cuốn sách thuốc, ta để cháu giữ. Cháu biết quý cây cỏ."],
+			["", "Thầy Lục đặt cuốn sách vào tay bạn, gói trong khăn đỏ."]]},
+	"chi_thoa": {
+		8: [["chi_thoa", "Chị nặn tặng em cái này."], ["", "Một con trâu đất nhỏ, đứng cạnh một người đội nón lá."],
+			["chi_thoa", "Em với con trâu của em đó. Nhìn có giống không?"]],
+		10: [["", "Lò gốm mới xây thêm một lò thứ hai."], ["chi_thoa", "Lò này chị đặt tên là lò Ven Sông, theo trang trại của em."],
+			["chi_thoa", "Mẻ đầu tiên, chị nung toàn bát cho bữa cơm hội làng."]]},
+	"su_tinh": {
+		8: [["su_tinh", "Đêm rằm, thí chủ ở lại nghe bần tăng tụng kinh."], ["", "Trăng lên khỏi đỉnh núi, sáng cả con đường bạn đã góp sửa."],
+			["su_tinh", "Con đường ấy, mỗi người góp một hòn đá. Phước của cả làng."]],
+		10: [["su_tinh", "Bần tăng có cây đa nhỏ ươm từ hạt của cây đa trên trang trại thí chủ."],
+			["su_tinh", "Trồng nó ở sân chùa. Trăm năm sau, người lên núi sẽ ngồi dưới bóng nó."],
+			["", "Hai người cùng vun đất quanh gốc cây non."]]},
 	"chi_mai": {
 		8: [["", "Sáng sớm, Chị Mai gõ cửa nhà bạn, tay ôm một cái thùng gỗ."], ["chi_mai", "Chị đóng thêm một đõ ong, để bên này suối cho em."],
 			["chi_mai", "Ong nó thương ai thì về ở với người đó. Chị đoán nó thương em."]],
@@ -371,6 +442,7 @@ static func festival(d: int) -> Dictionary:
 static func friends() -> Array[String]:
 	var out := VILLAGER_ORDER.duplicate()
 	out.append(NEIGHBOUR)
+	out.append_array(NEWCOMERS)
 	return out
 
 

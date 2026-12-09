@@ -20,6 +20,7 @@ const SHOPS := {
 			"upgrade_can_iron", "upgrade_can_gold", "upgrade_sword", "upgrade_sword_iron", "upgrade_sword_gold",
 			"upgrade_axe_tinh_kim", "upgrade_pickaxe_tinh_kim", "upgrade_hoe_tinh_kim", "upgrade_can_tinh_kim",
 			"upgrade_sword_tinh_kim", "kiem_thep", "kiem_lam", "kiem_hac_thiet", "ao_da", "dao_gam_dong", "bua_go_lim", "forge_giap_tinh_kim", "coal", "copper_ore"]},
+	"herbal": {"name": "Sạp thuốc nam Thầy Lục", "hours": [8, 18], "stock": ["thuoc_bo", "dau_gio", "cao_sam"]},
 	"carpenter": {"name": "Xưởng Mộc Gió Tây", "hours": [9, 17], "stock": ["wood", "stone", "sap", "go_lim", "upgrade_coop", "build_barn",
 		"house1", "house2", "house3"]},
 	"ranch": {"name": "Trại Gà Đồi Cỏ", "hours": [9, 16], "stock": ["hen", "duck", "cow", "goat", "fiber"]},

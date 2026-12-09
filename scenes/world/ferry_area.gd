@@ -15,6 +15,8 @@ const SAND := Rect2i(2, 12, 36, 4)
 const WATER_ROW := 16
 const PIER := Rect2i(19, 16, 2, 4)
 const HUT_CELL := Vector2i(9, 11) # bottom-centre of the hut
+const KILN_TEX: Texture2D = preload("res://assets/sprites/lo_gom.png")
+const KILN_CELL := Vector2i(30, 11) # bottom-centre of Chị Thoa's pottery kiln (NewcomerDB)
 const TEA_PRICE := 30
 const TEA_ENERGY := 50
 const FARE := 40
@@ -23,6 +25,7 @@ const FERRY_HOURS := [6, 18] # the ferryman rows out between these hours
 var exit_hint: Array = []
 var shore_cells: Array[Vector2i] = [] # sand cells (world) where shells wash up
 var tea: Interactable
+var kiln: Interactable
 var boat: Interactable
 ## Where the ride back from the islet puts the player down: the end of the pier.
 var pier_spot := Vector2.ZERO
@@ -65,6 +68,10 @@ func build(map: MapBuilder, ground: TileMapLayer) -> void:
 	tea = map._add_interactable(hut, "Quán nước: trà đá %dG (+%d thể lực)" % [TEA_PRICE, TEA_ENERGY], Vector2(0, -4), Vector2(48, 12))
 	tea.needs_interact = true
 	_mark(Rect2i(HUT_CELL.x - 2, HUT_CELL.y - 3, 5, 4))
+	var lo := map.add_prop("Kiln", KILN_TEX, _world(KILN_CELL) + Vector2(8, 15), Rect2(-22, -10, 44, 9), Rect2(), 48.0)
+	kiln = map._add_interactable(lo, "Lò gốm", Vector2(0, 4), Vector2(44, 10))
+	kiln.needs_interact = true
+	_mark(Rect2i(KILN_CELL.x - 5, KILN_CELL.y - 4, 11, 5))
 	map.add_prop("Signpost", SIGN_TEX, _world(Vector2i(LANE_COL + 1, 2)) + Vector2(8, 15), Rect2(-3, -4, 6, 4), Rect2(), 8.0)
 	_mark(Rect2i(LANE_COL + 1, 2, 1, 1))
 	_plant_trees(map)

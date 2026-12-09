@@ -1,7 +1,7 @@
 extends SceneTree
 ## Headless test of the content that opens over the two years: the Nhà truyền thống (artifacts,
 ## dig spots, gifts), fruit trees and beehives, and the big barn with its cows and goats and
-## the coop's ducks, the processing machines, the house upgrades and cellar, the order board, the Sunday market. Each is gated on a story chapter (ProgressionDB).
+## the coop's ducks, the processing machines, the house upgrades and cellar, the order board, the Sunday market, the newcomers and Chùa Núi. Each is gated on a story chapter (ProgressionDB).
 ## Run: $GODOT --headless --path . --script res://tests/year2_content_test.gd  (exit code = failures)
 ## Untyped on purpose: --script compiles before autoloads exist, so game class_names cannot be referenced statically.
 
@@ -495,6 +495,73 @@ func _run() -> void:
 	gs.hens = pr.coop_nests() - 1
 	check(SDB.service_block("hen") != "", "hens and ducks share the nests")
 	gs.hens = hens_now
+
+	print("[newcomers and Chùa Núi]")
+	var NDB = load("res://scripts/data/newcomer_db.gd")
+	var nc = farm.newcomers
+	pr.chapter_open.clear()
+	pr.chapter_done.clear()
+	pr.chapter_given.clear()
+	check(not pr.friends_here().has("thay_luc") and not pr.friends_here().has("su_tinh"), "the newcomers are not here before their chapters")
+	check(pr.friends_here().has("ong_ba") and pr.friends_here().has(TDB.NEIGHBOUR), "the village and the neighbour are")
+	var all_scenes := true
+	for id in TDB.NEWCOMERS:
+		for lv in [3, 6, 8, 9, 10]:
+			all_scenes = all_scenes and not TDB.heart_event(id, lv).is_empty()
+		all_scenes = all_scenes and TDB.HEART_GIFTS.has(id)
+	check(all_scenes, "each newcomer has a scene at 3, 6, 8, 9 and 10 hearts and a 6-heart gift")
+	nc.refresh(10.0)
+	check(not nc.residents[0].villager.present, "Thầy Lục's stall stands empty")
+	pr.chapter_open[5] = 1
+	gt.day = 1 # Xuân 1, 10h
+	nc.refresh(10.0)
+	check(pr.arrived("thay_luc") and nc.residents[0].villager.present, "Thầy Lục comes with chapter 5")
+	check(pr.friends_here().has("thay_luc"), "and joins the friends list")
+	pr.friendship["thay_luc"] = TDB.POINTS_PER_HEART * 3
+	check(pr.next_heart_event(false).is_empty() or pr.next_heart_event(false)[0] != "thay_luc", "his scenes do not play on entering town")
+	var ev: Array = pr.next_heart_event(true, "thay_luc")
+	check(ev.size() == 2 and ev[0] == "thay_luc" and ev[1] == 3, "his 3-heart scene waits beside him")
+	pr.friendship.erase("thay_luc")
+	gs.slots[gs.slots.size() - 1] = null
+	var req: Array = NDB.HERB_REQUESTS["spring"]
+	check(nc.give_herb() != "", "no herb, no reward")
+	gs.add_item(req[0], req[1])
+	gold0 = gs.gold
+	check(nc.give_herb() == "" and gs.gold == gold0 + NDB.HERB_REWARD.gold, "this season's herb earns his reward")
+	check(nc.give_herb() != "", "once a season")
+	pr.chapter_open[7] = 1
+	gs.add_item("dat_set", 4)
+	gold0 = gs.gold
+	check(nc.sell_clay() == 4 * NDB.CLAY_PRICE and gs.gold == gold0 + 4 * NDB.CLAY_PRICE, "Chị Thoa buys clay")
+	var art: String = HDB.ids()[0]
+	pr.heritage.erase(art)
+	gs.add_item(art, 1)
+	check(nc.swap_artifacts() == 0, "an artifact the đình lacks is not swapped")
+	pr.heritage[art] = 1
+	check(nc.swap_artifacts() == 1 and gs.count_of("binh_gom") == 1 and gs.count_of(art) == 0, "one it holds becomes pottery")
+	check(not nc.road_open(), "the mountain road is broken")
+	for t in NDB.ROAD_TASKS:
+		pr.chapter_given[t] = true
+	check(nc.road_open(), "the chapter 7 offerings mend it")
+	farm.go_to("mountain")
+	check(farm.zone == "mountain", "the path leads up to Chùa Núi")
+	nc.refresh(10.0)
+	check(nc.residents[2].villager.present, "Sư Tịnh keeps the pagoda")
+	check(farm.fishing.water_place() == "mountain", "the stream is its own water")
+	var mfish := 0
+	for f in DB.FISH:
+		if "mountain" in f.get("where", []):
+			mfish += 1
+	check(mfish == 3, "three fish live only there")
+	check(farm.map.fishable.size() > 0 and farm.forage.mountain_cells.size() > 50, "fishing water and forage ground")
+	gs.add_item("che_shan", 10)
+	check(nc.trade(3) == "" and gs.count_of("che_shan") == 0 and gs.count_of("hoa_mai") >= 3, "the altar trades tea for apricot blossom")
+	check(nc.trade(3) != "", "not without the offering")
+	farm._on_zone_exit("mountain")
+	await frames(2)
+	farm.go_to("forest")
+	check(farm.zone == "forest", "back down to the forest")
+	farm.go_to("farm")
 
 	print("RESULT: %s (%d failures)" % ["PASS" if fails == 0 else "FAIL", fails])
 	quit(fails)

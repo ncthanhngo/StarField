@@ -240,15 +240,29 @@ func give_gift(villager: String, item: String) -> String:
 
 ## The next heart scene unlocked and not seen yet: [villager, hearts], or []. In town
 ## (default) the villagers', on the farm the neighbour's.
-func next_heart_event(on_farm := false) -> Array:
-	for id in TownDB.friends():
-		if TownDB.VILLAGERS[id].get("farm", false) != on_farm:
+## The next heart scene waiting: town villagers' when the player walks into town, or (with
+## `near`) the neighbour's and the newcomers', played beside them; `who` limits it to one person.
+func next_heart_event(near := false, who := "") -> Array:
+	for id in friends_here():
+		var d: Dictionary = TownDB.VILLAGERS[id]
+		if (d.get("farm", false) or d.get("near", false)) != near or (who != "" and id != who):
 			continue
 		for lv in TownDB.HEART_LEVELS:
 			if hearts(id) >= lv and not heart_events.has("%s:%d" % [id, lv]) \
 					and GameTime.year() >= TownDB.HEART_LEVEL_YEAR.get(lv, 1):
 				return [id, lv]
 	return []
+
+
+## A second-year newcomer is here once their story chapter has opened (everyone else always).
+func arrived(villager: String) -> bool:
+	var ch: int = TownDB.VILLAGERS[villager].get("arrive", 0)
+	return ch == 0 or chapter_open.has(ch) or chapter_done.has(ch)
+
+
+## Everyone the player can befriend right now (TownDB.friends, minus who has not come yet).
+func friends_here() -> Array[String]:
+	return TownDB.friends().filter(arrived)
 
 
 func boss_beaten(floor_n: int) -> bool:

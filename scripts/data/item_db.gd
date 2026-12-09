@@ -417,6 +417,21 @@ const ITEMS := {
 	"goi_buoi": {"name": "Gỏi bưởi", "type": TYPE_FOOD, "icon": 285, "sell": 420, "energy": 320,
 		"buff": ["mining", 2, 300]},
 	"mut_tet": {"name": "Mứt Tết", "type": TYPE_FOOD, "icon": 286, "sell": 90, "energy": 150}, # Tết gift from year 2
+	# Chùa Núi (MountainArea): its stream fish and mountain forage.
+	"fish_chien": {"name": "Cá chiên", "type": TYPE_FISH, "icon": 287, "sell": 320},
+	"fish_mat": {"name": "Cá mát", "type": TYPE_FISH, "icon": 288, "sell": 140},
+	"fish_dam_xanh": {"name": "Cá dầm xanh", "type": TYPE_FISH, "icon": 289, "sell": 200},
+	"che_shan": {"name": "Chè Shan tuyết", "type": TYPE_FORAGE, "icon": 290, "sell": 90, "energy": 40},
+	"sam_nui": {"name": "Sâm núi", "type": TYPE_FORAGE, "icon": 291, "sell": 450, "energy": 150},
+	# Thầy Lục's herbal stall (ShopDB "herbal").
+	"thuoc_bo": {"name": "Thuốc bổ", "type": TYPE_FOOD, "icon": 292, "sell": 60, "price": 250, "energy": 300, "health": 30},
+	"dau_gio": {"name": "Dầu gió", "type": TYPE_FOOD, "icon": 293, "sell": 40, "price": 200, "energy": 20,
+		"buff": ["speed", 1, 480]},
+	"cao_sam": {"name": "Cao sâm", "type": TYPE_FOOD, "icon": 294, "sell": 200, "price": 900, "energy": 600, "health": 100},
+	# Chị Thoa's pottery (decorations, CraftDB.PLACEABLE).
+	"binh_gom": {"name": "Bình gốm men nâu", "type": TYPE_MATERIAL, "icon": 295, "sell": 150},
+	"chau_gom": {"name": "Chậu cây gốm", "type": TYPE_MATERIAL, "icon": 296, "sell": 150},
+	"tuong_gom": {"name": "Trâu đất nung", "type": TYPE_MATERIAL, "icon": 297, "sell": 150},
 }
 
 ## days: watered days from seed to ripe. regrow: days to ripen again after harvest (0 = single harvest).
@@ -452,6 +467,10 @@ const FORAGE := {
 		"summer": [["wild_berry", 3], ["wild_daisy", 3]],
 		"fall": [["forest_mushroom", 3], ["chestnut", 3]],
 		"winter": [["wild_yam", 3], ["pine_cone", 2], ["hoa_mai", 2]],
+	},
+	"mountain": {
+		"all": [["che_shan", 4], ["sam_nui", 1]],
+		"spring": [["rau_ma", 2]], "summer": [["sim_rung", 2]], "fall": [["qua_tram", 2]], "winter": [["moc_nhi", 2]],
 	},
 	"forest": {
 		"spring": [["wild_leek", 3], ["wild_daisy", 3], ["rau_ma", 2], ["mang_tre", 3]],
@@ -498,6 +517,12 @@ const FISH := [
 	{"id": "fish_tram", "weight": 12, "difficulty": 0.6, "motion": "sinker", "size": [40, 100], "rarity": 1, "where": ["pond"]},
 	{"id": "fish_bong", "weight": 40, "difficulty": 0.35, "motion": "dart", "size": [8, 18], "rarity": 0, "where": ["falls"]},
 	{"id": "fish_anh_vu", "weight": 6, "difficulty": 0.95, "motion": "dart", "size": [30, 70], "rarity": 2, "where": ["falls"]},
+	# The mountain stream below Chùa Núi (MountainArea).
+	{"id": "fish_mat", "weight": 35, "difficulty": 0.4, "motion": "dart", "size": [10, 30], "rarity": 0, "where": ["mountain"]},
+	{"id": "fish_dam_xanh", "weight": 22, "difficulty": 0.55, "motion": "dart", "size": [15, 40], "rarity": 1, "where": ["mountain"],
+		"seasons": ["spring", "summer", "fall"]},
+	{"id": "fish_chien", "weight": 8, "difficulty": 0.85, "motion": "sinker", "size": [40, 120], "rarity": 2, "where": ["mountain"],
+		"hours": [18, 26]},
 	{"id": "fish_bong_lau", "weight": 14, "difficulty": 0.7, "motion": "sinker", "size": [40, 110], "rarity": 1, "where": ["islet"]},
 	{"id": "fish_thu", "weight": 40, "difficulty": 0.45, "motion": "smooth", "size": [30, 70], "rarity": 0, "where": ["sea"]},
 	{"id": "fish_muc", "weight": 25, "difficulty": 0.6, "motion": "sinker", "size": [15, 40], "rarity": 1, "where": ["sea"]},
