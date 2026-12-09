@@ -143,8 +143,10 @@ func _run() -> void:
 	pr.chapter_done[ODB.OPEN_CHAPTER] = 1
 	check(SDB.stock_for("general", "spring").has("cay_vai"), "the general store sells them after")
 	var spot := Vector2i(-1, -1)
-	for c in farm.map.tillable:
-		if orchard.plant_block(c) == "" and orchard.plant_block(c + Vector2i(1, 0)) == "":
+	for c in farm.map.tillable: # with room around it for a beehive later
+		if orchard.plant_block(c) == "" and orchard.plant_block(c + Vector2i(1, 0)) == "" \
+				and farm.map.tillable.keys().any(func(h: Vector2i) -> bool:
+					return h != c and (h - c).length() <= ODB.HIVE_RANGE and farm.placeables.can_place(h)):
 			spot = c
 			break
 	check(spot != Vector2i(-1, -1), "free ground for a tree")

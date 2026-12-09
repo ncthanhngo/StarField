@@ -1,7 +1,7 @@
 class_name FarmStructures
 extends RefCounted
 ## The farm's buildings beyond the farmhouse, placed at the layout's markers: the greenhouse
-## (a ruin until the carpenter repairs it), the cave mouth in the north-west cliff, the coop
+## (a ruin until the carpenter repairs it), the cave mouth in the north-east cliff, the coop
 ## with its fenced pasture, the big barn's lot, the exits to the town (east) and the forest
 ## (west, behind a boulder between thickets), boulders, big stumps and the boat at the dock.
 ## The coop and the barn stand turned (tools/farm_building_art.gd): their marker is the

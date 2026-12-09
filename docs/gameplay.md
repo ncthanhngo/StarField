@@ -21,21 +21,22 @@ Gợi ý ở cuối màn hình: vật tương tác trước mặt ("[E] …"), c
 
 ## Bản đồ (64×44 ô, tile 16 px)
 
-Bố cục vẽ trong hai ảnh `assets/maps/farm_kind.png` (loại ô + điểm đánh dấu công trình) và `farm_height.png` (độ cao 0/1/2), mỗi pixel là một ô (`scripts/data/farm_layout.gd`). `scenes/world/map_builder.gd` dựng bản đồ theo hai ảnh đó; cây và trang trí rải theo seed cố định, nên lần nào mở cũng giống nhau.
+Bố cục vẽ trong hai ảnh `assets/maps/farm_kind.png` (loại ô + điểm đánh dấu công trình) và `farm_height.png` (độ cao 0–3), mỗi pixel là một ô (`scripts/data/farm_layout.gd`). `scenes/world/map_builder.gd` dựng bản đồ theo hai ảnh đó; cây và trang trí rải theo seed cố định, nên lần nào mở cũng giống nhau.
 
-Bố cục kiểu "trang trại bậc thang ven biển": ba bậc đất ngăn bằng vách đá, nối bằng bậc thang đá và đường đất uốn theo địa hình. Chỉ có ba công trình, mỗi cái một dáng, đứng ở ba độ sâu khác nhau và quay cửa ba hướng: nhà chính (cửa hướng Nam), chuồng gà (cửa ở đầu hồi phía Đông), chuồng bò (cửa đôi ở đầu hồi phía Tây). Chuồng gà và chuồng bò vẽ góc nhìn chéo, thấy cả mặt trước và đầu hồi (`tools/farm_building_art.gd`).
+Bố cục kiểu "trang trại châu thổ": hai con sông từ rừng đổ ra biển, các nhánh sông chia vùng giữa thành nhiều đảo nối bằng cầu gỗ; các bậc đất ngăn bằng vách đá, nối bằng bậc thang đá. Chỉ có ba công trình, mỗi cái một dáng, đứng ở ba độ cao khác nhau và quay cửa ba hướng: nhà chính (cửa hướng Nam), chuồng gà (cửa ở đầu hồi phía Đông), chuồng bò (cửa đôi ở đầu hồi phía Tây). Chuồng gà và chuồng bò vẽ góc nhìn chéo, thấy cả mặt trước và đầu hồi (`tools/farm_building_art.gd`).
 
-- **Đồi rừng (bậc trên, phía Bắc):** rừng rậm không chặt được. Cửa hang (lối vào mỏ) ở vách Tây Bắc, một tảng đá lớn chắn ngay cửa. Suối đổ thác từ đồi xuống hồ.
-- **Cao nguyên Đông Bắc (bậc trên):** chuồng gà đỏ, cửa gà ở đầu Tây mặt trước mở thẳng xuống bãi cỏ rào bên dưới; người vào bằng cửa ở đầu hồi phía Đông, lên bằng bậc đá từ đường chính.
-- **Bậc giữa:**
-  - Nhà kính đổ nát nằm sâu phía trên bên trái, cạnh hồ: kính vỡ, khung mục, cửa đóng ván. Xưởng Mộc Gió Tây nhận sửa (5.000G, 200 gỗ, 100 đá, xong sau 3 ngày); sửa xong mới vào được.
-  - Nhà gỗ mái đỏ ở giữa, giếng nước, hộp thư và hòm bán hàng quanh sân trước. Ra khỏi nhà thì đứng trên bậc đá trước cửa; sân trước cửa không có cây đá.
-  - Mảnh đất nhỏ dưới đường, trước nhà, đã dọn sẵn. Phần còn lại của trang trại phủ cây chặt lấy gỗ, đá, cành khô, gốc cây và cỏ dại; không có vườn rào, người chơi tự chọn chỗ dọn và trồng.
-  - Phía Tây suối (có cầu gỗ) là đất trống. Cuối đường phía Tây có tảng đá kẹt giữa bụi rậm chắn **lối ra Rừng Thông**: phải đập đá mới đi được.
-  - Cây đa ở nửa dưới bậc giữa.
+- **Rừng (trên cùng):** dải rừng rậm không chặt được chạy suốt mép Bắc, dưới là vách đá. Hai con sông đổ thác từ rừng xuống, chảy dọc trang trại ra biển.
+- **Đồi chuồng bò (Tây Bắc, bậc 2):** lô đất chuồng bò trên đồi (xây ở Xưởng Mộc từ chương 2); cửa đôi ở đầu hồi phía Tây, lối đi vòng bên trái rồi xuống bậc thang đá.
+- **Đồng cỏ phía Tây (bậc 1):** đất trống nhiều cây. Cuối đường có tảng đá kẹt giữa bụi rậm chắn **lối ra Rừng Thông**: phải đập đá mới đi được.
+- **Vùng giữa (bậc 1), chia bởi các nhánh sông, nối bằng cầu gỗ:**
+  - Bờ nhà kính: nhà kính đổ nát phía trên bên trái: kính vỡ, khung mục, cửa đóng ván. Xưởng Mộc Gió Tây nhận sửa (5.000G, 200 gỗ, 100 đá, xong sau 3 ngày); sửa xong mới vào được.
+  - Đảo nhà: nhà gỗ mái đỏ dưới chân vách, giếng nước, hộp thư và hòm bán hàng quanh sân trước. Ra khỏi nhà thì đứng trên bậc đá trước cửa; sân trước cửa không có cây đá. Đường chính chạy ngang trước sân, từ lối ra Rừng ở mép Tây tới lối ra Làng ở mép Đông.
+  - Đảo trống bên trái và đảo ruộng phía dưới (qua cầu trước nhà). Trên đảo ruộng có một mảnh đất nhỏ đã dọn sẵn. Phần còn lại của trang trại phủ cây chặt lấy gỗ, đá, cành khô, gốc cây và cỏ dại; không có vườn rào, người chơi tự chọn chỗ dọn và trồng.
   - Vài gốc cây lớn (2×2 ô) rải trên trang trại. Rìu thường không chặt nổi, cần Rìu đồng.
-- **Bãi cỏ thấp Đông Nam (bậc dưới):** đường chính xuống bậc đá, qua lô đất chuồng bò (xây ở Xưởng Mộc từ chương 2; cửa đôi quay ra lối đi) rồi ra mép Đông: lối ra **Xóm Trăng Non**.
-- **Bờ biển (bậc dưới):** bãi cát dưới vách, cầu tàu gỗ có thuyền neo, cầu gỗ nhỏ bắc qua chỗ suối đổ ra biển.
+- **Cao nguyên Đông Bắc (bậc 2):** cửa hang (lối vào mỏ) ở vách trên, một tảng đá lớn chắn ngay cửa; lên bằng bậc thang đá.
+- **Bậc giữa phía Đông (bậc 1):** cây đa; đường chính đi tiếp ra mép Đông: lối ra **Xóm Trăng Non**.
+- **Bãi chuồng gà (Đông Nam, bậc 0):** chuồng gà đỏ đứng trên cạnh trên của bãi cỏ rào, cửa gà mở thẳng xuống bãi; người vào bằng cửa ở đầu hồi phía Đông, xuống bằng bậc thang đá từ đường chính.
+- **Bờ biển (bậc 0):** bãi cát dưới vách, vũng nước trên bãi phía Tây, cầu tàu gỗ có thuyền neo dưới đảo ruộng, cầu gỗ nhỏ bắc qua chỗ sông đổ ra biển.
 - **Cảnh vật:** rừng trên đồi và các bìa không chặt được; cây rải bên trong thì chặt được. Bên trong có cỏ nhiều sắc độ, hoa dại, khóm hoa, bụi, đá, nấm và gốc cây. Lá súng nổi trên suối và hồ.
 - **Hải đăng** trên Hòn Đảo Xa: bấm vào để ông gác hải đăng báo thời tiết ngày mai (kèm lễ hội, đổi mùa).
 - **Cối xay nước** ở bến đò, bánh xe quay dưới sông: bỏ bắp vào (tối đa 20, lấy từ túi), sáng hôm sau ra bấy nhiêu **bột bắp** (80G). Mỗi lần một mẻ; trạng thái lưu cùng game. Chế tạo **bánh bắp** = 2 bột bắp + 1 trứng (ăn +120 thể lực, bán 240G).
@@ -376,7 +377,7 @@ Số liệu ở `WorldDB` (`BARN_MAX`, `GROWN_DAYS`, `LOVE_*`), logic ở `scene
 
 ## Xóm Trăng Non (thị trấn)
 
-- Đi theo đường chính xuống bãi cỏ thấp Đông Nam rồi tới mép Đông: hiện hộp "Đi tới Xóm Trăng Non?". Quay về: đi lên lối ở mép Bắc của làng (cũng có xác nhận), xuất hiện ở cuối đường phía Đông trang trại.
+- Đi theo đường chính qua cầu sông Đông tới mép Đông: hiện hộp "Đi tới Xóm Trăng Non?". Quay về: đi lên lối ở mép Bắc của làng (cũng có xác nhận), xuất hiện ở cuối đường phía Đông trang trại.
 - Làng 48×26 ô: đường chính và đường sau nối nhau thành vòng, quảng trường lát đá ở giữa có đài phun nước, 4 ghế gỗ, bồn hoa, 4 cột đèn. Tối đến cửa sổ các tiệm và đèn đường sáng.
 - 5 cửa tiệm, cửa mở bằng chuột phải/E trong giờ mở cửa và dẫn vào bên trong tiệm (mua ở hộp tiền trên quầy); ngoài giờ thì báo đã đóng cửa kèm giờ mở. Danh sách hàng ở `scripts/data/shop_db.gd`.
 

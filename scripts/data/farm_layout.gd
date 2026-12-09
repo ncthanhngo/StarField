@@ -4,7 +4,7 @@ extends RefCounted
 ## - assets/maps/farm_kind.png: what each cell is (colours in KINDS) and where the buildings
 ##   stand (one pixel each, colours in MARKERS; the cell under a marker takes the kind most of
 ##   its neighbours have).
-## - assets/maps/farm_height.png: how high it lies, black 0, mid grey 1, white 2.
+## - assets/maps/farm_height.png: how high it lies, black 0, dark grey 1, light grey 2, white 3.
 ## Edit them in any paint program (no smoothing, exact colours). MapBuilder builds the map
 ## from them; tools/farm_terrain_art.gd paints the ground art (run generate_art after edits).
 ## Where a plateau ends to the south, the FACE_ROWS cells per step below it are its rock face
@@ -25,6 +25,7 @@ const MARKERS := {
 	"8080ff": "boat", "c05030": "barn",
 }
 const FACE_ROWS := 2
+const MAX_HEIGHT := 3
 const WALKABLE: Array[int] = [GRASS, SAND, PATH, STAIRS, BRIDGE, FIELD, CLEARED, PASTURE]
 
 var size := Vector2i.ZERO
@@ -47,7 +48,7 @@ func _init(kind_img: Image, height_img: Image) -> void:
 	for y in size.y:
 		for x in size.x:
 			var i := y * size.x + x
-			_height[i] = clampi(roundi(height_img.get_pixel(x, y).v * 2.0), 0, 2)
+			_height[i] = clampi(roundi(height_img.get_pixel(x, y).v * MAX_HEIGHT), 0, MAX_HEIGHT)
 			var hex := kind_img.get_pixel(x, y).to_html(false)
 			if KINDS.has(hex):
 				_kind[i] = KINDS[hex]

@@ -22,17 +22,17 @@ Hằng số thiết kế:
 ### 1.2 Dẫn mắt người chơi (thứ tự khám phá)
 
 ```
-Đất đã dọn + giếng ◄─ Nhà (giữa bậc giữa) ─► thùng bán, hộp thư
-      │                      │
-      │   nhà kính đổ nát ◄──┤ (Tây Bắc, cạnh hồ)
-      ▼                      ▼
- cầu suối ─► lối ra Rừng   đường chính ─► bậc thang ─► Cao nguyên: chuồng gà
- (tảng đá)                   │
-                             ├─► bậc thang ─► Bãi cỏ thấp: lô chuồng bò ─► Lối ra Đông: Làng
-                             └─► bậc thang ─► Bãi cát, cầu tàu, thuyền
+            nhà kính đổ nát (bờ trên, bên trái)
+                      ▲
+Lối ra Rừng ◄─ tảng đá ─ cầu ─ đảo trống ─ cầu ─ Nhà + giếng, thùng bán, hộp thư ─ cầu ─► bậc Đông ─► Lối ra Làng
+       ▲                                         │                                  │  ├─► bậc thang lên: hang (tảng đá)
+ bậc thang lên: lô chuồng bò (đồi Tây Bắc)       ▼ cầu                              │  └─► bậc thang xuống: chuồng gà
+                                           Đảo ruộng: đất đã dọn
+                                                 ▼ bậc thang
+                                        Bãi cát, cầu tàu, thuyền
 ```
 
-Mỗi bước đều **nhìn thấy được trước khi tới**: đứng ở cửa nhà thấy mảnh đất đã dọn và đường chính ngay dưới; từ đường chính thấy chuồng gà trên cao nguyên và bậc thang xuống bãi cỏ thấp. Khi thêm hoặc dời công trình, phải giữ chuỗi "thấy trước" này.
+Mỗi bước đều **nhìn thấy được trước khi tới**: đứng ở cửa nhà thấy đường chính, cầu xuống đảo ruộng và nhà kính phía trên bên trái; từ cầu sông Đông thấy cây đa, bậc thang lên hang và bậc thang xuống chuồng gà. Khi thêm hoặc dời công trình, phải giữ chuỗi "thấy trước" này.
 
 ### 1.3 Nhịp mở khóa không gian
 
@@ -40,8 +40,8 @@ Mỗi bước đều **nhìn thấy được trước khi tới**: đứng ở c
 |---|---|---|---|
 | 0, tự do | đường đất, cầu | đi bộ | toàn bộ đường làng |
 | 1, tốn thể lực | cỏ dại, cành khô, đá nhỏ, cây non | công cụ khởi đầu, 5–50 thể lực | khắp bãi cỏ |
-| 2, tốn cả buổi | tảng đá lớn (8 nhát = 80 thể lực) | cuốc chim thường | tảng đá cửa hang `(67,5)`, tảng đá cổng Rừng `(72,41)` |
-| 3, cần nâng cấp | gốc cây lớn (`min_power 2`) | Rìu đồng | `(45,6)` cạnh nhà, `(8,19)`, `(55,21)` |
+| 2, tốn cả buổi | tảng đá lớn (8 nhát = 80 thể lực) | cuốc chim thường | tảng đá cửa hang `(52,7)`, tảng đá cổng Rừng `(2,21)` |
+| 3, cần nâng cấp | gốc cây lớn (`min_power 2`) | Rìu đồng | `(17,24)` trên đảo trống, `(8,26)`, `(48,11)` |
 | 4, cần tiền/vé | đò, thang máy mỏ | vàng, tiến độ | Bến Đò → Cồn |
 
 Luật:
@@ -59,60 +59,62 @@ Luật:
 Bố cục nằm trong hai ảnh PNG 64×44, mỗi pixel một ô (`scripts/data/farm_layout.gd`):
 
 - `farm_kind.png`: màu = loại ô. Cỏ `#50a050`, rừng (chặn, không chặt) `#1e5a28`, nước `#3070d0`, cát `#e8d088`, đường `#c08040`, bậc thang `#909090`, cầu `#8a5a2a`, đất đã dọn `#c8a070`, bãi gà `#b0d070`. Pixel màu đánh dấu (danh sách `FarmLayout.MARKERS`) là vị trí công trình; ô đó lấy loại của các ô xung quanh.
-- `farm_height.png`: xám đen/giữa/trắng = bậc 0/1/2. Dưới mỗi ô cao hơn có 2 hàng vách đá (`FACE_ROWS`); bậc thang cắt qua vách. Hai ô đi được khác bậc thì ngăn bằng tường mỏng.
+- `farm_height.png`: đen / xám đậm / xám nhạt / trắng = bậc 0/1/2/3 (`FarmLayout.MAX_HEIGHT`). Dưới mỗi ô cao hơn có 2 hàng vách đá mỗi bậc (`FACE_ROWS`); dưới nước thì thành thác; bậc thang cắt qua vách. Hai ô đi được khác bậc thì ngăn bằng tường mỏng.
 
 Sau khi sửa ảnh: `--import`, rồi `tools/generate_art.gd` (vẽ lại `farm_terrain.png`: bờ nước, vách, thác, cát, đường), rồi chạy test. Đổi bố cục thì tăng `SaveGame.LAYOUT`.
 
 Sơ đồ (mỗi ký tự khoảng 2 ô):
 
 ```
-cột 0      10  13     24       33      44   50      63
-    ┌ rừng ═══ thác ════════ rừng ════════╗ rừng ══════════┐ bậc 2 (hàng 0–4; Đông 0–14)
-    │ ▓ vách ▓▓[HANG](10,7)●▓▓▓▓▓▓▓▓▓▓▓▓▓▓║ [CHUỒNG GÀ](50,8)→cửa Đông
-    │      │  ~hồ~  NHÀ KÍNH đổ nát(24,12) ║ ┌BÃI GÀ┐      │
-    │      │  │suối│           ○giếng NHÀ(33,19)  ▓▓ vách ▓▓ bậc thang
-    │●(2,22) lối ra Rừng ◄═ cầu ═══ đường chính ═════════╗          bậc 1
-    │ bụi  │  │suối│  ┌đất dọn┐          🌳đa   ▓ bậc thang
-    │      │  │suối│  └(25,25)┘                ║ cửa Tây←[CHUỒNG BÒ](54,34)
-    │ ▓▓▓▓ vách ▓ thác ▓▓▓▓▓ bậc thang ▓▓▓▓▓▓▓ ╚══ đường ══► Làng (63,36)  bậc 0
-    │ ░░ bãi cát ░ cầu ░░░░░░ cầu tàu ░░ thuyền(32,41) ░░░░░░░░░░░░░░
+cột 0       7  13     20  24   32      41 43    52  56    63
+    ┌ rừng ═══ thác ═══════ rừng ═══════ thác ═ rừng (bậc 3) ═┐ bậc 2 (hàng 0–4)
+    │[CHUỒNG BÒ]│~│ NHÀ KÍNH(20,13)    │~│ ▓ vách ▓[HANG](53,7)● │ bậc 2
+    │ ←cửa Tây  │~│ ~~~~~~~~~~│~│  NHÀ(32,19)│~│ ▓▓ vách ▓▓ bậc thang │
+    │ ▓ vách ▓ bậc│~│ đảo trống │~│ ○giếng     │~│  🌳đa(52,19)     │ bậc 1
+    │●(2,21) Rừng ◄═ cầu ═══ cầu ═══ đường chính ═ cầu ═════════► Làng (63,21)
+    │ bụi       │~│ ~~~~~~~~~ │~│ ~~~ cầu ~~ │~│ ▓ vách ▓ bậc thang ▓ │
+    │ đồng cỏ   │~│   cầu ►   │~│ ĐẢO RUỘNG  │~│ [CHUỒNG GÀ](55,32)→  │ bậc 0
+    │ ▓▓ vách ▓ thác ▓▓▓ thác ▓▓ bậc thang ▓▓ thác │ ┌BÃI GÀ┐          │
+    │ ░ vũng ░ cầu ░░░░ cầu ░░░ cầu tàu ░░░ cầu ░░░░░ bãi cát ░░░░░░░░│
+    │ ~~~~~~~~~~~~~~~~~~~~~~~~ biển ~~~ thuyền(33,42) ~~~~~~~~~~~~~~~~│
 ```
-`═` đường · `▓` vách đá · `●` tảng đá lớn · `○` giếng
+`═` đường · `▓` vách đá · `~` sông/biển · `●` tảng đá lớn · `○` giếng
 
-### 2.1 Sân nhà (giữa bậc giữa): điểm xuất phát
+### 2.1 Sân nhà (đảo nhà, bậc 1): điểm xuất phát
 
 - **Mục đích:** ngủ, lưu game, bán hàng, nhận thư. Mọi ngày bắt đầu và kết thúc ở đây.
-- **Hình:** nhà gỗ nhỏ mái đỏ 104×104 px (`tools/farmhouse_art.gd`), quay mặt Nam, cửa ở marker `house` (33,19), giữa bản đồ.
-- **Vào/ra:** ra khỏi nhà thì đứng trên bậc đá trước cửa (`home_spot`). Sân trước cửa (`MapBuilder.house_yard`, 9×3 ô) không có cây, đá, bụi hay cỏ dại lúc đầu. Lối cột 33 xuống đường chính hàng 22–23.
-- **Tương tác chính:** hộp thư (31,20), thùng bán (36,20), giếng (28,18).
+- **Hình:** nhà gỗ nhỏ mái đỏ 104×104 px (`tools/farmhouse_art.gd`), quay mặt Nam, cửa ở marker `house` (32,19), lưng tựa vách rừng.
+- **Vào/ra:** ra khỏi nhà thì đứng trên bậc đá trước cửa (`home_spot`). Sân trước cửa (`MapBuilder.house_yard`, 9×3 ô) không có cây, đá, bụi hay cỏ dại lúc đầu. Đường chính hàng 21–22 chạy ngay trước sân; cầu cột 32–33 xuống đảo ruộng.
+- **Tương tác chính:** hộp thư (30,20), thùng bán (35,20), giếng (27,17).
 - **Chuẩn:** thùng bán phải nằm trên đường từ chỗ trồng về giường. Hiện đạt.
 
 ### 2.2 Ba công trình, đất trồng
 
-- **Chỉ ba công trình**, mỗi cái một dáng và một hướng cửa: nhà chính (cửa Nam), chuồng gà (cửa ở đầu hồi phía Đông), chuồng bò (cửa đôi ở đầu hồi phía Tây). Chuồng gà và chuồng bò vẽ góc nhìn chéo (`tools/farm_building_art.gd`); marker của chúng là chân sprite, cửa và thân tính từ đó (`FarmStructures.COOP_*`, `BARN_*`).
-- **Chuồng gà** (50,8) trên cao nguyên Đông Bắc (bậc 2), đứng trên cạnh trên của bãi rào (45,8) 9×5; cửa gà ở đầu Tây mặt trước mở thẳng xuống bãi. Người lên bằng bậc thang cột 55 rồi vào cửa hồi phía Đông.
-- **Chuồng bò** (54,34) trên bãi cỏ thấp Đông Nam (bậc 0): lô đất 9×2 dưới tường cùng phần dưới mái giữ trống tới khi xây (chương 2); cửa đôi quay ra lối đi cột 45–46.
-- **Nhà kính** (24,12) đổ nát lúc đầu (`greenhouse_ruin.png`), sửa ở Xưởng Mộc.
-- **Không có vườn rào.** Mọi ô cỏ trống đều cuốc được; chỉ mảnh đất (25,25) 5×4 dưới đường trước nhà là đã dọn. Phần còn lại: 22% cỏ dại, 9% đá nhỏ, 8% cành khô, 1,5% khúc gỗ, 8% cây chặt được.
+- **Chỉ ba công trình**, mỗi cái một dáng, một độ cao và một hướng cửa: nhà chính (bậc 1, cửa Nam), chuồng bò (bậc 2, cửa đôi ở đầu hồi phía Tây), chuồng gà (bậc 0, cửa ở đầu hồi phía Đông). Chuồng gà và chuồng bò vẽ góc nhìn chéo (`tools/farm_building_art.gd`); marker của chúng là chân sprite, cửa và thân tính từ đó (`FarmStructures.COOP_*`, `BARN_*`).
+- **Chuồng bò** (7,12) trên đồi Tây Bắc: lô đất dưới tường cùng phần dưới mái giữ trống tới khi xây (chương 2); lối đi hàng 12 vòng sang cửa hồi phía Tây, xuống bậc thang cột 5–6.
+- **Chuồng gà** (55,32) trên bãi cỏ thấp Đông Nam, đứng trên cạnh trên của bãi rào (49,32) 11×5; cửa gà ở đầu Tây mặt trước mở thẳng xuống bãi. Người xuống bậc thang cột 46–47 rồi theo lối hàng 27, cột 59 tới cửa hồi phía Đông.
+- **Nhà kính** (20,13) đổ nát lúc đầu (`greenhouse_ruin.png`), sửa ở Xưởng Mộc.
+- **Không có vườn rào.** Mọi ô cỏ trống đều cuốc được (cả trên các đảo); chỉ mảnh đất (27,26) 5×4 trên đảo ruộng là đã dọn. Phần còn lại: 25% cỏ dại, 9% đá nhỏ, 8% cành khô, 1,5% khúc gỗ, 8% cây chặt được.
 - **Chuẩn:** ba công trình ở ba bậc khác nhau (test kiểm); không công trình nào cùng hàng ngang với nhà.
 
 ### 2.3 Nước
 
 - **Hình:** nước, bờ đất, thác, bọt, nước nông vẽ bằng pixel vào `assets/sprites/farm_terrain.png` (`tools/farm_terrain_art.gd`), không dùng tile vuông. Mép nước mềm (nội suy + nhiễu), bờ nhìn từ phía Nam có vách đất 5 px; bờ giáp cát thì không có vách.
-- **Suối** (cột 13–15) đổ thác từ đồi xuống hồ (12,8) 4×4 rồi chảy ra biển; cầu gỗ ở đường chính và một cầu nhỏ trên bãi cát. Suối và hồ (ô nước có độ cao > 0) là `creek_cells`: đóng băng mùa Đông, có lá súng.
-- **Biển** phía Nam: không đóng băng. Bãi cát nhận vỏ sò; cầu tàu (30–31, 38–41) có thuyền ra Hòn Đảo Xa.
+- **Sông Tây** (cột 13–14) và **sông Đông** (cột 41–42) đổ thác từ rừng, chảy suốt trang trại, đổ thác lần nữa xuống bãi cát rồi ra biển. Các nhánh: dưới bờ nhà kính (hàng 15–16), quanh đảo trống (cột 24–25, hàng 27–28, cũng đổ ra biển), dưới đảo nhà (hàng 23–24). Ô nước có độ cao > 0 là `creek_cells`: đóng băng mùa Đông, có lá súng.
+- **Đảo:** phần đất bị nước cắt rời (không tính cầu) và không chạm mép bản đồ, nếu nhỏ hơn `FarmTerrain.ISLET_MAX` ô, là mỏm đá câu cá (`islands`: không cuốc, có vỏ sò). Các đảo lớn (đảo nhà, đảo trống, đảo ruộng) là đất trồng bình thường.
+- **Biển** phía Nam: không đóng băng. Bãi cát nhận vỏ sò; hai vũng nước trên bãi phía Tây; cầu tàu (32–33, 39–42) có thuyền ra Hòn Đảo Xa.
 - **Câu cá:** chỉ ô nước có 4 phía đều là nước mới tính là `fishable`.
 
 ### 2.4 Hang, cảnh vật
 
-- **Hang** (10,7) ở vách Tây Bắc, tảng đá lớn (9,7) chắn cửa (rào cản cấp 2). Cửa hang có đèn (`glows`).
-- **Cây đa** (40,28) ở nửa dưới bậc giữa. Hải đăng ở Hòn Đảo Xa (`sea_isle_area.gd`), cối xay nước ở bến đò (`ferry_area.gd`); trang trại không có cửa hàng, cối xay gió, tháp canh hay nhà hàng xóm.
-- Gốc cây lớn (5,27), (58,19), (19,18), (40,13), (6,12); tảng đá trên bãi cát (22,35).
+- **Hang** (53,7) ở vách rừng trên cao nguyên Đông Bắc, tảng đá lớn (52,7) chắn cửa (rào cản cấp 2); lên bằng bậc thang cột 56–57. Cửa hang có đèn (`glows`).
+- **Cây đa** (52,19) ở bậc giữa phía Đông, cạnh đường chính. Hải đăng ở Hòn Đảo Xa (`sea_isle_area.gd`), cối xay nước ở bến đò (`ferry_area.gd`); trang trại không có cửa hàng, cối xay gió, tháp canh hay nhà hàng xóm.
+- Gốc cây lớn (8,26), (17,24), (48,11), (45,30), (36,9); tảng đá trên bãi cát (19,37).
 
 ### 2.5 Lối ra
 
-- **Làng:** mép Đông, cuối đường dưới bãi cỏ thấp (marker `exit_town` (63,36)).
-- **Rừng:** mép Tây (marker `exit_forest` (0,22)), lối kẹp giữa hai dải bụi rậm, tảng đá (2,22) chắn. Trong Rừng, đường mòn vào từ mép Đông.
+- **Làng:** mép Đông, cuối đường chính (marker `exit_town` (63,21)).
+- **Rừng:** mép Tây (marker `exit_forest` (0,21)), lối kẹp giữa hai dải bụi rậm, tảng đá (2,21) chắn. Trong Rừng, đường mòn vào từ mép Đông.
 - **Chuẩn:** mỗi lối ra có đường tới mép, biển gỗ và gợi ý chữ. Test: lúc đầu từ nhà không đi tới được lối Rừng và cửa hang; đập đá xong thì đi được; mọi cửa công trình đều đi tới được.
 
 ### 2.6 Cây và trang trí
@@ -124,13 +126,13 @@ cột 0      10  13     24       33      44   50      63
 
 | Từ trang trại | Tới | Kiểu chuyển | Vị trí |
 |---|---|---|---|
-| Cửa nhà | Trong nhà | bấm X, mờ màn hình | `(33,19)` |
-| Cửa nhà kính (sau khi sửa) | Trong nhà kính | bấm X | `(24,12)` |
-| Cửa chuồng gà (hồi Đông) | Trong chuồng | bấm X | chân `(50,8)` |
-| Cửa chuồng bò (hồi Tây, sau khi xây) | Trong chuồng | bấm X | chân `(54,34)` |
-| Cửa hang | Mỏ tầng 1 | bấm X | `(10,7)` |
-| Mép Tây | Rừng Thông | đi vào vùng | hàng 22–23 |
-| Mép Đông | Xóm Trăng Non | đi vào vùng | hàng 36–37 |
+| Cửa nhà | Trong nhà | bấm X, mờ màn hình | `(32,19)` |
+| Cửa nhà kính (sau khi sửa) | Trong nhà kính | bấm X | `(20,13)` |
+| Cửa chuồng gà (hồi Đông) | Trong chuồng | bấm X | chân `(55,32)` |
+| Cửa chuồng bò (hồi Tây, sau khi xây) | Trong chuồng | bấm X | chân `(7,12)` |
+| Cửa hang | Mỏ tầng 1 | bấm X | `(53,7)` |
+| Mép Tây | Rừng Thông | đi vào vùng | hàng 21–22 |
+| Mép Đông | Xóm Trăng Non | đi vào vùng | hàng 21–22 |
 | (Làng) lối Nam | Bến Đò → đò → Cồn | đi bộ, trả vàng | `ferry_area.gd` |
 
 Luật chuyển vùng:
@@ -172,9 +174,9 @@ Kết luận thiết kế:
 
 Luật khoảng cách (đo bằng số ô đi bộ theo đường):
 - Giường → đất trồng ≤ 45 ô (~9 s). Hiện khoảng 8 ô tới mảnh đã dọn.
-- Đất trồng → nguồn nước ≤ 8 ô. Hiện: giếng ~7 ô (đạt), suối ~10 ô.
+- Đất trồng → nguồn nước ≤ 8 ô. Hiện: nhánh sông dưới đảo nhà ~2 ô (đạt), giếng ~11 ô.
 - Đất trồng → thùng bán ≤ 30 ô. Hiện ~10 ô, đạt.
-- Nhà → lối ra Làng ≤ 60 ô (~12 s, kịp ra tiệm trước giờ đóng). Hiện ~45 ô (đạt).
+- Nhà → lối ra Làng ≤ 60 ô (~12 s, kịp ra tiệm trước giờ đóng). Hiện ~33 ô theo đường chính (đạt).
 - Mọi vị trí → giường ≤ 120 ô (~24 s, khoảng 30 phút game), để người chơi quyết định về ngủ lúc 1:00 vẫn kịp.
 
 ### 3.4 Mật độ tài nguyên theo vùng (hiện có, dùng làm chuẩn)

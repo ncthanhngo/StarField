@@ -8,10 +8,10 @@ extends RefCounted
 const TERRAIN_ART: Texture2D = preload("res://assets/sprites/farm_terrain.png")
 const TILE := 16
 const LEDGE := 4.0 # px thickness of the wall along a plateau edge
+const ISLET_MAX := 24 # cells: a cut-off piece of land up to this size is a fishing rock
 
 var b: MapBuilder
 var lay: FarmLayout
-
 
 func _init(builder: MapBuilder, layout: FarmLayout) -> void:
 	b = builder
@@ -61,7 +61,8 @@ func read() -> void:
 	_mark_rough_ground()
 
 
-## Land cut off by water (not counting bridges) that does not reach the map edge.
+## Small land cut off by water (not counting bridges) that does not reach the map edge: a rock
+## in the stream to fish from. Bigger islands (the farm's, reached by bridges) are farmland.
 func _find_islands() -> void:
 	var seen: Dictionary = {}
 	for y in b.SIZE.y:
@@ -82,7 +83,7 @@ func _find_islands() -> void:
 					if lay.has(n) and not seen.has(n) and _land(n):
 						seen[n] = true
 						part.append(n)
-			if not edge:
+			if not edge and part.size() <= ISLET_MAX:
 				for c in part:
 					if lay.is_walkable(c):
 						b.islands[c] = true
