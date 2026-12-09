@@ -19,29 +19,28 @@ Thứ tự ưu tiên khi bấm hành động: đang câu cá → vật tương t
 
 Gợi ý ở cuối màn hình: vật tương tác trước mặt ("[E] …"), cây/đá trước mặt kèm công cụ cần dùng, hoặc tên chỗ đặc biệt khi đứng gần (cửa các công trình, hòm bán, lối ra bản đồ).
 
-## Bản đồ (96×56 ô, tile 16 px)
+## Bản đồ (64×44 ô, tile 16 px)
 
 Bố cục vẽ trong hai ảnh `assets/maps/farm_kind.png` (loại ô + điểm đánh dấu công trình) và `farm_height.png` (độ cao 0/1/2), mỗi pixel là một ô (`scripts/data/farm_layout.gd`). `scenes/world/map_builder.gd` dựng bản đồ theo hai ảnh đó; cây và trang trí rải theo seed cố định, nên lần nào mở cũng giống nhau.
 
-Bố cục kiểu "trang trại trên cao nguyên ven biển": ba bậc đất ngăn bằng vách đá, bậc thang đá nối các bậc.
+Bố cục kiểu "trang trại bậc thang ven biển": ba bậc đất ngăn bằng vách đá, nối bằng bậc thang đá và đường đất uốn theo địa hình. Chỉ có ba công trình, mỗi cái một dáng, đứng ở ba độ sâu khác nhau và quay cửa ba hướng: nhà chính (cửa hướng Nam), chuồng gà (cửa ở đầu hồi phía Đông), chuồng bò (cửa đôi ở đầu hồi phía Tây). Chuồng gà và chuồng bò vẽ góc nhìn chéo, thấy cả mặt trước và đầu hồi (`tools/farm_building_art.gd`).
 
-- **Bậc trên (phía Bắc):** rừng rậm (không chặt được), tháp canh gỗ ở giữa, hai thác nước đổ xuống. Cửa hang (lối vào mỏ) ở vách Đông Bắc, một tảng đá lớn chắn ngay cửa.
+- **Đồi rừng (bậc trên, phía Bắc):** rừng rậm không chặt được. Cửa hang (lối vào mỏ) ở vách Tây Bắc, một tảng đá lớn chắn ngay cửa. Suối đổ thác từ đồi xuống hồ.
+- **Cao nguyên Đông Bắc (bậc trên):** chuồng gà đỏ, cửa gà ở đầu Tây mặt trước mở thẳng xuống bãi cỏ rào bên dưới; người vào bằng cửa ở đầu hồi phía Đông, lên bằng bậc đá từ đường chính.
 - **Bậc giữa:**
-  - Nhà gỗ nhỏ mái đỏ ở giữa. Ra khỏi nhà thì đứng trên bậc đá trước cửa. Hộp thư và hòm bán hàng cạnh lối đi.
-  - Bên trái nhà là nhà kính; dưới nhà là vườn rào, khoảng 12×4 ô sát cổng đã dọn sẵn, phần còn lại phủ cỏ dại, đá nhỏ và cành khô. Giếng nước bên trái vườn.
-  - Bên phải nhà là chuồng gà đỏ và bãi cỏ rào (chuồng đứng trên cạnh trên của bãi).
-  - Suối Tây chảy từ thác xuống, có cầu gỗ; suối Đông đổ vào hồ cối xay nước. Cả hai câu cá được, mùa Đông đóng băng.
-  - Cửa hàng hạt giống ở phía Đông, cạnh đường chính. Đường chính đi tiếp tới mép Đông: lối ra **Xóm Trăng Non**.
-  - Phía Tây là căn nhà gỗ của hàng xóm (chỉ để ngắm). Cuối lối Tây có tảng đá kẹt giữa bụi rậm chắn **lối ra Rừng Thông**: phải đập đá mới đi được.
-  - Cây đa và cối xay gió ở góc Đông Nam bậc giữa.
-  - 3 gốc cây lớn (2×2 ô) rải trên bậc giữa. Rìu thường không chặt nổi, cần Rìu đồng.
-- **Bờ biển (bậc dưới):** đường ven biển, bãi cát phía Đông, cầu tàu gỗ có thuyền neo. Mũi đất phía Tây có hải đăng. Đảo đá giữa vịnh có cầu gỗ dẫn ra: đảo là bến câu, không cuốc được, sáng ra có vỏ sò và hến dạt vào (cả trên bãi cát).
+  - Nhà kính đổ nát nằm sâu phía trên bên trái, cạnh hồ: kính vỡ, khung mục, cửa đóng ván. Xưởng Mộc Gió Tây nhận sửa (5.000G, 200 gỗ, 100 đá, xong sau 3 ngày); sửa xong mới vào được.
+  - Nhà gỗ mái đỏ ở giữa, giếng nước, hộp thư và hòm bán hàng quanh sân trước. Ra khỏi nhà thì đứng trên bậc đá trước cửa; sân trước cửa không có cây đá.
+  - Mảnh đất nhỏ dưới đường, trước nhà, đã dọn sẵn. Phần còn lại của trang trại phủ cây chặt lấy gỗ, đá, cành khô, gốc cây và cỏ dại; không có vườn rào, người chơi tự chọn chỗ dọn và trồng.
+  - Phía Tây suối (có cầu gỗ) là đất trống. Cuối đường phía Tây có tảng đá kẹt giữa bụi rậm chắn **lối ra Rừng Thông**: phải đập đá mới đi được.
+  - Cây đa ở nửa dưới bậc giữa.
+  - Vài gốc cây lớn (2×2 ô) rải trên trang trại. Rìu thường không chặt nổi, cần Rìu đồng.
+- **Bãi cỏ thấp Đông Nam (bậc dưới):** đường chính xuống bậc đá, qua lô đất chuồng bò (xây ở Xưởng Mộc từ chương 2; cửa đôi quay ra lối đi) rồi ra mép Đông: lối ra **Xóm Trăng Non**.
+- **Bờ biển (bậc dưới):** bãi cát dưới vách, cầu tàu gỗ có thuyền neo, cầu gỗ nhỏ bắc qua chỗ suối đổ ra biển.
 - **Cảnh vật:** rừng trên đồi và các bìa không chặt được; cây rải bên trong thì chặt được. Bên trong có cỏ nhiều sắc độ, hoa dại, khóm hoa, bụi, đá, nấm và gốc cây. Lá súng nổi trên suối và hồ.
-- **Hải đăng:** bấm vào để ông gác hải đăng báo thời tiết ngày mai (kèm lễ hội, đổi mùa).
-- **Cối xay nước:** bỏ bắp vào (tối đa 20, lấy từ túi), sáng hôm sau ra bấy nhiêu **bột bắp** (80G). Mỗi lần một mẻ; trạng thái lưu cùng game. Chế tạo **bánh bắp** = 2 bột bắp + 1 trứng (ăn +120 thể lực, bán 240G).
+- **Hải đăng** trên Hòn Đảo Xa: bấm vào để ông gác hải đăng báo thời tiết ngày mai (kèm lễ hội, đổi mùa).
+- **Cối xay nước** ở bến đò, bánh xe quay dưới sông: bỏ bắp vào (tối đa 20, lấy từ túi), sáng hôm sau ra bấy nhiêu **bột bắp** (80G). Mỗi lần một mẻ; trạng thái lưu cùng game. Chế tạo **bánh bắp** = 2 bột bắp + 1 trứng (ăn +120 thể lực, bán 240G).
 - **Thuyền ở cầu tàu:** chèo ra **Hòn Đảo Xa** (`scenes/world/sea_isle_area.gd`, tốn 20 thể lực): đảo đá giữa biển, sáng ra có vỏ sò/hến trên bãi. Biển quanh đảo có cá riêng: cá thu (thường), mực (hiếm), cá mú (huyền thoại). Lên thuyền ở bến đảo để về cầu tàu.
-- **Nhà hàng xóm:** Chị Mai nuôi ong sống ở nhà gỗ phía Tây (`scenes/npc/farm_neighbour.gd`). Ban ngày (7:00–18:00) chị làm việc quanh sân, tối vào nhà. Nói chuyện, tặng quà, sinh nhật như dân làng; có trong trang Bạn bè. Sự kiện tim 3/6/9 phát khi đi tới gần chị trên trang trại; mốc 6 tim chị cho 3 hũ **mật ong** (ăn được, +80 thể lực).
-- Cối xay gió và tháp canh hỏng cho tới khi trùng tu gian tương ứng của đình làng (xem Trùng tu đình làng).
+- Trang trại không có hàng xóm.
 
 ## Hình ảnh, hiệu ứng và âm thanh
 
@@ -49,7 +48,7 @@ Bố cục kiểu "trang trại trên cao nguyên ven biển": ba bậc đất n
 
 - **Ánh sáng theo giờ** (`scenes/fx/day_cycle.gd`):
   - Màu chuyển mượt: sáng sớm trong, trưa sáng rõ, 17–19h nắng vàng cam, sau đó xanh tím về đêm.
-  - Từ chạng vạng, cửa sổ nhà, vách kính nhà kính, cửa sổ chuồng gà, cột đèn, đèn hải đăng, cối xay nước và đèn treo cửa hang bật sáng, có quầng sáng ấm.
+  - Từ chạng vạng, cửa sổ nhà, vách kính nhà kính, cửa sổ chuồng gà, cột đèn và đèn treo cửa hang bật sáng (ngoài trang trại: đèn hải đăng, cối xay nước), có quầng sáng ấm.
   - Trong hang luôn tối, đèn trên cột chống luôn sáng.
 - **Môi trường:**
   - Mọi nhân vật và vật thể có bóng đổ.
@@ -91,7 +90,7 @@ Bố cục kiểu "trang trại trên cao nguyên ven biển": ba bậc đất n
 ## Điểm nhấn trên trang trại
 
 - **Hộp thư** (cạnh lối vào nhà): cờ đỏ dựng lên khi có thư. Bấm X để đọc từng lá. Thư đến theo ngày, có lá gửi kèm quà (hạt củ cải, gỗ, cơm nắm), và Ông Ba gửi thư nhắc vào hôm trước mỗi lễ hội. Dữ liệu ở `scripts/data/mail_db.gd`.
-- **Giếng nước** (dưới vườn): bấm vào để múc đầy bình tưới, khỏi phải ra sông.
+- **Giếng nước** (cạnh sân trước nhà): bấm vào để múc đầy bình tưới, khỏi phải ra sông.
 - **Cây đa** (bờ nam, cạnh đường lớn): ngồi nghỉ dưới gốc hồi 60 thể lực, mỗi ngày một lần.
 - Trang trại lúc đầu đầy đá, cành khô, gốc cây, cây non và cỏ dại để dọn và khai thác.
 
@@ -99,7 +98,7 @@ Bố cục kiểu "trang trại trên cao nguyên ven biển": ba bậc đất n
 
 - Từ đình làng đi theo lối xuống phía Nam (có biển chỉ đường) là tới **Bến Đò** (`scenes/world/ferry_area.gd`): bãi đất ven sông lớn, cầu tàu gỗ và con đò neo bên cạnh.
 - Câu cá được từ bờ và từ cầu tàu (cá sông).
-- Mỗi sáng sóng đánh **vỏ sò** (25G) và **con hến** (35G) lên bãi bến đò, quanh cồn, trên bãi cát và đảo đá ở trang trại: 5 món mỗi sáng, tối đa 14, có quanh năm.
+- Mỗi sáng sóng đánh **vỏ sò** (25G) và **con hến** (35G) lên bãi bến đò, quanh cồn, trên bãi cát trang trại: 5 món mỗi sáng, tối đa 14, có quanh năm.
 - **Quán nước**: trà đá 30G, hồi 50 thể lực.
 - **Người lái đò** ngồi trên con đò cạnh cầu tàu: đứng cuối cầu tàu bấm X, trả 40G để sang **Cồn Giữa Sông** (`scenes/world/islet_area.gd`). Đò chạy 6:00–18:00; chiều về miễn phí, giờ nào cũng được (lên đò ở bờ Bắc của cồn, về tới cuối cầu tàu).
 - Cồn: bãi cát viền quanh, cỏ và vài cây ở giữa, sông bao quanh. Câu được mọi loại cá sông và **cá bông lau** (hiếm, 120G) chỉ có quanh cồn.
@@ -204,7 +203,7 @@ Menu → **Bộ sưu tập**, các mục bấm chọn ở trên (thêm **Cổ v�
 
 ## Trồng trọt
 
-Không có ruộng đất sẵn. Mọi ô cỏ trống đều cuốc được: trong vườn hoặc ngoài đồng, miễn không phải đường đất, sông, nhà, cửa hàng, hàng rào, gốc cây, đá hay bụi. Các ô đất cạnh nhau liền thành một vùng đất có mép ngoằn ngoèo (`scenes/world/soil_renderer.gd`).
+Không có ruộng đất sẵn. Mọi ô cỏ trống đều cuốc được, ở bất cứ đâu trên trang trại, miễn không phải đường đất, sông, nhà, cửa hàng, hàng rào, gốc cây, đá hay bụi. Các ô đất cạnh nhau liền thành một vùng đất có mép ngoằn ngoèo (`scenes/world/soil_renderer.gd`).
 
 | Hành động | Điều kiện | Thể lực |
 |---|---|---|
@@ -218,7 +217,7 @@ Không có ruộng đất sẵn. Mọi ô cỏ trống đều cuốc được: t
 Khi ngủ, cây được tưới hôm đó lớn thêm 1 ngày, sau đó mọi ô trở về chưa tưới. Giai đoạn hình ảnh: hạt → mầm → cây lớn → chín.
 
 - **Đất bỏ không:** ô đất không có cây và không được tưới thì mỗi đêm xanh thêm một chút. Sau 3 ngày nó trở lại thành cỏ, và có 50% khả năng mọc cỏ dại. Gieo hạt hoặc tưới sẽ giữ đất lại.
-- **Cỏ dại lan:** mỗi đêm cỏ dại mọc thêm trên ô cỏ trống, trong vườn với tỉ lệ 3% mỗi ô, ngoài đồng 0,4% mỗi ô.
+- **Cỏ dại lan:** mỗi đêm cỏ dại mọc thêm trên ô cỏ trống, tỉ lệ 0,4% mỗi ô.
 
 | Cây | Hạt (Gold) | Ngày lớn | Mọc lại | Sản lượng | Giá bán |
 |---|---|---|---|---|---|
@@ -262,7 +261,7 @@ Khi ngủ, cây được tưới hôm đó lớn thêm 1 ngày, sau đó mọi �
 
 ## Đồ hái lượm
 
-Mỗi sáng có thêm vài món đồ hái lượm của mùa ở ba vùng: 2 món trên bãi cỏ trống của trang trại (tối đa 6), 4 món trong Rừng Thông (tối đa 14), 5 món trên bãi cát (bến đò, cồn, bãi cát và đảo đá trang trại, Hòn Đảo Xa; tối đa 14). Mỗi vùng có món riêng, món hiếm ra ít hơn (`ItemDB.FORAGE`). Đứng trước và bấm hành động để nhặt (+7 XP Lâm nghiệp). Sang mùa mới thì đồ của mùa cũ biến mất. Đồ có ghi thể lực thì ăn được.
+Mỗi sáng có thêm vài món đồ hái lượm của mùa ở ba vùng: 2 món trên bãi cỏ trống của trang trại (tối đa 6), 4 món trong Rừng Thông (tối đa 14), 5 món trên bãi cát (bến đò, cồn, bãi cát trang trại, Hòn Đảo Xa; tối đa 14). Mỗi vùng có món riêng, món hiếm ra ít hơn (`ItemDB.FORAGE`). Đứng trước và bấm hành động để nhặt (+7 XP Lâm nghiệp). Sang mùa mới thì đồ của mùa cũ biến mất. Đồ có ghi thể lực thì ăn được.
 
 | Mùa | Trang trại | Rừng Thông (thêm) |
 |---|---|---|
@@ -369,15 +368,15 @@ Số liệu ở `WorldDB` (`BARN_MAX`, `GROWN_DAYS`, `LOVE_*`), logic ở `scene
 
 ## Rừng Thông (bản đồ khác)
 
-- Đi theo đường phía Nam sông về phía Đông tới mép bản đồ: hiện hộp "Đi tới Rừng Thông?". Đồng ý thì màn hình mờ đi và chuyển sang rừng.
+- Đi theo đường chính về phía Tây tới mép bản đồ (sau khi đập tảng đá chắn lối): hiện hộp "Đi tới Rừng Thông?". Đồng ý thì màn hình mờ đi và chuyển sang rừng.
 - Rừng 40×26 ô, có lối mòn từ phía Tây, viền cây dày không chặt được. Bên trong nhiều cây và đá, gốc cây để khai thác.
 - Mỗi đêm, mỗi cây rừng đã bị chặt có 50% khả năng mọc lại chỗ cũ.
 - **Thác nước** phía Bắc rừng (điểm nhấn): vách đá rêu, thác đổ xuống hồ. Rẽ khỏi lối mòn theo nhánh đường lên hồ. Hồ câu được cá rô, **cá bống suối** (40G) và **cá anh vũ** (huyền thoại, 260G), hai loại sau chỉ có ở đây. Biển chỉ đường ở đầu lối mòn.
-- Đi về mép Tây theo lối mòn để quay lại nông trại (cũng có xác nhận), xuất hiện ở cuối đường phía Đông.
+- Đi về mép Tây theo lối mòn để quay lại nông trại (cũng có xác nhận), xuất hiện ở cuối đường phía Tây.
 
 ## Xóm Trăng Non (thị trấn)
 
-- Đi theo lối đất phía Nam tới mép bản đồ: hiện hộp "Đi tới Xóm Trăng Non?". Quay về: đi lên lối ở mép Bắc của làng (cũng có xác nhận), xuất hiện ở cuối lối phía Nam trang trại.
+- Đi theo đường chính xuống bãi cỏ thấp Đông Nam rồi tới mép Đông: hiện hộp "Đi tới Xóm Trăng Non?". Quay về: đi lên lối ở mép Bắc của làng (cũng có xác nhận), xuất hiện ở cuối đường phía Đông trang trại.
 - Làng 48×26 ô: đường chính và đường sau nối nhau thành vòng, quảng trường lát đá ở giữa có đài phun nước, 4 ghế gỗ, bồn hoa, 4 cột đèn. Tối đến cửa sổ các tiệm và đèn đường sáng.
 - 5 cửa tiệm, cửa mở bằng chuột phải/E trong giờ mở cửa và dẫn vào bên trong tiệm (mua ở hộp tiền trên quầy); ngoài giờ thì báo đã đóng cửa kèm giờ mở. Danh sách hàng ở `scripts/data/shop_db.gd`.
 
@@ -392,7 +391,7 @@ Số liệu ở `WorldDB` (`BARN_MAX`, `GROWN_DAYS`, `LOVE_*`), logic ở `scene
 - **Ăn:** chọn đồ ăn trên hotbar rồi bấm nút hành động; hồi thể lực, không vượt quá tối đa. Đang đầy thể lực thì không ăn.
 - **Nâng cấp công cụ:** mỗi nhát tính 2 (cây lớn còn 5 nhát, tảng đá 4 nhát).
 - **Gà mua thêm** về ngay chuồng gà ở trang trại.
-- Quầy hạt giống ở trang trại vẫn bán hạt, mở cả ngày.
+- Trang trại không có quầy hạt giống: mua hạt ở Tạp Hóa trong làng.
 
 ### Dân làng
 
@@ -456,13 +455,12 @@ Mục tiêu dài hạn: đình làng xuống cấp, cả làng góp công đức
 
 | Gian | Gói | Tiện ích |
 |---|---|---|
-| Ruộng Vườn | Xuân, Hạ, Thu (4 nông sản mỗi mùa), Sản vật (5 trứng, 5 bột bắp) | **Cối xay gió** quay cánh, mỗi sáng tự tưới mọi ô đất trong vườn rào |
+| Ruộng Vườn | Xuân, Hạ, Thu (4 nông sản mỗi mùa), Sản vật (5 trứng, 5 bột bắp) | **Mương nước từ giếng:** mỗi sáng tự tưới mọi ô đất trong vòng 7 ô quanh giếng trang trại |
 | Sông Nước | Cá sông (4/6), Cá ao và thác (3/4), Biển và bãi (4/6), Cá mưa cá đêm (3/5), Cá quý (1/3) | **Ông Năm dạy mẹo câu:** thanh bắt cá dài thêm 25% |
-| Rừng Núi | Lộc Xuân – Hạ, Lộc Thu – Đông (4 đồ hái lượm mỗi gói), Gỗ đá (99 gỗ, 99 đá, 10 nhựa) | **Tháp canh:** bấm X để đánh dấu nhấp nháy mọi đồ hái lượm trên trang trại tới hết ngày |
+| Rừng Núi | Lộc Xuân – Hạ, Lộc Thu – Đông (4 đồ hái lượm mỗi gói), Gỗ đá (99 gỗ, 99 đá, 10 nhựa) | **Người rừng chỉ chỗ:** mỗi sáng mọi đồ hái lượm trên trang trại nhấp nháy tới hết ngày |
 | Lò Rèn | Quặng, Đá quý (3/4), Chiến lợi phẩm trong mỏ | **Chú Tư giảm giá:** nâng cấp công cụ và rèn kiếm rẻ hơn 25% (quặng giữ nguyên) |
 | Quỹ Làng | Góp 2.500G, 5.000G, 10.000G | **Túi đồ 36 ô** (thêm một hàng) |
 
-- Trước khi trùng tu, bấm vào cối xay gió hoặc tháp canh thì có lời nhắc rằng làng đang góp công đức để sửa.
 - **Lễ khánh thành:** xong cả 5 gian thì lần sau vào làng có cảnh lễ (đồng hồ dừng, dân làng lần lượt nói). Sau lễ, đình đổi sang diện mạo mới (mái ngói mới, câu đối, biển vàng, đèn lồng), mở thành tựu "Trùng tu đình làng", sáng hôm sau Ông Ba gửi thư cảm ơn kèm 5.000G và 5 bánh chưng.
 
 ## Cốt truyện tám mùa
@@ -545,7 +543,7 @@ Ba người tới làng theo chương (`TownDB.NEWCOMERS`, `Progress.arrived`). 
 
 **Chất lượng cá:** điểm = vị trí chiều dài con cá trong khoảng cỡ của loài (0 nhỏ nhất, 1 lớn nhất; cân nặng đi theo chiều dài) + 0,15 nếu kéo hoàn hảo + 0,01 mỗi cấp Câu cá. Từ 0,65 là **bạc**, từ 0,9 là **vàng**. Cá to (quăng xa thì cá thường to hơn) và kéo khéo thì bán được giá hơn.
 
-**Nơi sống, mùa, thời tiết và giờ:** mỗi loài sống ở vùng nước riêng; nhiều loài chỉ cắn trong mùa của nó, khi trời mưa (mưa hoặc tuyết) hay nắng, hoặc ban đêm (18h–2h). Nếu lúc đó không loài nào hợp, loài nào ở vùng đó cũng có thể cắn. Vùng nước: **sông, suối** (suối và hồ trên trang trại, sông ở bến đò), **vịnh trang trại** (biển dưới bờ trang trại, quanh đảo đá và cầu tàu), **ao làng**, **thác Rừng Thông**, **cồn giữa sông** (có cả mọi cá sông), **biển Hòn Đảo Xa**, **suối Chùa Núi**. Bộ sưu tập ghi nơi và lúc câu của từng loài. Tổng 46 loài (`ItemDB.FISH`).
+**Nơi sống, mùa, thời tiết và giờ:** mỗi loài sống ở vùng nước riêng; nhiều loài chỉ cắn trong mùa của nó, khi trời mưa (mưa hoặc tuyết) hay nắng, hoặc ban đêm (18h–2h). Nếu lúc đó không loài nào hợp, loài nào ở vùng đó cũng có thể cắn. Vùng nước: **sông, suối** (suối và hồ trên trang trại, sông ở bến đò), **vịnh trang trại** (biển dưới bờ trang trại, quanh cầu tàu), **ao làng**, **thác Rừng Thông**, **cồn giữa sông** (có cả mọi cá sông), **biển Hòn Đảo Xa**, **suối Chùa Núi**. Bộ sưu tập ghi nơi và lúc câu của từng loài. Tổng 46 loài (`ItemDB.FISH`).
 
 | Cá | Vùng | Mùa · thời tiết · giờ | Hiếm | Giá |
 |---|---|---|---|---|
@@ -599,12 +597,14 @@ Ba người tới làng theo chương (`TownDB.NEWCOMERS`, `Progress.arrived`). 
 ## Ngày và kinh tế
 
 - Ngày bắt đầu 6:00, mỗi 7 giây thật = 10 phút. Giai đoạn: Sáng, Trưa, Chiều, Tối, Đêm; trời tối dần từ 17:00.
-- **Lưu game:** mỗi lần ngủ (kể cả ngất) game tự lưu vào `user://saves/farm.json` (`scripts/save_game.gd` qua Backend), sau khi chọn nghề nếu có: túi đồ, vàng, thể lực, nước trong bình, công cụ nâng cấp, số gà, ngày (mùa, năm), ô đất và cây trồng, cỏ dại, cây/đá còn đứng, máng ăn, cửa chuồng, trứng, đồ hái lượm, kỹ năng, nghề, thống kê, thành tựu. Màn hình tiêu đề cho chơi tiếp từ sáng hôm đó. Bản lưu từ bố cục bản đồ cũ (trước khi nhà dời vào giữa) giữ mọi thứ, trừ mặt đất trang trại (ruộng, cỏ, cây/đá, đồ hái, đồ đặt ngoài trời) được dựng lại theo bản đồ mới.
+- **Lưu game:** mỗi lần ngủ (kể cả ngất) game tự lưu vào `user://saves/farm.json` (`scripts/save_game.gd` qua Backend), sau khi chọn nghề nếu có: túi đồ, vàng, thể lực, nước trong bình, công cụ nâng cấp, số gà, ngày (mùa, năm), ô đất và cây trồng, cỏ dại, cây/đá còn đứng, máng ăn, cửa chuồng, trứng, đồ hái lượm, kỹ năng, nghề, thống kê, thành tựu. Màn hình tiêu đề cho chơi tiếp từ sáng hôm đó. Bản lưu từ bố cục bản đồ cũ giữ mọi thứ, trừ mặt đất trang trại (ruộng, cỏ, cây/đá, đồ hái, đồ rơi, đồ đặt ngoài trời) được dựng lại theo bản đồ mới. Rương (cùng đồ bên trong), máy, đồ trang trí, tổ ong và cây ăn quả (thành cây giống) đã đặt trên trang trại cũ được gửi trả qua hộp thư.
 - Đi ngủ ở giường trong nhà: sang ngày mới. Ngủ trước 0:00 thì hồi đầy thể lực; mỗi giờ thức quá 0:00 hồi ít đi 25% (ngủ lúc 1:00 → 75%).
 - **Kiệt sức:** thể lực về 0 trở xuống thì vẫn làm việc tiếp được nhưng đi chậm (60%). Thể lực xuống tới −75 thì ngất.
 - **Ngất** (làm tới −75 thể lực, hoặc thức tới 2:00): tỉnh dậy ở nhà với 50% thể lực, mất 10% Gold (tối đa 1000G) tiền thuốc. Đi ngủ khi đang kiệt sức cũng chỉ hồi 50%.
-- Thùng bán hàng: bỏ cả chồng vật phẩm đang chọn vào thùng (thông báo giá trị trong thùng). Tiền được cộng khi ngủ (kể cả ngủ gục), báo "Thùng bán: +NG" sáng hôm sau. Quầy hạt giống: mua 1 hoặc 5.
-- Bắt đầu với 500 Gold, 500 thể lực (thanh thể lực tối đa 500), cuốc, bình tưới, cần câu, 10 hạt củ cải, 5 hạt khoai tây, rìu, cuốc chim, liềm.
+- Thùng bán hàng: bỏ cả chồng vật phẩm đang chọn vào thùng (thông báo giá trị trong thùng). Tiền được cộng khi ngủ (kể cả ngủ gục), báo "Thùng bán: +NG" sáng hôm sau.
+- Bắt đầu với 500 Gold, 500 thể lực (thanh thể lực tối đa 500), năm công cụ cơ bản (cuốc, bình tưới, rìu, cuốc chim, liềm) và 15 hạt củ cải. Cần câu đến sau, theo thư của Ông Năm sáng ngày 5.
+- **Túi đồ** lúc đầu 12 ô. Tiệm tạp hóa bán **Ba lô lớn** (2.000G) nâng lên 24 ô; Quỹ Làng ở đình nâng lên 36 ô. Muốn cất bớt đồ thì chặt cây lấy gỗ, chế **Rương gỗ** (50 gỗ) và đặt ở đâu tùy ý.
+- **Túi đầy** thì không nhận thêm loại đồ mới. Đồ rơi ra lúc túi đầy (chặt cây, đập đá, thu hoạch, đánh quái, đào đất) nằm lại dưới đất, nhấp nhô chờ nhặt; còn chỗ trong túi thì đi ngang qua là tự nhặt. Đồ rơi trên trang trại được lưu, ở nơi khác thì mất khi sang ngày mới. Quà trong thư không vừa túi thì phần còn lại chờ trong hộp thư.
 - **Chất lượng:** cá, nông sản và đồ hái lượm có ba mức: thường, **bạc** (ngôi sao bạc ở góc ô, bán ×1,25) và **vàng** (sao vàng, ×1,5), cộng thêm phần thưởng nghề. Cùng loại khác chất lượng thì nằm thành chồng riêng. Chế tạo, tặng quà và nộp đồ lấy hàng chất lượng thấp trước. Tooltip ghi tên kèm chất lượng và giá theo chất lượng.
 - Giá bán vật liệu: gỗ 2, đá 2, xơ cỏ 1, nhựa cây 3, quả thông 8, quặng đồng 6, than 15, trứng gà 50; đồ ăn: trà gừng 10, bánh mì 20, cơm cá kho 50.
 

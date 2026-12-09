@@ -13,7 +13,7 @@ signal sleep_requested
 ## The player opened a door or walked into an exit: go to zone `target` ("farm" = back
 ## outside). `ask`: confirm first (map exits, the cave).
 signal travel_requested(target: String, ask: bool)
-## The player came near the neighbour and one of her heart scenes is waiting.
+## The player came near a newcomer (Resident) and one of their heart scenes is waiting.
 signal neighbour_scene_ready(who: String)
 ## A villager says something (talking, a gift, a festival prize).
 signal dialogue_requested(speaker: String, text: String)
@@ -41,8 +41,8 @@ const SOIL_REVERT_DAYS := 3
 const BANYAN_REST := 60 # energy back from resting under the banyan, once a day
 const CHARGE_STEP := 0.35 # seconds per charge level of an upgraded hoe or can
 const REVERTED_WEED_CHANCE := 0.5
-const WEED_SPREAD_GARDEN := 0.03 # daily chance per free garden cell
-const WEED_SPREAD_MEADOW := 0.004 # daily chance per other free grass cell
+const WEED_SPREAD_MEADOW := 0.004 # daily chance per free grass cell
+const CHANNEL_REACH := 7 # cells: once the well's channels are dug, plots this close are watered each morning
 const MAGNET_REACH := 2 # cells round the player the magnet ring picks forage from
 
 var map := MapBuilder.new()
@@ -85,7 +85,6 @@ var barn: BarnInterior
 var barn_herd: BarnHerd
 var services: TownServices
 var scenery := FarmScenery.new(self)
-var neighbour: FarmNeighbour
 var mine: Mine
 var _mail_day := 0 # last day letters were delivered
 var _rested_day := 0 # last day the player rested under the banyan
@@ -96,6 +95,7 @@ var weather_fx: WeatherFx
 var _ice: Node2D # creek ice, shown in winter
 var livestock: Livestock
 var forage: Forage
+var drops: GroundItems # what a full bag left lying on the ground
 var greenhouse_beds: Dictionary = {} # cell -> true
 var _soil_fx: Node2D # tile pops and wet fades, drawn above the soil and below entities
 var _rng := RandomNumberGenerator.new()
@@ -148,6 +148,11 @@ func _ready() -> void:
 	forage = Forage.new()
 	forage.name = "Forage"
 	add_child(forage)
+	drops = GroundItems.new()
+	drops.name = "GroundItems"
+	entities.add_child(drops)
+	drops.setup(self)
+	GameTime.day_started.connect(func(_d: int) -> void: drops.on_new_day())
 	forage.shore_cells = ferry.shore_cells + islet.shore_cells + sea_isle.shore_cells
 	forage.shore_cells.append_array(map.islands.keys())
 	forage.shore_cells.append_array(map.sand.keys())
@@ -200,9 +205,10 @@ func _ready() -> void:
 	barn_herd.name = "BarnHerd"
 	add_child(barn_herd)
 	barn_herd.setup(self)
-	GameTime.day_started.connect(func(_d: int) -> void: barn_herd.refresh_building(); refresh_house())
+	GameTime.day_started.connect(func(_d: int) -> void: barn_herd.refresh_building(); refresh_house(); refresh_greenhouse())
+	refresh_greenhouse()
 	refresh_house()
-	GameTime.day_started.connect(func(_d: int) -> void: apply_weather())
+	GameTime.day_started.connect(func(_d: int) -> void: apply_weather(); _show_forage())
 	for id in zones:
 		zones[id].exit_reached.connect(_on_zone_exit.bind(id))
 	map.shipping_bin.interacted.connect(_on_ship)
@@ -218,10 +224,7 @@ func _ready() -> void:
 		town.building_doors[id].interacted.connect(services.use.bind(id))
 	map.well.interacted.connect(tools.refill_from_well)
 	map.banyan.interacted.connect(_rest_at_banyan)
-	map.shop.interacted.connect(_open_shop.bind("seeds"))
-	scenery.connect_landmarks(map.landmarks)
-	neighbour = FarmNeighbour.new(map)
-	neighbour.villager.area.interacted.connect(social.interact.bind(neighbour.villager))
+	scenery.connect_landmarks()
 	newcomers = NewcomerServices.new()
 	newcomers.name = "Newcomers"
 	add_child(newcomers)
@@ -245,9 +248,7 @@ func _process(delta: float) -> void:
 	else:
 		cursor.hide_cursor()
 	_ambient_effects(delta)
-	scenery.tick(delta)
 	town.refresh(GameTime.day, GameTime.get_day_hour(), zone == "town")
-	neighbour.refresh(GameTime.get_day_hour(), zone == "farm")
 	newcomers.refresh(GameTime.get_day_hour())
 	if _mail_day != GameTime.day:
 		_mail_day = GameTime.day
@@ -462,10 +463,8 @@ func harvest(cell: Vector2i) -> void:
 	var amount: int = data.yield * (2 if Progress.double_harvest() else 1)
 	# One crop of rolled quality; the extra yield is normal (as in Stardew).
 	var q := ItemDB.crop_quality(_rng, Progress.level("farming"))
-	var lost := GameState.add_item(data.produce, 1, q) + GameState.add_item(data.produce, amount - 1)
-	if lost > 0:
-		GameState.notify("Túi đầy! Rơi mất %d %s." % [lost, ItemDB.get_item_name(data.produce)])
-	else:
+	var lost := amount - drops.give(data.produce, 1, cell_center(cell), q) - drops.give(data.produce, amount - 1, cell_center(cell))
+	if lost == 0:
 		GameState.notify("+%d %s" % [amount, ItemDB.quality_name(data.produce, q)])
 	fx.fly_item(ItemDB.get_icon(data.produce), cell_center(cell) + Vector2(0, -4), player, "+%d" % amount)
 	Progress.add_stat("harvested", amount)
@@ -545,7 +544,7 @@ func _spread_weeds() -> void:
 	for cell in map.tillable:
 		if plots.has(cell) or weeds.has(cell) or cell == player_cell:
 			continue
-		var chance := WEED_SPREAD_GARDEN if map.garden.has(cell) else WEED_SPREAD_MEADOW
+		var chance := WEED_SPREAD_MEADOW
 		if _rng.randf() < chance:
 			spawn_weed(cell)
 
@@ -579,19 +578,41 @@ func is_frozen(cell: Vector2i) -> bool:
 	return GameTime.season() == "winter" and map.creek_cells.has(cell)
 
 
-## Rain waters every outdoor plot (the greenhouse is watered anyway).
-## Morning watering that needs no can: rain waters every outdoor plot, and the windmill
-## (once the đình's Gian Ruộng Vườn is restored) waters the fenced garden.
+## Morning watering that needs no can (the greenhouse is watered anyway): rain waters every
+## outdoor plot, and once the đình's Gian Ruộng Vườn is restored the channels dug from the
+## well water the fields within CHANNEL_REACH of it.
 func apply_weather() -> void:
 	var rain := GameTime.weather == "rain"
-	var windmill := Progress.room_unlocked("ruong_vuon")
-	if not rain and not windmill:
+	var channels := Progress.room_unlocked("ruong_vuon")
+	if not rain and not channels:
 		return
 	for cell: Vector2i in plots:
 		if greenhouse_beds.has(cell) or plots[cell].watered:
 			continue
-		if rain or map.garden.has(cell):
+		if rain or channel_waters(cell):
 			water_cell(cell)
+
+
+## Whether the well's channels reach `cell` (Chebyshev distance from the well).
+func channel_waters(cell: Vector2i) -> bool:
+	var well := map.marker("well")
+	return well.x >= 0 and maxi(absi(cell.x - well.x), absi(cell.y - well.y)) <= CHANNEL_REACH
+
+
+## Once the đình's Gian Rừng Núi is restored, the forest folk point out the day's forage on
+## the farm each morning: it glows all day (Forage.highlight_farm).
+func _show_forage() -> void:
+	if Progress.room_unlocked("rung_nui"):
+		forage.highlight_farm()
+
+
+## The greenhouse is a ruin until the carpenter has repaired it (ShopDB "fix_greenhouse").
+func refresh_greenhouse() -> void:
+	var fixed := Progress.built("greenhouse")
+	(map.greenhouse.get_node("Sprite") as Sprite2D).texture = FarmStructures.GREENHOUSE_TEX if fixed \
+		else FarmStructures.GREENHOUSE_RUIN_TEX
+	map.doors["greenhouse"].prompt = "Nhà kính: Vào trong" if fixed else ("Nhà kính đang sửa"
+		if Progress.buildings.has("greenhouse") else "Nhà kính đổ nát")
 
 
 func cell_center(cell: Vector2i) -> Vector2:
@@ -708,6 +729,14 @@ func _talk_at_counter(id: String) -> void:
 
 func _open_door(id: String) -> void:
 	if id == "barn" and not barn_herd.can_enter():
+		return
+	if id == "greenhouse" and not Progress.built("greenhouse"):
+		if Progress.buildings.has("greenhouse"):
+			GameState.notify("Anh Bảy đang sửa nhà kính, %d ngày nữa xong."
+				% (Progress.buildings.greenhouse + ShopDB.BUILD_DAYS - GameTime.day))
+		else:
+			dialogue_requested.emit("Nhà kính đổ nát", "Kính vỡ gần hết, khung gỗ mục, cửa bị đóng ván. "
+				+ "Xưởng Mộc Gió Tây trong làng nhận sửa lại: trồng được mọi mùa.")
 		return
 	if id == "house":
 		_open_house_door()
@@ -1062,9 +1091,7 @@ func _close_bin_lid() -> void:
 
 func _on_player_stepped(feet: Vector2) -> void:
 	var cell := Vector2i(floori(feet.x / TILE), floori((feet.y - 2.0) / TILE))
-	if zone == "farm" and neighbour.is_near(feet) and not Progress.next_heart_event(true, TownDB.NEIGHBOUR).is_empty():
-		neighbour_scene_ready.emit(TownDB.NEIGHBOUR)
-	elif newcomers.scene_near(feet) != "":
+	if newcomers.scene_near(feet) != "":
 		neighbour_scene_ready.emit(newcomers.scene_near(feet))
 	if GameState.has_ring("nhan_nam_cham"):
 		_magnet(cell)

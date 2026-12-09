@@ -159,7 +159,7 @@ func play_new_year() -> bool:
 
 
 ## Plays the next unlocked heart scene (TownDB.HEART_EVENTS), line by line: the villagers'
-## in town; with `near`, those of `person` (the neighbour, a newcomer) beside them. It counts
+## in town; with `near`, those of `person` (a newcomer) beside them. It counts
 ## as seen at once. Returns false when there is none.
 func play_heart_event(near := false, person := "") -> bool:
 	var ev := Progress.next_heart_event(near, person)

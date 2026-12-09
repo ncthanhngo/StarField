@@ -50,11 +50,9 @@ func dig(cell: Vector2i) -> bool:
 	else:
 		var f: Array = HeritageDB.DIG_FILLER[_rng.randi() % HeritageDB.DIG_FILLER.size()]
 		var n := _rng.randi_range(f[1], f[2])
-		var left := GameState.add_item(f[0], n)
-		if left < n:
-			_farm.fx.fly_item(ItemDB.get_icon(f[0]), at, _farm.player, "+%d" % (n - left))
-		if left > 0:
-			GameState.notify("Túi đồ đã đầy!")
+		var got := _farm.drops.give(f[0], n, at)
+		if got > 0:
+			_farm.fx.fly_item(ItemDB.get_icon(f[0]), at, _farm.player, "+%d" % got)
 		Sfx.play("hoe")
 	Progress.add_stat("dug")
 	_take(cell)

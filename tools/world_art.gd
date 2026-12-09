@@ -30,7 +30,6 @@ func _init(generator) -> void:
 
 func make_all() -> void:
 	_save(_greenhouse(), "greenhouse.png")
-	_save(_coop(), "coop.png")
 	_save(_cliff(), "cliff.png")
 	_save(_cave_mouth(), "cave_mouth.png")
 	_save(_boulder(), "boulder.png")
@@ -60,9 +59,9 @@ func make_all() -> void:
 	load("res://tools/forest_art.gd").new(self).make_all()
 	load("res://tools/farmhouse_art.gd").new(self).make_all()
 	load("res://tools/landmark_art.gd").new(self).make_all()
-	load("res://tools/shop_art.gd").new(self).make_all()
 	load("res://tools/isle_sand_art.gd").new(self).make_all()
 	load("res://tools/year2_world_art.gd").new(self).make_all()
+	load("res://tools/farm_building_art.gd").new(self).make_all()
 	load("res://tools/farm_terrain_art.gd").new().make_all()
 
 
@@ -238,54 +237,6 @@ func _greenhouse() -> Image:
 	g._px(img, cx + 4, 77, Color("a07820"))
 	outline(img)
 	bake_shadow(img, Vector2i(6, 3))
-	return img
-
-
-## 96x80 (6x5 tiles): red plank coop with a shingle roof, door bottom-centre at (48, 72),
-## window, animal hatch; body x 8..87, baked shadow to the right and below.
-func _coop() -> Image:
-	var img := _img(96, 80)
-	var red := Color("b0402f")
-	var l := 8
-	var w := 80
-	var cx := l + w / 2
-	_planks(img, Rect2i(l, 32, w, 40), red, 4)
-	for x in range(l, l + w, 6):
-		g._rect(img, x, 32, 1, 40, red.darkened(0.25))
-	g._rect(img, l, 32, 2, 40, FRAME)
-	g._rect(img, l + w - 2, 32, 2, 40, FRAME)
-	# Roof: shingles getting wider toward the eaves.
-	for y in range(4, 36):
-		var half := 30 + int((y - 4) * 0.5)
-		for x in range(cx - half, cx + half):
-			var row := (y - 4) / 4
-			var c := Color("5a3a30") if row % 2 == 0 else Color("664436")
-			if (y - 4) % 4 == 3 or (x + row * 3) % 8 == 0:
-				c = Color("3a241c")
-			img.set_pixel(x, y, c)
-	g._rect(img, cx - 26, 3, 52, 2, Color("7a5040"))
-	# Window (lit at night by the day cycle) and door.
-	g._rect(img, cx + 14, 40, 14, 11, FRAME)
-	g._rect(img, cx + 16, 42, 10, 7, Color("2a3440"))
-	g._rect(img, cx + 20, 42, 1, 7, FRAME)
-	g._rect(img, cx + 16, 45, 10, 1, FRAME)
-	g._rect(img, cx - 10, 46, 20, 26, FRAME)
-	_planks(img, Rect2i(cx - 8, 48, 16, 24), WOOD, 5)
-	g._line(img, cx - 8, 48, cx + 7, 71, FRAME)
-	g._line(img, cx + 7, 48, cx - 8, 71, FRAME)
-	g._px(img, cx + 5, 59, Color("e0b040"))
-	# Animal hatch with a little ramp.
-	g._rect(img, l + 6, 60, 12, 12, FRAME)
-	g._rect(img, l + 8, 62, 8, 10, Color("2a1a12"))
-	g._rect(img, l + 6, 72, 12, 4, WOOD_HI)
-	g._rect(img, l + 6, 74, 12, 1, WOOD)
-	# Stone footing.
-	g._rect(img, l - 2, 72, w + 4, 5, STONE_DARK)
-	for x in range(l - 1, l + w + 1, 5):
-		g._rect(img, x, 73, 4, 3, STONE)
-	shade_volume(img)
-	outline(img)
-	bake_shadow(img, Vector2i(5, 3))
 	return img
 
 

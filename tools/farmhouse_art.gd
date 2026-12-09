@@ -27,9 +27,6 @@ func _init(world) -> void:
 
 func make_all() -> void:
 	w._save(_farmhouse(), "farmhouse.png")
-	roof = P.ROOF_SLATE # the neighbour's cabin (scenery): same house, slate roof
-	w._save(_farmhouse(), "cabin.png")
-	roof = P.ROOF
 	plaster = true
 	w._save(_farmhouse(), "farmhouse_tile.png")
 	plaster = false

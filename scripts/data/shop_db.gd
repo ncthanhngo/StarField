@@ -12,7 +12,7 @@ const SEEDS := ["turnip_seed", "potato_seed", "strawberry_seed", "tomato_seed", 
 	"sugarcane_seed", "napa_cabbage_seed"]
 const SHOPS := {
 	"seeds": {"name": "Quầy hạt giống", "stock": SEEDS},
-	"general": {"name": "Tạp Hóa Bà Sáu", "hours": [9, 17], "stock": SEEDS + ["bread", "ginger_tea", "com_nam"]
+	"general": {"name": "Tạp Hóa Bà Sáu", "hours": [9, 17], "stock": ["backpack"] + SEEDS + ["bread", "ginger_tea", "com_nam"]
 		+ OrchardDB.SAPLINGS},
 	"blacksmith": {"name": "Lò Rèn Đá Đỏ", "hours": [9, 16],
 		"stock": ["upgrade_axe", "upgrade_axe_iron", "upgrade_axe_gold", "upgrade_pickaxe", "upgrade_pickaxe_iron",
@@ -21,7 +21,7 @@ const SHOPS := {
 			"upgrade_axe_tinh_kim", "upgrade_pickaxe_tinh_kim", "upgrade_hoe_tinh_kim", "upgrade_can_tinh_kim",
 			"upgrade_sword_tinh_kim", "kiem_thep", "kiem_lam", "kiem_hac_thiet", "ao_da", "dao_gam_dong", "bua_go_lim", "forge_giap_tinh_kim", "coal", "copper_ore"]},
 	"herbal": {"name": "Sạp thuốc nam Thầy Lục", "hours": [8, 18], "stock": ["thuoc_bo", "dau_gio", "cao_sam"]},
-	"carpenter": {"name": "Xưởng Mộc Gió Tây", "hours": [9, 17], "stock": ["wood", "stone", "sap", "go_lim", "upgrade_coop", "build_barn",
+	"carpenter": {"name": "Xưởng Mộc Gió Tây", "hours": [9, 17], "stock": ["wood", "stone", "sap", "go_lim", "fix_greenhouse", "upgrade_coop", "build_barn",
 		"house1", "house2", "house3"]},
 	"ranch": {"name": "Trại Gà Đồi Cỏ", "hours": [9, 16], "stock": ["hen", "duck", "cow", "goat", "fiber"]},
 	"diner": {"name": "Quán Cơm Ven Sông", "hours": [10, 23], "stock": ["ginger_tea", "bread", "fish_rice"]},
@@ -39,6 +39,7 @@ const TINH_KIM := {"price": 10000, "ore": 5, "ore_item": "tinh_kim_ore", "power"
 ## gold 4; each hit counts `power` times; the sword's damage is ItemDB.SWORD_TIERS), ore: how many of ore_item it also takes.
 const SERVICES := {
 	"hen": {"name": "Gà mái", "icon": "egg", "price": 400, "info": "Về ở chuồng gà của bạn"},
+	"backpack": {"name": "Ba lô lớn", "icon": "fiber", "price": 2000, "info": "Túi đồ lên 24 ô"},
 	# Animals (Progress.animals): ducks share the coop's nests, cows and goats need the big barn.
 	"duck": {"name": "Vịt", "icon": "trung_vit", "price": 800, "animal": "duck", "needs_building": "coop2",
 		"info": "Về chuồng gà đã nâng cấp; đẻ trứng vịt"},
@@ -46,11 +47,13 @@ const SERVICES := {
 		"info": "Về chuồng lớn; lớn sau 10 ngày thì cho sữa mỗi ngày"},
 	"goat": {"name": "Dê", "icon": "sua_de", "price": 2000, "animal": "goat", "needs_building": "barn",
 		"info": "Về chuồng lớn; lớn sau 10 ngày thì cho sữa cách ngày"},
-	# Buildings (Progress.buildings): on sale once story chapter "chapter" is done.
+	# Buildings (Progress.buildings): on sale once story chapter "chapter" is done (none: from the start).
+	"fix_greenhouse": {"name": "Sửa nhà kính", "icon": "tomato_seed", "price": 5000, "materials": {"wood": 200, "stone": 100},
+		"building": "greenhouse", "info": "Lắp kính, thay khung: trồng được mọi mùa. Xong sau 3 ngày"},
 	"upgrade_coop": {"name": "Nâng cấp chuồng gà", "icon": "egg", "price": 4000, "materials": {"wood": 150},
 		"building": "coop2", "chapter": 1, "info": "8 ổ đẻ, nuôi thêm được vịt. Xong sau 3 ngày"},
 	"build_barn": {"name": "Xây chuồng lớn", "icon": "sua_bo", "price": 6000, "materials": {"wood": 300, "stone": 100},
-		"building": "barn", "chapter": 2, "info": "Trên bãi đất cạnh cây đa. Nuôi 8 con bò, dê. Xong sau 3 ngày"},
+		"building": "barn", "chapter": 2, "info": "Trên bãi cỏ thấp phía Đông Nam. Nuôi 8 con bò, dê. Xong sau 3 ngày"},
 	"house1": {"name": "Nâng cấp nhà: bếp", "icon": "fish_rice", "price": 10000, "materials": {"wood": 300},
 		"building": "house1", "chapter": 2, "info": "Gian bếp: nấu được món mới, bấm vào bếp để mở Món ăn. Xong sau 3 ngày"},
 	"house2": {"name": "Nâng cấp nhà: hầm và gian thờ", "icon": "thung_u", "price": 30000, "materials": {"go_lim": 150},
@@ -117,7 +120,7 @@ static func stock_for(id: String, season: String) -> Array:
 			return GameState.tool_power(SERVICES[item].tool) == SERVICES[item].power - 1
 		if SERVICES.get(item, {}).has("building"):
 			var s: Dictionary = SERVICES[item]
-			return Progress.chapter_done.has(s.chapter) and not Progress.buildings.has(s.building) \
+			return (not s.has("chapter") or Progress.chapter_done.has(s.chapter)) and not Progress.buildings.has(s.building) \
 				and (not s.has("needs_building") or Progress.buildings.has(s.needs_building))
 		if item == "go_lim":
 			return Progress.chapter_done.has(4)
@@ -167,6 +170,8 @@ static func service_block(id: String) -> String:
 		return "Cần nâng cấp bậc trước"
 	if s.get("tool", "") == "kiem" and GameState.count_of("kiem") == 0:
 		return "Mang kiếm tới mới rèn được"
+	if id == "backpack" and GameState.slots.size() >= GameState.BACKPACK_SIZE:
+		return "Túi đã đủ rộng"
 	if s.has("gives") and not GameState.can_fit(s.gives):
 		return "Túi đồ đã đầy!"
 	if s.has("needs_building") and not Progress.built(s.needs_building):
@@ -219,6 +224,10 @@ static func buy_service(id: String) -> bool:
 	elif s.has("gives"):
 		GameState.add_item(s.gives, 1)
 		GameState.notify("Chú Tư rèn xong %s!" % ItemDB.get_item_name(s.gives))
+	elif id == "backpack":
+		GameState.backpack = true
+		GameState.fit_bag()
+		GameState.notify("Ba lô mới: túi đồ giờ có %d ô." % GameState.slots.size())
 	elif id == "hen":
 		GameState.hens += 1
 		Progress.check_achievements()

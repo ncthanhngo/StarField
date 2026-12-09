@@ -1,6 +1,7 @@
 extends RefCounted
-## Scenery landmarks of the farm for tools/generate_art.gd (through world_art.gd): lighthouse,
-## windmill, water mill, watchtower and a rowing boat. Each stands on its bottom centre.
+## Landmarks for tools/generate_art.gd (through world_art.gd): the lighthouse on Hòn Đảo Xa
+## (SeaIsleArea), the water mill at the ferry (FerryArea) and the farm's rowing boat. Each
+## stands on its bottom centre.
 
 const P := preload("res://tools/art_palette.gd")
 
@@ -17,10 +18,7 @@ func _init(world) -> void:
 
 func make_all() -> void:
 	w._save(_finish(_lighthouse()), "lighthouse.png")
-	w._save(_finish(_windmill()), "windmill.png")
-	w._save(_windmill_sails(), "windmill_sails.png")
 	w._save(_finish(_watermill()), "watermill.png")
-	w._save(_finish(_watchtower()), "watchtower.png")
 	w._save(_boat(), "boat.png")
 
 
@@ -61,48 +59,7 @@ func _lighthouse() -> Image:
 	return img
 
 
-## 52x88: a wooden tower mill with a conical roof and four sails.
-func _windmill() -> Image:
-	var img: Image = w._img(52, 88)
-	var cx := 24
-	_stone_base(img, cx - 13, 80, 26, 6)
-	for y in range(36, 80):
-		var half := 8 + (y - 36) / 8
-		for x in range(cx - half, cx + half):
-			var c: Color = P.WOOD if (x - cx + 40) % 5 != 0 else P.WOOD_DARK
-			if (y - 36) % 6 == 0:
-				c = P.WOOD_HI
-			img.set_pixel(x, y, c)
-	g._rect(img, cx - 3, 68, 6, 12, P.WOOD_DARK)
-	g._rect(img, cx - 2, 50, 4, 5, P.GLASS_DARK)
-	for y in range(22, 37):
-		var half := (y - 22) * 10 / 15 + 2
-		g._rect(img, cx - half, y, half * 2, 1, Color("5e2430") if y % 3 == 0 else Color("9a3634"))
-	g._disc(img, cx, 34, 2, P.STONE_DARK)
-	return img
-
-
-## 48x48: the windmill's four lattice sails around their hub at the centre (24, 24),
-## a separate sprite so the game can turn them (FarmScenery).
-func _windmill_sails() -> Image:
-	var img: Image = w._img(48, 48)
-	var hub := Vector2(24, 24)
-	for k in 4:
-		var a := PI / 4.0 + k * PI / 2.0
-		var dir := Vector2(cos(a), sin(a))
-		var side := Vector2(-dir.y, dir.x)
-		for t in range(3, 22):
-			var p := hub + dir * t
-			g._px(img, roundi(p.x), roundi(p.y), P.WOOD_DARK)
-			for s in range(1, 5):
-				var q := p + side * s
-				g._px(img, roundi(q.x), roundi(q.y), P.TRIM if (t + s) % 3 != 0 else P.WOOD_HI)
-	g._disc(img, hub.x, hub.y, 2, P.STONE_DARK)
-	w.outline(img)
-	return img
-
-
-## 72x64: a mill house on the pond's bank with a big paddle wheel at its side.
+## 72x64: a mill house on the river bank with a big paddle wheel at its side.
 func _watermill() -> Image:
 	var img: Image = w._img(72, 64)
 	_stone_base(img, 4, 52, 44, 10)
@@ -126,26 +83,6 @@ func _watermill() -> Image:
 		g._line(img, roundi(c.x), roundi(c.y), roundi(c.x + cos(a) * 12), roundi(c.y + sin(a) * 12), P.WOOD_DARK)
 		g._rect(img, roundi(c.x + cos(a) * 13) - 1, roundi(c.y + sin(a) * 13) - 1, 3, 3, P.WOOD_HI)
 	g._disc(img, c.x, c.y, 2.5, P.STONE_DARK)
-	return img
-
-
-## 48x88: a wooden lookout on four legs with cross braces and a little roof.
-func _watchtower() -> Image:
-	var img: Image = w._img(48, 88)
-	var cx := 22
-	for lx in [cx - 14, cx + 11]:
-		g._rect(img, lx, 34, 3, 52, P.WOOD_DARK)
-	for y in [46, 62, 78]:
-		g._line(img, cx - 13, y, cx + 12, y + 12 if y < 78 else y + 6, P.WOOD)
-		g._line(img, cx + 12, y, cx - 13, y + 12 if y < 78 else y + 6, P.WOOD)
-	w._planks(img, Rect2i(cx - 16, 22, 32, 14), P.WOOD, 4)
-	g._rect(img, cx - 18, 34, 36, 3, P.WOOD_DARK)
-	g._rect(img, cx - 6, 25, 12, 6, P.GLASS_DARK)
-	for y in range(6, 22):
-		var half := (y - 6) + 4
-		g._rect(img, cx - half, y, half * 2, 1, Color("5e2430") if y % 3 == 0 else Color("9a3634"))
-	g._rect(img, cx - 1, 2, 2, 5, P.WOOD_DARK)
-	g._rect(img, cx + 1, 2, 5, 3, Color("e04a3a")) # a little flag
 	return img
 
 

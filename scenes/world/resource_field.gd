@@ -139,11 +139,10 @@ func _remove(node: ResourceNode) -> void:
 	for drop in WorldDB.roll_drops(node.kind, _rng, mine_level):
 		drop[1] = Progress.drop_bonus(drop[0], drop[1])
 		Progress.note_found(drop[0], drop[1])
-		var left := GameState.add_item(drop[0], drop[1])
-		if left > 0:
-			GameState.notify("Túi đồ đã đầy!")
-		_farm.after(0.3 + delay, _farm.fx.fly_item.bind(ItemDB.get_icon(drop[0]), from, _farm.player,
-			"+%d %s" % [drop[1], ItemDB.get_item_name(drop[0])]))
+		var got := _farm.drops.give(drop[0], drop[1], node.global_position)
+		if got > 0:
+			_farm.after(0.3 + delay, _farm.fx.fly_item.bind(ItemDB.get_icon(drop[0]), from, _farm.player,
+				"+%d %s" % [got, ItemDB.get_item_name(drop[0])]))
 		delay += 0.15
 
 

@@ -192,9 +192,9 @@ func _kill(m: Dictionary) -> void:
 		bosses.reward(m, from)
 	for drop in WorldDB.roll_drops_from(data.drops, _rng):
 		Progress.note_found(drop[0], drop[1])
-		if GameState.add_item(drop[0], drop[1]) > 0:
-			GameState.notify("Túi đồ đã đầy!")
-		_farm.fx.fly_item(ItemDB.get_icon(drop[0]), from, _farm.player, "+%d %s" % [drop[1], ItemDB.get_item_name(drop[0])])
+		var got := _farm.drops.give(drop[0], drop[1], s.position)
+		if got > 0:
+			_farm.fx.fly_item(ItemDB.get_icon(drop[0]), from, _farm.player, "+%d %s" % [got, ItemDB.get_item_name(drop[0])])
 	Progress.add_stat("kills_" + m.kind)
 	Progress.add_stat("monsters")
 	if boss:

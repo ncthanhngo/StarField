@@ -1,64 +1,26 @@
 class_name FarmScenery
 extends RefCounted
-## What the farm's landmarks do (they stand at the layout's markers, FarmStructures):
-## the lighthouse keeper tells tomorrow's weather; the water mill grinds corn into corn
-## flour overnight (one batch at a time, collected the next morning); the boat at the dock
-## rows out to Hòn Đảo Xa (SeaIsleArea) for some energy. Once the đình's halls are restored
-## (Progress.room_unlocked) the windmill turns and waters the garden each morning
-## (Farm.apply_weather) and the watchtower shows the day's forage on the farm.
+## What the landmarks around the farm do: the boat at the farm's dock rows out to Hòn Đảo Xa
+## (SeaIsleArea) for some energy; the lighthouse keeper out there tells tomorrow's weather;
+## the water mill at the ferry (FerryArea) grinds corn into corn flour overnight (one batch
+## at a time, collected the next morning).
 
 const MILL_MAX := 20 # corn per batch
 const ROW_ENERGY := 20 # rowing out to the sea isle
-const SAILS_HUB := Vector2(-2, -54) # windmill sails' hub, from the windmill's foot
-const SAILS_SPEED := 0.8 # radians per second while pumping
-const SAILS_BROKEN := 0.35 # the broken sails hang askew
 
 var farm: Farm
 var mill_corn := 0 # grinding tonight
 var mill_flour := 0 # ready to collect
-var sails: Sprite2D
 
 
 func _init(owner: Farm) -> void:
 	farm = owner
 
 
-func connect_landmarks(landmarks: Dictionary) -> void:
-	landmarks["lighthouse"].interacted.connect(forecast)
-	landmarks["watermill"].interacted.connect(use_mill)
-	landmarks["boat"].interacted.connect(ask_boat)
-	if landmarks.has("windmill"):
-		landmarks["windmill"].interacted.connect(use_windmill)
-		sails = Sprite2D.new()
-		sails.texture = load("res://assets/sprites/windmill_sails.png")
-		sails.position = SAILS_HUB
-		sails.rotation = SAILS_BROKEN
-		landmarks["windmill"].get_parent().add_child(sails)
-	if landmarks.has("tower"):
-		landmarks["tower"].interacted.connect(use_tower)
-
-
-## Turns the windmill's sails once the Gian Ruộng Vườn is restored.
-func tick(delta: float) -> void:
-	if sails != null and Progress.room_unlocked("ruong_vuon"):
-		sails.rotation = wrapf(sails.rotation + SAILS_SPEED * delta, 0.0, TAU)
-
-
-func use_windmill() -> void:
-	if Progress.room_unlocked("ruong_vuon"):
-		GameState.notify("Cối xay gió đang bơm nước: mỗi sáng tưới cả vườn rào.")
-	else:
-		farm.dialogue_requested.emit("Cối xay gió", "Cối xay gió đã hỏng, cánh quạt kẹt cứng. Ông Ba bảo đình làng đang góp công đức để sửa (Gian Ruộng Vườn).")
-
-
-func use_tower() -> void:
-	if not Progress.room_unlocked("rung_nui"):
-		farm.dialogue_requested.emit("Tháp canh", "Thang lên tháp canh đã mục. Ông Ba bảo đình làng đang góp công đức để sửa (Gian Rừng Núi).")
-		return
-	var n := farm.forage.highlight_farm()
-	Sfx.play("select")
-	GameState.notify("Từ tháp canh nhìn thấy %d món hái lượm trên trang trại, đã đánh dấu tới hết ngày." % n
-		if n > 0 else "Từ tháp canh nhìn khắp trang trại: hôm nay chưa có món hái lượm nào.")
+func connect_landmarks() -> void:
+	farm.map.landmarks["boat"].interacted.connect(ask_boat)
+	farm.sea_isle.lighthouse.interacted.connect(forecast)
+	farm.ferry.mill.interacted.connect(use_mill)
 
 
 func ask_boat() -> void:

@@ -63,7 +63,7 @@ const FOREST_REGROW_CHANCE := 0.5 # per felled forest tree, each night
 
 ## The farm map: its layout is drawn in assets/maps/ (FarmLayout); buildings, exits, boulders
 ## and big stumps stand at the layout's markers.
-const MAP_SIZE := Vector2i(96, 56)
+const MAP_SIZE := Vector2i(64, 44)
 const START_CHICKENS := 2
 const MAX_HENS := 4 # one per nest box
 const HOPPER_MAX := 20

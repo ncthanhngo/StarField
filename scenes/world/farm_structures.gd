@@ -1,36 +1,31 @@
 class_name FarmStructures
 extends RefCounted
-## The farm's buildings beyond the farmhouse, placed at the layout's markers: the greenhouse,
-## the cave mouth in the north-east cliff, the coop with its fenced pasture, the exits to the
-## town (east) and the forest (west, behind a boulder between thickets), boulders, big
-## stumps and the scenery landmarks (lighthouse, windmill, water mill, watchtower, the
-## neighbour's cabin, a boat at the dock). Part of MapBuilder: it uses the builder's helpers
-## and fills its outputs (doors, return spots, exits, resource spawns, hints, glows).
+## The farm's buildings beyond the farmhouse, placed at the layout's markers: the greenhouse
+## (a ruin until the carpenter repairs it), the cave mouth in the north-west cliff, the coop
+## with its fenced pasture, the big barn's lot, the exits to the town (east) and the forest
+## (west, behind a boulder between thickets), boulders, big stumps and the boat at the dock.
+## The coop and the barn stand turned (tools/farm_building_art.gd): their marker is the
+## sprite's foot, the front faces south, the door is in a gable end (coop east, barn west).
+## Part of MapBuilder: it uses the builder's helpers and fills its outputs (doors, return
+## spots, exits, resource spawns, hints, glows).
 
 const GREENHOUSE_TEX: Texture2D = preload("res://assets/sprites/greenhouse.png")
+const GREENHOUSE_RUIN_TEX: Texture2D = preload("res://assets/sprites/greenhouse_ruin.png")
 const COOP_TEX: Texture2D = preload("res://assets/sprites/coop.png")
 const CAVE_TEX: Texture2D = preload("res://assets/sprites/cave_mouth.png")
 const SIGN_TEX: Texture2D = preload("res://assets/sprites/signpost.png")
 const BARN_TEX: Texture2D = preload("res://assets/sprites/barn.png")
+const BOAT_TEX: Texture2D = preload("res://assets/sprites/boat.png")
 const TILE := 16
-## Scenery: marker -> [sprite, solid rect from the foot, shadow width (0: baked in)].
-## Those in LANDMARK_USE get an Interactable: [prompt, offset from the foot, size] (FarmScenery).
-const SCENERY := {
-	"lighthouse": ["res://assets/sprites/lighthouse.png", Rect2(-12, -14, 24, 12), 0.0],
-	"windmill": ["res://assets/sprites/windmill.png", Rect2(-14, -16, 28, 14), 0.0],
-	"watermill": ["res://assets/sprites/watermill.png", Rect2(-22, -20, 44, 18), 0.0],
-	"tower": ["res://assets/sprites/watchtower.png", Rect2(-14, -10, 28, 8), 0.0],
-	"cabin": ["res://assets/sprites/cabin.png", Rect2(-38, -42, 76, 30), 0.0],
-	"boat": ["res://assets/sprites/boat.png", Rect2(), 0.0],
-}
-
-const LANDMARK_USE := {
-	"lighthouse": ["Hải đăng: hỏi thời tiết ngày mai", Vector2(0, 2), Vector2(24, 10)],
-	"watermill": ["Cối xay nước", Vector2(-10, 2), Vector2(20, 10)],
-	"boat": ["Thuyền: chèo ra Hòn Đảo Xa", Vector2(0, -8), Vector2(40, 20)],
-	"windmill": ["Cối xay gió", Vector2(0, 2), Vector2(26, 10)],
-	"tower": ["Tháp canh", Vector2(0, 2), Vector2(26, 10)],
-}
+## From the coop's foot: its solid ground, the bottom of the door in the east gable, the
+## hens' hatch at the front's west end, the window.
+const COOP_BODY := Rect2(-44, -22, 80, 17)
+const COOP_DOOR := Vector2(29, -13)
+const COOP_HATCH := Vector2(-32, -8)
+const COOP_WINDOW := Rect2(-12, -26, 10, 7)
+## From the barn's foot: its solid ground and the bottom of the double door in the west gable.
+const BARN_BODY := Rect2(-58, -27, 125, 20)
+const BARN_DOOR := Vector2(-48, -17)
 
 var b: MapBuilder
 
@@ -47,7 +42,7 @@ func build() -> void:
 	_make_exits()
 	_make_boulders()
 	_make_large_stumps()
-	_make_scenery()
+	_make_boat()
 
 
 ## The cave mouth sits in the rock face just above its door cell (the "cave" marker).
@@ -61,11 +56,14 @@ func _make_cave() -> void:
 	b.glows.append([door_pos + Vector2(9, -36), 30.0])
 
 
+## The greenhouse stands broken (GREENHOUSE_RUIN_TEX) until Progress.built("greenhouse");
+## Farm.refresh_greenhouse swaps the sprite and the door's prompt.
 func _make_greenhouse() -> void:
 	var cell := b.marker("greenhouse")
 	var foot := Vector2(cell * TILE)
-	var house := b.add_prop("Greenhouse", GREENHOUSE_TEX, foot, Rect2(-48, -52, 96, 49), Rect2(), 0.0)
-	var door := b._add_interactable(house, "Nhà kính: Vào trong", Vector2(0, -6), Vector2(16, 12))
+	var house := b.add_prop("Greenhouse", GREENHOUSE_RUIN_TEX, foot, Rect2(-48, -52, 96, 49), Rect2(), 0.0)
+	b.greenhouse = house
+	var door := b._add_interactable(house, "Nhà kính đổ nát", Vector2(0, -6), Vector2(16, 12))
 	door.needs_interact = true
 	_register("greenhouse", door, foot + Vector2(0, 12), "Nhà kính")
 	b.window_rects.append(Rect2(foot + Vector2(-48, -50), Vector2(96, 14)))
@@ -73,25 +71,27 @@ func _make_greenhouse() -> void:
 	b._mark(Rect2i(cell.x - 3, cell.y - 4, 6, 4), b._no_till)
 
 
-## The coop stands on the pasture's top fence (its door, the "coop" marker, opens into it);
-## the pasture is fenced all round, with a gate where a path crosses the fence.
+## The coop stands on the pasture's top fence, turned: people go in by the door in its east
+## gable, the hens by the hatch in the front's west end straight onto the pasture, which is
+## fenced all round, with a gate where a path crosses the fence.
 func _make_coop() -> void:
 	var cell := b.marker("coop")
 	var foot := Vector2(cell * TILE)
-	var coop := b.add_prop("Coop", COOP_TEX, foot, Rect2(-40, -44, 80, 41), Rect2(), 0.0)
-	var door := b._add_interactable(coop, "Chuồng gà: Vào trong", Vector2(0, -6), Vector2(16, 12))
+	var coop := b.add_prop("Coop", COOP_TEX, foot, COOP_BODY, Rect2(), 0.0)
+	var door := b._add_interactable(coop, "Chuồng gà: Vào trong", COOP_DOOR + Vector2(9, -2), Vector2(16, 16))
 	door.needs_interact = true
-	_register("coop", door, foot + Vector2(0, 12), "Chuồng gà")
-	b.coop_hatch = b._add_interactable(coop, "Cửa chuồng cho gà", Vector2(-28, -6), Vector2(12, 12))
-	b.coop_hatch_spot = foot + Vector2(-28, 6)
-	b.window_rects.append(Rect2(foot + Vector2(16, -38), Vector2(10, 7)))
+	_register("coop", door, foot + COOP_DOOR + Vector2(21, 7), "Chuồng gà")
+	b.coop_hatch = b._add_interactable(coop, "Cửa chuồng cho gà", COOP_HATCH, Vector2(12, 12))
+	b.coop_hatch_spot = foot + COOP_HATCH + Vector2(0, 14)
+	b.window_rects.append(Rect2(foot + COOP_WINDOW.position, COOP_WINDOW.size))
 	b._block_rect(Rect2i(cell.x - 3, cell.y - 5, 6, 5))
 	b._mark(Rect2i(cell.x - 3, cell.y - 5, 6, 5), b._no_till)
 
 	var r := b.layout.bounds([FarmLayout.PASTURE])
 	var skip: Dictionary = {}
-	for x in range(cell.x - 2, cell.x + 2):
-		skip[Vector2i(x, r.position.y)] = true # open under the coop
+	var hatch_x := floori((foot.x + COOP_HATCH.x) / TILE)
+	for x in range(hatch_x - 1, hatch_x + 2):
+		skip[Vector2i(x, r.position.y)] = true # open under the hatch
 	for c in b._cells_of(r):
 		if b._paths.has(c):
 			skip[c] = true
@@ -102,19 +102,20 @@ func _make_coop() -> void:
 	b._block_rect(r)
 
 
-## The big barn stands on its lot (8x5 cells above the "barn" marker, its door cell) once
-## built; until then the lot stays clear grass (no trees, no tilling) with a sign on it.
+## The big barn stands on its lot (the cells under its walls; the "barn" marker is the
+## sprite's foot) once built, turned with its double door in the west gable. Until then the
+## lot and the ground under the roof stay clear grass (no trees, no tilling) with a sign.
 func _make_barn_lot() -> void:
 	var cell := b.marker("barn")
-	b.barn_lot = Rect2i(cell.x - 4, cell.y - 5, 8, 5)
-	b._mark(b.barn_lot, b._reserved)
-	b._mark(b.barn_lot, b._no_till)
+	b.barn_lot = Rect2i(cell.x - 4, cell.y - 2, 9, 2)
+	b._mark(Rect2i(cell.x - 4, cell.y - 6, 9, 6), b._reserved)
+	b._mark(Rect2i(cell.x - 4, cell.y - 6, 9, 6), b._no_till)
 	var foot := Vector2(cell * TILE)
-	b.barn = b.add_prop("Barn", BARN_TEX, foot, Rect2(-56, -44, 112, 41), Rect2(), 0.0)
-	var door := b._add_interactable(b.barn, "Chuồng lớn: Vào trong", Vector2(0, -6), Vector2(16, 12))
+	b.barn = b.add_prop("Barn", BARN_TEX, foot, BARN_BODY, Rect2(), 0.0)
+	var door := b._add_interactable(b.barn, "Chuồng lớn: Vào trong", BARN_DOOR + Vector2(-10, -1), Vector2(16, 18))
 	door.needs_interact = true
-	_register("barn", door, foot + Vector2(0, 12), "Chuồng lớn")
-	b.barn_sign = b.add_prop("BarnSign", SIGN_TEX, foot + Vector2(0, -24), Rect2(-3, -4, 6, 4), Rect2(), 10.0)
+	_register("barn", door, foot + BARN_DOOR + Vector2(-24, 9), "Chuồng lớn")
+	b.barn_sign = b.add_prop("BarnSign", SIGN_TEX, foot + Vector2(-36, -4), Rect2(-3, -4, 6, 4), Rect2(), 10.0)
 
 
 ## Walk-in exits on the map edge where the "exit_*" markers sit, with a signpost.
@@ -172,29 +173,14 @@ func _make_large_stumps() -> void:
 		b._mark(r, b._blocked)
 
 
-## Landmarks to look at (no use yet), standing on the bottom centre of their marker cell.
-func _make_scenery() -> void:
-	for id: String in SCENERY:
-		var spec: Array = SCENERY[id]
-		for cell: Vector2i in b.layout.markers.get(id, []):
-			var foot := Vector2(cell * TILE) + Vector2(8, 16)
-			var prop := b.add_prop(id.capitalize(), load(spec[0]), foot, spec[1], Rect2(), spec[2])
-			if LANDMARK_USE.has(id):
-				var use: Array = LANDMARK_USE[id]
-				var area := b._add_interactable(prop, use[0], use[1], use[2])
-				area.needs_interact = true
-				b.landmarks[id] = area
-			if id == "boat": # back from the sea isle: on the dock, beside the boat
-				b.return_spots["sea_isle"] = Vector2((cell + Vector2i.LEFT) * TILE) + Vector2(8, 8)
-			var tex: Texture2D = (prop.get_node("Sprite") as Sprite2D).texture
-			var size := Vector2i(ceili(tex.get_width() / float(TILE)), ceili(tex.get_height() / float(TILE)))
-			var r := Rect2i(cell.x - size.x / 2, cell.y - size.y + 1, size.x, size.y)
-			b._block_rect(r)
-			b._mark(r, b._no_till)
-			b._mark(Rect2i(cell.x - 1, cell.y, 3, 1), b._reserved)
-	for id in ["lighthouse", "watermill"]:
-		for cell: Vector2i in b.layout.markers.get(id, []):
-			b.glows.append([Vector2(cell * TILE) + Vector2(8, -40 if id == "lighthouse" else -20), 34.0])
+## The farm's rowing boat at the dock (the "boat" marker): rows out to Hòn Đảo Xa (FarmScenery).
+func _make_boat() -> void:
+	for cell: Vector2i in b.layout.markers.get("boat", []):
+		var prop := b.add_prop("Boat", BOAT_TEX, Vector2(cell * TILE) + Vector2(8, 16), Rect2(), Rect2(), 0.0)
+		var area := b._add_interactable(prop, "Thuyền: chèo ra Hòn Đảo Xa", Vector2(0, -8), Vector2(40, 20))
+		area.needs_interact = true
+		b.landmarks["boat"] = area
+		b.return_spots["sea_isle"] = Vector2((cell + Vector2i.LEFT) * TILE) + Vector2(8, 8) # on the dock
 
 
 func _register(zone: String, door: Interactable, return_spot: Vector2, hint: String) -> void:

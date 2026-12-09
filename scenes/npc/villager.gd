@@ -16,7 +16,7 @@ var present := false
 var indoors := false # standing inside their shop
 ## Schedule goal (a local town cell, or "home"); TownArea.refresh sets it.
 var goal: Variant = null
-## Where they live: TownArea, or FarmNeighbour for the farm's neighbour. Gives spot(cell),
+## Where they live: TownArea, or a Resident for a newcomer. Gives spot(cell),
 ## path(from, cell), walkable(cell) and door_of(id).
 var town
 var _spot_cell := Vector2i.ZERO

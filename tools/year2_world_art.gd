@@ -2,7 +2,6 @@ extends RefCounted
 ## World art of the content that opens in the two-year story, for tools/generate_art.gd
 ## (through world_art.gd):
 ## - fruit_trees.png: a row per OrchardDB tree (32x48 frames): young, growing, grown, in fruit;
-## - barn.png: the big barn (Livestock, farm_structures.gd), 128x96, door at the bottom middle;
 ## - barn_inside.png: its room (BarnInterior), 224x160, with a trough on the left wall;
 ## - coop_inside_big.png: the upgraded coop room with eight nest boxes;
 ## - cow.png, goat.png (2 frames of 32x32), duck.png (2 frames of 16x16);
@@ -34,7 +33,6 @@ func _init(world) -> void:
 
 func make_all() -> void:
 	w._save(_fruit_trees(), "fruit_trees.png")
-	w._save(_barn(), "barn.png")
 	w._save(_barn_inside(), "barn_inside.png")
 	w._save(_coop_inside_big(), "coop_inside_big.png")
 	w._save(_cow(), "cow.png")
@@ -98,54 +96,7 @@ func _tree(img: Image, ox: int, oy: int, stage: int, leaf: Color, fruit: Color) 
 			g._px(img, fx, fy, fruit.lightened(0.4))
 
 
-# --- the big barn ----------------------------------------------------------------
-
-## A long timber barn with a thatched roof (rơm), big double door in the middle, an animal
-## gate on the left. 128x96; the door's bottom middle is at (64, 92).
-func _barn() -> Image:
-	var img: Image = w._img(128, 96)
-	var wall := Color("8a5a34")
-	var l := 8
-	var wd := 112
-	var cx := l + wd / 2
-	w._planks(img, Rect2i(l, 44, wd, 48), wall, 5)
-	for x in range(l, l + wd, 8):
-		g._rect(img, x, 44, 1, 48, wall.darkened(0.25))
-	g._rect(img, l, 44, 3, 48, FRAME)
-	g._rect(img, l + wd - 3, 44, 3, 48, FRAME)
-	# Thatch roof: straw rows, darker at each layer's edge.
-	for y in range(6, 48):
-		var half := 40 + int((y - 6) * 0.55)
-		for x in range(cx - half, cx + half):
-			var layer := (y - 6) / 6
-			var c := Color("c8a050") if layer % 2 == 0 else Color("b89040")
-			if (y - 6) % 6 == 5:
-				c = Color("7a5a24")
-			elif (x * 3 + y) % 7 == 0:
-				c = Color("e0c070")
-			img.set_pixel(x, y, c)
-	g._rect(img, cx - 36, 4, 72, 3, Color("8a6a30"))
-	# Big double door.
-	g._rect(img, cx - 16, 56, 32, 36, FRAME)
-	w._planks(img, Rect2i(cx - 14, 58, 13, 34), P.WOOD, 6)
-	w._planks(img, Rect2i(cx + 1, 58, 13, 34), P.WOOD, 6)
-	g._line(img, cx - 14, 58, cx - 2, 91, FRAME)
-	g._line(img, cx + 13, 58, cx + 1, 91, FRAME)
-	g._px(img, cx - 3, 74, Color("e0b040"))
-	g._px(img, cx + 2, 74, Color("e0b040"))
-	# Animal gate on the left, a hay window up high on the right.
-	g._rect(img, l + 8, 70, 18, 22, FRAME)
-	g._rect(img, l + 10, 72, 14, 20, Color("2a1a12"))
-	g._rect(img, l + wd - 30, 52, 16, 12, FRAME)
-	g._rect(img, l + wd - 28, 54, 12, 8, Color("c8a040"))
-	# Stone footing.
-	g._rect(img, l - 2, 90, wd + 4, 5, P.STONE_DARK)
-	for x in range(l - 1, l + wd + 1, 6):
-		g._rect(img, x, 91, 5, 3, P.STONE)
-	w.shade_volume(img)
-	w.outline(img)
-	return img
-
+# --- the big barn (outside: tools/farm_building_art.gd) -------------------------------
 
 ## 224x160 room: plank walls, straw floor, a long feed trough on the left wall (cells x 1,
 ## rows 3-7), a hay pile in the right corner, the door gap at the bottom middle.

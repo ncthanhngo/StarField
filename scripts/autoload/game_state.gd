@@ -12,7 +12,8 @@ signal notified(text: String)
 signal collapsed
 
 const HOTBAR_SIZE := 9
-const INVENTORY_SIZE := 27
+const INVENTORY_SIZE := 12 # the bag a new farmer starts with
+const BACKPACK_SIZE := 24 # with the backpack from the general store (ShopDB "backpack")
 const BIG_BAG_SIZE := 36 # once the đình's Gian Quỹ Làng is restored (fit_bag)
 const MAX_ENERGY := 500
 ## Health: only the mine's creatures take it (hurt). Full again every morning, so it is not
@@ -65,24 +66,23 @@ var equipment := {"armor": "", "ring1": "", "ring2": ""}
 ## Food buffs: kind (ItemDB.BUFFS) -> {"amount", "until"}; until in absolute game hours
 ## (day x 24 + hour). Eating another of the same kind replaces it; sleeping clears them.
 var buffs: Dictionary = {}
+var backpack := false # bought the backpack (bag_size)
 
 
 func _ready() -> void:
 	GameTime.day_started.connect(func(_d: int) -> void: clear_buffs()) # sleeping ends every buff
 	slots.resize(INVENTORY_SIZE)
-	for id in ["hoe", "watering_can", "fishing_rod"]:
+	# The basic tools and a few seeds; the fishing rod comes later by post (MailDB "fishing").
+	for id in ["hoe", "watering_can", "axe", "pickaxe", "scythe"]:
 		add_item(id, 1)
-	add_item("turnip_seed", 10)
-	add_item("potato_seed", 5)
-	for id in ["axe", "pickaxe", "scythe"]:
-		add_item(id, 1)
+	add_item("turnip_seed", 15)
 
 
 ## What SaveGame keeps of the player.
 func save_state() -> Dictionary:
 	return {"gold": gold, "energy": energy, "selected": selected, "slots": slots.duplicate(true),
 		"hens": hens, "tool_power": _tool_power.duplicate(), "can_water": can_water,
-		"equipment": equipment.duplicate(), "buffs": buffs.duplicate(true)}
+		"equipment": equipment.duplicate(), "buffs": buffs.duplicate(true), "backpack": backpack}
 
 
 func load_state(s: Dictionary) -> void:
@@ -96,6 +96,7 @@ func load_state(s: Dictionary) -> void:
 	equipment = {"armor": "", "ring1": "", "ring2": ""}
 	equipment.merge(s.get("equipment", {}), true)
 	buffs = s.get("buffs", {}).duplicate(true)
+	backpack = s.get("backpack", slots.size() >= BACKPACK_SIZE) # older saves had 27 slots from the start
 	shipped.clear()
 	gold_changed.emit(gold)
 	energy_changed.emit(energy, MAX_ENERGY)
@@ -103,9 +104,12 @@ func load_state(s: Dictionary) -> void:
 	select(s.selected)
 
 
-## Slots the bag should have now: 36 from the morning after the village fund is complete.
+## Slots the bag should have now: 36 from the morning after the village fund is complete,
+## 24 with the backpack, else the starting 12.
 func bag_size() -> int:
-	return BIG_BAG_SIZE if Progress.room_unlocked("quy_lang") else INVENTORY_SIZE
+	if Progress.room_unlocked("quy_lang"):
+		return BIG_BAG_SIZE
+	return BACKPACK_SIZE if backpack else INVENTORY_SIZE
 
 
 ## Widens the bag when it should be bigger (never shrinks it: nothing is lost).

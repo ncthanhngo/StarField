@@ -36,6 +36,19 @@ func _run() -> void:
 	var gt = root.get_node("GameTime")
 	var player = farm.player
 
+	print("[start]")
+	var kit := []
+	for sl in gs.slots:
+		if sl != null:
+			kit.append(sl.id)
+	check(kit == ["hoe", "watering_can", "axe", "pickaxe", "scythe", "turnip_seed"] and gs.count_of("turnip_seed") == 15,
+		"a new farmer starts with the five basic tools and 15 turnip seeds")
+	check(gs.slots.size() == 12, "and a 12-slot bag")
+	check(load("res://scripts/data/mail_db.gd").LETTERS.fishing.items.has("fishing_rod"), "the fishing rod comes by post on day 5")
+	await _test_full_bag(farm, gs)
+	gs.slots.resize(36) # room for everything the checks below hand over
+	gs.add_item("fishing_rod", 1)
+
 	print("[farming]")
 	check(gs.gold == 500 and gs.energy == 500 and gs.MAX_ENERGY == 500, "start with 500 gold and 500 energy")
 	var cleared: Rect2i = farm.map.garden_cleared
@@ -43,15 +56,15 @@ func _run() -> void:
 	for y in range(cleared.position.y, cleared.end.y):
 		for x in range(cleared.position.x, cleared.end.x):
 			var cc := Vector2i(x, y)
-			if farm.map.path_cells.has(cc):
-				continue # the path through the gate
 			clean = clean and farm.can_till(cc) and farm.resources.at(cc) == null
-	check(clean, "the garden by the gate starts cleared")
+	check(clean, "the plot by the house starts cleared")
 	var debris := {}
 	for cc in farm.resources.nodes:
-		if farm.map.garden.has(cc):
-			debris[farm.resources.nodes[cc].kind] = true
-	check(debris.has("twig") and debris.has("rock"), "rest of the garden has twigs and rocks")
+		if Rect2i(Vector2i.ZERO, farm.map.SIZE).has_point(cc):
+			debris[farm.resources.nodes[cc].kind] = debris.get(farm.resources.nodes[cc].kind, 0) + 1
+	check(debris.get("twig", 0) >= 40 and debris.get("rock", 0) >= 30 and debris.get("tree", 0) + debris.get("small_tree", 0) >= 15,
+		"the rest of the farm is covered in trees, rocks and branches (%s)" % debris)
+	check(farm.map.garden.size() == cleared.get_area(), "no fenced garden, only the cleared plot")
 	var c := cleared.position
 	farm.spawn_weed(c)
 	check(farm.weeds.has(c) and not farm.can_till(c), "weeds block tilling")
@@ -64,7 +77,7 @@ func _run() -> void:
 	gs.select(0)
 	farm.tools.use("hoe", c)
 	check(farm.plots.has(c) and gs.energy == e0 - 10, "hoe tills and costs 10 energy")
-	gs.select(3) # turnip seeds slot
+	_hold(gs, "turnip_seed")
 	var seeds: int = gs.count_of("turnip_seed")
 	farm.tools.use("turnip_seed", c)
 	check(farm.plots[c].crop == "turnip" and gs.count_of("turnip_seed") == seeds - 1, "planting uses one seed")
@@ -335,10 +348,15 @@ func _run() -> void:
 	check(not farm.map.tillable.has(tw), "ground under a restored twig is not tillable")
 	var old_layout: Dictionary = str_to_var(var_to_str(snap))
 	old_layout.erase("layout")
+	old_layout.placed.append([Vector2i(70, 50), "chest", [{"id": "stone", "count": 7}, null]])
+	old_layout.orchard.append([Vector2i(71, 50), "tree", "vai", 10, 0, 0])
 	SG.apply(farm, old_layout)
 	await process_frame
 	check(gs.gold == gold_s and not farm.plots.has(spot) and farm.resources.save_state().standing.size() >= res_s,
 		"a save from the old map layout keeps the player but gets the new farm ground")
+	var pr_old = root.get_node("Progress")
+	check(pr_old.mailbox.has(SG.RELAYOUT_PARCEL) and pr_old.parcels[SG.RELAYOUT_PARCEL] == {"chest": 1, "stone": 7, "cay_vai": 1}
+		and not farm.placeables.objects.has(Vector2i(70, 50)), "what stood on the old farm comes back by post")
 	SG.apply(farm, snap)
 	await process_frame
 
@@ -472,16 +490,25 @@ func _test_world(main: Node, farm, gs) -> void:
 	for x in W.MAP_SIZE.x:
 		tops[map.river_top[x]] = true
 	check(tops.size() >= 6, "the water bends")
-	check(map.islands.size() > 20, "an island stands off the coast")
-	var isle: Vector2i = map.islands.keys()[0]
-	check(not map.tillable.has(isle) and farm.forage.shore_cells.has(isle), "the river islands are fishing spots where shells wash up")
+	check(map.islands.is_empty() and farm.forage.shore_cells.has(map.sand.keys()[0]), "shells wash up on the beach")
 	farm.leave_house()
 	for i in 3:
 		await physics_frame
 	var reach := _reachable(farm, map.home_spot)
-	check(map.islands.keys().any(func(ic: Vector2i) -> bool: return reach.has(ic)), "a footbridge leads onto the island")
-	for z in ["greenhouse", "coop", "town"]:
+	for z in ["greenhouse", "coop", "barn", "town", "sea_isle"]:
 		check(reach.has(_cell_of(map.return_spots[z])), "path from the house to the %s" % z)
+	var levels := {}
+	for id in ["coop", "house", "barn"]:
+		levels[map.layout.height(map.marker(id))] = true
+	check(levels.size() == 3, "house, coop and barn stand on three levels of the farm")
+	var house_door: Vector2 = map.return_spots["house"]
+	var coop_foot := Vector2(map.marker("coop") * 16)
+	var barn_foot := Vector2(map.marker("barn") * 16)
+	check(map.return_spots["coop"].x > coop_foot.x + 24 and map.return_spots["barn"].x < barn_foot.x - 40
+		and house_door.y > Vector2(map.marker("house") * 16).y, "the doors face three ways: house south, coop east, barn west")
+	for id in ["shop", "cabin", "lighthouse", "windmill", "watermill", "tower"]:
+		check(map.marker(id) == Vector2i(-1, -1), "no %s on the farm" % id)
+	check(not "neighbour" in farm, "no neighbour on the farm")
 	var forest_spot := _cell_of(map.return_spots["forest"])
 	check(not reach.has(forest_spot), "a boulder between thickets closes the way to the forest")
 	var gate := _forest_gate(map)
@@ -558,6 +585,29 @@ func _test_world(main: Node, farm, gs) -> void:
 	check(gs.count_of("fiber") == fiber0 + 2 and gs.energy == e1, "weeds give fiber, scythe costs no energy")
 
 	print("[greenhouse]")
+	var pr_gh = root.get_node("Progress")
+	var gh_door = map.doors["greenhouse"]
+	var gh_sprite: Sprite2D = map.greenhouse.get_node("Sprite")
+	check(not pr_gh.built("greenhouse") and gh_door.prompt == "Nhà kính đổ nát"
+		and gh_sprite.texture.resource_path.ends_with("greenhouse_ruin.png"), "the greenhouse starts as a ruin")
+	var went := [""]
+	var on_travel := func(t: String, _ask: bool) -> void: went[0] = t
+	farm.travel_requested.connect(on_travel)
+	farm._open_door("greenhouse")
+	farm.travel_requested.disconnect(on_travel)
+	main.get_node("HUD")._close_modal()
+	check(went[0] == "", "its boarded door does not open")
+	var SDBg = load("res://scripts/data/shop_db.gd")
+	check("fix_greenhouse" in SDBg.stock_for("carpenter", "spring"), "the carpenter repairs it, from the start")
+	gs.add_gold(5000)
+	gs.add_item("wood", 200)
+	gs.add_item("stone", 100)
+	check(SDBg.buy_service("fix_greenhouse") and pr_gh.buildings.has("greenhouse") and not pr_gh.built("greenhouse"),
+		"ordering the repair (5.000G, 200 wood, 100 stone)")
+	pr_gh.buildings["greenhouse"] -= SDBg.BUILD_DAYS
+	farm.refresh_greenhouse()
+	check(pr_gh.built("greenhouse") and gh_door.prompt == "Nhà kính: Vào trong"
+		and gh_sprite.texture.resource_path.ends_with("greenhouse.png"), "three days later it stands whole again")
 	farm.go_to("greenhouse")
 	check(farm.zone == "greenhouse" and farm.inside and farm.greenhouse.bounds.has_point(farm.player.global_position), "greenhouse door leads inside")
 	var bed: Vector2i = farm.greenhouse.beds[0]
@@ -1363,6 +1413,10 @@ func _test_landmarks(farm, gs, gt) -> void:
 	main.get_node("HUD")._close_modal()
 	var tomorrow: String = gt.WEATHER_NAMES[gt.weather_for(gt.day + 1)].to_lower()
 	check(said[0].contains(tomorrow), "the lighthouse keeper tells tomorrow's weather")
+	check(farm.sea_isle.lighthouse != null and farm.sea_isle.bounds.has_point(farm.sea_isle.lighthouse.global_position),
+		"the lighthouse stands on Hòn Đảo Xa")
+	check(farm.ferry.mill != null and farm.ferry.bounds.has_point(farm.ferry.mill.global_position),
+		"the water mill turns at the ferry")
 	gs.remove_item("corn", gs.count_of("corn"))
 	gs.remove_item("bot_bap", gs.count_of("bot_bap"))
 	gs.add_item("corn", 5)
@@ -1398,34 +1452,7 @@ func _test_landmarks(farm, gs, gt) -> void:
 	farm.go_to("farm")
 	check(farm.player.global_position == dock, "rowing back lands on the dock")
 
-	print("[neighbour]")
-	var pr2 = root.get_node("Progress")
-	var mai = farm.neighbour.villager
-	farm.neighbour.refresh(9.0, false)
-	check(mai.present and mai.global_position.distance_to(Vector2(farm.neighbour.door * 16)) < 6 * 16,
-		"Chị Mai works in front of her cabin in the morning")
-	farm.neighbour.refresh(21.0, false)
-	check(not mai.present, "she is indoors at night")
-	farm.neighbour.refresh(9.0, false)
-	gs.select(0)
-	var before: int = pr2.friendship.get("chi_mai", 0)
-	farm.social.interact(mai)
-	main.get_node("HUD")._close_modal()
-	check(pr2.friendship.get("chi_mai", 0) > before, "talking to the neighbour makes friends")
-	pr2.add_friendship("chi_mai", 3 * 250)
-	check(pr2.next_heart_event(true) == ["chi_mai", 3] and not pr2.next_heart_event().has("chi_mai"),
-		"her heart scenes play on the farm, not in town")
-	var fired := [false]
-	var on_ready := func(_who: String) -> void: fired[0] = true
-	farm.neighbour_scene_ready.connect(on_ready)
-	farm._on_player_stepped(mai.global_position + Vector2(16, 0))
-	farm.neighbour_scene_ready.disconnect(on_ready)
-	check(fired[0] and pr2.heart_events.has("chi_mai:3"), "walking up to her plays the scene")
-	for i in 6: # close its lines (main plays them one by one)
-		main.get_node("HUD")._close_modal()
-		await process_frame
-	check(not gs.ui_open, "the scene ends")
-	check(load("res://scripts/data/town_db.gd").friends().has("chi_mai"), "she is on the friends page")
+	check(not load("res://scripts/data/town_db.gd").friends().has("chi_mai"), "nobody lives next door")
 
 
 # --- the third street: clinic, school, đình, homes ---------------------------------------
@@ -1847,6 +1874,57 @@ func _test_monsters(farm, gs) -> void:
 
 
 ## Puts one `id` from the bag in hotbar slot 9 and selects it.
+## As in Stardew: a full bag takes nothing more; what drops stays on the ground until
+## there is room. Also the backpack, and a letter's gift that does not fit.
+func _test_full_bag(farm, gs) -> void:
+	print("[full bag]")
+	var pr = root.get_node("Progress")
+	var SDB = load("res://scripts/data/shop_db.gd")
+	for id in ["stone", "coal", "fiber", "sap", "copper_ore", "egg"]:
+		gs.add_item(id, 1)
+	check(gs.slots.count(null) == 0, "twelve kinds fill the bag")
+	var twig = null
+	for c in farm.resources.nodes:
+		if farm.resources.nodes[c].kind == "twig":
+			twig = c
+			break
+	farm.resources.hit(twig, "axe")
+	check(farm.resources.at(twig) == null and gs.count_of("wood") == 0 and farm.drops.items.size() == 1
+		and farm.drops.items[0].id == "wood", "the branch's wood stays on the ground")
+	farm.player.global_position = farm.drops.items[0].pos
+	await frames(2)
+	check(farm.drops.items.size() == 1, "walking over it with a full bag leaves it there")
+	var snap: Dictionary = load("res://scripts/save_game.gd").capture(farm)
+	check(snap.ground.size() == 1 and snap.ground[0][0] == "wood", "it is saved with the farm")
+	gs.remove_item("egg", 1)
+	await frames(2)
+	check(farm.drops.items.is_empty() and gs.count_of("wood") > 0, "with room in the bag it is picked up")
+	check(gs.slots.count(null) == 0, "the wood took the free slot: the bag is full again")
+	var mail_before: Array = pr.mailbox.duplicate()
+	pr.mailbox.clear()
+	pr.mailbox.append("fishing")
+	pr.read_letter()
+	check(gs.count_of("fishing_rod") == 0 and pr.mailbox.size() == 1 and str(pr.mailbox[0]).begins_with("parcel:"),
+		"a gift that does not fit waits in the mailbox")
+	gs.remove_item("stone", 1)
+	gs.remove_item("coal", 1)
+	pr.read_letter()
+	check(gs.count_of("fishing_rod") == 1 and gs.count_of("fish_rice") == 2 and pr.mailbox.is_empty() and pr.parcels.is_empty(),
+		"and comes once there is room")
+	pr.mailbox.assign(mail_before)
+	gs.remove_item("fishing_rod", 1)
+	gs.add_gold(2000)
+	check(SDB.SHOPS.general.stock.has("backpack") and SDB.buy_service("backpack") and gs.slots.size() == gs.BACKPACK_SIZE,
+		"the general store sells a 24-slot backpack")
+	check(SDB.service_block("backpack") != "", "only once")
+	var saved_player: Dictionary = gs.save_state()
+	gs.load_state(saved_player)
+	check(gs.backpack and gs.bag_size() == 24, "the backpack is saved")
+	for id in ["fiber", "sap", "copper_ore", "wood", "fish_rice"]:
+		gs.remove_item(id, gs.count_of(id))
+	gs.restore_energy()
+
+
 func _hold(gs, id: String) -> void:
 	for i in gs.slots.size():
 		if gs.slots[i] != null and gs.slots[i].id == id:
@@ -2703,21 +2781,27 @@ func _test_dinh(main: Node, farm, gs, gt) -> void:
 
 	print("[dinh unlocks]")
 	var garden_cell := Vector2i(-9999, -9999)
-	for c: Vector2i in farm.map.garden:
-		if not farm.plots.has(c) and farm.is_farmland(c) and farm.resources.at(c) == null and not farm.weeds.has(c):
+	for c: Vector2i in farm.map.tillable:
+		if farm.channel_waters(c) and farm.can_till(c):
 			garden_cell = c
 			break
 	var weather: String = gt.weather
 	gt.weather = "sun"
+	var far_cell := Vector2i(-9999, -9999)
+	for c: Vector2i in farm.map.tillable:
+		if not farm.channel_waters(c) and farm.can_till(c):
+			far_cell = c
+			break
 	farm.till(garden_cell)
 	farm.plant(garden_cell, "turnip")
+	farm.till(far_cell)
+	farm.plant(far_cell, "turnip")
 	farm.apply_weather()
-	check(farm.plots[garden_cell].watered, "the windmill waters the fenced garden each morning")
+	check(garden_cell.distance_to(farm.map.marker("well")) <= 10 and farm.plots[garden_cell].watered
+		and not farm.plots[far_cell].watered, "channels from the well water the fields near it each morning, not the far ones")
+	farm.clear_plot(far_cell)
+	farm.clear_plot(garden_cell)
 	gt.weather = weather
-	check(farm.scenery.sails != null, "the windmill has turning sails")
-	var sails0: float = farm.scenery.sails.rotation
-	farm.scenery.tick(0.5)
-	check(farm.scenery.sails.rotation != sails0, "the windmill's sails turn once it is repaired")
 
 	var mg = load("res://scenes/fishing/fishing_minigame.gd")
 	var h0: float = mg.catch_height()
@@ -2732,9 +2816,12 @@ func _test_dinh(main: Node, farm, gs, gt) -> void:
 
 	var free: Vector2i = farm.forage._farm_cells()[0]
 	farm.forage.place(free, "wild_daisy", "farm")
+	farm.forage.highlight_day = -1
+	farm._show_forage()
+	check(farm.forage.highlight_day != gt.day, "no forage guide before the forest hall")
 	pr.rooms_done["rung_nui"] = gt.day - 1
-	check(farm.forage.highlight_farm() >= 1 and farm.forage.highlight_day == gt.day,
-		"the watchtower marks the day's forage on the farm")
+	farm._show_forage()
+	check(farm.forage.highlight_day == gt.day, "after it, the day's forage on the farm glows each morning")
 
 	# The village fund: paid in gold; the last hall brings the achievement and the big bag.
 	gs.gold = 20000

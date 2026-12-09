@@ -19,11 +19,10 @@ const KINDS := {
 	"909090": STAIRS, "8a5a2a": BRIDGE, "a07850": FIELD, "c8a070": CLEARED, "b0d070": PASTURE,
 }
 const MARKERS := {
-	"ff0000": "house", "ff8000": "coop", "ffff00": "greenhouse", "ff00ff": "shop", "000000": "cave",
+	"ff0000": "house", "ff8000": "coop", "ffff00": "greenhouse", "000000": "cave",
 	"4040ff": "mailbox", "00ffff": "bin", "ffffff": "well", "ffe080": "lamp", "606060": "boulder",
 	"804000": "stump", "00ff80": "banyan", "ff4080": "exit_town", "80ff40": "exit_forest",
-	"e0e0ff": "lighthouse", "ffd0a0": "windmill", "a0d0ff": "watermill", "d0a0ff": "tower",
-	"a0ffa0": "cabin", "8080ff": "boat", "c05030": "barn",
+	"8080ff": "boat", "c05030": "barn",
 }
 const FACE_ROWS := 2
 const WALKABLE: Array[int] = [GRASS, SAND, PATH, STAIRS, BRIDGE, FIELD, CLEARED, PASTURE]

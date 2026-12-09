@@ -125,9 +125,9 @@ const AWARD_MORE := ["ong_ba", "Năm sau cố thêm, làng chờ bông lúa th�
 const ENDING_DAY := 2 * 4 * 28 + 1
 const ENDING_LINES := [["", "Sáng mùng Một Tết. Ngoài ngõ có tiếng pháo, tiếng cười."],
 	["ong_ba", "Cháu ơi, cả làng tới xông đất đây!"],
-	["", "Ông Ba, Bà Sáu, Chú Tư, Cô Lan, Chị Mai… ai cũng mang theo chút quà Tết."],
+	["", "Ông Ba, Bà Sáu, Chú Tư, Cô Lan, Ông Năm… ai cũng mang theo chút quà Tết."],
 	["ba_sau", "Bánh chưng bà gói, con nếm thử coi có vừa không."],
-	["chi_mai", "Hai năm rồi đó em. Đồi bên này giờ xanh mướt."],
+	["ong_nam", "Hai năm rồi đó cháu. Bờ sông bên này giờ xanh mướt."],
 	["ong_ba", "Hồi cháu mới về, ông lo lắm. Mảnh đất bỏ hoang, cỏ mọc ngang người."],
 	["ong_ba", "Giờ thì cả làng nhìn vào trang trại của cháu mà làm theo."],
 	["", "Mọi người ngồi quanh mâm cơm ngày Tết, tới tận chiều."],

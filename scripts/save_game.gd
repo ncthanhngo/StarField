@@ -10,7 +10,9 @@ const SLOT := "farm"
 const VERSION := 2
 ## Bumped when the farm map is laid out anew: an older save keeps everything but what lay on
 ## the farm map itself (plots, weeds, trees and rocks, forage, placed objects), which starts fresh.
-const LAYOUT := 3
+const LAYOUT := 4
+const OLD_MAP_SIZE := Vector2i(96, 56) # the largest farm map a save may come from
+const RELAYOUT_PARCEL := "parcel:relayout" # what stood on an older farm map, sent back by post
 
 
 static func save(farm: Farm) -> void:
@@ -67,6 +69,7 @@ static func capture(farm: Farm) -> Dictionary:
 		"digs": farm.digs.save_state(),
 		"orchard": farm.orchard.save_state(),
 		"barn": farm.barn_herd.save_state(),
+		"ground": farm.drops.save_state(),
 		"layout": LAYOUT,
 	}
 
@@ -98,14 +101,17 @@ static func apply(farm: Farm, state: Dictionary) -> void:
 	Progress.load_state(state.progress)
 	farm.livestock.refresh_coop() # both need the buildings and animals in Progress
 	farm.barn_herd.load_state(state.get("barn", {}))
+	farm.drops.load_state(state.get("ground", []))
 	farm.refresh_house()
+	farm.refresh_greenhouse()
 
 
 ## The state without what lay on the farm map (an older layout): zones (house, greenhouse,
 ## cave, forest...) sit off the map and keep theirs; the farm keeps its freshly built trees.
 static func _off_farm_map(farm: Farm, state: Dictionary) -> Dictionary:
 	var out := state.duplicate()
-	var on_map := func(cell: Vector2i) -> bool: return Rect2i(Vector2i.ZERO, MapBuilder.SIZE).has_point(cell)
+	# Every layout so far fits in the old 96x56 farm; the zones all sit further out.
+	var on_map := func(cell: Vector2i) -> bool: return Rect2i(Vector2i.ZERO, OLD_MAP_SIZE).has_point(cell)
 	out.plots = state.plots.filter(func(p: Array) -> bool: return not on_map.call(p[0]))
 	out.weeds = state.weeds.filter(func(c: Vector2i) -> bool: return not on_map.call(c))
 	out.forage = state.forage.filter(func(f: Array) -> bool: return not on_map.call(f[0]))
@@ -117,4 +123,31 @@ static func _off_farm_map(farm: Farm, state: Dictionary) -> Dictionary:
 	standing.append_array(state.resources.standing.filter(func(spec: Dictionary) -> bool:
 		return not on_map.call(spec.cells[0])))
 	out.resources = {"standing": standing, "regrow": state.resources.regrow}
+	# What the player had set down on the old farm comes back by post: chests (with what was
+	# in them), machines and decorations, saplings for fruit trees, the beehives.
+	var back := {}
+	var add := func(id: String, n: int) -> void: back[id] = back.get(id, 0) + n
+	for o: Array in state.get("placed", []):
+		if on_map.call(o[0]):
+			add.call(o[1], 1)
+			if o[1] == "chest":
+				for slot in o[2]:
+					if slot != null:
+						add.call(slot.id, slot.count)
+	for o: Array in state.get("orchard", []):
+		if on_map.call(o[0]):
+			add.call("to_ong" if o[1] == "hive" else "cay_" + str(o[2]), 1)
+	out.progress = state.get("progress", {}).duplicate(true)
+	# The greenhouse stood whole on the old farm: it stays usable (no repair to pay for).
+	var buildings: Dictionary = out.progress.get("buildings", {})
+	if not buildings.has("greenhouse"):
+		buildings["greenhouse"] = -ShopDB.BUILD_DAYS
+	out.progress.buildings = buildings
+	if not back.is_empty():
+		var parcels: Dictionary = out.progress.get("parcels", {})
+		parcels[RELAYOUT_PARCEL] = back
+		out.progress.parcels = parcels
+		var box: Array = out.progress.get("mailbox", [])
+		box.append(RELAYOUT_PARCEL)
+		out.progress.mailbox = box
 	return out

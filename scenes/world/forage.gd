@@ -22,7 +22,7 @@ var shore_cells: Array[Vector2i] = []
 ## Open grass round Chùa Núi (MountainArea): tea and mountain herbs.
 var mountain_cells: Array[Vector2i] = []
 var _rng := RandomNumberGenerator.new()
-## Day the watchtower was used: the farm's forage glows until that day ends.
+## Day the forage guide lit the farm: its forage glows until that day ends.
 var highlight_day := -1
 var _glow_t := 0.0
 
@@ -34,7 +34,7 @@ func setup(farm: Farm, forest_cells: Array[Vector2i]) -> void:
 	grow(GameTime.season())
 
 
-## The watchtower: makes today's forage on the farm glow. Returns how many there are.
+## The forage guide: makes today's forage on the farm glow. Returns how many there are.
 func highlight_farm() -> int:
 	highlight_day = GameTime.day
 	return items.values().filter(func(f: Dictionary) -> bool: return f.region == "farm").size()

@@ -30,6 +30,7 @@ func _run() -> void:
 	await frames(3)
 	var farm = main.get_node("Farm")
 	var gs = root.get_node("GameState")
+	gs.slots.resize(36) # room for everything the checks hand over (the bag itself is tested in gameplay_test)
 	var gt = root.get_node("GameTime")
 	var pr = root.get_node("Progress")
 	var PDB = load("res://scripts/data/progression_db.gd")

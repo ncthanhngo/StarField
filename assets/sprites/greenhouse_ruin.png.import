@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://br6r2pyttjf2l"
-path="res://.godot/imported/windmill_sails.png-d448e9cfc358f22d37198f3f97de35a2.ctex"
+uid="uid://dy3r0xct5qcgp"
+path="res://.godot/imported/greenhouse_ruin.png-d98fe3d274d2540aa8887e09a8124e3a.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/windmill_sails.png"
-dest_files=["res://.godot/imported/windmill_sails.png-d448e9cfc358f22d37198f3f97de35a2.ctex"]
+source_file="res://assets/sprites/greenhouse_ruin.png"
+dest_files=["res://.godot/imported/greenhouse_ruin.png-d98fe3d274d2540aa8887e09a8124e3a.ctex"]
 
 [params]
 

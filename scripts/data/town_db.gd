@@ -103,16 +103,6 @@ const VILLAGERS := {
 			"Mẹ mình cứ khen hạt giống bạn trồng tốt. Mẹ ít khi khen ai lắm."],
 			6: ["Có hôm nào bạn rảnh, ghé lớp kể cho bọn trẻ nghe chuyện làm nông nhé.",
 			"Mình nghĩ làng mình may mắn khi có bạn về đây."]}},
-	"chi_mai": {"name": "Chị Mai", "role": "hàng xóm nuôi ong", "house": "", "farm": true,
-		"schedule": [[7, Vector2i(0, 2)], [10, Vector2i(4, 3)], [13, Vector2i(-3, 3)], [16, Vector2i(1, 4)], [18, "home"]],
-		"look": [Color("4a2a1a"), Color("e8c84a"), Color("4a5a3a")], "birthday": ["summer", 14],
-		"love": ["wild_daisy", "melon"], "like": ["pumpkin", "bot_bap", "fish_thu", "strawberry"], "hate": ["coal", "stone"],
-		"lines": {0: ["Chào hàng xóm mới! Chị là Mai, nuôi mấy đõ ong sau nhà. Ong không đốt người hiền đâu.",
-			"Hoa nở nhiều thì mật ngọt. Em trồng thêm hoa giúp chị nhé."],
-			3: ["Từ hồi em về, vườn bên ấy xanh hẳn. Ong nhà chị bay sang hút mật suốt.",
-			"Mùa hè hoa cúc dại nở đầy đồi, mật năm ấy thơm nhất."],
-			6: ["Có em làm hàng xóm, chị không còn thấy đồi này vắng nữa.",
-			"Hũ mật đầu mùa chị để phần em đấy."]}},
 	# Newcomers of the second year (NEWCOMERS): each lives at their own place (Resident), comes
 	# once story chapter "arrive" has opened, and plays heart scenes when the player is near.
 	"thay_luc": {"name": "Thầy Lục", "role": "thầy thuốc nam", "house": "", "near": true, "arrive": 5, "place": "town",
@@ -149,15 +139,11 @@ const VILLAGERS := {
 ## Second-year newcomers: friends once they have come (Progress.arrived), not in the town crowd.
 const NEWCOMERS: Array[String] = ["thay_luc", "chi_thoa", "su_tinh"]
 const VILLAGER_ORDER: Array[String] = ["ong_ba", "ba_sau", "chu_tu", "co_lan", "anh_bay", "be_na", "ong_nam", "co_hanh"]
-## The neighbour living on the farm (FarmNeighbour), not in town: her schedule cells are
-## relative to the cabin door and her heart scenes play on the farm.
-const NEIGHBOUR := "chi_mai"
 
 ## What the 6-heart scenes hand over (put in the bag when the scene starts).
 const HEART_GIFTS := {
 	"ong_ba": ["non_la", 1], "ba_sau": ["keo_lac", 5], "chu_tu": ["copper_ore", 5], "co_lan": ["canh_chua", 3],
 	"anh_bay": ["hop_go", 1], "be_na": ["buc_tranh", 1], "ong_nam": ["luoi_cau_dong", 1], "co_hanh": ["so_tay", 1],
-	"chi_mai": ["mat_ong", 3],
 	"thay_luc": ["cao_sam", 2], "chi_thoa": ["binh_gom", 1], "su_tinh": ["che_shan", 5],
 }
 
@@ -204,13 +190,6 @@ const HEART_EVENTS := {
 		6: [["su_tinh", "Bần tăng hái được ít chè búp, thí chủ mang về."], ["su_tinh", "Pha nước thứ hai mới thơm. Nước đầu để tráng chén."]],
 		9: [["", "Hoàng hôn trên sân chùa. Sư Tịnh quét lá đa."], ["su_tinh", "Ba mươi năm bần tăng quét sân này, lá rụng chưa bao giờ hết."],
 			["su_tinh", "Việc đời cũng vậy. Làm mà không mong hết, thì lòng nhẹ."]]},
-	"chi_mai": {
-		3: [["", "Chị Mai đứng bên mấy đõ ong, đội nón có mạng che."], ["chi_mai", "Em lại đây xem này, đàn ong mới chia tổ đấy."],
-			["chi_mai", "Ông chị bảo: nhà nào có ong về làm tổ là nhà đó có phúc."]],
-		6: [["chi_mai", "Mẻ mật đầu mùa đây, em cầm lấy mấy hũ."], ["", "Chị Mai cười, tay còn dính mật vàng óng."],
-			["chi_mai", "Hàng xóm với nhau, có gì ngon thì chia nhau ăn."]],
-		9: [["", "Chiều muộn, hai chị em ngồi trước hiên nhà gỗ, nhìn xuống vịnh."], ["chi_mai", "Hồi xưa chị định bỏ đồi này lên phố."],
-			["chi_mai", "Giờ thì chị ở lại. Có em bên kia suối, chị thấy yên lòng."]]},
 	"ong_ba": {
 		3: [["", "Ông Ba đứng trước trại gà, tay cầm cuốn sổ cũ."], ["ong_ba", "Cháu lại đây. Đây là sổ ghi chép trang trại ven sông từ thời ông nội cháu."],
 			["ong_ba", "Ngày ấy cả làng sống nhờ mảnh đất đó. Ông mừng vì nó lại xanh tươi."]],
@@ -371,12 +350,6 @@ const HEART_EVENTS_LATE := {
 		10: [["su_tinh", "Bần tăng có cây đa nhỏ ươm từ hạt của cây đa trên trang trại thí chủ."],
 			["su_tinh", "Trồng nó ở sân chùa. Trăm năm sau, người lên núi sẽ ngồi dưới bóng nó."],
 			["", "Hai người cùng vun đất quanh gốc cây non."]]},
-	"chi_mai": {
-		8: [["", "Sáng sớm, Chị Mai gõ cửa nhà bạn, tay ôm một cái thùng gỗ."], ["chi_mai", "Chị đóng thêm một đõ ong, để bên này suối cho em."],
-			["chi_mai", "Ong nó thương ai thì về ở với người đó. Chị đoán nó thương em."]],
-		10: [["", "Hoàng hôn trên đồi. Chị Mai rót hai chén trà mật ong."], ["chi_mai", "Hai năm rồi đó em. Hồi em mới về, đồi bên này còn toàn cỏ dại."],
-			["chi_mai", "Giờ sáng nào chị cũng nghe tiếng em tưới cây. Nghe quen rồi, thiếu là chị nhớ."],
-			["", "Hai chị em ngồi tới khi đom đóm bay đầy suối."]]},
 	"ong_ba": {
 		8: [["", "Ông Ba mở cuốn sổ cũ ra giữa quảng trường."], ["ong_ba", "Cháu xem này, ông ghi tên những người đã góp công cho làng, từ đời ông cố."],
 			["ong_ba", "Trang mới nhất, ông vừa ghi tên cháu vào đây."]],
@@ -438,10 +411,9 @@ static func festival(d: int) -> Dictionary:
 	return {}
 
 
-## Everyone the player can befriend: the villagers, then the farm's neighbour.
+## Everyone the player can befriend: the villagers, then the newcomers.
 static func friends() -> Array[String]:
 	var out := VILLAGER_ORDER.duplicate()
-	out.append(NEIGHBOUR)
 	out.append_array(NEWCOMERS)
 	return out
 

@@ -30,6 +30,7 @@ func _run() -> void:
 	await frames(3)
 	var farm = main.get_node("Farm")
 	var gs = root.get_node("GameState")
+	gs.slots.resize(36) # room for everything the checks hand over (the bag itself is tested in gameplay_test)
 	var gt = root.get_node("GameTime")
 	var pr = root.get_node("Progress")
 	var DB = load("res://scripts/data/item_db.gd")
@@ -503,7 +504,7 @@ func _run() -> void:
 	pr.chapter_done.clear()
 	pr.chapter_given.clear()
 	check(not pr.friends_here().has("thay_luc") and not pr.friends_here().has("su_tinh"), "the newcomers are not here before their chapters")
-	check(pr.friends_here().has("ong_ba") and pr.friends_here().has(TDB.NEIGHBOUR), "the village and the neighbour are")
+	check(pr.friends_here().has("ong_ba") and pr.friends_here().has("ong_nam"), "the villagers are")
 	var all_scenes := true
 	for id in TDB.NEWCOMERS:
 		for lv in [3, 6, 8, 9, 10]:
@@ -587,7 +588,7 @@ func _run() -> void:
 		pr.xp[sk] = 1000000
 	for n in range(1, 9):
 		pr.chapter_done[n] = 1
-	for v in ["ong_ba", "ba_sau", "chu_tu", "co_lan", "chi_mai", "thay_luc"]:
+	for v in ["ong_ba", "ba_sau", "chu_tu", "co_lan", "ong_nam", "thay_luc"]:
 		pr.friendship[v] = TDB.POINTS_PER_HEART * 8
 	for id in HDB.ids():
 		pr.heritage[id] = 1

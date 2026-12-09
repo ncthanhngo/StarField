@@ -242,14 +242,13 @@ func give_gift(villager: String, item: String) -> String:
 	return taste
 
 
-## The next heart scene unlocked and not seen yet: [villager, hearts], or []. In town
-## (default) the villagers', on the farm the neighbour's.
-## The next heart scene waiting: town villagers' when the player walks into town, or (with
-## `near`) the neighbour's and the newcomers', played beside them; `who` limits it to one person.
+## The next heart scene waiting: [villager, hearts], or []. Town villagers' when the player
+## walks into town, or (with `near`) the newcomers', played beside them; `who` limits it to
+## one person.
 func next_heart_event(near := false, who := "") -> Array:
 	for id in friends_here():
 		var d: Dictionary = TownDB.VILLAGERS[id]
-		if (d.get("farm", false) or d.get("near", false)) != near or (who != "" and id != who):
+		if d.get("near", false) != near or (who != "" and id != who):
 			continue
 		for lv in TownDB.HEART_LEVELS:
 			if hearts(id) >= lv and not heart_events.has("%s:%d" % [id, lv]) \
@@ -315,13 +314,22 @@ func read_letter() -> Dictionary:
 	var l := MailDB.letter(id)
 	if parcels.has(id):
 		l = {"from": "ong_ba", "items": parcels[id],
-			"text": "Quà hôm trước túi cháu đầy chưa nhận được, ông gửi theo thư đây."}
+			"text": "Bà con vừa giúp cháu dọn lại trang trại. Rương, máy móc, cây giống và đồ đạc cũ, ông gom lại gửi cháu đây. Túi đầy thì phần còn lại vẫn chờ trong hộp thư." if id == SaveGame.RELAYOUT_PARCEL
+				else "Quà hôm trước túi cháu đầy chưa nhận được, ông gửi theo thư đây."}
 		parcels.erase(id)
+	var left := {}
 	for item: String in l.items:
 		if item == "gold":
 			GameState.add_gold(l.items[item])
 		else:
-			GameState.add_item(item, l.items[item])
+			var n := GameState.add_item(item, l.items[item])
+			if n > 0:
+				left[item] = n
+	if not left.is_empty(): # a full bag: what did not fit waits in the mailbox as a parcel
+		var key := "parcel:%d:%s" % [GameTime.day, id]
+		parcels[key] = left
+		mailbox.append(key)
+		GameState.notify("Túi đầy: phần quà còn lại vẫn nằm trong hộp thư.")
 	return l
 
 

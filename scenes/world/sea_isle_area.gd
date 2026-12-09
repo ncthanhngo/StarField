@@ -10,8 +10,11 @@ const SIZE := SHAPES.SEA_ISLE_SIZE
 const BOAT_TEX: Texture2D = preload("res://assets/sprites/boat.png")
 const SAND_TEX: Texture2D = preload("res://assets/sprites/sea_isle_sand.png") # tools/isle_sand_art.gd
 const LANDING := Vector2i(18, 6) # sand cell on the north shore where the boat puts in
+const LIGHTHOUSE_TEX: Texture2D = preload("res://assets/sprites/lighthouse.png")
+const LIGHTHOUSE_CELL := Vector2i(25, 12) # bottom-centre of the lighthouse on the east point
 
 var boat: Interactable
+var lighthouse: Interactable # its keeper tells tomorrow's weather (FarmScenery.forecast)
 var shore_cells: Array[Vector2i] = [] # sand cells (world) where shells wash up
 var _rng := RandomNumberGenerator.new()
 
@@ -59,6 +62,11 @@ func build(map: MapBuilder, ground: TileMapLayer) -> void:
 	map._entities.add_child(hull)
 	boat = map._add_interactable(hull, "Chèo thuyền về nông trại", Vector2(0, 12), Vector2(36, 20))
 	boat.needs_interact = true
+	var tower := map.add_prop("Lighthouse", LIGHTHOUSE_TEX, Vector2((origin + LIGHTHOUSE_CELL) * TILE) + Vector2(8, 16),
+		Rect2(-12, -14, 24, 12), Rect2(), 0.0)
+	lighthouse = map._add_interactable(tower, "Hải đăng: hỏi thời tiết ngày mai", Vector2(0, 2), Vector2(24, 10))
+	lighthouse.needs_interact = true
+	map.glows.append([Vector2((origin + LIGHTHOUSE_CELL) * TILE) + Vector2(8, -40), 34.0])
 	_decorate(map, origin, land, sand)
 	add_edges(SIZE)
 
@@ -66,7 +74,8 @@ func build(map: MapBuilder, ground: TileMapLayer) -> void:
 ## Rocks, tufts, bushes and flowers on the grass; reeds on the sand.
 func _decorate(map: MapBuilder, origin: Vector2i, land: Dictionary, sand: Dictionary) -> void:
 	var grass: Array = land.keys().filter(func(c: Vector2i) -> bool:
-		return not sand.has(c) and (c - origin - LANDING).length() > 2.5)
+		return not sand.has(c) and (c - origin - LANDING).length() > 2.5 \
+			and (c - origin - LIGHTHOUSE_CELL).length() > 2.5)
 	grass.sort()
 	for i in 40:
 		var c: Vector2i = grass[_rng.randi() % grass.size()]

@@ -2,10 +2,12 @@ class_name MapBuilder
 extends RefCounted
 ## Builds the farm map in code from its layout pictures (FarmLayout, assets/maps/): the ground
 ## (FarmTerrain: water, paths, cliffs, bridges, solid parts), the farmhouse in the middle,
-## the shipping bin, the seed shop and lamp posts (more buildings in farm_structures.gd and
-## farm_landmarks.gd), the fenced weedy garden, woods and scattered decoration. Choppable
-## trees, rocks and boulders are listed in `resource_spawns` for the farm's ResourceField.
-## Free grass cells can be tilled; MapBuilder lists them in `tillable`.
+## the shipping bin and lamp posts (more buildings in farm_structures.gd and
+## farm_landmarks.gd), woods and scattered decoration. As on a farm nobody has worked for
+## years, the open grass is covered in choppable trees, rocks, branches, stumps and weeds
+## (listed in `resource_spawns` for the farm's ResourceField); only a small plot by the house
+## (the CLEARED cells, `garden_cleared`) starts clean. There is no fence: every free grass
+## cell can be tilled, wherever the player wants a field (`tillable`).
 ## Also adds the presentation details that belong to the layout: drop shadows, wind sway,
 ## a grass-detail overlay, the chimney, lamp posts and window positions for night lighting.
 ## Decoration is seeded, so the same seed always produces the same map.
@@ -20,7 +22,6 @@ const HOUSE_TILE_TEX: Texture2D = preload("res://assets/sprites/farmhouse_tile.p
 const WATER_TEX: Texture2D = preload("res://assets/limezu/water.png")
 const WATER_CORNERS_TEX: Texture2D = preload("res://assets/limezu/water_corners.png")
 const WATER_SHIMMER: Shader = preload("res://scenes/fx/water_shimmer.gdshader")
-const SHOP_TEX: Texture2D = preload("res://assets/sprites/seed_shop.png")
 const BIN_TEX: Texture2D = preload("res://assets/sprites/shipping_bin.png")
 const LAMP_TEX: Texture2D = preload("res://assets/sprites/lamp_post.png")
 const SWAY_SHADER: Shader = preload("res://scenes/fx/sway.gdshader")
@@ -37,13 +38,14 @@ const PATH_CORNERS := Vector2i(11, 30)
 const WATER_FRAMES := 8
 const T_BRIDGE: Array[Vector2i] = [Vector2i(3, 16), Vector2i(4, 16)]
 
-const GARDEN_WEEDS := 0.55 # share of garden cells that start with weeds
-const GARDEN_ROCKS := 0.09 # share of the uncleared garden cells with a small rock
-const GARDEN_TWIGS := 0.09 # ... and with a fallen branch
-const MEADOW_WEEDS := 0.12 # share of other free grass cells
+const MEADOW_WEEDS := 0.22 # share of free grass cells that start with weeds
 const PATH_WEEDS := 0.12 # share of free grass cells along the paths
 const WOOD_TREES := 0.6 # share of woods cells with a tree trunk
-const MEADOW_TREES := 0.05 # ... of open grass, choppable
+const MEADOW_TREES := 0.08 # ... of open grass, choppable
+## Shares of open grass cells with a small rock, a fallen branch, a log stump to clear.
+const MEADOW_ROCKS := 0.09
+const MEADOW_TWIGS := 0.08
+const MEADOW_LOGS := 0.015
 ## Farmhouse sprite (tools/farmhouse_art.gd, 104x104) standing on its bottom centre (the
 ## foot), 8 px below the bottom of its door (the "house" marker). Rects in px from the foot.
 const HOUSE_DOOR_TO_FOOT := 8.0
@@ -57,8 +59,9 @@ var layout: FarmLayout
 
 ## Outputs used by the farm.
 var tillable: Dictionary = {} # free grass cells that the hoe can turn into soil
-var garden: Dictionary = {} # cells inside the garden fence
-var garden_cleared := Rect2i() # by the gate: already cleared at the start
+var garden: Dictionary = {} # the plot by the house that starts cleared (CLEARED cells)
+var garden_cleared := Rect2i() # by the house: already cleared at the start
+var house_yard := Rect2i() # in front of the house door: no debris, bushes or trees at the start
 var weed_cells: Array[Vector2i] = [] # where weeds grow at the start
 var decals_at: Dictionary = {} # cell -> Array[Sprite2D] ground decor, hidden when tilled
 var river: Dictionary = {} # cell -> true: every water cell, bridges included
@@ -86,7 +89,7 @@ var resource_spawns: Array[Dictionary] = [] # trees, rocks, boulders for the Res
 var hints: Array = [] # [world pos, text] shown when the player is near
 var glows: Array = [] # [world pos, radius] lanterns that light up at night
 var shipping_bin: Interactable
-var shop: Interactable
+var greenhouse: StaticBody2D # its sprite shows the ruin until it is repaired (Farm.refresh_greenhouse)
 var shipping_bin_sprite: Sprite2D # 2 frames: closed, open
 var mailbox: Interactable # FarmLandmarks
 var mailbox_sprite: Sprite2D # region x 0: flag down, 16: flag up (mail waiting)
@@ -101,7 +104,7 @@ var islands: Dictionary = {} # land cells of islands off the coast (fishing spot
 var creek_cells: Dictionary = {} # stream and pond water (freezes in winter)
 static var _water_material: ShaderMaterial
 var path_cells: Dictionary = {}
-var landmarks: Dictionary = {} # scenery id -> Interactable (lighthouse, watermill, boat, cabin)
+var landmarks: Dictionary = {} # scenery id -> Interactable (the boat at the dock)
 
 var _ground: TileMapLayer
 var _water: TileMapLayer
@@ -135,10 +138,8 @@ func build(ground: TileMapLayer, water: TileMapLayer, bridge: TileMapLayer,
 	var structures := FarmStructures.new(self)
 	structures.build()
 	FarmLandmarks.new(self).build()
-	_make_fence()
 	_scatter_trees()
 	_scatter_small_decor()
-	_scatter_garden_debris()
 	_collect_tillable()
 
 
@@ -255,6 +256,7 @@ func _make_buildings() -> void:
 		window_rects.append(Rect2(house_foot + w.position, w.size))
 	chimney_top = house_foot + HOUSE_CHIMNEY_TOP
 	_block_rect(Rect2i(d.x - 4, d.y - 7, 8, 7))
+	house_yard = Rect2i(d.x - 4, d.y, 9, 3)
 	_mark(Rect2i(d.x - 3, d.y - 6, 6, 6), _no_till)
 
 	# Shipping bin with a lid, beside the house path.
@@ -269,13 +271,6 @@ func _make_buildings() -> void:
 	_block_rect(Rect2i(bc.x - 1, bc.y - 2, 4, 3))
 	_mark(Rect2i(bc.x - 1, bc.y - 1, 2, 2), _no_till)
 
-	# Seed shop, its door on the road (the "shop" marker).
-	var sc := marker("shop")
-	var shop_body := add_prop("SeedShop", SHOP_TEX, Vector2(sc * TILE) + Vector2(8, 0), Rect2(-42, -52, 84, 40), Rect2(), 0.0)
-	shop = _add_interactable(shop_body, "Cửa hàng hạt giống", Vector2(0, -2), Vector2(70, 10))
-	_block_rect(Rect2i(sc.x - 3, sc.y - 8, 8, 8))
-	_mark(Rect2i(sc.x - 2, sc.y - 8, 5, 8), _no_till)
-
 	for cell: Vector2i in layout.markers.get("lamp", []):
 		var foot := Vector2(cell * TILE) + Vector2(8, 15)
 		var lamp := add_prop("LampPost", LAMP_TEX, foot, Rect2(-3, -4, 6, 4), Rect2(0, 0, 16, 32), 10.0)
@@ -286,17 +281,6 @@ func _make_buildings() -> void:
 		lamps.append(sprite)
 		_blocked[cell] = true
 		_no_till[cell] = true
-
-
-## The garden fence runs one cell outside the field; gates where a path crosses it.
-func _make_fence() -> void:
-	var r := layout.bounds([FarmLayout.FIELD, FarmLayout.CLEARED]).grow(1)
-	var skip: Dictionary = {}
-	for cell in _cells_of(r):
-		if _paths.has(cell):
-			skip[cell] = true
-	fence(r, skip, "Fence")
-	_block_rect(r.grow(1))
 
 
 ## Wooden fence along the border of `r`, leaving out the cells in `skip` (gates).
@@ -354,7 +338,8 @@ func _scatter_trees() -> void:
 		# The lower half of the sprite must be free; out in the open, the canopy too.
 		var base := Rect2i(trunk.x - w / 2, trunk.y - h / 2, w, h / 2 + 1)
 		var canopy := Rect2i(trunk.x - w / 2, trunk.y - h + 1, w, h)
-		if _rect_hits(base, _reserved) or (not woods and _rect_hits(canopy, _blocked)):
+		if _rect_hits(base, _reserved) or (not woods and _rect_hits(canopy, _blocked)) or base.intersects(garden_cleared) \
+				or base.intersects(house_yard):
 			continue
 		var foot := Vector2(trunk * TILE) + Vector2(8 + rng.randi_range(-3, 3), 14)
 		var trunk_w: float = spec[2]
@@ -390,26 +375,16 @@ func _scatter_small_decor() -> void:
 				_ground_decal(DecorCatalog.pick(DecorCatalog.TUFTS, rng), pos)
 			elif roll < 0.135:
 				_flower_patch(cell)
+			elif garden.has(cell) or house_yard.has_point(cell):
+				continue
 			elif roll < 0.145:
 				_solid_decor(DecorCatalog.pick(DecorCatalog.BUSHES, rng), cell, 12)
-			elif roll < 0.185:
+			elif roll < 0.145 + MEADOW_ROCKS:
 				_resource_decor("rock", DecorCatalog.pick(DecorCatalog.ROCKS, rng), cell)
-			elif roll < 0.195:
+			elif roll < 0.145 + MEADOW_ROCKS + MEADOW_LOGS:
 				_resource_decor("stump", DecorCatalog.pick(DecorCatalog.LOGS, rng), cell)
-			elif roll < 0.235:
+			elif roll < 0.145 + MEADOW_ROCKS + MEADOW_LOGS + MEADOW_TWIGS:
 				_resource_decor("twig", "", cell)
-
-
-## Rocks and fallen branches over the uncleared part of the garden.
-func _scatter_garden_debris() -> void:
-	for cell: Vector2i in garden:
-		if garden_cleared.has_point(cell):
-			continue
-		var roll := rng.randf()
-		if roll < GARDEN_ROCKS:
-			_resource_decor("rock", DecorCatalog.pick(DecorCatalog.ROCKS, rng), cell)
-		elif roll < GARDEN_ROCKS + GARDEN_TWIGS:
-			_resource_decor("twig", "", cell)
 
 
 func _flower_patch(center: Vector2i) -> void:
@@ -484,10 +459,10 @@ func _collect_tillable() -> void:
 			if not _farmland(cell) or _no_till.has(cell) or _reserved.has(cell):
 				continue
 			tillable[cell] = true
-			var chance := GARDEN_WEEDS if garden.has(cell) else MEADOW_WEEDS
+			var chance := MEADOW_WEEDS
 			if _next_to(cell, _paths):
 				chance = PATH_WEEDS
-			if garden_cleared.has_point(cell):
+			if garden_cleared.has_point(cell) or house_yard.has_point(cell):
 				chance = 0.0
 			if rng.randf() < chance:
 				weed_cells.append(cell)

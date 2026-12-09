@@ -10,15 +10,15 @@ extends RefCounted
 
 const ROOM_ORDER: Array[String] = ["ruong_vuon", "song_nuoc", "rung_nui", "lo_ren", "quy_lang"]
 const ROOMS := {
-	"ruong_vuon": {"name": "Gian Ruộng Vườn", "unlock": "windmill",
+	"ruong_vuon": {"name": "Gian Ruộng Vườn", "unlock": "well_channels",
 		"bundles": ["spring", "summer", "fall", "produce"],
-		"info": "Cối xay gió bơm nước: mỗi sáng tự tưới cả vườn rào."},
+		"info": "Bà con đào mương từ giếng: mỗi sáng tự tưới ruộng trong vòng 7 ô quanh giếng."},
 	"song_nuoc": {"name": "Gian Sông Nước", "unlock": "fishing_tip",
 		"bundles": ["river_fish", "still_water", "sea_fish", "rain_night", "rare_fish"],
 		"info": "Ông Năm dạy mẹo câu: thanh bắt cá dài thêm 25%."},
-	"rung_nui": {"name": "Gian Rừng Núi", "unlock": "tower",
+	"rung_nui": {"name": "Gian Rừng Núi", "unlock": "forage_guide",
 		"bundles": ["wild_spring", "wild_fall", "wood_stone"],
-		"info": "Tháp canh: bấm vào để thấy đồ hái lượm trên trang trại hôm đó."},
+		"info": "Người rừng chỉ chỗ: mỗi sáng đồ hái lượm trên trang trại sáng lên cả ngày."},
 	"lo_ren": {"name": "Gian Lò Rèn", "unlock": "smith_discount",
 		"bundles": ["ores", "gems", "mine_loot"],
 		"info": "Chú Tư rèn công cụ và kiếm rẻ hơn 25% (quặng giữ nguyên)."},

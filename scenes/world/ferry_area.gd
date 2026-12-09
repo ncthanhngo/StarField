@@ -17,6 +17,8 @@ const PIER := Rect2i(19, 16, 2, 4)
 const HUT_CELL := Vector2i(9, 11) # bottom-centre of the hut
 const KILN_TEX: Texture2D = preload("res://assets/sprites/lo_gom.png")
 const KILN_CELL := Vector2i(30, 11) # bottom-centre of Chị Thoa's pottery kiln (NewcomerDB)
+const MILL_TEX: Texture2D = preload("res://assets/sprites/watermill.png")
+const MILL_CELL := Vector2i(4, 15) # bottom-centre of the water mill, its wheel in the river (FarmScenery)
 const TEA_PRICE := 30
 const TEA_ENERGY := 50
 const FARE := 40
@@ -26,6 +28,7 @@ var exit_hint: Array = []
 var shore_cells: Array[Vector2i] = [] # sand cells (world) where shells wash up
 var tea: Interactable
 var kiln: Interactable
+var mill: Interactable
 var boat: Interactable
 ## Where the ride back from the islet puts the player down: the end of the pier.
 var pier_spot := Vector2.ZERO
@@ -51,9 +54,10 @@ func build(map: MapBuilder, ground: TileMapLayer) -> void:
 				_taken[Vector2i(x, y)] = true
 	paint_ground(map, ground, SIZE, paths)
 	_make_river(map, origin)
+	var mill_yard := Rect2i(MILL_CELL.x - 3, MILL_CELL.y - 3, 7, 4)
 	for x in range(SAND.position.x, SAND.end.x):
 		for y in range(SAND.position.y + 1, SAND.end.y):
-			if absi(x - LANE_COL) > 2:
+			if absi(x - LANE_COL) > 2 and not mill_yard.has_point(Vector2i(x, y)):
 				shore_cells.append(origin + Vector2i(x, y))
 	# the boat beside the pier, the tea hut on the bank, a signpost by the lane
 	var hull := Sprite2D.new()
@@ -72,6 +76,11 @@ func build(map: MapBuilder, ground: TileMapLayer) -> void:
 	kiln = map._add_interactable(lo, "Lò gốm", Vector2(0, 4), Vector2(44, 10))
 	kiln.needs_interact = true
 	_mark(Rect2i(KILN_CELL.x - 5, KILN_CELL.y - 4, 11, 5))
+	var mill_house := map.add_prop("WaterMill", MILL_TEX, _world(MILL_CELL) + Vector2(8, 16), Rect2(-22, -20, 44, 18), Rect2(), 0.0)
+	mill = map._add_interactable(mill_house, "Cối xay nước", Vector2(-10, 2), Vector2(20, 10))
+	mill.needs_interact = true
+	map.glows.append([_world(MILL_CELL) + Vector2(8, -20), 34.0])
+	_mark(mill_yard)
 	map.add_prop("Signpost", SIGN_TEX, _world(Vector2i(LANE_COL + 1, 2)) + Vector2(8, 15), Rect2(-3, -4, 6, 4), Rect2(), 8.0)
 	_mark(Rect2i(LANE_COL + 1, 2, 1, 1))
 	_plant_trees(map)

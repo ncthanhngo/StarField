@@ -126,7 +126,7 @@ Mỗi vật liệu có một dải 3–5 bậc, từ tối đến sáng. Asset m
 | Nước trang trại (vẽ pixel) | sâu `#2f8798`, nền `#3ca3b2`, nông `#5cbcc4`, bọt `#bfe8e6` | `tools/farm_terrain_art.gd` |
 | Vách đất bờ nước (5 px, sáng → ướt) | `#c08a55` `#a8703f` `#8a5a34` `#6e4526` `#4a3040`, mép cỏ `#8cc96a` | `tools/farm_terrain_art.gd` |
 | Cát bãi biển, đường đất vẽ pixel | cát `#c8a868` `#d8b870` `#e8cf8a` `#f4e0a8`; đất `#9a6038` `#b87a48` `#ca8854` `#dca068` | `tools/farm_terrain_art.gd` |
-| Mái đá đen (nhà hàng xóm, cối xay nước) | `#2e3048` `#44506e` `#5a6a8a` `#7a8aa8` | `tools/art_palette.gd` |
+| Mái đá đen (cối xay nước ở bến đò) | `#2e3048` `#44506e` `#5a6a8a` `#7a8aa8` | `tools/art_palette.gd` |
 | Mái nhà đỏ | `#5e2430` `#9a3634` `#c44a3a` `#e0704c`, viền kem `#f0e0c0` | `tools/art_palette.gd` |
 | Nước ao/bến ở vùng khác | `#3ca3b2` (nền), bọt/ánh `#d8f4f2` | water.png |
 | Gỗ tự vẽ (rào, cầu, hòm, khung) | `#5e3434` (tối, đỏ tím) `#b0683c` (giữa, cam) `#e0a060` (sáng, vàng) | `tools/art_palette.gd` |
