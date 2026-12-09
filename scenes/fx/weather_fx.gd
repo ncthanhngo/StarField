@@ -31,12 +31,25 @@ func setup(day_cycle: DayCycle) -> void:
 	_snow.gravity = Vector2(0, 4)
 	for p: CPUParticles2D in [_rain, _snow]:
 		p.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
-		p.emission_rect_extents = Vector2(380, 4)
-		p.position = Vector2(360, -12)
 		p.emitting = false
 		p.local_coords = false
 		add_child(p)
 	_rain.preprocess = 0.7
+	get_viewport().size_changed.connect(_fit)
+	_fit()
+
+
+## Covers the whole screen, which grows in fullscreen (stretch aspect "expand"): rain lives
+## long enough to fall its full height, the amounts keep the same density.
+func _fit() -> void:
+	var size := get_viewport().get_visible_rect().size
+	for p: CPUParticles2D in [_rain, _snow]:
+		p.emission_rect_extents = Vector2(size.x * 0.5 + 60, 4)
+		p.position = Vector2(size.x * 0.5 + 40, -12)
+	var area := size.x * size.y / (640.0 * 360.0)
+	_rain.amount = roundi(220 * area)
+	_snow.amount = roundi(140 * area)
+	_rain.lifetime = 0.7 * maxf(1.0, size.y / 360.0)
 
 
 func _process(_delta: float) -> void:

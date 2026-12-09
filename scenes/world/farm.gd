@@ -53,6 +53,7 @@ var interior: HouseInterior
 var greenhouse: GreenhouseInterior
 var coop: CoopInterior
 var cave: CaveInterior
+var _mask: Node2D # OutsideMask (_mask_outside)
 var mine_floor: MineFloor
 var forest: ForestArea
 ## A hoe or can swing being charged (start_charge): tool, cell, t, level; empty otherwise.
@@ -105,6 +106,7 @@ var weeds: Dictionary = {}
 
 func _ready() -> void:
 	snow_material.shader = SNOW_SHADER
+	get_viewport().size_changed.connect(_fit_camera) # fullscreen shows more of the world
 	var decor := Node2D.new()
 	decor.name = "GroundDecor"
 	add_child(decor)
@@ -699,13 +701,45 @@ func _fit_camera() -> void:
 	if z != null and (z.outdoor or z is MineFloor):
 		area = z.bounds
 	elif z != null:
-		var view := get_viewport_rect().size / cam.zoom
-		area = Rect2(z.bounds.get_center() - view * 0.5, view)
+		area = Rect2(z.bounds.get_center(), Vector2.ZERO)
+	# A view wider or taller than the area (a room, a big fullscreen window) centres the
+	# area on that axis instead of pinning it to the top-left corner.
+	var view := get_viewport_rect().size / cam.zoom
+	_mask_outside(z.bounds if z != null else area, view)
+	for axis in 2:
+		if area.size[axis] < view[axis]:
+			area.position[axis] = area.get_center()[axis] - view[axis] * 0.5
+			area.size[axis] = view[axis]
 	cam.limit_left = floori(area.position.x)
 	cam.limit_top = floori(area.position.y)
 	cam.limit_right = ceili(area.end.x)
 	cam.limit_bottom = ceili(area.end.y)
 	cam.reset_smoothing()
+
+
+## Black beyond the current place (the farm map or a zone's bounds), so a view bigger than
+## it (fullscreen, a small room) never shows the zones laid out next to it.
+func _mask_outside(area: Rect2, view: Vector2) -> void:
+	if _mask == null:
+		_mask = Node2D.new()
+		_mask.name = "OutsideMask"
+		_mask.z_index = 100
+		add_child(_mask)
+		for i in 4:
+			var r := ColorRect.new()
+			r.color = Color.BLACK
+			r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			_mask.add_child(r)
+	var pad := view.length() # far enough to cover the screen however the area sits on it
+	var outer := area.grow(pad)
+	var parts := [Rect2(outer.position, Vector2(outer.size.x, pad)), # top
+		Rect2(Vector2(outer.position.x, area.end.y), Vector2(outer.size.x, pad)), # bottom
+		Rect2(Vector2(outer.position.x, area.position.y), Vector2(pad, area.size.y)), # left
+		Rect2(Vector2(area.end.x, area.position.y), Vector2(pad, area.size.y))] # right
+	for i in 4:
+		var r: ColorRect = _mask.get_child(i)
+		r.position = parts[i].position
+		r.size = parts[i].size
 
 
 func _in_zone(cell: Vector2i) -> bool:

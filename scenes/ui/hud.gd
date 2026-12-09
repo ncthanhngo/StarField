@@ -390,6 +390,8 @@ func _build_hotbar() -> void:
 func _layout_hotbar() -> void:
 	_hotbar_panel.reset_size()
 	_hotbar_panel.position = ((_root.size - _hotbar_panel.size) * Vector2(0.5, 1.0) - Vector2(0, 3)).round()
+	if _toast != null:
+		_toast.position.x = roundf((_root.size.x - _toast.size.x) * 0.5)
 
 
 func _build_messages() -> void:

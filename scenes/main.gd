@@ -7,6 +7,26 @@ extends Node
 ## Off in tests: start straight on the farm.
 var show_title := true
 var _sleeping := false
+const SETTINGS := "settings" # Backend slot: window preferences kept between runs
+
+
+## F11 / Alt+Enter: fullscreen on or off, in menus too. The stretch aspect "expand" makes a
+## bigger screen show more of the world at the same pixel scale (no bars, no blur).
+func _input(event: InputEvent) -> void:
+	if event.is_action_pressed("toggle_fullscreen"):
+		var on := not _is_fullscreen()
+		_set_fullscreen(on)
+		Backend.save_data(SETTINGS, {"fullscreen": on})
+		get_viewport().set_input_as_handled()
+
+
+func _is_fullscreen() -> bool:
+	var m := DisplayServer.window_get_mode()
+	return m == DisplayServer.WINDOW_MODE_FULLSCREEN or m == DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN
+
+
+func _set_fullscreen(on: bool) -> void:
+	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if on else DisplayServer.WINDOW_MODE_WINDOWED)
 
 
 func _ready() -> void:
@@ -27,6 +47,8 @@ func _ready() -> void:
 	GameTime.day_ended.connect(func(_day: int) -> void: sleep(true))
 	GameState.collapsed.connect(sleep.bind(true))
 	farm.place_player_at_home()
+	if Backend.load_data(SETTINGS).get("fullscreen", false):
+		_set_fullscreen(true)
 	if show_title:
 		_title()
 	else:
