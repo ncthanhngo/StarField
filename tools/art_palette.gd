@@ -18,6 +18,8 @@ const STONE_DARK := Color("5e5468")
 const STONE := Color("a08c80")
 const STONE_HI := Color("d4c0a0")
 const STONE_GLINT := Color("f0e4c8")
+## Greenhouse glass, deep (shaded side) to the sky it mirrors.
+const GLASS: Array[Color] = [Color("4f8ea6"), Color("7cc0d8"), Color("a6dcec"), Color("d4f0f6")]
 ## Earth cliffs of the farm terraces and their cut stairs (dark foot to sunlit top), warm brown.
 const CLIFF: Array[Color] = [Color("3b2610"), Color("5c3d12"), Color("7d5518"), Color("a06e22"), Color("c4903a")]
 

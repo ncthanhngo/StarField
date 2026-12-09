@@ -41,7 +41,7 @@ Lấy nhân vật làm thước đo: **1 người = 1×2 ô**. Mọi thứ khác
 | Cửa | rộng 1 ô, cao 2 ô | không | luôn có lối đi rộng 2 ô dẫn tới |
 | Cầu, đường | rộng 2 ô | không | đã là quy ước của `_path_rect` |
 | Chuồng gà | 6×5 (96×80) | 6×3 | công trình phụ cỡ nhỏ |
-| Nhà kính | 7×6 (112×96) | 7×4 | công trình phụ cỡ vừa, phải nhỏ hơn nhà chính |
+| Nhà kính | 7×8 (112×124) | 6×3 | công trình phụ cỡ vừa, phải nhỏ hơn nhà chính |
 | Nhà chính | 18×16 (288×256) | theo `HOUSE_SOLIDS` | công trình lớn nhất trang trại |
 | Vách đá | cao 5 ô, lặp ngang | cả dải | `CLIFF_RECT` |
 
@@ -136,7 +136,7 @@ Mỗi vật liệu có một dải 3–5 bậc, từ tối đến sáng. Asset m
 | Đá hang (biome riêng) | `#4f4c58` `#6e6a78` `#8e8a98` | `_cave_rocks` |
 | Mái ngói nhà | `#3a3a50` `#565972` `#6c6e85` `#7d7f99` `#8b8bab` | house.png |
 | Tường gỗ nhà | `#7e6151` `#9c786b` `#b18a74` | house.png |
-| Kính nhà kính | `#6d918e` `#9edbf2`, khung `#eeeae0` | greenhouse.png |
+| Kính nhà kính (bóng → trời phản chiếu) | `#4f8ea6` `#7cc0d8` `#a6dcec` `#d4f0f6` (`GLASS`), khung `#eeeae0`, cửa đôi dải mái đỏ | `tools/world_art.gd` `_greenhouse` |
 | Điểm nhấn công trình phụ (mái chuồng gà) | `#893124` `#a53c2c` `#b95647` | coop.png |
 | Da người | `#ffb893`, bóng `#ba8d5e` | farmer.png |
 | Đèn/cửa sổ ban đêm | `#ffc761` (lõi) `#ffb359` (quầng) | `DayCycle.add_window` |
@@ -150,7 +150,8 @@ Luật dùng màu:
 **Lệch hiện tại** (đo được)
 Đã sửa (12/2026):
 - Mọi hằng `WOOD*`, `STONE*`, `LEAF*`, `OUTLINE` của 5 file `tools/*_art.gd` / `generate_art.gd` giờ trỏ về `tools/art_palette.gd`. Muốn đổi màu thì sửa đúng một chỗ, rồi chạy lại `generate_art.gd`.
-- Tảng đá, giếng, móng nhà kính và chuồng gà dùng dải đá ấm. Vách đá trang trại dùng dải nâu đất `CLIFF` (không dùng đá xám): khối đá xếp lệch, đỉnh khối sáng, khe tối, tối dần về chân; mép trên và mép dưới vách lấy mẫu mềm như mép nước nên vách cong, bậc thành sườn chéo, hai đầu bo tròn; cỏ trên đỉnh vách dùng dải cỏ nền.
+- Tảng đá, giếng, móng nhà kính và chuồng gà dùng dải đá ấm. Vách đá trang trại dùng dải nâu đất `CLIFF` (không dùng đá xám): khối đá xếp lệch, đỉnh khối sáng, khe tối, tối dần về chân; mép trên và mép dưới vách lấy mẫu mềm như mép nước nên vách cong, bậc thành sườn chéo, hai đầu bo tròn; cỏ trên đỉnh vách dùng dải cỏ nền. Bờ nước dùng cùng dải nâu: mặt đất dưới cỏ nhìn qua nước (`BANK` 8 px) và gờ đất 4 px quanh cỏ giáp nước ở hai bên và phía trên (`RIM`), nên mọi bờ đảo và vách đọc thành một gờ đất liền.
+- Nhà kính vẽ góc chéo: đầu hồi kính cao quay Nam với cửa đôi đỏ, tường và mái phía Đông chạy lùi về sau, kính phản chiếu trời có vệt loá, cây trong kính, chậu hoa hai bên cửa; bản đổ nát dùng chung hình rồi vỡ kính, khung mục, dây leo, ván đóng cửa.
 - Hạt `fx.gd`: `WOOD_CHIPS`/`STONE_CHIPS` theo dải mới; nước bắn màu ngọc như sông; bỏ màu đất `#e0b27a`.
 - Còn lại: hạt đá trong hang vẫn dùng dải đá ấm (nên dùng dải đá hang); các màu rời `Color("…")` bên trong từng hàm vẽ (mái chuồng gà, cây trồng, nội thất) chưa gom về palette.
 

@@ -61,12 +61,12 @@ func _make_cave() -> void:
 func _make_greenhouse() -> void:
 	var cell := b.marker("greenhouse")
 	var foot := Vector2(cell * TILE)
-	var house := b.add_prop("Greenhouse", GREENHOUSE_RUIN_TEX, foot, Rect2(-48, -52, 96, 49), Rect2(), 0.0)
+	var house := b.add_prop("Greenhouse", GREENHOUSE_RUIN_TEX, foot, Rect2(-42, -46, 92, 43), Rect2(), 0.0)
 	b.greenhouse = house
 	var door := b._add_interactable(house, "Nhà kính đổ nát", Vector2(0, -6), Vector2(16, 12))
 	door.needs_interact = true
 	_register("greenhouse", door, foot + Vector2(0, 12), "Nhà kính")
-	b.window_rects.append(Rect2(foot + Vector2(-48, -50), Vector2(96, 14)))
+	b.window_rects.append(Rect2(foot + Vector2(-40, -62), Vector2(78, 50)))
 	b._block_rect(Rect2i(cell.x - 3, cell.y - 6, 6, 6))
 	b._mark(Rect2i(cell.x - 3, cell.y - 4, 6, 4), b._no_till)
 

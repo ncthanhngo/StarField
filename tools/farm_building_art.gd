@@ -266,12 +266,12 @@ func _greenhouse_ruin() -> Image:
 				continue
 			if not (c.b > c.r + 0.1 and c.b > 0.5):
 				continue
-			var pane := Vector2i((x - 8) / 12, y / 10)
+			var pane := Vector2i((x - 16) / 13, y / 10)
 			if not broken.has(pane):
 				broken[pane] = rng.randf() < 0.45
 			if broken[pane]:
 				# A jagged shard stays in the pane's top corner.
-				var lx := (x - 8) % 12
+				var lx := (x - 16) % 13
 				var ly := y % 10
 				img.set_pixel(x, y, c.darkened(0.25) if lx + ly < 4 else hole.lerp(Color("2f3d33"), (y % 4) / 4.0))
 			else:
@@ -279,18 +279,19 @@ func _greenhouse_ruin() -> Image:
 	# Creepers from the footing up.
 	for i in 9:
 		var x := 10 + i * 11 + rng.randi_range(-3, 3)
-		var top := rng.randi_range(46, 74)
-		for y in range(top, 86):
+		var top := rng.randi_range(70, 96)
+		for y in range(top, 113):
 			var xx := x + int(2.0 * sin(y * 0.5 + i))
 			g._px(img, xx, y, P.LEAF_DARK)
 			if y % 3 == 0:
 				g._px(img, xx + 1, y, P.LEAF)
 				g._px(img, xx - 1, y - 1, P.LEAF)
 	# Planks across the door.
+	var d: Rect2i = w.GH_DOOR
 	for k in 3:
-		var y := 64 + k * 8
-		g._rect(img, 47, y, 18, 3, P.WOOD.darkened(0.15))
-		g._rect(img, 47, y, 18, 1, P.WOOD_HI)
-		g._px(img, 48, y + 1, P.STONE_DARK)
-		g._px(img, 63, y + 1, P.STONE_DARK)
+		var y := d.position.y + 4 + k * 9
+		g._rect(img, d.position.x - 2, y, d.size.x + 4, 3, P.WOOD.darkened(0.15))
+		g._rect(img, d.position.x - 2, y, d.size.x + 4, 1, P.WOOD_HI)
+		g._px(img, d.position.x - 1, y + 1, P.STONE_DARK)
+		g._px(img, d.end.x, y + 1, P.STONE_DARK)
 	return img

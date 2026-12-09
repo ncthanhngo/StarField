@@ -186,58 +186,125 @@ func _rock_fill(img: Image, r: Rect2i, base: Color, seed_value: int) -> void:
 
 ## 112x96 (7x6 tiles): glass gable roof, glass walls with white frames, stone footing,
 ## door bottom-centre at (56, 88); body x 8..103, baked shadow to the right and below.
+## Door of the greenhouse picture (also boarded up on the ruin, tools/farm_building_art.gd).
+const GH_DOOR := Rect2i(46, 84, 20, 30)
+const GH_SIZE := Vector2i(112, 124)
+
+
+## The greenhouse seen from the front-left: a tall glass gable facing south with a double
+## door, the east wall and roof slope going back on the right, white frames, sky in the
+## glass and plants behind it, a stone footing and planters by the door.
 func _greenhouse() -> Image:
-	var img := _img(112, 96)
-	var l := 8
-	var w := 96
-	var cx := l + w / 2
-	# Stone footing.
-	g._rect(img, l - 2, 84, w + 4, 8, STONE_DARK)
-	for x in range(l - 1, l + w + 1, 6):
-		g._rect(img, x, 85, 5, 3, STONE.lightened(rng.randf_range(-0.05, 0.08)))
-		g._rect(img, x + 3, 88, 5, 3, STONE.darkened(rng.randf_range(0.0, 0.1)))
-	# Plants behind the glass, then the glass wall over them.
-	g._rect(img, l, 44, w, 40, Color("3c5a4a"))
-	for i in 19:
-		var px := l + 3 + i * 5 + rng.randi_range(-1, 1)
-		var py := rng.randi_range(62, 74)
-		g._ellipse(img, px, py, 3.5, 5, LEAF_DARK)
-		g._ellipse(img, px - 1, py - 1, 2.5, 3.5, LEAF)
-		if i % 3 == 0:
-			g._disc(img, px + 1, py - 2, 1.2, Color("e0402a"))
-	g._rect(img, l, 78, w, 6, Color("6b4428"))
-	_blend_rect(img, Rect2i(l, 44, w, 40), Color(0.75, 0.93, 1.0, 0.38))
-	for x in range(l, l + w + 1, 12):
-		g._rect(img, x, 44, 2, 40, FRAME)
-	g._rect(img, l, 44, w, 2, FRAME)
-	g._rect(img, l, 60, w, 1, FRAME.darkened(0.1))
-	# Gable roof of glass panes.
-	for y in range(6, 46):
-		var half := int((y - 6) / 40.0 * 52.0)
-		for x in range(cx - half, cx + half):
-			var c := Color(0.62, 0.86, 0.95)
-			if (x + y) % 9 == 0:
-				c = Color(0.85, 0.97, 1.0)
-			img.set_pixel(x, y, c)
-	for y in range(6, 46):
-		var half := int((y - 6) / 40.0 * 52.0)
-		g._rect(img, cx - half - 1, y, 2, 1, FRAME)
-		g._rect(img, cx + half - 1, y, 2, 1, FRAME)
-		if y % 10 == 6:
-			g._rect(img, cx - half, y, half * 2, 1, FRAME.darkened(0.08))
-	g._rect(img, cx - 1, 6, 2, 40, FRAME)
-	g._line(img, cx - 16, 30, cx - 10, 18, Color(1, 1, 1, 0.9))
-	g._line(img, cx + 12, 36, cx + 18, 26, Color(1, 1, 1, 0.7))
-	# Door: white frame, glass panel, brass handle.
-	g._rect(img, cx - 9, 58, 18, 30, FRAME)
-	g._rect(img, cx - 7, 60, 14, 28, Color("5f8a7a"))
-	g._rect(img, cx - 6, 61, 12, 12, Color(0.72, 0.9, 0.96))
-	g._rect(img, cx - 6, 75, 12, 12, Color("4d7466"))
-	g._px(img, cx + 4, 76, Color("e0b040"))
-	g._px(img, cx + 4, 77, Color("a07820"))
+	var img := _img(GH_SIZE.x, GH_SIZE.y)
+	var gl: Array[Color] = P.GLASS
+	var l := 16 # front wall, x 16..94
+	var r := 94
+	var cx := (l + r) / 2
+	var eave := 62 # top of the front wall, where the gable starts
+	var base := 112 # top of the footing
+	var apex := 20
+	var depth := Vector2i(14, -9) # the building's length, seen going back to the right
+	# Roof slope on the right going back: glass panes between white glazing bars.
+	var roof := PackedVector2Array([Vector2(cx, apex), Vector2(cx + depth.x, apex + depth.y),
+		Vector2(r + depth.x, eave + depth.y), Vector2(r, eave)])
+	_fill_poly(img, roof, gl[2])
+	for t in range(1, 6):
+		var a := Vector2(cx, apex).lerp(Vector2(r, eave), t / 6.0)
+		g._line(img, int(a.x), int(a.y), int(a.x) + depth.x, int(a.y) + depth.y, FRAME.darkened(0.1))
+	for k in 2: # sky glinting on the slope
+		var a := Vector2(cx, apex).lerp(Vector2(r, eave), 0.25 + k * 0.4)
+		g._line(img, int(a.x) + 3, int(a.y) - 1, int(a.x) + depth.x - 2, int(a.y) + depth.y + 1, gl[3])
+	g._line(img, cx, apex, cx + depth.x, apex + depth.y, FRAME) # ridge
+	g._line(img, cx + depth.x, apex + depth.y, r + depth.x, eave + depth.y, FRAME)
+	# East wall going back.
+	_fill_poly(img, PackedVector2Array([Vector2(r, eave), Vector2(r + depth.x, eave + depth.y),
+		Vector2(r + depth.x, base + depth.y), Vector2(r, base)]), gl[0])
+	for x in range(r + 4, r + depth.x, 5):
+		var dy := int((x - r) * float(depth.y) / depth.x)
+		g._rect(img, x, eave + dy, 1, base - eave, FRAME.darkened(0.25))
+	g._rect(img, r, eave, 1, base - eave, FRAME.darkened(0.15))
+	# Front: plants behind the lower glass, sky in the upper glass, the gable above.
+	for y in range(apex, base):
+		var half := (r - l) / 2.0 * clampf(float(y - apex) / (eave - apex), 0.0, 1.0)
+		for x in range(int(cx - half), int(cx + half)):
+			var t := float(y - apex) / (base - apex)
+			img.set_pixel(x, y, gl[3].lerp(gl[1], t))
+	for i in 12:
+		var px := l + 4 + i * 6 + rng.randi_range(-1, 1)
+		var py := rng.randi_range(88, 100)
+		g._ellipse(img, px, py, 4, 6, LEAF_DARK)
+		g._ellipse(img, px - 1, py - 2, 2.5, 4, LEAF)
+		if i % 3 == 1:
+			g._disc(img, px + 1, py - 3, 1.2, P.ROOF[2])
+		elif i % 3 == 2:
+			g._disc(img, px, py - 4, 1.0, Color("ffd84a"))
+	_blend_rect(img, Rect2i(l, 82, r - l, base - 82), Color(gl[2], 0.35))
+	# Glare: light diagonal streaks across the glass.
+	for k in 3:
+		var sx := l + 8 + k * 24
+		for d in 18:
+			for wdt in 2 - (k % 2):
+				var x := sx + d + wdt
+				var y := 80 - d * 2
+				if y > apex and x < r and img.get_pixel(x, y).a > 0.5:
+					_blend(img, x, y, Color(1, 1, 1, 0.55))
+	# Glazing bars: mullions every 13 px, rails at the eave and mid wall, the gable's edges.
+	for x in range(l, r + 1, 13):
+		for y in range(apex, base):
+			var half := (r - l) / 2.0 * clampf(float(y - apex) / (eave - apex), 0.0, 1.0)
+			if x >= cx - half - 1 and x <= cx + half:
+				g._px(img, x, y, FRAME)
+				g._px(img, x + 1, y, FRAME.darkened(0.2))
+	g._rect(img, l, eave, r - l, 2, FRAME)
+	g._rect(img, l, 82, r - l, 2, FRAME)
+	for y in range(apex, eave + 1):
+		var half := int((r - l) / 2.0 * float(y - apex) / (eave - apex))
+		g._rect(img, cx - half - 2, y, 3, 1, FRAME)
+		g._rect(img, cx + half - 1, y, 3, 1, FRAME)
+	g._rect(img, l - 1, eave, 2, base - eave, FRAME)
+	g._rect(img, cx - 1, apex - 4, 2, 5, FRAME) # finial
+	g._disc(img, cx, apex - 5, 1.5, FRAME)
+	# Double door: red frame, glazed top, panelled bottom, brass handles, a stone step.
+	var d := GH_DOOR
+	g._rect(img, d.position.x - 2, d.position.y - 2, d.size.x + 4, d.size.y + 2, P.ROOF[1])
+	g._rect(img, d.position.x, d.position.y, d.size.x, d.size.y, P.ROOF[2])
+	for k in 2:
+		var dx := d.position.x + 1 + k * 10
+		g._rect(img, dx, d.position.y + 2, 8, 12, gl[2])
+		g._px(img, dx + 1, d.position.y + 3, gl[3])
+		g._rect(img, dx + 1, d.position.y + 17, 6, 10, P.ROOF[1])
+	g._rect(img, cx - 1, d.position.y, 2, d.size.y, P.ROOF[0])
+	g._px(img, cx - 3, d.position.y + 16, Color("e0b040"))
+	g._px(img, cx + 2, d.position.y + 16, Color("e0b040"))
+	# Stone footing round the front and the east wall.
+	g._rect(img, l - 3, base, r - l + 6, 8, STONE_DARK)
+	for x in range(l - 2, r + 2, 7):
+		g._rect(img, x, base + 1, 6, 3, STONE.lightened(rng.randf_range(-0.05, 0.08)))
+		g._rect(img, x + 3, base + 4, 6, 3, STONE.darkened(rng.randf_range(0.0, 0.1)))
+	_fill_poly(img, PackedVector2Array([Vector2(r + 3, base), Vector2(r + depth.x, base + depth.y),
+		Vector2(r + depth.x, base + depth.y + 6), Vector2(r + 3, base + 8)]), STONE.darkened(0.2))
+	g._rect(img, cx - 12, base + 1, 24, 4, STONE.lightened(0.1)) # step
+	# Planters by the door.
+	for px in [l + 4, r - 22]:
+		g._rect(img, px, base - 6, 18, 7, P.WOOD_DARK)
+		g._rect(img, px + 1, base - 5, 16, 2, P.WOOD)
+		for k in 4:
+			g._disc(img, px + 3 + k * 4, base - 8, 2.2, LEAF)
+			g._px(img, px + 3 + k * 4, base - 10, [P.ROOF[2], Color("ffd84a"), Color("f0a0c0"), FRAME][k])
 	outline(img)
 	bake_shadow(img, Vector2i(6, 3))
 	return img
+
+
+## Fills a convex polygon (pixel centres inside).
+func _fill_poly(img: Image, poly: PackedVector2Array, c: Color) -> void:
+	var box := Rect2(poly[0], Vector2.ZERO)
+	for v in poly:
+		box = box.expand(v)
+	for y in range(int(box.position.y), int(box.end.y) + 1):
+		for x in range(int(box.position.x), int(box.end.x) + 1):
+			if Geometry2D.is_point_in_polygon(Vector2(x + 0.5, y + 0.5), poly):
+				g._px(img, x, y, c)
 
 
 ## 32x80 cliff face that tiles horizontally: grass lip, layered rock, dark foot.

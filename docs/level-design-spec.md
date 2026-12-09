@@ -59,7 +59,7 @@ Luật:
 Bố cục nằm trong hai ảnh PNG 64×44, mỗi pixel một ô (`scripts/data/farm_layout.gd`):
 
 - `farm_kind.png`: màu = loại ô. Cỏ `#50a050`, rừng (chặn, không chặt) `#1e5a28`, nước `#3070d0`, cát `#e8d088`, đường `#c08040`, bậc thang `#909090`, cầu `#8a5a2a`, đất đã dọn `#c8a070`, bãi gà `#b0d070`. Pixel màu đánh dấu (danh sách `FarmLayout.MARKERS`) là vị trí công trình; ô đó lấy loại của các ô xung quanh.
-- `farm_height.png`: đen / xám đậm / xám nhạt / trắng = bậc 0/1/2/3 (`FarmLayout.MAX_HEIGHT`). Dưới mỗi ô cao hơn có 2 hàng vách đá mỗi bậc (`FACE_ROWS`); dưới nước thì thành thác; bậc thang cắt qua vách. Hai ô đi được khác bậc thì ngăn bằng tường mỏng. Đường vách trong ảnh bố cục lượn lên xuống từng đoạn (không chạy thẳng một hàng); ảnh vách vẽ mép mềm nên chỗ lượn thành sườn chéo.
+- `farm_height.png`: đen / xám đậm / xám nhạt / trắng = bậc 0/1/2/3 (`FarmLayout.MAX_HEIGHT`). Dưới mỗi ô cao hơn có 2 hàng vách đá mỗi bậc (`FACE_ROWS`); dưới nước thì thành thác; bậc thang cắt qua vách. Hai ô đi được khác bậc thì ngăn bằng tường mỏng. Đường vách trong ảnh bố cục chạy liền một hàng (gờ đất nối dài, ảnh vách vẽ mép mềm và bo hai đầu); sông và kênh vẽ theo đường cong mượt (spline) nên uốn khúc, không đi theo hình chữ nhật.
 
 Sau khi sửa ảnh: `--import`, rồi `tools/generate_art.gd` (vẽ lại `farm_terrain.png`: bờ nước, vách, thác, cát, đường), rồi chạy test. Đổi bố cục thì tăng `SaveGame.LAYOUT`.
 

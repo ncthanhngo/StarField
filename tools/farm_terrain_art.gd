@@ -11,7 +11,8 @@ const DF := preload("res://tools/distance_field.gd")
 const TILE := 16
 const OUT := "res://assets/sprites/farm_terrain.png"
 enum { CLEAR, WATER, SAND, PATH, ROCK, FALLS, STAIRS }
-const BANK := 5 # px of earth face under grass seen across water
+const BANK := 8 # px of earth face under grass seen across water
+const RIM := 4 # px of earth ledge round grass where it meets water at the sides or above
 const CLIFF_ROUND := 4 # px from a cliff end that get its edge shading
 
 var L # the layout script (FarmLayout), loaded: --script cannot use class_name
@@ -49,6 +50,7 @@ func make_all() -> void:
 	_faces()
 	_water()
 	_shore_distance()
+	_rims()
 	_ledges()
 	img.save_png(OUT)
 
@@ -201,7 +203,7 @@ func _faces() -> void:
 func _rock_run(x: int, top: int, bottom: int) -> void:
 	var run := bottom - top
 	var mid := top + run / 2
-	var lip := 2 + int((noise.get_noise_1d(x * 3.0) + 1.0) * 2.5)
+	var lip := 3 + int((noise.get_noise_1d(x * 0.8) + 1.0) * 1.0)
 	var to_end := mini(_rock_reach(x, mid, -1), _rock_reach(x, mid, 1))
 	var foot := bottom
 	lip = mini(lip, maxi(1, run / 3))
@@ -299,8 +301,9 @@ func _water() -> void:
 func _water_px(x: int, y: int, up: int, down: int, above: int) -> void:
 	var earth := above == CLEAR or above == PATH
 	if earth and up <= BANK:
-		var c: Color = P.EARTH[BANK - up]
-		if up < BANK and (x * 7 + y * 3) % 13 == 0:
+		# The same warm earth as the cliffs: lit just under the grass, dark at the waterline.
+		var c: Color = P.CLIFF[clampi(4 - (up - 1) * 4 / BANK, 0, 4)]
+		if up < BANK and (x * 7 + y * 3) % 11 == 0:
 			c = c.darkened(0.18)
 		img.set_pixel(x, y, c)
 		if up == 1 and y > 0:
@@ -344,6 +347,27 @@ func _shore_distance() -> void:
 				var c := img.get_pixel(x, y)
 				c.a = DF.shore_alpha(d[i])
 				img.set_pixel(x, y, c)
+
+
+## Grass meeting water on its sides or its north edge gets an earth rim, so every bank reads
+## as one raised ledge of earth joined to the faces under it: golden on top, dark at the water.
+func _rims() -> void:
+	for y in h:
+		for x in w:
+			var c := px[y * w + x]
+			if c != CLEAR and c != PATH:
+				continue
+			var d := RIM + 1
+			for k in range(1, RIM + 1):
+				if _cls(x - k, y) == WATER or _cls(x + k, y) == WATER or _cls(x, y - k) == WATER:
+					d = k
+					break
+			if d > RIM:
+				continue
+			var col: Color = [P.CLIFF[1], P.CLIFF[2], P.CLIFF[3], P.CLIFF[4]][d - 1]
+			if d == RIM:
+				col = col.lerp(P.GRASS_LIP, 0.35)
+			img.set_pixel(x, y, col)
 
 
 func _side(x: int, y: int, dx: int) -> int:
