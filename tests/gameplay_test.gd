@@ -2102,6 +2102,8 @@ func _test_mine_creature_ai(farm, gs) -> void:
 	check(gs.hurt_by(1) == 1 and gs.health == h - 1, "but at least 1 always lands")
 	gs.heal(gs.max_health())
 	mons.clear()
+	if not gs.can_fit("ao_da"): # a full bag from the chopping above
+		gs.slots[gs.slots.size() - 1] = null
 
 
 func _test_mine_bosses(farm, gs) -> void:

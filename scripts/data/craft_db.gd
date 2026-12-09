@@ -29,10 +29,16 @@ const RECIPES := {
 	"lo_say": {"needs": {"wood": 30, "stone": 30, "coal": 5}, "count": 1, "heritage": 10},
 	"may_pho_mai": {"needs": {"wood": 50, "gold_ore": 2}, "count": 1, "building": "barn"},
 	"thung_u": {"needs": {"wood": 20, "iron_ore": 1}, "count": 1, "building": "house2"},
+	# Dishes cooked in the kitchen of the upgraded house.
+	"ca_kho_to": {"needs": {"fish_catfish": 1, "nuoc_mam": 1, "duong_thot_not": 1}, "count": 2, "building": "house1"},
+	"banh_flan": {"needs": {"egg": 2, "sua_bo": 1, "duong_thot_not": 1}, "count": 2, "building": "house1"},
+	"che_nhan": {"needs": {"nhan": 3, "duong_thot_not": 1}, "count": 2, "building": "house1"},
+	"goi_buoi": {"needs": {"buoi": 1, "fish_tram": 1, "nuoc_mam": 1}, "count": 2, "building": "house1"},
 }
 const RECIPE_ORDER: Array[String] = ["chest", "torch", "wood_fence", "stone_path", "to_ong", "chum_mam", "vo_ruou", "noi_duong",
 	"lo_say", "may_pho_mai", "thung_u", "nhan_luc_bao", "banh_bap",
-	"canh_rau_ma", "ca_loc_nuong", "lau_ca_linh", "ga_nuong", "che_dau_xanh", "chao_linh_chi", "goi_ca_thu"]
+	"canh_rau_ma", "ca_loc_nuong", "lau_ca_linh", "ga_nuong", "che_dau_xanh", "chao_linh_chi", "goi_ca_thu",
+	"ca_kho_to", "banh_flan", "che_nhan", "goi_buoi"]
 
 ## Placeable item -> how it sits on the ground: solid (blocks walking), light (glows at
 ## night), floor (drawn flat under everything). Keepsakes are decorations too.
@@ -76,7 +82,8 @@ static func lock_text(id: String) -> String:
 	if r.has("chapter") and not Progress.chapter_done.has(r.chapter):
 		return "Mở khi xong chương %d" % r.chapter
 	if r.has("building") and not Progress.built(r.building):
-		return {"barn": "Mở khi có chuồng lớn", "house2": "Mở khi có hầm nhà"}.get(r.building, "Cần thêm công trình")
+		return {"barn": "Mở khi có chuồng lớn", "house1": "Mở khi nhà có bếp (Xưởng Mộc)",
+			"house2": "Mở khi nhà có hầm (Xưởng Mộc)"}.get(r.building, "Cần thêm công trình")
 	if Progress.heritage.size() < r.get("heritage", 0):
 		return "Mở khi Nhà truyền thống có %d cổ vật" % r.heritage
 	return ""

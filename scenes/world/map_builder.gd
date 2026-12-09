@@ -16,6 +16,7 @@ const SIZE := WorldDB.MAP_SIZE
 const TERRAIN: Texture2D = preload("res://assets/limezu/terrain.png")
 const CAMPING: Texture2D = preload("res://assets/limezu/camping.png")
 const HOUSE_TEX: Texture2D = preload("res://assets/sprites/farmhouse.png")
+const HOUSE_TILE_TEX: Texture2D = preload("res://assets/sprites/farmhouse_tile.png") # after the third upgrade
 const WATER_TEX: Texture2D = preload("res://assets/limezu/water.png")
 const WATER_CORNERS_TEX: Texture2D = preload("res://assets/limezu/water_corners.png")
 const WATER_SHIMMER: Shader = preload("res://scenes/fx/water_shimmer.gdshader")
@@ -78,6 +79,7 @@ var pasture := Rect2() # world rect the chickens roam outside
 ## The big barn's lot (cells) and the barn itself, hidden until the carpenter has built it
 ## (BarnHerd shows it); the sign on the lot says what it is for meanwhile.
 var barn_lot := Rect2i()
+var house: StaticBody2D # the farmhouse (its sprite changes with the last upgrade)
 var barn: StaticBody2D
 var barn_sign: StaticBody2D
 var resource_spawns: Array[Dictionary] = [] # trees, rocks, boulders for the ResourceField
@@ -242,7 +244,7 @@ func _make_buildings() -> void:
 	var d := marker("house")
 	var door_pos := Vector2(d * TILE)
 	var house_foot := door_pos + Vector2(0, HOUSE_DOOR_TO_FOOT)
-	var house := add_prop("House", HOUSE_TEX, house_foot, HOUSE_BODY, Rect2(), 0.0)
+	house = add_prop("House", HOUSE_TEX, house_foot, HOUSE_BODY, Rect2(), 0.0)
 	door = _add_interactable(house, "Cửa nhà: Vào nhà (chuột phải)", Vector2(0, -12), Vector2(18, 8))
 	door.needs_interact = true
 	home_spot = door_pos + Vector2(0, 14) # on the step, in front of the door

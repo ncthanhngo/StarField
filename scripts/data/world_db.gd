@@ -18,7 +18,7 @@ const RESOURCES := {
 	"twig": {"name": "Cành khô", "tool": "axe", "hp": 1, "energy": 10,
 		"drops": [["wood", 1, 2, 1.0]]},
 	"large_stump": {"name": "Gốc cây lớn", "tool": "axe", "hp": 10, "energy": 10, "min_power": 2,
-		"drops": [["wood", 10, 15, 1.0], ["sap", 1, 3, 0.8]]},
+		"drops": [["wood", 10, 15, 1.0], ["sap", 1, 3, 0.8], ["go_lim", 1, 3, 1.0]]},
 	"rock": {"name": "Đá", "tool": "pickaxe", "hp": 2, "energy": 10,
 		"drops": [["stone", 1, 3, 1.0]]},
 	"boulder": {"name": "Tảng đá lớn", "tool": "pickaxe", "hp": 8, "energy": 10, "frames": 3,
@@ -99,12 +99,14 @@ const ZONE_ORIGINS := {
 	"shop_ranch": Vector2(3424, 1100),
 	"shop_diner": Vector2(4032, 1100),
 	"barn": Vector2(4640, 1100),
+	"cellar": Vector2(5248, 1100),
 }
 const ZONE_NAMES := {
 	"farm": "Nông trại", "house": "Nhà", "greenhouse": "Nhà kính", "coop": "Chuồng gà",
 	"cave": "Hang đá", "mine": "Mỏ", "forest": "Rừng Thông", "town": "Xóm Trăng Non", "ferry": "Bến Đò", "islet": "Cồn Giữa Sông", "sea_isle": "Hòn Đảo Xa",
 	"shop_general": "Tạp Hóa Bà Sáu", "shop_blacksmith": "Lò Rèn Đá Đỏ", "shop_carpenter": "Xưởng Mộc Gió Tây",
 	"shop_ranch": "Trại Gà Đồi Cỏ", "shop_diner": "Quán Cơm Ven Sông", "barn": "Chuồng lớn",
+	"cellar": "Hầm nhà",
 }
 
 

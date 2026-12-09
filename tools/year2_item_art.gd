@@ -85,6 +85,11 @@ const ICONS := [
 	["kiln", "a0503a", "f8a020"], # lo_say
 	["press", "a8743c", "f4f0e0"], # may_pho_mai
 	["cask", "8a5a34", "5a5a68"], # thung_u
+	["log", "8a3a2c", "c8704a"], # go_lim
+	["claypot", "6e4526", "a05a20"], # ca_kho_to
+	["flan", "f2c860", "8a4a20"], # banh_flan
+	["bowl", "e8d8a8", "c8a868"], # che_nhan
+	["salad", "f4f4f0", "f08a7a"], # goi_buoi
 ]
 
 var g # the generator (tools/generate_art.gd)
@@ -441,6 +446,33 @@ func draw(c: Image, i: int) -> void:
 			for y in [3, 8, 13]:
 				g._rect(c, 3, y, 10, 1, b)
 			g._px(c, 6, 6, a.lightened(0.3))
+		"log": # a heavy red-brown hardwood log, end grain showing
+			g._rect(c, 2, 6, 11, 6, a)
+			g._rect(c, 2, 6, 11, 1, b)
+			g._ellipse(c, 13, 9, 2.5, 3, b)
+			g._px(c, 13, 9, d)
+			g._line(c, 4, 9, 10, 9, d)
+		"claypot": # a clay pot with braised fish showing, lid aside
+			g._ellipse(c, 8, 10, 6, 4.5, a)
+			g._ellipse(c, 8, 7, 5, 1.5, b)
+			g._rect(c, 5, 6, 6, 2, Color("c8823a"))
+			g._px(c, 7, 6, Color("f4e0b0"))
+		"flan": # a caramel custard on a small plate
+			g._ellipse(c, 8, 12, 6, 2, Color("f4f4f0"))
+			g._rect(c, 4, 6, 8, 6, a)
+			g._rect(c, 4, 5, 8, 2, b)
+			g._px(c, 5, 8, a.lightened(0.3))
+		"bowl": # a bowl of sweet soup with longan
+			g._ellipse(c, 8, 10, 6, 4, a)
+			g._ellipse(c, 8, 8, 5, 1.5, Color("f8e8c0"))
+			for x in [6, 9]:
+				g._disc(c, x, 8, 1, b)
+			g._rect(c, 6, 13, 4, 1, d)
+		"salad": # pomelo salad on a plate: pink flesh, herbs
+			g._ellipse(c, 8, 10, 7, 4, a)
+			g._ellipse(c, 8, 9, 4.5, 2.5, b)
+			for p: Vector2i in [Vector2i(6, 8), Vector2i(10, 9), Vector2i(8, 10)]:
+				g._px(c, p.x, p.y, P.LEAF)
 		"feather":
 			g._line(c, 4, 13, 11, 3, P.STONE)
 			for k in 7:

@@ -27,6 +27,8 @@ signal bundles_requested
 signal lift_requested
 ## A shop door (or the farm's seed stall) was opened during opening hours.
 signal shop_requested(shop_id: String)
+## The game menu on a tab (the kitchen stove opens the dishes).
+signal menu_requested(tab: String)
 
 const TILE := MapBuilder.TILE
 const CROPS_TEX: Texture2D = preload("res://assets/sprites/crops.png")
@@ -50,6 +52,8 @@ var day_cycle: DayCycle
 var cursor: TileCursor
 var soil_view: SoilRenderer
 var interior: HouseInterior
+var cellar: CellarInterior
+var incense_day := 0 # day incense was last lit at the house altar
 var greenhouse: GreenhouseInterior
 var coop: CoopInterior
 var cave: CaveInterior
@@ -192,7 +196,8 @@ func _ready() -> void:
 	barn_herd.name = "BarnHerd"
 	add_child(barn_herd)
 	barn_herd.setup(self)
-	GameTime.day_started.connect(func(_d: int) -> void: barn_herd.refresh_building())
+	GameTime.day_started.connect(func(_d: int) -> void: barn_herd.refresh_building(); refresh_house())
+	refresh_house()
 	GameTime.day_started.connect(func(_d: int) -> void: apply_weather())
 	for id in zones:
 		zones[id].exit_reached.connect(_on_zone_exit.bind(id))
@@ -607,6 +612,8 @@ func go_to(target: String) -> void:
 		_set_zone("town", town.door_spot(zone.trim_prefix("shop_")), Vector2i.DOWN)
 	elif target == "town" and zone == "ferry":
 		_set_zone("town", town.south_spot, Vector2i.UP)
+	elif target == "house" and zone == "cellar":
+		_set_zone("house", interior.trapdoor_spot, Vector2i.DOWN)
 	elif target == "ferry" and zone == "islet":
 		_set_zone("ferry", ferry.pier_spot, Vector2i.UP)
 	else:
@@ -616,6 +623,28 @@ func go_to(target: String) -> void:
 		var z: Zone = zones[target]
 		var facing: Vector2i = {"forest": Vector2i.RIGHT, "town": Vector2i.DOWN}.get(target, Vector2i.UP)
 		_set_zone(target, z.entry_spot, facing)
+
+
+## The house's look follows its upgrades (Progress.house_level): the rooms they add and,
+## at the last one, the tiled house outside.
+func refresh_house() -> void:
+	var lv := Progress.house_level()
+	interior.set_level(lv)
+	interior.set_award(Progress.award)
+	(map.house.get_node("Sprite") as Sprite2D).texture = MapBuilder.HOUSE_TILE_TEX if lv >= 3 else MapBuilder.HOUSE_TEX
+
+
+## The altar: incense once a day brings a little luck until night.
+func light_incense() -> void:
+	if incense_day == GameTime.day:
+		GameState.notify("Hôm nay đã thắp nhang rồi.")
+		return
+	incense_day = GameTime.day
+	GameState.add_buff("luck", 1, 18 * 60)
+	Progress.add_stat("incense")
+	fx.sparkle(player.global_position + Vector2(0, -24), 4)
+	Sfx.play("select")
+	GameState.notify("Thắp nén nhang cho ông bà. Hôm nay may mắn hơn một chút.")
 
 
 ## The mine moves the player between its floors (the cave room and the MineFloor zone).
@@ -704,7 +733,8 @@ func _on_zone_exit(id: String) -> void:
 	var z: Zone = zones[id]
 	if not z.outdoor:
 		Sfx.play("door")
-	travel_requested.emit("town" if id.begins_with("shop_") or id == "ferry" else "farm", z.outdoor)
+	travel_requested.emit("town" if id.begins_with("shop_") or id == "ferry" else "house" if id == "cellar" else "farm",
+		z.outdoor)
 
 
 # --- map bounds & camera -----------------------------------------------------
@@ -801,6 +831,7 @@ func _on_ship() -> void:
 ## Rooms and the forest, drawn under the soil layer so greenhouse beds show their soil.
 func _build_zones() -> void:
 	interior = HouseInterior.new()
+	cellar = CellarInterior.new()
 	greenhouse = GreenhouseInterior.new()
 	coop = CoopInterior.new()
 	barn = BarnInterior.new()
@@ -816,10 +847,13 @@ func _build_zones() -> void:
 		var room := ShopInterior.new(id)
 		town.shop_rooms[id] = room
 		rooms.append(room)
-	for z: Zone in [interior, greenhouse, coop, barn, cave, mine_floor, forest, town, ferry, islet, sea_isle] + rooms:
+	for z: Zone in [interior, cellar, greenhouse, coop, barn, cave, mine_floor, forest, town, ferry, islet, sea_isle] + rooms:
 		zones[z.zone_id] = z
 		add_child(z)
 		move_child(z, entities.get_index())
+	interior.stove.interacted.connect(func() -> void: menu_requested.emit("craft"))
+	interior.altar.interacted.connect(light_incense)
+	interior.trapdoor.interacted.connect(func() -> void: travel_requested.emit("cellar", false))
 	forest.build(map, ground)
 	town.build(map, ground)
 	ferry.build(map, ground)

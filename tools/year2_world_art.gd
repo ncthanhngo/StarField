@@ -5,7 +5,10 @@ extends RefCounted
 ## - barn.png: the big barn (Livestock, farm_structures.gd), 128x96, door at the bottom middle;
 ## - barn_inside.png: its room (BarnInterior), 224x160, with a trough on the left wall;
 ## - coop_inside_big.png: the upgraded coop room with eight nest boxes;
-## - cow.png, goat.png (2 frames of 32x32), duck.png (2 frames of 16x16).
+## - cow.png, goat.png (2 frames of 32x32), duck.png (2 frames of 16x16);
+## - cellar_inside.png: the house's cellar (CellarInterior), 192x144, stairs up in the back wall;
+## - house_props.png: 32x32 frames for the upgraded house: kitchen stove, altar, cellar trapdoor,
+##   then the village certificate with one to four rice ears (frames 3..6).
 
 const P := preload("res://tools/art_palette.gd")
 ## Fruit colour per tree, in OrchardDB.TREES order (vải, nhãn, xoài, bưởi, hồng, quất), and
@@ -33,6 +36,8 @@ func make_all() -> void:
 	w._save(_cow(), "cow.png")
 	w._save(_goat(), "goat.png")
 	w._save(_duck(), "duck.png")
+	w._save(_cellar_inside(), "cellar_inside.png")
+	w._save(_house_props(), "house_props.png")
 
 
 # --- fruit trees ---------------------------------------------------------------
@@ -185,6 +190,77 @@ func _planks_over(img: Image, r: Rect2i, c: Color) -> void:
 	w._planks(img, r, c, 6)
 	for x in range(r.position.x, r.end.x, 12):
 		g._rect(img, x, r.position.y, 1, r.size.y, c.darkened(0.35))
+
+
+# --- the upgraded house ----------------------------------------------------------
+
+func _cellar_inside() -> Image:
+	var img: Image = w._img(192, 144)
+	img.fill(Color("1b1420"))
+	# Packed earth floor with a few flat stones.
+	g._rect(img, 16, 32, 160, 96, Color("6e5a48"))
+	for i in 260:
+		g._px(img, rng.randi_range(17, 174), rng.randi_range(33, 126), Color("5a4838") if i % 2 else Color("806a54"))
+	for i in 14:
+		var p := Vector2i(rng.randi_range(24, 164), rng.randi_range(40, 120))
+		g._ellipse(img, p.x, p.y, 4, 2.5, P.STONE.darkened(0.25))
+	# Stone walls.
+	for r: Rect2i in [Rect2i(16, 0, 160, 32), Rect2i(0, 0, 16, 144), Rect2i(176, 0, 16, 144), Rect2i(16, 128, 160, 16)]:
+		g._rect(img, r.position.x, r.position.y, r.size.x, r.size.y, P.STONE_DARK)
+		for y in range(r.position.y, r.end.y, 6):
+			for x in range(r.position.x + (3 if (y / 6) % 2 else 0), r.end.x, 10):
+				g._rect(img, x, y, 8, 4, P.STONE.darkened(rng.randf_range(0.1, 0.3)))
+	# Wooden stairs up through the back wall, and a lamp beside them.
+	g._rect(img, 80, 4, 32, 28, Color("2a2030"))
+	for k in 4:
+		g._rect(img, 80, 8 + k * 6, 32, 4, P.WOOD.darkened(0.3 - k * 0.08))
+		g._rect(img, 80, 12 + k * 6, 32, 1, P.WOOD_DARK)
+	g._rect(img, 120, 12, 4, 6, Color("f8c050"))
+	g._rect(img, 119, 11, 6, 1, P.OUTLINE)
+	return img
+
+
+func _house_props() -> Image:
+	var img: Image = w._img(32 * 7, 32)
+	# 0: a clay kitchen stove with a pot and a fire.
+	g._rect(img, 4, 14, 24, 16, Color("a0503a"))
+	g._rect(img, 4, 14, 24, 2, Color("c86a4a"))
+	g._rect(img, 11, 22, 10, 6, Color("2a1a14"))
+	g._rect(img, 13, 24, 6, 4, Color("f8a020"))
+	g._rect(img, 7, 6, 14, 8, Color("5a5a68"))
+	g._rect(img, 6, 6, 16, 2, Color("8a8a98"))
+	# 1: the altar: a red and gold table, incense pot, two candles, a framed picture.
+	var ox := 32
+	g._rect(img, ox + 3, 4, 26, 12, Color("6e4526"))
+	g._rect(img, ox + 6, 5, 20, 10, Color("e8c870"))
+	g._rect(img, ox + 9, 7, 14, 6, Color("c44a3a"))
+	g._rect(img, ox + 2, 16, 28, 4, Color("c44a3a"))
+	g._rect(img, ox + 2, 16, 28, 1, Color("f2c230"))
+	g._rect(img, ox + 4, 20, 3, 11, Color("8a3a2c"))
+	g._rect(img, ox + 25, 20, 3, 11, Color("8a3a2c"))
+	g._rect(img, ox + 13, 13, 6, 3, Color("c8a040"))
+	for x in [ox + 15, ox + 16]:
+		g._rect(img, x, 9, 1, 4, Color("8a3a2c"))
+	g._rect(img, ox + 6, 12, 2, 4, Color("f4f0e0"))
+	g._rect(img, ox + 24, 12, 2, 4, Color("f4f0e0"))
+	# 2: the cellar trapdoor in the floor.
+	ox = 64
+	g._rect(img, ox + 8, 8, 16, 16, P.WOOD_DARK)
+	g._rect(img, ox + 9, 9, 14, 14, P.WOOD)
+	for y in [13, 18]:
+		g._rect(img, ox + 9, y, 14, 1, P.WOOD_DARK)
+	g._rect(img, ox + 18, 14, 3, 3, P.STONE_DARK)
+	# 3..6: the certificate in a red frame, with one to four golden rice ears.
+	for n in 4:
+		ox = 96 + n * 32
+		g._rect(img, ox + 6, 4, 20, 24, Color("8a3a2c"))
+		g._rect(img, ox + 8, 6, 16, 20, Color("f4ecd0"))
+		g._rect(img, ox + 10, 8, 12, 2, Color("c44a3a"))
+		for k in n + 1:
+			var x := ox + 10 + k * 3
+			g._line(img, x, 24, x + 1, 13, Color("8a6a20"))
+			g._ellipse(img, x + 1, 14, 1, 2, Color("f2c230"))
+	return img
 
 
 # --- animals -----------------------------------------------------------------------

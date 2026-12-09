@@ -57,6 +57,7 @@ func _ready() -> void:
 
 func _title() -> void:
 	GameTime.paused = true
+	farm.menu_requested.connect(hud.open_menu)
 	var resume := await hud.show_title(SaveGame.summary())
 	if resume and SaveGame.load_into(farm):
 		farm.place_player_at_home()

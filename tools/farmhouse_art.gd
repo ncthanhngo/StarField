@@ -15,6 +15,7 @@ const WALL_BOTTOM := 90
 const DOOR_BOTTOM := 96
 
 var roof: Array = P.ROOF
+var plaster := false # the tiled house of the third upgrade: lime-washed walls, curled roof ends
 var w # world_art.gd (outline, shade_volume, bake_shadow, _planks, _img, _save); w.g draws shapes
 var rng := RandomNumberGenerator.new()
 
@@ -28,6 +29,10 @@ func make_all() -> void:
 	w._save(_farmhouse(), "farmhouse.png")
 	roof = P.ROOF_SLATE # the neighbour's cabin (scenery): same house, slate roof
 	w._save(_farmhouse(), "cabin.png")
+	roof = P.ROOF
+	plaster = true
+	w._save(_farmhouse(), "farmhouse_tile.png")
+	plaster = false
 
 
 func _farmhouse() -> Image:
@@ -55,8 +60,17 @@ func _farmhouse() -> Image:
 func _walls(img: Image, g) -> void:
 	var l := CX - 36
 	var r := CX + 36
-	w._planks(img, Rect2i(l, WALL_TOP, r - l, WALL_BOTTOM - WALL_TOP), P.WOOD, 5)
-	for y in range(WALL_TOP + 2, WALL_BOTTOM, 5):
+	if plaster:
+		g._rect(img, l, WALL_TOP, r - l, WALL_BOTTOM - WALL_TOP, Color("f2e2b8"))
+		for y in range(WALL_TOP + 3, WALL_BOTTOM, 7):
+			g._rect(img, l, y, r - l, 1, Color("e2cc98"))
+		for x in [l, r - 5, CX - 22, CX + 17]: # brick pillars between the bays
+			g._rect(img, x, WALL_TOP, 5, WALL_BOTTOM - WALL_TOP, Color("b05a3a"))
+			for y in range(WALL_TOP + 1, WALL_BOTTOM, 4):
+				g._rect(img, x, y, 5, 1, Color("8a3a2c"))
+	else:
+		w._planks(img, Rect2i(l, WALL_TOP, r - l, WALL_BOTTOM - WALL_TOP), P.WOOD, 5)
+	for y in (range(WALL_TOP + 2, WALL_BOTTOM, 5) if not plaster else []):
 		for x in [l - 1, r - 4]:
 			g._ellipse(img, x + 2.5, y + 0.5, 3, 2.5, P.WOOD_HI)
 			g._px(img, x + 2, y, P.WOOD)
@@ -87,6 +101,11 @@ func _roof(img: Image, g) -> void:
 	# Ridge cap and the eave board.
 	g._rect(img, CX - 2, 2, 4, 4, roof[3])
 	g._rect(img, CX - 49, EAVE - 2, 98, 2, roof[0])
+	if plaster: # the ridge and eave ends curl up
+		g._rect(img, CX - 8, 1, 16, 3, roof[0])
+		for s in [-1, 1]:
+			g._rect(img, CX + s * 9 - (1 if s < 0 else 0), 0, 2, 2, roof[0])
+			g._rect(img, CX + s * 50 - (2 if s < 0 else 0), EAVE - 6, 3, 4, roof[0])
 
 
 ## The front gable under the roof: vertical boards, cream trim, a round attic window.

@@ -1,7 +1,7 @@
 extends SceneTree
 ## Headless test of the content that opens over the two years: the Nhà truyền thống (artifacts,
 ## dig spots, gifts), fruit trees and beehives, and the big barn with its cows and goats and
-## the coop's ducks, the processing machines. Each is gated on a story chapter (ProgressionDB).
+## the coop's ducks, the processing machines, the house upgrades and cellar. Each is gated on a story chapter (ProgressionDB).
 ## Run: $GODOT --headless --path . --script res://tests/year2_content_test.gd  (exit code = failures)
 ## Untyped on purpose: --script compiles before autoloads exist, so game class_names cannot be referenced statically.
 
@@ -244,6 +244,78 @@ func _run() -> void:
 	gs.slots[gs.selected] = {"id": "thung_u", "count": 1, "q": 0}
 	check(not farm.placeables.place_selected(mspot), "casks only go in the cellar")
 	gs.slots[gs.selected] = null
+
+	print("[house upgrades]")
+	pr.reset()
+	gs.gold = 200000
+	check(not SDB.stock_for("carpenter", "spring").has("house1"), "no house upgrade before chapter 2")
+	pr.chapter_done[2] = 1
+	pr.chapter_done[6] = 1
+	pr.chapter_done[8] = 1
+	var cstock: Array = SDB.stock_for("carpenter", "spring")
+	check(cstock.has("house1") and not cstock.has("house2"), "one upgrade at a time")
+	gs.add_item("wood", 300)
+	check(SDB.buy_service("house1"), "the kitchen is ordered")
+	gt.day += SDB.BUILD_DAYS
+	farm.refresh_house()
+	check(pr.house_level() == 1 and farm.interior._props[0][1].visible, "a stove stands in the house")
+	check(not farm.interior._props[1][1].visible, "no altar yet")
+	check(CDB.known("ca_kho_to") and not CDB.known("thung_u"), "kitchen dishes can be cooked")
+	var opened := []
+	farm.menu_requested.connect(func(tab: String) -> void: opened.append(tab), CONNECT_ONE_SHOT)
+	farm.interior.stove.interact()
+	check(opened == ["craft"], "the stove opens the cooking menu")
+	main.get_node("HUD")._menu.hide()
+	gs.ui_open = false
+	check(SDB.stock_for("carpenter", "spring").has("house2"), "then the cellar")
+	check(SDB.service_block("house2") != "", "it needs hardwood")
+	gs.add_item("go_lim", 150)
+	check(SDB.buy_service("house2"), "the cellar is ordered")
+	gt.day += SDB.BUILD_DAYS
+	farm.refresh_house()
+	check(pr.house_level() == 2 and farm.interior._props[1][1].visible and farm.interior._props[2][1].visible, "altar and trapdoor appear")
+	check(CDB.known("thung_u"), "casks can be made")
+	farm.go_to("house")
+	farm.light_incense()
+	check(gs.buff("luck") >= 1 and pr.stats.get("incense", 0) == 1, "incense at the altar brings luck")
+	farm.light_incense()
+	check(pr.stats.get("incense", 0) == 1, "once a day")
+	farm.interior.trapdoor.interact()
+	await frames(2)
+	farm.go_to("cellar")
+	check(farm.zone == "cellar", "the trapdoor leads to the cellar")
+	var cask_cell := Vector2i(-1, -1)
+	for y in range(3, 8):
+		for x in range(2, 10):
+			var c: Vector2i = farm.cellar.cell(Vector2i(x, y))
+			if cask_cell == Vector2i(-1, -1) and farm.placeables.can_place(c):
+				cask_cell = c
+	check(cask_cell != Vector2i(-1, -1), "room for a cask")
+	gs.slots[gs.selected] = {"id": "torch", "count": 1, "q": 0}
+	check(not farm.placeables.place_selected(cask_cell), "only machines and casks go in the cellar")
+	gs.slots[gs.selected] = {"id": "thung_u", "count": 1, "q": 0}
+	check(farm.placeables.place_selected(cask_cell), "a cask is set down")
+	gs.slots[gs.selected] = {"id": "ruou_trai", "count": 1, "q": 1}
+	check(mach.use(cask_cell) and mach.job(cask_cell).out == "ruou_trai", "fruit wine goes in to age")
+	gt.day += MDB.AGE_DAYS
+	check(mach.quality_of("thung_u", mach.job(cask_cell)) == 2, "fourteen days: one step up")
+	gt.day += MDB.AGE_DAYS * 3
+	check(mach.quality_of("thung_u", mach.job(cask_cell)) == 3, "never past hảo hạng")
+	mach.use(cask_cell)
+	check(gs.count_of("ruou_trai", 3) == 1 and pr.stat_value("aged_best") == 1, "a hảo hạng wine comes out (chapter 7)")
+	farm.go_to("house")
+	check(farm.zone == "house" and farm.player.global_position.distance_to(farm.interior.trapdoor_spot) < 2.0, "back up beside the trapdoor")
+	check(SDB.buy_service("house3"), "the tiled house is ordered")
+	gt.day += SDB.BUILD_DAYS
+	pr.award = 2
+	farm.refresh_house()
+	check(farm.map.house.get_node("Sprite").texture == farm.map.HOUSE_TILE_TEX, "the farmhouse gets its tiled roof")
+	check(farm.interior._award.visible, "the certificate hangs on the wall")
+	var ps: Dictionary = pr.save_state()
+	pr.reset()
+	pr.load_state(ps)
+	check(pr.house_level() == 3 and pr.award == 2, "upgrades and award survive a save")
+	farm.go_to("farm")
 
 	print("[big barn]")
 	var WDB = load("res://scripts/data/world_db.gd")

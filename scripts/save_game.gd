@@ -98,6 +98,7 @@ static func apply(farm: Farm, state: Dictionary) -> void:
 	Progress.load_state(state.progress)
 	farm.livestock.refresh_coop() # both need the buildings and animals in Progress
 	farm.barn_herd.load_state(state.get("barn", {}))
+	farm.refresh_house()
 
 
 ## The state without what lay on the farm map (an older layout): zones (house, greenhouse,

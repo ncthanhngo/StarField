@@ -53,6 +53,7 @@ var heritage: Dictionary = {}
 ## each stands ShopDB.BUILD_DAYS later. Animals bought for them: "cow" / "goat" / "duck" -> count.
 var buildings: Dictionary = {}
 var animals: Dictionary = {}
+var award := 0 # rice ears (1..4) of the best village certificate from the year-end vote; 0: none yet
 var blessed_day := 0 # day incense was lit at the islet shrine (rare fish that day); not saved
 var _rng := RandomNumberGenerator.new()
 
@@ -93,6 +94,7 @@ func reset() -> void:
 	heritage.clear()
 	buildings.clear()
 	animals.clear()
+	award = 0
 	parcels.clear()
 	blessed_day = 0
 	_rng.randomize()
@@ -478,6 +480,11 @@ func note_fish(id: String, size_cm: int, q := 0) -> void:
 # --- farm buildings ------------------------------------------------------------------
 
 ## True once building `id` stands (its BUILD_DAYS after ordering are over).
+## The house's upgrades standing: 0 as bought, 1 kitchen, 2 cellar and altar, 3 tiled house.
+func house_level() -> int:
+	return 3 if built("house3") else 2 if built("house2") else 1 if built("house1") else 0
+
+
 func built(id: String) -> bool:
 	return buildings.has(id) and GameTime.day >= buildings[id] + ShopDB.BUILD_DAYS
 
@@ -618,7 +625,7 @@ func save_state() -> Dictionary:
 		"chest_days": chest_days.duplicate(), "rest_springs_used": rest_springs_used.duplicate(),
 		"chapter_open": chapter_open.duplicate(), "chapter_done": chapter_done.duplicate(),
 		"chapter_given": chapter_given.duplicate(), "gift_week": gift_week.duplicate(true),
-		"heritage": heritage.duplicate(), "buildings": buildings.duplicate(), "animals": animals.duplicate()}
+		"heritage": heritage.duplicate(), "buildings": buildings.duplicate(), "animals": animals.duplicate(), "award": award}
 
 
 func load_state(s: Dictionary) -> void:
@@ -653,6 +660,7 @@ func load_state(s: Dictionary) -> void:
 	heritage = s.get("heritage", {}).duplicate()
 	buildings = s.get("buildings", {}).duplicate()
 	animals = s.get("animals", {}).duplicate()
+	award = s.get("award", 0)
 	# A save from the 20-floor mine: its Chằn Tinh (the fang marks the first win) counts as
 	# the floor-25 boss beaten.
 	if found.get("nanh_chan_tinh", 0) > 0 and not bosses_beaten.has(25):

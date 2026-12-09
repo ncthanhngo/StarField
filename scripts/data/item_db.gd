@@ -406,6 +406,16 @@ const ITEMS := {
 		"info": "1 sữa bò hoặc sữa dê: 3 ngày sau có phô mai."},
 	"thung_u": {"name": "Thùng ủ", "type": TYPE_MATERIAL, "icon": 280, "sell": 50,
 		"info": "Chỉ đặt trong hầm. Rượu, phô mai, nước mắm lên một bậc mỗi 14 ngày, tới Hảo hạng."},
+	# House upgrades: hardwood for the second one, and the kitchen's dishes (CraftDB "house1").
+	"go_lim": {"name": "Gỗ lim", "type": TYPE_MATERIAL, "icon": 281, "sell": 25, "price": 80},
+	"ca_kho_to": {"name": "Cá kho tộ", "type": TYPE_FOOD, "icon": 282, "sell": 400, "energy": 450,
+		"buff": ["defense", 2, 300]},
+	"banh_flan": {"name": "Bánh flan", "type": TYPE_FOOD, "icon": 283, "sell": 380, "energy": 300,
+		"buff": ["speed", 1, 300]},
+	"che_nhan": {"name": "Chè long nhãn", "type": TYPE_FOOD, "icon": 284, "sell": 300, "energy": 280,
+		"buff": ["luck", 1, 600]},
+	"goi_buoi": {"name": "Gỏi bưởi", "type": TYPE_FOOD, "icon": 285, "sell": 420, "energy": 320,
+		"buff": ["mining", 2, 300]},
 }
 
 ## days: watered days from seed to ripe. regrow: days to ripen again after harvest (0 = single harvest).
