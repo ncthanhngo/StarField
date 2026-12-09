@@ -88,7 +88,7 @@ const ZONE_ORIGINS := {
 }
 const ZONE_NAMES := {
 	"farm": "Nông trại", "house": "Nhà", "greenhouse": "Nhà kính", "coop": "Chuồng gà",
-	"cave": "Hang đá", "mine": "Mỏ", "forest": "Rừng Thông", "town": "Làng Bến Sông", "ferry": "Bến Đò", "islet": "Cồn Giữa Sông", "sea_isle": "Hòn Đảo Xa",
+	"cave": "Hang đá", "mine": "Mỏ", "forest": "Rừng Thông", "town": "Xóm Trăng Non", "ferry": "Bến Đò", "islet": "Cồn Giữa Sông", "sea_isle": "Hòn Đảo Xa",
 	"shop_general": "Tạp Hóa Bà Sáu", "shop_blacksmith": "Lò Rèn Đá Đỏ", "shop_carpenter": "Xưởng Mộc Gió Tây",
 	"shop_ranch": "Trại Gà Đồi Cỏ", "shop_diner": "Quán Cơm Ven Sông",
 }

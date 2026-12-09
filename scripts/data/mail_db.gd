@@ -6,7 +6,7 @@ extends RefCounted
 ## id -> {"day": absolute day it arrives, "from": villager id, "text", "items": {id: count}}
 const LETTERS := {
 	"welcome": {"day": 1, "from": "ong_ba",
-		"text": "Chào cháu về Bến Sông! Mảnh đất của ông bà cháu bỏ hoang lâu rồi, cỏ dại, đá với cành khô đầy cả. Ông gửi ít hạt củ cải để cháu gieo vụ đầu. Có gì cứ ra làng tìm ông.",
+		"text": "Chào cháu về xóm Trăng Non! Mảnh đất của ông bà cháu bỏ hoang lâu rồi, cỏ dại, đá với cành khô đầy cả. Ông gửi ít hạt củ cải để cháu gieo vụ đầu. Có gì cứ ra làng tìm ông.",
 		"items": {"turnip_seed": 10}},
 	"chest_tip": {"day": 2, "from": "anh_bay",
 		"text": "Chào bạn, mình là Bảy thợ mộc. Đồ đạc nhiều thì đóng cái rương gỗ mà cất: 50 gỗ là đủ, mở menu (E) vào trang Chế tạo. Gỗ thì cây với cành khô quanh trại không thiếu đâu!",

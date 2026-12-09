@@ -266,6 +266,7 @@ func reward(m: Dictionary, from: Vector2) -> void:
 		names.append(ItemDB.get_item_name(id))
 		farm.fx.fly_item(ItemDB.get_icon(id), from, farm.player, "+1 %s" % ItemDB.get_item_name(id))
 	Progress.bosses_beaten[floor_n] = GameTime.day
+	Progress.add_stat("boss_gifts_%d" % floor_n) # the quest sword came with them (MineElder)
 	Progress.note_found(gifts[0], 1)
 	var line := "Bạn đã hạ Chằn Tinh như Thạch Sanh năm xưa!" if m.kind == "chan_tinh" else \
 		"Bạn đã hạ %s!" % MineDB.MONSTERS[m.kind].name

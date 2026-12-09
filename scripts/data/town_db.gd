@@ -1,6 +1,6 @@
 class_name TownDB
 extends RefCounted
-## Villagers of Làng Bến Sông and the town's festival calendar (data only; friendship
+## Villagers of Xóm Trăng Non and the town's festival calendar (data only; friendship
 ## state lives in Progress, the people themselves in scenes/npc/villager.gd).
 
 const POINTS_PER_HEART := 250
@@ -152,11 +152,11 @@ const HEART_EVENTS := {
 	"ong_ba": {
 		3: [["", "Ông Ba đứng trước trại gà, tay cầm cuốn sổ cũ."], ["ong_ba", "Cháu lại đây. Đây là sổ ghi chép trang trại ven sông từ thời ông nội cháu."],
 			["ong_ba", "Ngày ấy cả làng sống nhờ mảnh đất đó. Ông mừng vì nó lại xanh tươi."]],
-		6: [["ong_ba", "Cháu này, làng họp và quyết định rồi: cháu là người của làng Bến Sông."],
+		6: [["ong_ba", "Cháu này, làng họp và quyết định rồi: cháu là người của xóm Trăng Non."],
 			["", "Ông Ba bắt tay bạn thật chặt. Bà Sáu đứng cạnh cười hiền."], ["ong_ba", "Có việc gì khó cứ tìm ông."],
-			["ong_ba", "Cầm lấy chiếc nón lá này. Người làng Bến Sông ai cũng có một chiếc."]],
+			["ong_ba", "Cầm lấy chiếc nón lá này. Người xóm Trăng Non ai cũng có một chiếc."]],
 		9: [["", "Chiều muộn, Ông Ba ngồi một mình bên đài phun nước."], ["ong_ba", "Ông già rồi. Làng cần người trẻ đứng ra lo việc chung."],
-			["ong_ba", "Ông muốn hỏi cháu: mai này cháu giúp ông giữ lấy làng Bến Sông nhé?"], ["", "Bạn gật đầu. Ông Ba cười, mắt rưng rưng."]]},
+			["ong_ba", "Ông muốn hỏi cháu: mai này cháu giúp ông giữ lấy xóm Trăng Non nhé?"], ["", "Bạn gật đầu. Ông Ba cười, mắt rưng rưng."]]},
 	"ba_sau": {
 		3: [["ba_sau", "Con ơi, bà có gói hạt giống cũ lắm, từ hồi bà còn con gái."], ["ba_sau", "Bà cất mãi không nỡ gieo. Giờ thấy con chăm vườn, bà yên tâm rồi."],
 			["", "Bà Sáu kể chuyện mùa màng ngày xưa tới tận trưa."]],
@@ -186,7 +186,7 @@ const HEART_EVENTS := {
 		6: [["anh_bay", "Ba anh cứ muốn anh đi câu với ổng, mà anh mê làm mộc hơn."], ["anh_bay", "Em chịu khó ngồi câu với ổng giùm anh nhé. Ổng vui lắm đó."],
 			["", "Anh Bảy đưa bạn một chiếc hộp gỗ nhỏ khắc hình con cá."]],
 		9: [["anh_bay", "Anh làm xong rồi nè: dãy ghế quanh đài phun nước, đủ cho cả làng."], ["anh_bay", "Cái ghế đầu tiên anh khắc tên em lên đó."],
-			["", "Trên lưng ghế có dòng chữ khắc nhỏ: \"Người bạn của làng Bến Sông\"."]]},
+			["", "Trên lưng ghế có dòng chữ khắc nhỏ: \"Người bạn của xóm Trăng Non\"."]]},
 	"be_na": {
 		3: [["be_na", "Anh chị ơi, em bắt được con bướm vàng nè! Ủa... nó bay mất rồi."], ["", "Bé Na chạy lon ton quanh đài phun nước."],
 			["be_na", "Mai anh chị dẫn em đi bắt bướm ở trang trại nha!"]],

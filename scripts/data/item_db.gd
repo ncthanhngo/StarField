@@ -63,6 +63,15 @@ const ITEMS := {
 	"bua_da_bang": {"name": "Búa đá băng", "type": TYPE_TOOL, "icon": 173, "weapon": "hammer", "damage": 20},
 	"bua_nham_thach": {"name": "Búa nham thạch", "type": TYPE_TOOL, "icon": 174, "weapon": "hammer", "damage": 34},
 	"kiem_thach_sanh": {"name": "Kiếm Thạch Sanh", "type": TYPE_TOOL, "icon": 168, "weapon": "sword", "damage": 45},
+	# Swords from Bác Tám's boss quests (MineDB.BOSS_REWARDS) and from the smith in Xóm Trăng Non
+	# (ShopDB.GATED): each a step above the forged sword of its stage (SWORD_TIERS).
+	"kiem_dong_den": {"name": "Kiếm đồng đen", "type": TYPE_TOOL, "icon": 199, "weapon": "sword", "damage": 10},
+	"kiem_bang_ngoc": {"name": "Kiếm băng ngọc", "type": TYPE_TOOL, "icon": 200, "weapon": "sword", "damage": 18},
+	"kiem_hoa_long": {"name": "Kiếm hỏa long", "type": TYPE_TOOL, "icon": 201, "weapon": "sword", "damage": 30},
+	"kiem_thep": {"name": "Kiếm thép", "type": TYPE_TOOL, "icon": 202, "weapon": "sword", "damage": 7, "price": 2500},
+	"kiem_lam": {"name": "Kiếm lam", "type": TYPE_TOOL, "icon": 203, "weapon": "sword", "damage": 15, "price": 8000},
+	"kiem_hac_thiet": {"name": "Kiếm hắc thiết", "type": TYPE_TOOL, "icon": 204, "weapon": "sword", "damage": 26,
+		"price": 18000},
 	# Armour (one worn) and rings (two worn): GameState.equipment, the Trang bị page.
 	"ao_da": {"name": "Áo da", "type": TYPE_TOOL, "icon": 175, "equip": "armor", "defense": 2, "price": 1000},
 	"ao_vay_dong": {"name": "Áo vảy đồng", "type": TYPE_TOOL, "icon": 176, "equip": "armor", "defense": 4},

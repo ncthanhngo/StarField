@@ -102,7 +102,7 @@ func _make_coop() -> void:
 
 ## Walk-in exits on the map edge where the "exit_*" markers sit, with a signpost.
 func _make_exits() -> void:
-	_exit("town", "Lối ra → Làng Bến Sông (đi tiếp về phía Đông)")
+	_exit("town", "Lối ra → Xóm Trăng Non (đi tiếp về phía Đông)")
 	_exit("forest", "Lối ra → Rừng Thông (đi tiếp về phía Tây)")
 
 

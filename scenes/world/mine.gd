@@ -11,7 +11,8 @@ extends Node
 ## chest (MineDB.CHEST_GIFTS the first time, then a little ore once a day) and a spring
 ## (+MineDB.SPRING_HEAL health once a day). Ice floors are slippery, lava burns, worn rings
 ## work here (glow, regeneration). Back on the farm, or the next morning, the mine starts
-## again at floor 1. On the first visit an old miner hands over a rusty sword (welcome).
+## again at floor 1. On the first visit Bác Tám, the old miner by the way in (MineElder), hands over a rusty
+## sword and later gives boss quests.
 
 const LADDER_TEX: Texture2D = preload("res://assets/sprites/mine_ladder.png")
 const LIFT_TEX: Texture2D = preload("res://assets/sprites/mine_lift.png")
@@ -28,6 +29,7 @@ const PLAYER_GLOW := 40.0
 var ladder: Node2D
 var ladder_area: Interactable
 var lift: Interactable
+var elder: MineElder # Bác Tám by the way in of the lobby
 var monsters: MineMonsters
 var floor_zone: MineFloor
 var _farm: Farm
@@ -72,6 +74,10 @@ func setup(farm: Farm) -> void:
 	lift = _area(post, "Thang máy mỏ", Vector2(20, 16))
 	lift.needs_interact = true
 	lift.interacted.connect(_open_lift)
+	elder = MineElder.new(cave)
+	farm.entities.add_child(elder)
+	elder.said.connect(func(who: String, text: String) -> void: farm.dialogue_requested.emit(who, text))
+	farm.day_cycle.add_glow(elder.position + Vector2(0, -10), 28.0, Color(1.0, 0.85, 0.6), 0.6, 0.0) # his miner's lamp
 	farm.resources.broken.connect(_on_broken)
 	_glow = farm.day_cycle.add_glow(Vector2.ZERO, PLAYER_GLOW, Color(1.0, 0.95, 0.7), 0.8, 0.0)
 	_glow.visible = false
@@ -127,18 +133,9 @@ func descend() -> void:
 	go_to_level(level() + 1)
 
 
-## Walking in from the farm: the first time, Bác Tám the old miner gives a rusty sword
-## (again next time if the bag is full).
+## Walking in from the farm: the first time, Bác Tám (MineElder) gives the rusty sword.
 func welcome() -> void:
-	if Progress.stats.get("sword_given", 0) > 0:
-		return
-	if GameState.add_item("kiem", 1) > 0:
-		_farm.dialogue_requested.emit("Bác Tám thợ mỏ", "Túi cháu đầy rồi. Lần sau vào đây bác đưa cho thứ này.")
-		return
-	Progress.add_stat("sword_given")
-	_farm.dialogue_requested.emit("Bác Tám thợ mỏ", "Mỏ này sâu cả trăm tầng: hang đất, hang băng, hang lửa rồi hang cổ, "
-		+ "cuối mỗi vùng có con quái lớn canh giữ. Cầm thanh kiếm rỉ này của bác mà phòng thân. Có quặng thì mang lên "
-		+ "Lò Rèn Đá Đỏ, chú Tư rèn lại cho sắc.")
+	elder.give_sword()
 
 
 ## Floor 1 again (walking in from the farm, overnight).

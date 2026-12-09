@@ -48,6 +48,12 @@ const ICONS := [
 	["buff_speed", "5cb83a", "e0f8c8"],
 	["buff_mining", "a08c80", "f2c230"],
 	["buff_luck", "f2c230", "fff4b0"],
+	["sword", "6a5040", "c89a6a"], # kiem_dong_den
+	["sword", "8ad0f0", "e8f8ff"], # kiem_bang_ngoc
+	["sword", "e04a2a", "f8c060"], # kiem_hoa_long
+	["sword", "a8b0c0", "eef2f8"], # kiem_thep
+	["sword", "4a7ab8", "b8d8f8"], # kiem_lam
+	["sword", "3a3a50", "8a8aa8"], # kiem_hac_thiet
 ]
 
 var g # the generator (tools/generate_art.gd)

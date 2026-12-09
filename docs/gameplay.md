@@ -11,6 +11,7 @@
 | K | Mở menu ở trang Kỹ năng |
 | 1–9 / lăn chuột / click ô | Chọn ô trên thanh công cụ |
 | Esc | Đóng bảng |
+| F11 / Alt+Enter | Bật/tắt toàn màn hình (nhớ cho lần sau). Màn hình lớn thấy được rộng hơn với cùng cỡ điểm ảnh, không kéo giãn, không viền đen; phòng nhỏ nằm giữa nền đen |
 
 Khi mở game: màn hình tiêu đề "Nông Trại Bến Sông" với **Chơi tiếp** (nếu có bản lưu, ghi mùa/ngày/năm và vàng) và **Chơi mới**. Chơi mới không xóa bản lưu cũ ngay; bản lưu chỉ bị ghi đè khi ngủ đêm đầu tiên.
 
@@ -30,7 +31,7 @@ Bố cục kiểu "trang trại trên cao nguyên ven biển": ba bậc đất n
   - Bên trái nhà là nhà kính; dưới nhà là vườn rào, khoảng 12×4 ô sát cổng đã dọn sẵn, phần còn lại phủ cỏ dại, đá nhỏ và cành khô. Giếng nước bên trái vườn.
   - Bên phải nhà là chuồng gà đỏ và bãi cỏ rào (chuồng đứng trên cạnh trên của bãi).
   - Suối Tây chảy từ thác xuống, có cầu gỗ; suối Đông đổ vào hồ cối xay nước. Cả hai câu cá được, mùa Đông đóng băng.
-  - Cửa hàng hạt giống ở phía Đông, cạnh đường chính. Đường chính đi tiếp tới mép Đông: lối ra **Làng Bến Sông**.
+  - Cửa hàng hạt giống ở phía Đông, cạnh đường chính. Đường chính đi tiếp tới mép Đông: lối ra **Xóm Trăng Non**.
   - Phía Tây là căn nhà gỗ của hàng xóm (chỉ để ngắm). Cuối lối Tây có tảng đá kẹt giữa bụi rậm chắn **lối ra Rừng Thông**: phải đập đá mới đi được.
   - Cây đa và cối xay gió ở góc Đông Nam bậc giữa.
   - 3 gốc cây lớn (2×2 ô) rải trên bậc giữa. Rìu thường không chặt nổi, cần Rìu đồng.
@@ -109,7 +110,7 @@ Bố cục kiểu "trang trại trên cao nguyên ven biển": ba bậc đất n
 Số liệu ở `scripts/data/mine_db.gd`; điều khiển ở `scenes/world/mine.gd`, hang sinh ngẫu nhiên ở `scripts/mine_generator.gd`, vẽ tầng ở `scenes/world/mine_floor.gd`.
 
 - **Bốn vùng:** Hang Đất (tầng 1–25), Hang Băng (26–50, sàn **băng** trơn trượt), Hang Lửa (51–75, ô **nham thạch** chạm vào mất 5 máu mỗi giây), Hang Cổ (76–100, cột đá cổ). Mỗi vùng có màu, quái và quặng riêng; xuống sâu trong một vùng thì phòng tối dần.
-- **Tầng 1** là căn hang cũ (sảnh mỏ): 12 cục đá mỗi sáng, thang máy, lối ra trang trại. **Tầng 2–100** là hang sinh mới **mỗi ngày** (cùng ngày cùng tầng thì giống nhau), luôn là một khoảng nối liền; đến nơi ở đầu thang dây.
+- **Tầng 1** là căn hang cũ (sảnh mỏ): 12 cục đá mỗi sáng, thang máy, lối ra trang trại, và **Bác Tám thợ mỏ** đứng bên phải lối vào (`scenes/npc/mine_elder.gd`). **Tầng 2–100** là hang sinh mới **mỗi ngày** (cùng ngày cùng tầng thì giống nhau), luôn là một khoảng nối liền; đến nơi ở đầu thang dây.
 - Mỗi hòn đá đập vỡ có cơ hội lộ ra **thang xuống** (hòn cuối cùng chắc chắn có). **Thang dây** ở chỗ đến (bấm X) leo về sảnh. Ra khỏi mỏ hoặc sang ngày mới thì mỏ quay về tầng 1.
 - **Thang máy** ở sảnh và mọi tầng chia hết cho 5: bảng chọn 20 điểm dừng (5, 10 … 100) và sảnh; tầng chưa tới bị mờ, tầng trùm viền đỏ (có dấu * khi đã hạ trùm).
 - **Tầng nghỉ** (5, 10, 15 … trừ tầng trùm): ít đá, tối đa 1 con quái, một **rương gỗ** và một **mạch nước**. Rương mở lần đầu có quà cố định (nhẫn, vũ khí, áo giáp, tim đá: `MineDB.CHEST_GIFTS`), những lần sau mỗi ngày một ít quặng của vùng và 1 đá quý. Mạch nước hồi 25 máu, mỗi ngày một lần ở mỗi tầng.
@@ -130,18 +131,24 @@ Từ tầng 2 mỗi tầng có `2 + tầng/6` con (tối đa 14; tầng nghỉ 1
 - **Lao tới:** đứng nhấp nháy đỏ 0,6 giây rồi lao thẳng; đâm vào vách thì choáng 1 giây. **Nhảy:** nghỉ rồi nhảy về phía bạn. **Bắn:** giữ khoảng cách, cứ 2,2 giây bắn một viên đạn chậm; đạn tan khi chạm vách hoặc sau 4 giây.
 - Rơi: vỏ bọ, cánh dơi, tơ nhện (40G), chất nhờn (35G), vảy rắn (90G), lân tinh, tinh chất ma (150G), quặng của vùng, đôi khi đá quý. Hạ một con: XP Khai khoáng (6 ở Hang Đất, thêm 3 mỗi vùng sâu hơn).
 
+### Bác Tám và nhiệm vụ diệt trùm
+
+- Lần đầu vào mỏ Bác Tám tặng **kiếm rỉ** (túi đầy thì lần sau đưa). Nói chuyện với bác (X) để nhận nhiệm vụ.
+- Nhiệm vụ lần lượt (`MineDB.QUESTS`): hạ trùm tầng 25 → 50 → 75 → 100. Lần thắng đầu, trùm rơi một **thanh kiếm tốt hơn**: kiếm đồng đen 10, kiếm băng ngọc 18, kiếm hỏa long 30, Kiếm Thạch Sanh 45. Quay lại báo bác để nhận tiền công (1000 / 2500 / 5000 / 10000G) và nhiệm vụ kế tiếp.
+- Bản lưu đã hạ trùm từ trước khi trùm rơi kiếm: báo bác thì bác đưa thanh kiếm đó.
+
 ### Trùm
 
 Tầng 25, 50, 75, 100 là hang trùm: trùm đứng giữa hang, thanh máu hiện trên đầu màn hình, **thang xuống chỉ hiện khi trùm đã gục** (tầng 100 không có). Mọi đòn của trùm đều báo trước (vùng sáng trên sàn ít nhất 0,6 giây), chỉ trúng nếu bạn còn đứng trong vùng đó khi đòn tới.
 
 | Tầng | Trùm | Máu | Đòn | Lần thắng đầu tiên |
 |---|---|---|---|---|
-| 25 | Chằn Tinh | 160 | giơ gậy 0,7 giây rồi đập: sóng chấn 26 trong 44 px | Nanh Chằn Tinh, Cung vàng, tim đá; thành tựu "Thạch Sanh" |
-| 50 | Thuồng Luồng Băng | 420 | hơi thở băng theo một đường thẳng (34); lặn xuống sàn (không đánh được) rồi trồi lên chỗ vòng tròn (32) | Vảy Thuồng Luồng, Giáp vảy băng, tim đá |
-| 75 | Hỏa Xà | 800 | 5 vũng lửa quanh bạn (40); cuộn mình rồi lao thẳng (44) | Nanh Hỏa Xà, Nhẫn hỏa xà, tim đá |
+| 25 | Chằn Tinh | 160 | giơ gậy 0,7 giây rồi đập: sóng chấn 26 trong 44 px | Nanh Chằn Tinh, Cung vàng, Kiếm đồng đen (10), tim đá; thành tựu "Thạch Sanh" |
+| 50 | Thuồng Luồng Băng | 420 | hơi thở băng theo một đường thẳng (34); lặn xuống sàn (không đánh được) rồi trồi lên chỗ vòng tròn (32) | Vảy Thuồng Luồng, Giáp vảy băng, Kiếm băng ngọc (18), tim đá |
+| 75 | Hỏa Xà | 800 | 5 vũng lửa quanh bạn (40); cuộn mình rồi lao thẳng (44) | Nanh Hỏa Xà, Nhẫn hỏa xà, Kiếm hỏa long (30), tim đá |
 | 100 | Hồ Tinh Chín Đuôi | 1400 | 9 quả cầu lửa tỏa ra (40); biến mất rồi hiện sau lưng bạn (50); dưới nửa máu gọi 2 bóng ma (một lần) | Ngọc hồ ly, Kiếm Thạch Sanh (45), tim đá; thành tựu "Đáy mỏ" |
 
-Phần thưởng lần đầu cần 3 ô trống trong túi; túi không đủ thì lần sau hạ lại vẫn nhận. Trùm hạ lại lần nữa chỉ rơi quặng và đá quý. Lưu lại tầng trùm đã hạ (`Progress.bosses_beaten`); bản lưu cũ đã có Nanh Chằn Tinh tính là đã hạ trùm tầng 25.
+Phần thưởng lần đầu cần đủ ô trống cho mọi món (4 ô ở tầng 25–75, 3 ô ở tầng 100); túi không đủ thì lần sau hạ lại vẫn nhận. Trùm hạ lại lần nữa chỉ rơi quặng và đá quý. Lưu lại tầng trùm đã hạ (`Progress.bosses_beaten`); bản lưu cũ đã có Nanh Chằn Tinh tính là đã hạ trùm tầng 25.
 
 ### Máu, trang bị, đồ ăn
 
@@ -155,7 +162,7 @@ Phần thưởng lần đầu cần 3 ô trống trong túi; túi không đủ t
 | Búa | ô trước mặt, hai ô bên nó và hai ô sát người | 0,7 giây | 3% | mạnh |
 | Cung vàng | con đầu tiên trong 5 ô thẳng phía trước, trừ 2 | 0,5 giây | 0 | ít |
 
-  Kiếm của Bác Tám (lần đầu vào mỏ) rèn ở Lò Rèn: rỉ 3 → đồng 5 (800G + 5 quặng đồng) → sắt 8 (2000G + 5 quặng sắt) → vàng 12 (5000G + 5 quặng vàng) → **tinh kim 22** (10000G + 5 tinh kim). Dao găm: đồng 4 (Lò Rèn 1200G từ khi xuống tầng 30, hoặc rương tầng 10), băng 11 (rương tầng 40), hỏa ngọc 20 (rương tầng 70). Búa: gỗ lim 9 (Lò Rèn 1500G từ tầng 30, hoặc rương tầng 15), đá băng 20 (tầng 45), nham thạch 34 (tầng 65). Rìu / cuốc chim vung trúng quái trừ 1.
+  Kiếm của Bác Tám (lần đầu vào mỏ) rèn ở Lò Rèn: rỉ 3 → đồng 5 (800G + 5 quặng đồng) → sắt 8 (2000G + 5 quặng sắt) → vàng 12 (5000G + 5 quặng vàng) → **tinh kim 22** (10000G + 5 tinh kim). Lò Rèn ở Xóm Trăng Non cũng **bán kiếm**, mỗi loại một chiếc: kiếm thép 7 (2500G, bán ngay từ đầu), kiếm lam 15 (8000G, từ tầng 40), kiếm hắc thiết 26 (18000G, từ tầng 70). Dao găm: đồng 4 (Lò Rèn 1200G từ khi xuống tầng 30, hoặc rương tầng 10), băng 11 (rương tầng 40), hỏa ngọc 20 (rương tầng 70). Búa: gỗ lim 9 (Lò Rèn 1500G từ tầng 30, hoặc rương tầng 15), đá băng 20 (tầng 45), nham thạch 34 (tầng 65). Rìu / cuốc chim vung trúng quái trừ 1.
 - **Trang bị** (menu E → **Trang bị**, hoặc cầm rồi bấm C): một ô giáp, hai ô nhẫn. Giáp trừ bớt mỗi đòn: áo da 2 (Lò Rèn 1000G từ tầng 10), áo vảy đồng 4 (rương tầng 20), giáp vảy băng 7 (trùm 50), giáp nham 10 (rương tầng 80), giáp tinh kim 14 (Lò Rèn rèn: 5000G + 10 tinh kim). Nhẫn: **đom đóm** (sáng quanh người trong mỏ, rương 5), **nam châm** (tự nhặt đồ hái lượm trong 2 ô, rương 30), **hồi sức** (+1 máu mỗi 3 giây không bị đánh, rương 35), **chiến binh** (+10% sát thương, rương 55), **hỏa xà** (hút 10% sát thương gây ra thành máu, trùm 75), **lục bảo** (đi nhanh hơn, chế tạo: 3 lục bảo + 2 quặng vàng).
 - **Đồ ăn** (menu → Chế tạo → **Món ăn**): hồi thể lực và máu, nhiều món có **hiệu ứng** tính theo giờ trong game (icon dưới đồng hồ, rê chuột xem còn bao lâu; ăn món cùng loại thì thay; đi ngủ là hết). Canh rau má (2 rau má + 1 cá cơm): +40 máu. Cá lóc nướng trui (cá lóc + tỏi): +80 máu, phòng thủ +2 trong 3 giờ. Lẩu cá linh (2 cá linh + cải bẹ): sức cuốc +1 trong 4 giờ. Gà nướng sả ớt (2 trứng + ớt + tỏi): tấn công +15% trong 3 giờ. Chè đậu xanh (2 đậu xanh + mía): tốc độ +1 trong 4 giờ. Cháo nấm linh chi (nấm linh chi + khoai lang): +150 máu. Gỏi cá thu may mắn (cá thu + dưa leo + hoa mai): may mắn (thêm mạch quặng) trong 5 giờ. **Cơm nắm muối mè** bán ở Tạp Hóa Bà Sáu (60G): +30 máu.
 - **Công cụ tinh kim** (bậc 5, Lò Rèn, cần bậc vàng trước): rìu, cuốc chim, cuốc, bình tưới, kiếm, mỗi món 10000G + 5 tinh kim (Chú Tư giảm 25% tiền khi đã trùng tu Lò Rèn). Mỗi nhát tính 5; cuốc tích đủ lực cuốc 9 ô; bình tưới tích đủ lực tưới vùng 3×3 phía trước.
@@ -332,16 +339,16 @@ Số liệu ở `WorldDB.RESOURCES`. Mỗi nhát tốn thể lực; dùng sai c�
 - **Thác nước** phía Bắc rừng (điểm nhấn): vách đá rêu, thác đổ xuống hồ. Rẽ khỏi lối mòn theo nhánh đường lên hồ. Hồ câu được cá rô, **cá bống suối** (40G) và **cá anh vũ** (huyền thoại, 260G), hai loại sau chỉ có ở đây. Biển chỉ đường ở đầu lối mòn.
 - Đi về mép Tây theo lối mòn để quay lại nông trại (cũng có xác nhận), xuất hiện ở cuối đường phía Đông.
 
-## Làng Bến Sông (thị trấn)
+## Xóm Trăng Non (thị trấn)
 
-- Đi theo lối đất phía Nam tới mép bản đồ: hiện hộp "Đi tới Làng Bến Sông?". Quay về: đi lên lối ở mép Bắc của làng (cũng có xác nhận), xuất hiện ở cuối lối phía Nam trang trại.
+- Đi theo lối đất phía Nam tới mép bản đồ: hiện hộp "Đi tới Xóm Trăng Non?". Quay về: đi lên lối ở mép Bắc của làng (cũng có xác nhận), xuất hiện ở cuối lối phía Nam trang trại.
 - Làng 48×26 ô: đường chính và đường sau nối nhau thành vòng, quảng trường lát đá ở giữa có đài phun nước, 4 ghế gỗ, bồn hoa, 4 cột đèn. Tối đến cửa sổ các tiệm và đèn đường sáng.
 - 5 cửa tiệm, cửa mở bằng chuột phải/E trong giờ mở cửa và dẫn vào bên trong tiệm (mua ở hộp tiền trên quầy); ngoài giờ thì báo đã đóng cửa kèm giờ mở. Danh sách hàng ở `scripts/data/shop_db.gd`.
 
 | Tiệm | Giờ mở | Bán |
 |---|---|---|
 | Tạp Hóa Bà Sáu | 9:00–17:00 | Hạt giống của mùa (7 loại mỗi mùa Xuân, Hạ, Thu), bánh mì, trà gừng |
-| Lò Rèn Đá Đỏ | 9:00–16:00 | Nâng cấp lần lượt từng bậc, quầy chỉ bày bậc kế tiếp của mỗi món: đồng (500G + 5 quặng đồng) → sắt (1500G + 5 quặng sắt) → vàng (4000G + 5 quặng vàng). Rìu, cuốc chim: mỗi nhát tính 2 / 3 / 4. Cuốc và bình tưới (bình chứa gấp 2 / 3 / 4 lần nước): **giữ phím dùng công cụ để gom lực**, mỗi 0,35 giây lên một nấc tới đúng bậc của công cụ (1 / 3 / 5 / 7 ô thẳng hàng phía trước, ô ngắm kéo dài theo), thả ra thì cuốc / tưới cả hàng. Bấm nhanh = 1 ô. Thể lực: thêm nửa mức cơ bản mỗi nấc (cuốc 10 / 15 / 20 / 25). Đứng yên khi đang gom. Rèn kiếm: đồng 800G + 5 quặng đồng, sắt 2000G + 5 quặng sắt, vàng 5000G + 5 quặng vàng (cần mang kiếm theo). Than 60G, quặng đồng 40G |
+| Lò Rèn Đá Đỏ | 9:00–16:00 | Nâng cấp lần lượt từng bậc, quầy chỉ bày bậc kế tiếp của mỗi món: đồng (500G + 5 quặng đồng) → sắt (1500G + 5 quặng sắt) → vàng (4000G + 5 quặng vàng). Rìu, cuốc chim: mỗi nhát tính 2 / 3 / 4. Cuốc và bình tưới (bình chứa gấp 2 / 3 / 4 lần nước): **giữ phím dùng công cụ để gom lực**, mỗi 0,35 giây lên một nấc tới đúng bậc của công cụ (1 / 3 / 5 / 7 ô thẳng hàng phía trước, ô ngắm kéo dài theo), thả ra thì cuốc / tưới cả hàng. Bấm nhanh = 1 ô. Thể lực: thêm nửa mức cơ bản mỗi nấc (cuốc 10 / 15 / 20 / 25). Đứng yên khi đang gom. Rèn kiếm: đồng 800G + 5 quặng đồng, sắt 2000G + 5 quặng sắt, vàng 5000G + 5 quặng vàng (cần mang kiếm theo). Bán kiếm thép 2500G, kiếm lam 8000G (từ tầng 40), kiếm hắc thiết 18000G (từ tầng 70), mỗi loại một chiếc. Than 60G, quặng đồng 40G |
 | Xưởng Mộc Gió Tây | 9:00–17:00 | Gỗ 10G, đá 10G, nhựa cây 15G |
 | Trại Gà Đồi Cỏ | 9:00–16:00 | Gà mái 400G (tối đa 4 con, mỗi ổ 1 con), xơ cỏ 5G |
 | Quán Cơm Ven Sông | 10:00–23:00 | Trà gừng 30G (+75 thể lực), bánh mì 60G (+150), cơm cá kho 150G (+350) |

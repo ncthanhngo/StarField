@@ -1676,6 +1676,17 @@ func _test_monsters(farm, gs) -> void:
 	farm.go_to("farm")
 	farm.go_to("cave")
 	check(gs.count_of("kiem") == 1, "only once")
+	var elder = farm.mine.elder
+	check(elder != null and farm.zones.cave.bounds.has_point(elder.position) and elder.area.prompt.contains("Bác Tám"),
+		"Bác Tám stands by the way in of the mine's lobby")
+	var heard: Array = []
+	var listen := func(who: String, text: String) -> void: heard.append([who, text])
+	elder.said.connect(listen)
+	elder.talk()
+	check(heard.size() == 1 and heard[0][1].contains("tầng 25") and gs.count_of("kiem") == 1
+		and pr.stats.get("mine_quest", 0) == 0, "talking to him: his first quest, the Chằn Tinh on floor 25")
+	elder.said.disconnect(listen)
+	farm.get_parent().get_node("HUD")._close_modal()
 	check(IDB.get_item_name("kiem") == "Kiếm rỉ" and IDB.weapon_damage("kiem") == 3
 		and IDB.weapon_damage("cung_vang") < IDB.weapon_damage("kiem"), "rusty sword hits for 3; the bow for less")
 	var mons = farm.mine.monsters
@@ -1754,8 +1765,8 @@ func _test_monsters(farm, gs) -> void:
 	var boss: Dictionary = mons.boss()
 	check(not boss.is_empty() and boss.kind == "chan_tinh" and mons.live.size() == 1 and not farm.mine.ladder.visible,
 		"the Chằn Tinh waits alone on floor 25; no ladder while it lives")
-	_make_room(gs, 3)
-	check(gs.slots.count(null) >= 3, "room in the bag for the rewards")
+	_make_room(gs, 4)
+	check(gs.slots.count(null) >= 4, "room in the bag for the rewards")
 	var bosses = mons.bosses
 	gs.heal(gs.max_health())
 	var at: Vector2 = farm.player.global_position
@@ -1781,6 +1792,18 @@ func _test_monsters(farm, gs) -> void:
 	check(not mons.live.has(boss) and gs.count_of("nanh_chan_tinh") == 1 and gs.count_of("cung_vang") == 1
 		and gs.count_of("tim_da") >= 1 and pr.boss_beaten(25) and pr.stats.kills_chan_tinh == kills_before + 1
 		and pr.unlocked.has("boss"), "beat it: its fang, the golden bow, a stone heart and the Thạch Sanh achievement")
+	check(gs.count_of("kiem_dong_den") == 1 and IDB.weapon_damage("kiem_dong_den") > IDB.SWORD_TIERS[2][2],
+		"the Chằn Tinh's den gives the bronze-black sword, above the iron sword")
+	var gold_before: int = gs.gold
+	heard.clear()
+	elder.said.connect(listen)
+	elder.talk()
+	check(pr.stats.get("mine_quest", 0) == 1 and gs.gold == gold_before + MDB.QUESTS[0].gold and heard[0][1].contains("tầng 50"),
+		"back to Bác Tám: paid for the Chằn Tinh, the next quest is floor 50")
+	elder.talk()
+	check(pr.stats.mine_quest == 1 and gs.gold == gold_before + MDB.QUESTS[0].gold, "paid only once")
+	elder.said.disconnect(listen)
+	farm.get_parent().get_node("HUD")._close_modal()
 	check(farm.mine.ladder.visible, "with the Chằn Tinh down, the ladder shows in its den")
 	check(pr.found.get("nanh_chan_tinh", 0) == 1, "the fang goes in the collection")
 	farm.mine.go_to_level(25)
@@ -2111,11 +2134,12 @@ func _test_mine_bosses(farm, gs) -> void:
 		"under the floor it can't be hit")
 	bosses.tick(boss, bosses.DIVE_TIME + bosses.EMERGE_WARN + 0.01, boss.spot)
 	check(not boss.hidden and boss.node.position == boss.spot and gs.health < gs.max_health(), "it bursts out where the ring was")
-	_make_room(gs, 3)
+	_make_room(gs, 4)
 	gs.heal(gs.max_health())
 	mons.hit_cells([Vector2i((boss.node.position / 16.0).floor())], 10000)
 	check(mons.boss().is_empty() and pr.boss_beaten(50) and gs.count_of("giap_vay_bang") == 1 and farm.mine.ladder.visible,
 		"beaten: ice-scale armour, a stone heart, and the ladder down")
+	check(gs.count_of("kiem_bang_ngoc") == 1, "and the ice-jade sword")
 	# Hỏa Xà, floor 75: fire pools round you; a dash.
 	farm.mine.go_to_level(75)
 	boss = mons.boss()
@@ -2132,9 +2156,10 @@ func _test_mine_bosses(farm, gs) -> void:
 	for i in 40:
 		bosses.tick(boss, 0.05, at)
 	check(boss.state == "", "the dash ends")
-	_make_room(gs, 3)
+	_make_room(gs, 4)
 	mons.hit_cells([Vector2i((boss.node.position / 16.0).floor())], 10000)
-	check(pr.boss_beaten(75) and gs.count_of("nhan_hoa_xa") == 1, "beaten: the Hỏa Xà ring")
+	check(pr.boss_beaten(75) and gs.count_of("nhan_hoa_xa") == 1 and gs.count_of("kiem_hoa_long") == 1,
+		"beaten: the Hỏa Xà ring and the fire-dragon sword")
 	# Hồ Tinh Chín Đuôi, floor 100: nine fireballs, a strike from behind, ghosts at half health.
 	farm.mine.go_to_level(100)
 	boss = mons.boss()
@@ -2160,6 +2185,27 @@ func _test_mine_bosses(farm, gs) -> void:
 		"beaten: Thạch Sanh's sword; no floor below 100")
 	check(pr.unlocked.has("boss_100") and pr.unlocked.has("mine_100"), "the bottom-floor achievements")
 	check(MDB.BOSS_REWARDS.size() == 4 and mons.bolts.size() >= 0, "four bosses")
+	# Each quest sword beats the one before it; the last is Thạch Sanh's.
+	var IDB = load("res://scripts/data/item_db.gd")
+	var last := 0
+	for q: Dictionary in MDB.QUESTS:
+		check(q.sword in MDB.BOSS_REWARDS[q.boss] and IDB.weapon_damage(q.sword) > last, "%s: a better sword" % q.sword)
+		last = IDB.weapon_damage(q.sword)
+	# Bác Tám pays the rest out in order; a boss beaten before quest swords dropped: he brings it.
+	var elder = farm.mine.elder
+	pr.stats.erase("boss_gifts_50")
+	gs.remove_item("kiem_bang_ngoc", 1)
+	_make_room(gs, 2)
+	var gold_before: int = gs.gold
+	var paid := 0
+	for i in range(pr.stats.get("mine_quest", 0), MDB.QUESTS.size()):
+		paid += MDB.QUESTS[i].gold
+		elder.talk()
+	check(pr.stats.mine_quest == MDB.QUESTS.size() and gs.gold == gold_before + paid and gs.count_of("kiem_bang_ngoc") == 1,
+		"every quest handed in and paid; the missing ice-jade sword comes from him")
+	elder.talk()
+	check(gs.gold == gold_before + paid and elder.quest().is_empty(), "no more quests after the fox")
+	farm.get_parent().get_node("HUD")._close_modal()
 	mons.clear()
 	gs.heal(gs.max_health())
 
@@ -2336,6 +2382,18 @@ func _test_tinh_kim(farm, gs) -> void:
 	check("ao_da" in SDB.stock_for("blacksmith", "spring") and SDB.buy_item("ao_da", 1) == ""
 		and not "ao_da" in SDB.stock_for("blacksmith", "spring") and SDB.buy_item("ao_da", 1) != "", "sold once")
 	check("com_nam" in SDB.stock_for("general", "spring"), "rice balls at the general store")
+	# Swords at the smith's in Xóm Trăng Non: the steel one from the start, better ones deeper.
+	pr.stats.mine_depth = 0
+	var stock: Array = SDB.stock_for("blacksmith", "spring")
+	check(("kiem_thep" in stock or pr.stats.get("bought_kiem_thep", 0) > 0) and not "kiem_lam" in stock
+		and not "kiem_hac_thiet" in stock, "the smith sells a steel sword from the start; better ones wait for depth")
+	pr.stats.mine_depth = 70
+	gs.add_gold(20000)
+	_make_room(gs, 1)
+	pr.stats.erase("bought_kiem_hac_thiet")
+	check("kiem_lam" in SDB.stock_for("blacksmith", "spring") and SDB.buy_item("kiem_hac_thiet", 1) == ""
+		and gs.count_of("kiem_hac_thiet") == 1 and not "kiem_hac_thiet" in SDB.stock_for("blacksmith", "spring"),
+		"at floor 70 the black-iron sword, sold once")
 	pr.stats.mine_depth = depth
 
 

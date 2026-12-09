@@ -1,6 +1,6 @@
 class_name TownArea
 extends Zone
-## Làng Bến Sông, the village south of the farm. Painted onto the farm's ground layer far
+## Xóm Trăng Non, the village south of the farm. Painted onto the farm's ground layer far
 ## off the map: a lane in from the north, a main street with three shops, a cobbled square
 ## with a fountain and benches, a second street with two more shops, a third street with
 ## the clinic, the school, the communal hall (đình) and two villagers' homes (BUILDINGS),

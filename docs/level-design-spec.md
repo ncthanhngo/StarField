@@ -127,7 +127,7 @@ cột 0         17     31  40  49  51  61     74   84 95
 | Cửa chuồng | Trong chuồng | bấm X | `(61,23)` |
 | Cửa hang | Mỏ tầng 1 | bấm X | `(84,12)` |
 | Mép Tây | Rừng Thông | đi vào vùng | hàng 26–27 |
-| Mép Đông | Làng Bến Sông | đi vào vùng | hàng 30–31 |
+| Mép Đông | Xóm Trăng Non | đi vào vùng | hàng 30–31 |
 | (Làng) lối Nam | Bến Đò → đò → Cồn | đi bộ, trả vàng | `ferry_area.gd` |
 
 Luật chuyển vùng:

@@ -18,7 +18,7 @@ const SHOPS := {
 			"upgrade_pickaxe_gold", "upgrade_hoe", "upgrade_hoe_iron", "upgrade_hoe_gold", "upgrade_can",
 			"upgrade_can_iron", "upgrade_can_gold", "upgrade_sword", "upgrade_sword_iron", "upgrade_sword_gold",
 			"upgrade_axe_tinh_kim", "upgrade_pickaxe_tinh_kim", "upgrade_hoe_tinh_kim", "upgrade_can_tinh_kim",
-			"upgrade_sword_tinh_kim", "ao_da", "dao_gam_dong", "bua_go_lim", "forge_giap_tinh_kim", "coal", "copper_ore"]},
+			"upgrade_sword_tinh_kim", "kiem_thep", "kiem_lam", "kiem_hac_thiet", "ao_da", "dao_gam_dong", "bua_go_lim", "forge_giap_tinh_kim", "coal", "copper_ore"]},
 	"carpenter": {"name": "Xưởng Mộc Gió Tây", "hours": [9, 17], "stock": ["wood", "stone", "sap"]},
 	"ranch": {"name": "Trại Gà Đồi Cỏ", "hours": [9, 16], "stock": ["hen", "fiber"]},
 	"diner": {"name": "Quán Cơm Ven Sông", "hours": [10, 23], "stock": ["ginger_tea", "bread", "fish_rice"]},
@@ -26,7 +26,8 @@ const SHOPS := {
 
 ## Items the smith only sells once the mine is reached this deep (Progress.stats.mine_depth),
 ## and only one of each ever (Progress.stats "bought_<id>").
-const GATED := {"ao_da": 10, "dao_gam_dong": 30, "bua_go_lim": 30}
+const GATED := {"ao_da": 10, "dao_gam_dong": 30, "bua_go_lim": 30, "kiem_thep": 0, "kiem_lam": 40,
+	"kiem_hac_thiet": 70}
 const TINH_KIM := {"price": 10000, "ore": 5, "ore_item": "tinh_kim_ore", "power": 5}
 
 ## Things sold once at a time that are not bag items.

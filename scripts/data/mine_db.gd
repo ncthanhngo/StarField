@@ -113,11 +113,29 @@ const MONSTERS := {
 ## What the first win over each boss gives (all at once, so it needs that many free slots;
 ## while the bag is too full, every later win offers it again). Tracked in Progress.bosses_beaten.
 const BOSS_REWARDS := {
-	25: ["nanh_chan_tinh", "cung_vang", "tim_da"],
-	50: ["vay_thuong_luong", "giap_vay_bang", "tim_da"],
-	75: ["nanh_hoa_xa", "nhan_hoa_xa", "tim_da"],
+	25: ["nanh_chan_tinh", "cung_vang", "kiem_dong_den", "tim_da"],
+	50: ["vay_thuong_luong", "giap_vay_bang", "kiem_bang_ngoc", "tim_da"],
+	75: ["nanh_hoa_xa", "nhan_hoa_xa", "kiem_hoa_long", "tim_da"],
 	100: ["ngoc_ho_ly", "kiem_thach_sanh", "tim_da"],
 }
+## Bác Tám's quests, one after another (Progress.stats "mine_quest" counts the ones handed in):
+## beat the boss of `boss`; its first win drops `sword` (in BOSS_REWARDS). Back at the lobby he
+## pays `gold` and gives the next one. ask: how he sets it, done: what he says when it is done.
+const QUESTS := [
+	{"boss": 25, "sword": "kiem_dong_den", "gold": 1000,
+		"ask": "Dưới tầng 25 có con Chằn Tinh, gậy nó đập đất rung cả mỏ. Hạ được nó thì trong hang nó có thanh kiếm đồng đen, tốt hơn kiếm rỉ nhiều.",
+		"done": "Hạ được Chằn Tinh thật rồi à? Giỏi lắm! Thanh kiếm đồng đen ấy cháu cứ giữ lấy."},
+	{"boss": 50, "sword": "kiem_bang_ngoc", "gold": 2500,
+		"ask": "Tầng 50, cuối Hang Băng, Thuồng Luồng Băng nằm dưới hồ đóng băng. Nó giữ thanh kiếm băng ngọc lạnh buốt, chém một nhát là quái run cả người.",
+		"done": "Thuồng Luồng cũng gục dưới tay cháu! Bác đi mỏ cả đời chưa thấy ai được như thế."},
+	{"boss": 75, "sword": "kiem_hoa_long", "gold": 5000,
+		"ask": "Tầng 75 trong Hang Lửa có con Hỏa Xà. Người xưa bảo nó nuốt thanh kiếm hỏa long của một hiệp sĩ. Cẩn thận lửa của nó.",
+		"done": "Kiếm hỏa long đây rồi! Lưỡi kiếm còn ấm. Cháu giữ cho kỹ."},
+	{"boss": 100, "sword": "kiem_thach_sanh", "gold": 10000,
+		"ask": "Tầng cuối cùng, tầng 100, là hang của Hồ Tinh Chín Đuôi. Thanh kiếm Thạch Sanh nằm trong hang nó. Chỉ người giỏi nhất mới mang được kiếm ra.",
+		"done": "Cháu đã cầm kiếm Thạch Sanh! Từ nay mỏ này yên rồi. Bác già rồi, có cháu là bác yên lòng."},
+]
+
 ## The wooden chest on a rest floor: the gift the first time it is opened (Progress.mine_chests);
 ## after that, and on rest floors without a gift, a handful of the region's ore and a gem once a day.
 const CHEST_GIFTS := {
