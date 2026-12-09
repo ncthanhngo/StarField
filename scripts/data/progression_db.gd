@@ -99,6 +99,49 @@ const SIDE_GOALS: Array[String] = [
 	"Tìm cổ vật: cuốc ô đất xáo, câu cá, mở rương ở mỏ",
 ]
 
+## The year-end vote for the village's model farm (Bình bầu nông hộ tiêu biểu): on the last
+## day of Winter from year AWARD_FROM_YEAR, every year until the farm gets all four rice ears.
+## Each part scores points × min(Progress.stat_value(stat) / goal, 1); the total (out of 100)
+## picks the ears by AWARD_EARS (lowest score for 1, 2, 3, 4 ears).
+const AWARD_FROM_YEAR := 2
+const AWARD_PARTS := [
+	{"name": "Tiền làm ra", "stat": "earned", "goal": 300000, "points": 20},
+	{"name": "Tay nghề", "stat": "skill_levels", "goal": 40, "points": 20},
+	{"name": "Bà con thân thiết (8 tim)", "stat": "friends_8", "goal": 6, "points": 15},
+	{"name": "Bộ sưu tập (cá, cổ vật)", "stat": "collection", "goal": 60, "points": 15},
+	{"name": "Nhà cửa, chuồng trại", "stat": "buildings", "goal": 5, "points": 10},
+	{"name": "Câu chuyện", "stat": "chapters_done", "goal": 8, "points": 20},
+]
+const AWARD_EARS: Array[int] = [0, 45, 65, 85]
+const AWARD_NAMES: Array[String] = ["", "Giấy khen một bông lúa", "Giấy khen hai bông lúa", "Giấy khen ba bông lúa",
+	"Bằng khen bốn bông lúa: Nông hộ tiêu biểu"]
+## Played on coming into town on the day of the vote ("%s": the certificate's name).
+const AWARD_LINES := [["", "Sân đình chật kín người. Ông Ba đứng trên bậc thềm, tay cầm tờ giấy đỏ."],
+	["ong_ba", "Năm nay làng bình bầu nông hộ tiêu biểu. Bà con đã bỏ phiếu xong rồi."],
+	["ong_ba", "Trang trại ven sông được: %s!"], ["", "Cả làng vỗ tay. Giấy khen sẽ được treo trong nhà bạn."]]
+const AWARD_MORE := ["ong_ba", "Năm sau cố thêm, làng chờ bông lúa thứ tư của cháu đấy."]
+
+## The story's ending: the first morning of year 3 (Tết), the village comes to the farm.
+const ENDING_DAY := 2 * 4 * 28 + 1
+const ENDING_LINES := [["", "Sáng mùng Một Tết. Ngoài ngõ có tiếng pháo, tiếng cười."],
+	["ong_ba", "Cháu ơi, cả làng tới xông đất đây!"],
+	["", "Ông Ba, Bà Sáu, Chú Tư, Cô Lan, Chị Mai… ai cũng mang theo chút quà Tết."],
+	["ba_sau", "Bánh chưng bà gói, con nếm thử coi có vừa không."],
+	["chi_mai", "Hai năm rồi đó em. Đồi bên này giờ xanh mướt."],
+	["ong_ba", "Hồi cháu mới về, ông lo lắm. Mảnh đất bỏ hoang, cỏ mọc ngang người."],
+	["ong_ba", "Giờ thì cả làng nhìn vào trang trại của cháu mà làm theo."],
+	["", "Mọi người ngồi quanh mâm cơm ngày Tết, tới tận chiều."],
+	["", "Câu chuyện hai năm bên sông đã trọn. Trang trại vẫn ở đây, mùa vẫn sẽ tới."]]
+
+
+## Which award `score` (0..100) earns: 1..4 rice ears.
+static func ears_for(score: int) -> int:
+	var ears := 1
+	for i in AWARD_EARS.size():
+		if score >= AWARD_EARS[i]:
+			ears = i + 1
+	return ears
+
 
 static func count() -> int:
 	return CHAPTERS.size()

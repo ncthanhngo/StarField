@@ -27,6 +27,9 @@ const LETTERS := {
 	"tools": {"day": 9, "from": "chu_tu",
 		"text": "Gốc cây lớn với tảng đá to thì rìu cuốc thường chịu thua. Gom quặng đồng trong hang rồi mang ra lò rèn, chú nâng cấp cho.",
 		"items": {}},
+	"thanks_y3": {"day": ProgressionDB.ENDING_DAY, "from": "ong_ba",
+		"text": "Cháu à, ông viết mấy dòng này thay lời cả làng. Hai năm qua, nhờ có cháu mà đình được trùng tu, chợ phiên lại họp, đường lên chùa đã thông. Ông bà cháu nơi chín suối chắc vui lắm. Chúc cháu năm mới mạnh khỏe, mùa nào cũng được mùa.",
+		"items": {"gold": 10000, "banh_chung": 3}},
 	"school": {"day": 12, "from": "co_hanh",
 		"text": "Chào bạn! Mình dạy ở lớp học làng. Bọn nhỏ hay hỏi về trang trại bên sông lắm. Hôm nào rảnh ghé chơi nhé.",
 		"items": {}},
@@ -41,6 +44,11 @@ static func letter(id: String) -> Dictionary:
 		var c := ProgressionDB.chapter(n)
 		return {"from": c.from, "items": {},
 			"text": "Chương %d: %s.\n%s\n(Xem việc cần làm trong menu, trang Nhiệm vụ.)" % [n, c.name, c.letter]}
+	if id.begins_with("award:"): # "award:<year>:<ears>", the morning of the year-end vote
+		var ears := int(id.get_slice(":", 2))
+		return {"from": "ong_ba", "items": {"gold": 2000 * ears},
+			"text": "Cháu à, hôm nay làng bình bầu nông hộ tiêu biểu năm %s. Trang trại của cháu được: %s. Có chút tiền thưởng của làng, cháu ghé đình chung vui nhé!" % [
+				id.get_slice(":", 1), ProgressionDB.AWARD_NAMES[ears]]}
 	if id.begins_with("fest:"):
 		var f: Dictionary = TownDB.festival(int(id.get_slice(":", 2)) + 1)
 		return {"from": "ong_ba", "items": {},

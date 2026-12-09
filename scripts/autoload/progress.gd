@@ -57,6 +57,8 @@ var orders_done: Dictionary = {} # "week:index" -> true, orders from the đình 
 ## The Sunday market: "stall" (slots on the player's stall), "bought" ("week:merchant" -> true),
 ## "last_day" (the last market day something sold).
 var market: Dictionary = {"stall": [], "bought": {}, "last_day": 0}
+var award_year := 0 # last year the village voted (ProgressionDB.AWARD_PARTS)
+var ending_day := 0 # day the year-3 Tết ending played (ProgressionDB.ENDING_LINES); 0: not yet
 var award := 0 # rice ears (1..4) of the best village certificate from the year-end vote; 0: none yet
 var blessed_day := 0 # day incense was lit at the islet shrine (rare fish that day); not saved
 var _rng := RandomNumberGenerator.new()
@@ -99,6 +101,8 @@ func reset() -> void:
 	buildings.clear()
 	animals.clear()
 	award = 0
+	award_year = 0
+	ending_day = 0
 	orders_done.clear()
 	market = {"stall": [], "bought": {}, "last_day": 0}
 	parcels.clear()
@@ -297,6 +301,7 @@ func deliver_mail(day: int) -> void:
 		mail_seen["dinh_thanks"] = true
 		mailbox.append("dinh_thanks")
 	_open_chapters(day)
+	_hold_vote(day)
 	for room: String in rooms_done:
 		if rooms_done[room] == day - 1:
 			GameState.notify("%s đã xong: %s" % [BundleDB.ROOMS[room].name, BundleDB.ROOMS[room].info])
@@ -394,6 +399,44 @@ func next_chapter() -> int:
 		if not chapter_open.has(n):
 			return n
 	return 0
+
+
+## The year-end vote's score: [[part name, points], ...] and the total last.
+func award_score() -> Array:
+	var out := []
+	var total := 0
+	for p: Dictionary in ProgressionDB.AWARD_PARTS:
+		var pts := int(p.points * minf(float(stat_value(p.stat)) / p.goal, 1.0))
+		out.append([p.name, pts])
+		total += pts
+	out.append(["Tổng", total])
+	return out
+
+
+## The last day of Winter (from year AWARD_FROM_YEAR, until four ears): the village votes,
+## the certificate goes up in the house, and Ông Ba writes with the prize.
+func _hold_vote(day: int) -> void:
+	var year := (day - 1) / (GameTime.DAYS_PER_SEASON * GameTime.SEASONS.size()) + 1
+	if day % (GameTime.DAYS_PER_SEASON * GameTime.SEASONS.size()) != 0 or year < ProgressionDB.AWARD_FROM_YEAR \
+			or award_year >= year or award >= 4:
+		return
+	var score: Array = award_score()
+	var ears := ProgressionDB.ears_for(score[-1][1])
+	award_year = year
+	award = maxi(award, ears)
+	mailbox.append("award:%d:%d" % [year, ears])
+	_check_achievements()
+
+
+## Whether the year-3 Tết ending is due on `day`.
+func ending_due(day: int) -> bool:
+	return day >= ProgressionDB.ENDING_DAY and ending_day == 0
+
+
+## The ending has played: remembered, and counted for "Hai năm bên sông".
+func finish_story(day: int) -> void:
+	ending_day = day
+	add_stat("ending")
 
 
 func story_done() -> bool:
@@ -624,6 +667,19 @@ func stat_value(stat: String) -> int:
 			return animals.get("duck", 0)
 		"artifacts_found":
 			return HeritageDB.ids().filter(func(id: String) -> bool: return found.get(id, 0) > 0).size()
+		"skill_levels":
+			var total := 0
+			for s: String in SkillDB.SKILL_ORDER:
+				total += level(s)
+			return total
+		"collection":
+			return fish_log.size() + heritage.size()
+		"buildings":
+			return buildings.size()
+		"award":
+			return award
+		"newcomer_friends":
+			return TownDB.NEWCOMERS.filter(func(v: String) -> bool: return hearts(v) >= 6).size()
 		"best_hearts":
 			var best := 0
 			for v: String in friendship:
@@ -671,6 +727,7 @@ func save_state() -> Dictionary:
 		"chapter_open": chapter_open.duplicate(), "chapter_done": chapter_done.duplicate(),
 		"chapter_given": chapter_given.duplicate(), "gift_week": gift_week.duplicate(true),
 		"heritage": heritage.duplicate(), "buildings": buildings.duplicate(), "animals": animals.duplicate(), "award": award,
+		"award_year": award_year, "ending_day": ending_day,
 		"orders_done": orders_done.duplicate(), "market": market.duplicate(true)}
 
 
@@ -707,6 +764,8 @@ func load_state(s: Dictionary) -> void:
 	buildings = s.get("buildings", {}).duplicate()
 	animals = s.get("animals", {}).duplicate()
 	award = s.get("award", 0)
+	award_year = s.get("award_year", 0)
+	ending_day = s.get("ending_day", 0)
 	orders_done = s.get("orders_done", {}).duplicate()
 	market = s.get("market", {"stall": [], "bought": {}, "last_day": 0}).duplicate(true)
 	# A save from the 20-floor mine: its Chằn Tinh (the fang marks the first win) counts as

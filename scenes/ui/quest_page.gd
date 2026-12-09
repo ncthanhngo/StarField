@@ -29,9 +29,14 @@ func open() -> void:
 	var n := Progress.current_chapter()
 	if n > 0:
 		_chapter(n)
+	elif Progress.story_done() and Progress.ending_day > 0:
+		_story.add_child(_label("Đã xong cốt truyện: hai năm bên sông. Trang trại vẫn là của bạn, cứ chơi tiếp!",
+			UiSkin.WOOD_DARK))
+		_award_lines()
 	elif Progress.story_done():
-		_story.add_child(_label("Đã xong cả %d chương. Cuối năm 2 làng sẽ bình bầu nông hộ tiêu biểu." %
+		_story.add_child(_label("Đã xong cả %d chương. Cuối Đông làng bình bầu nông hộ tiêu biểu, Tết năm 3 cả làng tới chơi." %
 			ProgressionDB.count(), UiSkin.WOOD_DARK))
+		_award_lines()
 	else:
 		var next := Progress.next_chapter()
 		var opens := maxi(ProgressionDB.season_start(next), GameTime.day + 1)
@@ -46,6 +51,18 @@ func open() -> void:
 			else "từ %s" % ProgressionDB.date_of(ProgressionDB.season_start(i)))
 		_side.add_child(_label("%s %d. %s (%s)" % ["●" if Progress.chapter_done.has(i) else "○", i, c.name, state],
 			UiSkin.WOOD_DARK if Progress.chapter_open.has(i) else DIM))
+
+
+## The certificate so far and how the farm would score in the year-end vote today.
+func _award_lines() -> void:
+	if Progress.award > 0:
+		_story.add_child(_label("Giấy khen: " + ProgressionDB.AWARD_NAMES[Progress.award], UiSkin.WOOD_DARK))
+	if Progress.award >= 4:
+		return
+	var parts: Array = Progress.award_score()
+	_story.add_child(_label("Điểm bình bầu nếu tính hôm nay (%d/100):" % parts[-1][1], DIM))
+	for p: Array in parts.slice(0, -1):
+		_story.add_child(_label("· %s: %d" % [p[0], p[1]], DIM))
 
 
 func _chapter(n: int) -> void:

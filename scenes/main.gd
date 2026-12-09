@@ -91,6 +91,8 @@ func _travel(target: String, ask: bool) -> void:
 func _do_travel(target: String) -> void:
 	GameState.ui_open = true
 	var from: String = farm.zone
+	if resume:
+		play_new_year()
 	await hud.fade(true)
 	farm.go_to(target)
 	await hud.fade(false)
@@ -98,7 +100,7 @@ func _do_travel(target: String) -> void:
 	if target != "farm" and target != "house" and not from.begins_with("shop_"):
 		hud.toast(WorldDB.zone_name(target))
 	if target == "town":
-		if not await play_inauguration():
+		if not await play_inauguration() and not await play_award():
 			await play_heart_event()
 
 
@@ -148,6 +150,43 @@ func _ask_sleep() -> void:
 ## out also costs a fee, and being knocked out in the mine some items (GameState.lose_items).
 func sleep(passed_out: bool) -> void:
 	if _sleeping:
+## The day of the year-end vote (Progress._hold_vote): the announcement at the đình, once,
+## on coming to town.
+func play_award() -> bool:
+	var key := "award_scene:%d" % GameTime.year()
+	if Progress.award_year != GameTime.year() or Progress.mail_seen.has(key) \
+			or GameTime.day % (GameTime.DAYS_PER_SEASON * GameTime.SEASONS.size()) != 0:
+		return false
+	Progress.mail_seen[key] = true
+	var was_paused := GameTime.paused
+	GameTime.paused = true
+	var lines: Array = ProgressionDB.AWARD_LINES.duplicate()
+	if Progress.award < 4:
+		lines.append(ProgressionDB.AWARD_MORE)
+	for line: Array in lines:
+		var who: String = TownDB.VILLAGERS[line[0]].name if line[0] != "" else ""
+		hud.say(who, line[1] % ProgressionDB.AWARD_NAMES[Progress.award] if "%s" in line[1] else line[1])
+		await hud.dialogue_closed
+	GameTime.paused = was_paused
+	return true
+
+
+## The first morning of year 3: the village comes for Tết and the story closes. Play goes on.
+func play_new_year() -> bool:
+	if not Progress.ending_due(GameTime.day):
+		return false
+	Progress.finish_story(GameTime.day)
+	var was_paused := GameTime.paused
+	GameTime.paused = true
+	for line: Array in ProgressionDB.ENDING_LINES:
+		var who: String = TownDB.VILLAGERS[line[0]].name if line[0] != "" else ""
+		hud.say(who, line[1])
+		await hud.dialogue_closed
+	GameTime.paused = was_paused
+	GameState.notify("Có thư cảm ơn của cả làng trong hộp thư. Trang trại vẫn chờ bạn, mùa vẫn sẽ tới.")
+	return true
+
+
 		return
 	_sleeping = true
 	if farm.fishing.is_active():
@@ -205,4 +244,5 @@ func _announce_day() -> void:
 	if bday != "":
 		news.append("Hôm nay là sinh nhật %s." % TownDB.VILLAGERS[bday].name)
 	if not news.is_empty():
+	await play_new_year()
 		GameState.notify(" ".join(news))

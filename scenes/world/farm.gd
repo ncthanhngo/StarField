@@ -252,6 +252,7 @@ func _process(delta: float) -> void:
 	if _mail_day != GameTime.day:
 		_mail_day = GameTime.day
 		Progress.deliver_mail(GameTime.day)
+		refresh_house() # the year-end vote may have hung a new certificate
 	map.mailbox_sprite.region_rect.position.x = 16 if not Progress.mailbox.is_empty() else 0
 	if _open_chest.x != -9999 and not GameState.ui_open:
 		placeables.set_open(_open_chest, false)

@@ -1,7 +1,7 @@
 extends SceneTree
 ## Headless test of the content that opens over the two years: the Nhà truyền thống (artifacts,
 ## dig spots, gifts), fruit trees and beehives, and the big barn with its cows and goats and
-## the coop's ducks, the processing machines, the house upgrades and cellar, the order board, the Sunday market, the newcomers and Chùa Núi. Each is gated on a story chapter (ProgressionDB).
+## the coop's ducks, the processing machines, the house upgrades and cellar, the order board, the Sunday market, the newcomers and Chùa Núi, the year-end vote and the ending. Each is gated on a story chapter (ProgressionDB).
 ## Run: $GODOT --headless --path . --script res://tests/year2_content_test.gd  (exit code = failures)
 ## Untyped on purpose: --script compiles before autoloads exist, so game class_names cannot be referenced statically.
 
@@ -562,6 +562,72 @@ func _run() -> void:
 	farm.go_to("forest")
 	check(farm.zone == "forest", "back down to the forest")
 	farm.go_to("farm")
+
+	print("[year-end vote and ending]")
+	var PDB = load("res://scripts/data/progression_db.gd")
+	var hud = main.get_node("HUD")
+	var year_days: int = 112
+	pr.award = 0
+	pr.award_year = 0
+	pr.mailbox.clear()
+	pr.deliver_mail(year_days)
+	check(pr.award_year == 0 and pr.award == 0, "no vote at the end of year 1")
+	pr.deliver_mail(2 * year_days)
+	check(pr.award_year == 2 and pr.award >= 1 and pr.award < 4, "the village votes on the last day of year 2 (%d ears)" % pr.award)
+	var letter_ok := false
+	for id in pr.mailbox:
+		letter_ok = letter_ok or str(id).begins_with("award:2:")
+	check(letter_ok, "Ông Ba writes with the result")
+	var ears_before: int = pr.award
+	pr.deliver_mail(2 * year_days)
+	check(pr.award_year == 2 and pr.mailbox.filter(func(i): return str(i).begins_with("award:")).size() == 1, "one vote a year")
+	check(PDB.ears_for(0) == 1 and PDB.ears_for(100) == 4, "scores map to one to four ears")
+	pr.stats["earned"] = 400000
+	for sk in ["farming", "fishing", "foraging", "mining"]:
+		pr.xp[sk] = 1000000
+	for n in range(1, 9):
+		pr.chapter_done[n] = 1
+	for v in ["ong_ba", "ba_sau", "chu_tu", "co_lan", "chi_mai", "thay_luc"]:
+		pr.friendship[v] = TDB.POINTS_PER_HEART * 8
+	for id in HDB.ids():
+		pr.heritage[id] = 1
+	for i in 20:
+		pr.fish_log["fish_%d" % i] = {}
+	for b in ["barn", "coop2", "house1", "house2", "house3"]:
+		pr.buildings[b] = 1
+	var score: Array = pr.award_score()
+	check(score[-1][1] >= 95, "a full farm scores near 100 (%d)" % score[-1][1])
+	pr.deliver_mail(3 * year_days)
+	check(pr.award == 4 and pr.award_year == 3, "below four ears it votes again the next year, and four come")
+	check(pr.unlocked.has("model_farm"), "achievement: Nông hộ tiêu biểu")
+	pr.deliver_mail(4 * year_days)
+	check(pr.award_year == 3, "no more votes after four ears")
+	check(pr.award >= ears_before, "the certificate never goes down")
+	farm.refresh_house()
+	gt.day = PDB.ENDING_DAY - 1
+	check(not pr.ending_due(gt.day), "no ending before Tết of year 3")
+	gt.day = PDB.ENDING_DAY
+	pr.ending_day = 0
+	var ended := [false]
+	var run_end := func() -> void:
+		ended[0] = await main.play_new_year()
+	run_end.call()
+	var end_lines := 0
+	for i in 40:
+		await frames(1)
+		if hud._modal == hud._dialogue:
+			end_lines += 1
+			hud._close_modal()
+	check(ended[0] and end_lines == PDB.ENDING_LINES.size(), "the village comes for Tết (%d lines)" % end_lines)
+	check(pr.ending_day == PDB.ENDING_DAY and pr.unlocked.has("two_years"), "achievement: Hai năm bên sông")
+	check(not await main.play_new_year(), "the ending plays once")
+	pr.deliver_mail(gt.day)
+	check("thanks_y3" in pr.mailbox, "the village's thank-you letter")
+	var saved_p: Dictionary = pr.save_state()
+	pr.load_state(saved_p)
+	check(pr.ending_day == PDB.ENDING_DAY and pr.award == 4 and pr.award_year == 3, "the vote and the ending survive a save")
+	gs.add_gold(1)
+	check(not gt.paused, "play goes on after the ending")
 
 	print("RESULT: %s (%d failures)" % ["PASS" if fails == 0 else "FAIL", fails])
 	quit(fails)
