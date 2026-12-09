@@ -1,7 +1,7 @@
 extends SceneTree
 ## Headless test of the content that opens over the two years: the Nhà truyền thống (artifacts,
 ## dig spots, gifts), fruit trees and beehives, and the big barn with its cows and goats and
-## the coop's ducks, the processing machines, the house upgrades and cellar. Each is gated on a story chapter (ProgressionDB).
+## the coop's ducks, the processing machines, the house upgrades and cellar, the order board, the Sunday market. Each is gated on a story chapter (ProgressionDB).
 ## Run: $GODOT --headless --path . --script res://tests/year2_content_test.gd  (exit code = failures)
 ## Untyped on purpose: --script compiles before autoloads exist, so game class_names cannot be referenced statically.
 
@@ -316,6 +316,80 @@ func _run() -> void:
 	pr.load_state(ps)
 	check(pr.house_level() == 3 and pr.award == 2, "upgrades and award survive a save")
 	farm.go_to("farm")
+
+	print("[order board]")
+	var ODB2 = load("res://scripts/data/order_db.gd")
+	var TDB = load("res://scripts/data/town_db.gd")
+	pr.reset()
+	gt.day = 8
+	var week: int = ODB2.week_of(gt.day)
+	var list: Array = ODB2.orders(week)
+	check(list.size() == ODB2.PER_WEEK, "three orders a week")
+	check(list[0].villager != list[1].villager and list[1].villager != list[2].villager, "from three different villagers")
+	check(str(ODB2.orders(week)) == str(list), "the same orders all week (fixed seed)")
+	check(str(ODB2.orders(week + 1)) != str(list), "new ones next Monday")
+	var o: Dictionary = list[0]
+	check(pr.deliver_order(0) != "", "nothing to bring: not done")
+	gs.add_item(o.item, o.count, o.q)
+	var g0: int = gs.gold
+	var f0: int = pr.friendship.get(o.villager, 0)
+	check(pr.deliver_order(0) == "" and gs.count_of(o.item) == 0, "bringing the items in completes it")
+	check(gs.gold == g0 + o.gold and pr.friendship.get(o.villager, 0) > f0, "gold and friendship")
+	check(pr.deliver_order(0) != "" and pr.stat_value("orders_done") == 1, "an order is done once")
+	var opts := []
+	farm.choice_requested.connect(func(_t: String, _x: String, options: Array, _d: Callable) -> void: opts.append(options), CONNECT_ONE_SHOT)
+	farm.services.dinh()
+	check(opts.size() == 1 and not opts[0].any(func(x): return x[0] == "orders"), "no board on the đình before chapter 1")
+	pr.chapter_done[1] = 1
+	farm.choice_requested.connect(func(_t: String, _x: String, options: Array, _d: Callable) -> void: opts.append(options), CONNECT_ONE_SHOT)
+	farm.services.dinh()
+	check(opts.size() == 2 and opts[1].any(func(x): return x[0] == "orders"), "the đình shows the board after")
+
+	print("[sunday market]")
+	var MKT = load("res://scripts/data/market_db.gd")
+	var market = farm.market
+	gt.day = 7
+	check(ODB2.weekday(7) == 6 and not MKT.is_market_day(7), "no market before chapter 4, even on Sunday")
+	pr.chapter_done[4] = 1
+	market.refresh()
+	check(MKT.is_market_day(7) and not MKT.is_market_day(8), "Sundays only")
+	check(market._nodes[0].visible and not MKT.is_open(7, 7.5) and MKT.is_open(7, 9.0) and not MKT.is_open(7, 14.0), "the stall is up, open 8 to 14")
+	gs.slots[gs.selected] = {"id": "tomato", "count": 4, "q": 0}
+	check(market.put_selected() and pr.market.stall.size() == 1 and gs.slots[gs.selected] == null, "the held stack goes on the stall")
+	for id in ["stone", "wood", "fiber", "coal", "sap", "copper_ore"]:
+		gs.slots[gs.selected] = {"id": id, "count": 1, "q": 0}
+		market.put_selected()
+	check(pr.market.stall.size() == MKT.STALL_SLOTS, "six stacks at most")
+	var g1: int = gs.gold
+	var made: int = market.sell_one()
+	check(made > 0 and gs.gold == g1 + made, "a villager buys one thing")
+	check(pr.stat_value("market_days") == 1 and pr.stat_value("market_sales") == 1, "the first sale counts the market day")
+	market.sell_one()
+	check(pr.stat_value("market_days") == 1, "once per Sunday")
+	check(MKT.sale_price("ba_sau", "strawberry", 0) > MKT.sale_price("ong_ba", "strawberry", 0), "what they love sells dearer")
+	market.take_all()
+	check(pr.market.stall.is_empty(), "the rest comes back to the bag")
+	var wares: Array = MKT.wares(ODB2.week_of(7))
+	check(wares.size() == 2, "two merchants, one ware each")
+	gs.gold = 100000
+	check(market.buy(0) == "" and gs.count_of(wares[0][1]) >= 1, "buying from a merchant")
+	check(market.buy(0) != "", "each ware once a week")
+	var mstate: Dictionary = pr.save_state()
+	pr.reset()
+	pr.load_state(mstate)
+	check(pr.market.bought.size() == 1 and pr.stat_value("market_days") == 1, "the market survives a save")
+
+	print("[festivals, year 2]")
+	check(TDB.festival(1).reward[0] == "banh_chung" and TDB.festival(113).reward[0] == "mut_tet", "Tết gives other gifts in year 2")
+	check(TDB.festival(57 + 14).game == "riddles" and TDB.festival(113 + 56 + 14).prize_gold > TDB.festival(57 + 14).prize_gold,
+		"same games, other prizes")
+	check(TDB.riddles(2) != TDB.riddles(1) and TDB.riddles(2).size() == TDB.riddles(1).size(), "new lantern riddles")
+	var prizes_ok := true
+	for f: Dictionary in TDB.FESTIVALS:
+		var later: Dictionary = TDB.festival(113 + GameTime.SEASONS.find(f.season) * 28 + f.day - 1)
+		prizes_ok = prizes_ok and DB.get_item(later.reward[0]).size() > 0 and (not later.has("prize") or DB.get_item(later.prize[0]).size() > 0)
+	check(prizes_ok, "every later gift and prize is a real item")
+	gt.day = 1
 
 	print("[big barn]")
 	var WDB = load("res://scripts/data/world_db.gd")

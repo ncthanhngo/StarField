@@ -76,6 +76,7 @@ var social := Social.new(self)
 var games: FestivalGames
 var placeables: Placeables
 var machines: Machines
+var market: Market
 var digs: DigSpots
 var orchard: Orchard
 var barn: BarnInterior
@@ -851,6 +852,10 @@ func _build_zones() -> void:
 		zones[z.zone_id] = z
 		add_child(z)
 		move_child(z, entities.get_index())
+	market = Market.new()
+	market.name = "Market"
+	add_child(market)
+	market.setup(self)
 	interior.stove.interacted.connect(func() -> void: menu_requested.emit("craft"))
 	interior.altar.interacted.connect(light_incense)
 	interior.trapdoor.interacted.connect(func() -> void: travel_requested.emit("cellar", false))

@@ -90,6 +90,7 @@ const ICONS := [
 	["flan", "f2c860", "8a4a20"], # banh_flan
 	["bowl", "e8d8a8", "c8a868"], # che_nhan
 	["salad", "f4f4f0", "f08a7a"], # goi_buoi
+	["jam_tray", "c44a3a", "f2c230"], # mut_tet
 ]
 
 var g # the generator (tools/generate_art.gd)
@@ -473,6 +474,11 @@ func draw(c: Image, i: int) -> void:
 			g._ellipse(c, 8, 9, 4.5, 2.5, b)
 			for p: Vector2i in [Vector2i(6, 8), Vector2i(10, 9), Vector2i(8, 10)]:
 				g._px(c, p.x, p.y, P.LEAF)
+		"jam_tray": # a round red lacquer tray of candied fruit
+			g._disc(c, 8, 9, 6.5, a)
+			g._disc(c, 8, 9, 5, b.darkened(0.5))
+			for p: Vector2i in [Vector2i(6, 7), Vector2i(10, 7), Vector2i(8, 11), Vector2i(5, 10), Vector2i(11, 10)]:
+				g._disc(c, p.x, p.y, 1.3, b if (p.x + p.y) % 2 else Color("f4f0e0"))
 		"feather":
 			g._line(c, 4, 13, 11, 3, P.STONE)
 			for k in 7:

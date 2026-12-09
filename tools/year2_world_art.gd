@@ -8,7 +8,9 @@ extends RefCounted
 ## - cow.png, goat.png (2 frames of 32x32), duck.png (2 frames of 16x16);
 ## - cellar_inside.png: the house's cellar (CellarInterior), 192x144, stairs up in the back wall;
 ## - house_props.png: 32x32 frames for the upgraded house: kitchen stove, altar, cellar trapdoor,
-##   then the village certificate with one to four rice ears (frames 3..6).
+##   then the village certificate with one to four rice ears (frames 3..6);
+## - market_stall.png: 2 frames of 32x32 for the Sunday market (Market): the player's stall
+##   with baskets, the merchants' stall with cloth bolts under a blue awning.
 
 const P := preload("res://tools/art_palette.gd")
 ## Fruit colour per tree, in OrchardDB.TREES order (vải, nhãn, xoài, bưởi, hồng, quất), and
@@ -38,6 +40,7 @@ func make_all() -> void:
 	w._save(_duck(), "duck.png")
 	w._save(_cellar_inside(), "cellar_inside.png")
 	w._save(_house_props(), "house_props.png")
+	w._save(_market_stall(), "market_stall.png")
 
 
 # --- fruit trees ---------------------------------------------------------------
@@ -260,6 +263,30 @@ func _house_props() -> Image:
 			var x := ox + 10 + k * 3
 			g._line(img, x, 24, x + 1, 13, Color("8a6a20"))
 			g._ellipse(img, x + 1, 14, 1, 2, Color("f2c230"))
+	return img
+
+
+func _market_stall() -> Image:
+	var img: Image = w._img(64, 32)
+	for f in 2:
+		var ox := f * 32
+		var awning: Color = Color("e8c860") if f == 0 else Color("4a8ad0")
+		for x in [ox + 3, ox + 27]:
+			g._rect(img, x, 6, 2, 24, P.WOOD_DARK)
+		for x in range(ox + 1, ox + 31, 4):
+			g._rect(img, x, 2, 4, 6, awning if (x / 4) % 2 == 0 else awning.lightened(0.35))
+		g._rect(img, ox + 1, 8, 30, 1, awning.darkened(0.3))
+		g._rect(img, ox + 2, 18, 28, 8, P.WOOD)
+		g._rect(img, ox + 2, 18, 28, 2, P.WOOD.lightened(0.2))
+		if f == 0: # baskets of produce
+			for k in 3:
+				var bx := ox + 5 + k * 8
+				g._ellipse(img, bx + 3, 17, 4, 2.5, Color("c8a040"))
+				g._ellipse(img, bx + 3, 15, 3, 1.5, [Color("d83a48"), Color("8cc96a"), Color("f08030")][k])
+		else: # rolls of cloth and a jar
+			for k in 3:
+				g._rect(img, ox + 5 + k * 6, 12, 5, 6, [Color("c44a3a"), Color("f2c230"), Color("5cb83a")][k])
+			g._ellipse(img, ox + 25, 15, 3, 3, Color("8a5a34"))
 	return img
 
 

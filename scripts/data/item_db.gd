@@ -416,6 +416,7 @@ const ITEMS := {
 		"buff": ["luck", 1, 600]},
 	"goi_buoi": {"name": "Gỏi bưởi", "type": TYPE_FOOD, "icon": 285, "sell": 420, "energy": 320,
 		"buff": ["mining", 2, 300]},
+	"mut_tet": {"name": "Mứt Tết", "type": TYPE_FOOD, "icon": 286, "sell": 90, "energy": 150}, # Tết gift from year 2
 }
 
 ## days: watered days from seed to ripe. regrow: days to ripen again after harvest (0 = single harvest).

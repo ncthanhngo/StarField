@@ -212,7 +212,7 @@ func _ask_riddle(index: int) -> void:
 	if riddles_done.has(index):
 		_farm.dialogue_requested.emit("Lồng đèn", "Câu đố này cháu giải rồi. Tìm lồng đèn khác nhé!")
 		return
-	var r: Array = TownDB.RIDDLES[index]
+	var r: Array = TownDB.riddles(GameTime.year())[index]
 	var options: Array = []
 	for i in r[1].size():
 		options.append([str(i), r[1][i], ""])
@@ -222,13 +222,13 @@ func _ask_riddle(index: int) -> void:
 
 
 func answer_riddle(index: int, answer: int) -> void:
-	var r: Array = TownDB.RIDDLES[index]
+	var r: Array = TownDB.riddles(GameTime.year())[index]
 	var right: bool = answer == r[2]
 	riddles_done[index] = right
 	Sfx.play("coin" if right else "error")
 	var text := "Đúng rồi!" if right else "Chưa đúng. Đáp án là: %s." % r[1][r[2]]
 	var correct := riddles_done.values().count(true)
-	if riddles_done.size() == TownDB.RIDDLES.size():
+	if riddles_done.size() == TownDB.riddles(GameTime.year()).size():
 		var fest := festival()
 		text += " Cháu giải đúng %d/%d câu." % [correct, riddles_done.size()]
 		if correct >= fest.goal:

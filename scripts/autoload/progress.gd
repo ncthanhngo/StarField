@@ -53,6 +53,10 @@ var heritage: Dictionary = {}
 ## each stands ShopDB.BUILD_DAYS later. Animals bought for them: "cow" / "goat" / "duck" -> count.
 var buildings: Dictionary = {}
 var animals: Dictionary = {}
+var orders_done: Dictionary = {} # "week:index" -> true, orders from the đình board brought in
+## The Sunday market: "stall" (slots on the player's stall), "bought" ("week:merchant" -> true),
+## "last_day" (the last market day something sold).
+var market: Dictionary = {"stall": [], "bought": {}, "last_day": 0}
 var award := 0 # rice ears (1..4) of the best village certificate from the year-end vote; 0: none yet
 var blessed_day := 0 # day incense was lit at the islet shrine (rare fish that day); not saved
 var _rng := RandomNumberGenerator.new()
@@ -95,6 +99,8 @@ func reset() -> void:
 	buildings.clear()
 	animals.clear()
 	award = 0
+	orders_done.clear()
+	market = {"stall": [], "bought": {}, "last_day": 0}
 	parcels.clear()
 	blessed_day = 0
 	_rng.randomize()
@@ -480,6 +486,31 @@ func note_fish(id: String, size_cm: int, q := 0) -> void:
 # --- farm buildings ------------------------------------------------------------------
 
 ## True once building `id` stands (its BUILD_DAYS after ordering are over).
+## Brings in order `i` of this week's board (OrderDB): the items at that quality or better
+## leave the bag, gold and friendship come. Returns "" or why not.
+func deliver_order(i: int) -> String:
+	var week := OrderDB.week_of(GameTime.day)
+	var o: Dictionary = OrderDB.orders(week)[i]
+	if orders_done.has("%d:%d" % [week, i]):
+		return "Đơn này đã xong."
+	var have := 0
+	for q in range(o.q, ItemDB.QUALITY_NAMES.size()):
+		have += GameState.count_of(o.item, q)
+	if have < o.count:
+		return "Chưa đủ: cần %d, trong túi có %d." % [o.count, have]
+	var left: int = o.count
+	for q in range(o.q, ItemDB.QUALITY_NAMES.size()):
+		var n := mini(left, GameState.count_of(o.item, q))
+		GameState.remove_item(o.item, n, q)
+		left -= n
+	orders_done["%d:%d" % [week, i]] = true
+	GameState.add_gold(o.gold)
+	add_friendship(o.villager, OrderDB.ORDER_FRIENDSHIP)
+	add_stat("orders_done")
+	check_achievements()
+	return ""
+
+
 ## The house's upgrades standing: 0 as bought, 1 kitchen, 2 cellar and altar, 3 tiled house.
 func house_level() -> int:
 	return 3 if built("house3") else 2 if built("house2") else 1 if built("house1") else 0
@@ -625,7 +656,8 @@ func save_state() -> Dictionary:
 		"chest_days": chest_days.duplicate(), "rest_springs_used": rest_springs_used.duplicate(),
 		"chapter_open": chapter_open.duplicate(), "chapter_done": chapter_done.duplicate(),
 		"chapter_given": chapter_given.duplicate(), "gift_week": gift_week.duplicate(true),
-		"heritage": heritage.duplicate(), "buildings": buildings.duplicate(), "animals": animals.duplicate(), "award": award}
+		"heritage": heritage.duplicate(), "buildings": buildings.duplicate(), "animals": animals.duplicate(), "award": award,
+		"orders_done": orders_done.duplicate(), "market": market.duplicate(true)}
 
 
 func load_state(s: Dictionary) -> void:
@@ -661,6 +693,8 @@ func load_state(s: Dictionary) -> void:
 	buildings = s.get("buildings", {}).duplicate()
 	animals = s.get("animals", {}).duplicate()
 	award = s.get("award", 0)
+	orders_done = s.get("orders_done", {}).duplicate()
+	market = s.get("market", {"stall": [], "bought": {}, "last_day": 0}).duplicate(true)
 	# A save from the 20-floor mine: its Chằn Tinh (the fang marks the first win) counts as
 	# the floor-25 boss beaten.
 	if found.get("nanh_chan_tinh", 0) > 0 and not bosses_beaten.has(25):

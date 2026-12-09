@@ -27,6 +27,8 @@ func use(id: String) -> void:
 ## story chapter asks for it) handing over things for the village's work.
 func dinh() -> void:
 	var options := [["board", "Xem bảng tin", ""], ["book", "Sổ công đức", ""]]
+	if Progress.chapter_done.has(OrderDB.OPEN_CHAPTER):
+		options.append(["orders", "Bảng đơn hàng", ""])
 	if not Progress.pending_gives().is_empty():
 		options.append(["give", "Góp việc làng", ""])
 	if Progress.heritage_open():
@@ -41,7 +43,28 @@ func dinh() -> void:
 			elif k == "give":
 				give_chapter_items()
 			elif k == "heritage":
-				give_artifacts())
+				give_artifacts()
+			elif k == "orders":
+				order_board())
+
+
+## This week's orders: bring one in, or read who needs what.
+func order_board() -> void:
+	var week := OrderDB.week_of(GameTime.day)
+	var options := []
+	var list: Array = OrderDB.orders(week)
+	for i in list.size():
+		var done := Progress.orders_done.has("%d:%d" % [week, i])
+		options.append(["" if done else str(i), "%s — %dG%s" % [OrderDB.text(list[i]), list[i].gold, " (xong)" if done else ""], ""])
+	options.append(["", "Thôi", ""])
+	farm.choice_requested.emit("Bảng đơn hàng", "Mỗi Thứ Hai có đơn mới, hạn tới Chủ nhật. Chọn đơn để giao đồ.", options,
+		func(k: String) -> void:
+			if k == "":
+				return
+			var why := Progress.deliver_order(int(k))
+			Sfx.play("coin" if why == "" else "error")
+			farm.dialogue_requested.emit("Bảng đơn hàng", "Giao xong! %s cảm ơn bạn." % TownDB.VILLAGERS[list[int(k)].villager].name
+				if why == "" else why))
 
 
 ## Hands over what the chapter's "give" tasks need from the bag, and says what is still missing.

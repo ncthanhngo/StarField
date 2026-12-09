@@ -249,6 +249,17 @@ const FESTIVALS := [
 		"reward": ["ginger_tea", 5], "game": "carp", "goal": 3, "prize": ["fish_rice", 3]},
 ]
 
+## From year 2 the festivals keep their games but give other gifts and prizes (merged over
+## FESTIVALS by `festival`); the lantern riddles change too (RIDDLES_LATER).
+const FESTIVALS_LATER := {
+	"tet": {"reward": ["mut_tet", 3]},
+	"thanh_minh": {"reward": ["banh_troi", 3], "prize": ["cay_quat", 1]},
+	"doan_ngo": {"reward": ["vai", 5], "prize": ["cay_vai", 1]},
+	"vu_lan": {"reward": ["hoa_dang", 5], "prize": ["che_nhan", 2]},
+	"trung_thu": {"reward": ["banh_trung_thu", 2], "prize_gold": 1500},
+	"ong_tao": {"reward": ["ginger_tea", 5], "prize": ["ca_kho_to", 3]},
+}
+
 ## Tết: lucky money from a villager the first time you greet them that day.
 const LUCKY_MONEY := 50
 const LUCKY_MONEY_PER_HEART := 25
@@ -264,6 +275,20 @@ const RIDDLES := [
 	["Tròn tròn nhân ngọt trong lòng, mỗi năm chỉ đến khi trăng rằm tháng Tám. Là bánh gì?",
 		["Bánh chưng", "Bánh trung thu", "Bánh trôi"], 1],
 ]
+
+
+## From year 2: [riddle, [answers], index of the right one].
+const RIDDLES_LATER := [
+	["Mình tròn trùng trục, áo lục xanh lơ, ruột đỏ như son, hạt đen như nhánh. Là quả gì?", ["Quả dưa hấu", "Quả bí", "Quả bưởi"], 0],
+	["Không sơn mà đỏ, không gõ mà kêu, không khều mà rụng. Là gì?", ["Mặt trời", "Sấm sét", "Quả hồng"], 1],
+	["Con gì đầu dê mình ốc?", ["Con dê", "Con dế", "Con ốc"], 1],
+	["Cây gì không lá không hoa, sớm khuya bụi bám, nó là bạn ta?", ["Cây chổi", "Cây gậy", "Cây cột"], 0],
+	["Bánh gì vuông vức, xanh lá dong, nhân đậu thịt mỡ, Tết nào cũng mong?", ["Bánh tét", "Bánh chưng", "Bánh giầy"], 1],
+]
+
+
+static func riddles(year: int) -> Array:
+	return RIDDLES_LATER if year >= 2 else RIDDLES
 
 
 ## The scene at `hearts` with `villager` (lines as in HEART_EVENTS), or [].
@@ -334,6 +359,10 @@ static func festival(d: int) -> Dictionary:
 	var day_of_season := (d - 1) % GameTime.DAYS_PER_SEASON + 1
 	for f: Dictionary in FESTIVALS:
 		if f.season == season and f.day == day_of_season:
+			if (d - 1) / (GameTime.DAYS_PER_SEASON * GameTime.SEASONS.size()) >= 1:
+				var later := f.duplicate()
+				later.merge(FESTIVALS_LATER.get(f.id, {}), true)
+				return later
 			return f
 	return {}
 
