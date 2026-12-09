@@ -14,7 +14,9 @@ enum { CLEAR, WATER, SAND, PATH, ROCK, FALLS, STAIRS }
 const BANK := 10 # px of earth face under grass seen across water
 const SUNK := 8 # px of the bank's foot seen through the water under it
 const RIM := 5 # px of earth ledge round grass where it meets water at the sides or above
-const STONE := Vector2i(14, 9) # px of a boulder in cliffs and banks
+## Boulder rows in a cliff and a bank (width, height), top first; the last row repeats.
+const CLIFF_ROWS: Array = [Vector2i(22, 12), Vector2i(13, 8), Vector2i(9, 6)]
+const BANK_ROWS: Array = [Vector2i(13, 6), Vector2i(8, 5)]
 const CLIFF_ROUND := 4 # px from a cliff end that get its edge shading
 
 var L # the layout script (FarmLayout), loaded: --script cannot use class_name
@@ -234,39 +236,52 @@ func _rock_run(x: int, top: int, bottom: int) -> void:
 			img.set_pixel(x, yy, P.CLIFF[1] if _hash(yy, x) % 2 == 0 else P.CLIFF[3])
 
 
-## Rock of a cliff or bank: rounded boulders packed in staggered rows, each lit on its upper
-## left and shaded below, dark gaps between them, a little moss on the lower ones.
-func _rock_px(x: int, y: int, ry: int) -> Color:
+## Rock of a cliff or bank: rows of rounded boulders, big flat-topped ones along the top
+## and smaller cobbles below them (`rows`: width and height of a boulder in each row, the last
+## row repeating). Each is lit on its upper left and shaded below, with dark gaps between them
+## and moss on a few lower ones.
+func _rock_px(x: int, y: int, ry: int, rows: Array = CLIFF_ROWS) -> Color:
 	if ry < 0:
 		return P.CLIFF[4]
-	var row := floori(float(ry) / STONE.y)
+	var band := 0
+	var top := 0
+	while band < rows.size() - 1 and ry >= top + rows[band].y:
+		top += rows[band].y
+		band += 1
+	var size: Vector2i = rows[band]
+	if band == rows.size() - 1:
+		top += (ry - top) / size.y * size.y # the last row repeats
+	var sx := float(size.x)
+	var sy := float(size.y)
+	var shift := _hash(band, 7) % size.x
+	var col := floori(float(x + shift) / sx)
 	var best := 9.0
 	var second := 9.0
 	var lit := 0.0
 	var id := 0
-	for r in range(row - 1, row + 2):
-		var col := floori(float(x - posmod(r, 2) * STONE.x / 2) / STONE.x)
-		for c in range(col - 1, col + 2):
-			var hsh := _hash(c, r)
-			var cx := c * STONE.x + posmod(r, 2) * STONE.x / 2 + STONE.x / 2 + (hsh % 5) - 2
-			var cy := r * STONE.y + STONE.y / 2 + (hsh / 5 % 3) - 1
-			var dx := (x - cx) / (STONE.x * 0.62)
-			var dy := (ry - cy) / (STONE.y * 0.62)
-			var d := sqrt(dx * dx + dy * dy)
-			if d < best:
-				second = best
-				best = d
-				lit = -dx * 0.5 - dy * 0.9
-				id = hsh
-			elif d < second:
-				second = d
-	if second - best < 0.22 or best > 1.15:
+	for c in range(col - 1, col + 2):
+		var hsh := _hash(c, band * 31 + top)
+		var cx := c * sx - shift + sx / 2.0 + float(hsh % 5 - 2)
+		var cy := top + sy / 2.0 + float(hsh / 5 % 3 - 1) * 0.5
+		var dx := (x - cx) / (sx * 0.56)
+		var dy := (ry - cy) / (sy * 0.52)
+		var d := sqrt(dx * dx + dy * dy)
+		if d < best:
+			second = best
+			best = d
+			lit = -dx * 0.45 - dy * 0.95
+			id = hsh
+		elif d < second:
+			second = d
+	if second - best < 0.16 or best > 1.0:
 		return P.CLIFF[0] # gap between boulders
-	var t := 2.2 + lit * 1.8 + (id % 3 - 1) * 0.35 - best * 0.5
+	var t := 2.0 + lit * 1.7 + (id % 3 - 1) * 0.3 - best * 0.4 - band * 0.25
 	var c: Color = P.CLIFF[clampi(roundi(t), 1, 4)]
-	if second - best < 0.36:
+	if second - best < 0.3 or best > 0.86:
 		c = c.lerp(P.CLIFF[0], 0.45) # rounded edge
-	if id % 4 == 0 and lit < -0.2:
+	if band == 0 and lit > 0.55 and best < 0.8:
+		c = P.CLIFF[4].lerp(P.RIM_LIGHT, 0.2) # sun on the top of a big boulder
+	if band > 0 and id % 4 == 0 and lit < -0.1:
 		c = c.lerp(P.GRASS[0], 0.3) # moss
 	return c
 
@@ -329,7 +344,7 @@ func _water_px(x: int, y: int, up: int, down: int, above: int) -> void:
 		# toward the waterline.
 		var c: Color = P.CLIFF[4].lerp(P.RIM_LIGHT, 0.3)
 		if up > 1:
-			c = _rock_px(x, y, up - 2).lerp(P.CLIFF[0], float(up) / BANK * 0.3)
+			c = _rock_px(x, y, up - 2, BANK_ROWS).lerp(P.CLIFF[0], float(up) / BANK * 0.3)
 		img.set_pixel(x, y, c)
 		if up == 1 and y > 0:
 			img.set_pixel(x, y - 1, P.GRASS_LIP)
@@ -340,7 +355,7 @@ func _water_px(x: int, y: int, up: int, down: int, above: int) -> void:
 		var sy := up - BANK
 		var c: Color = P.STONE_HI.lerp(P.WATER[4], 0.3)
 		if sy > 1:
-			var seam := _rock_px(x, y, sy + 1) == P.CLIFF[0]
+			var seam := _rock_px(x, y, BANK + sy - 2, BANK_ROWS) == P.CLIFF[0]
 			c = (P.STONE_DARK if seam else P.STONE).lerp(P.WATER[0], 0.25 + 0.07 * sy)
 		img.set_pixel(x, y, c)
 		return
