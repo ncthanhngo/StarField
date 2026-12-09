@@ -25,7 +25,8 @@ func at(cell: Vector2i) -> String:
 
 ## Free ground on the farm map or the house floor: nothing built, growing or lying there.
 func can_place(cell: Vector2i) -> bool:
-	if not _farm.zone in ["farm", "house"] or not _farm._in_zone(cell) or objects.has(cell):
+	if not _farm.zone in ["farm", "house"] or not _farm._in_zone(cell) or objects.has(cell) \
+			or _farm.zone == "farm" and _farm.map.barn_lot.has_point(cell):
 		return false
 	if _farm.plots.has(cell) or _farm.weeds.has(cell) or _farm.resources.at(cell) != null or _farm.orchard.at(cell) != "" \
 			or _farm.forage.at(cell) != "" or _farm.map.river.has(cell):

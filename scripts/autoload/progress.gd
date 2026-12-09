@@ -49,6 +49,10 @@ var chapter_given: Dictionary = {}
 var gift_week: Dictionary = {}
 ## The Nhà truyền thống (HeritageDB): artifact id -> day it was given.
 var heritage: Dictionary = {}
+## Farm buildings ordered from the carpenter (ShopDB.SERVICES "building"): id -> day ordered;
+## each stands ShopDB.BUILD_DAYS later. Animals bought for them: "cow" / "goat" / "duck" -> count.
+var buildings: Dictionary = {}
+var animals: Dictionary = {}
 var blessed_day := 0 # day incense was lit at the islet shrine (rare fish that day); not saved
 var _rng := RandomNumberGenerator.new()
 
@@ -87,6 +91,8 @@ func reset() -> void:
 	chapter_given.clear()
 	gift_week.clear()
 	heritage.clear()
+	buildings.clear()
+	animals.clear()
 	parcels.clear()
 	blessed_day = 0
 	_rng.randomize()
@@ -469,6 +475,17 @@ func note_fish(id: String, size_cm: int, q := 0) -> void:
 			GameState.notify("Lưỡi câu móc lên cả %s!" % ItemDB.get_item_name(found_id))
 
 
+# --- farm buildings ------------------------------------------------------------------
+
+## True once building `id` stands (its BUILD_DAYS after ordering are over).
+func built(id: String) -> bool:
+	return buildings.has(id) and GameTime.day >= buildings[id] + ShopDB.BUILD_DAYS
+
+
+func coop_nests() -> int:
+	return WorldDB.COOP_NESTS_BIG if built("coop2") else WorldDB.MAX_HENS
+
+
 # --- the Nhà truyền thống ---------------------------------------------------------
 
 func heritage_open() -> bool:
@@ -549,6 +566,10 @@ func stat_value(stat: String) -> int:
 			return chapter_done.size()
 		"artifacts":
 			return heritage.size()
+		"barn_animals":
+			return animals.get("cow", 0) + animals.get("goat", 0)
+		"ducks":
+			return animals.get("duck", 0)
 		"artifacts_found":
 			return HeritageDB.ids().filter(func(id: String) -> bool: return found.get(id, 0) > 0).size()
 		"best_hearts":
@@ -597,7 +618,7 @@ func save_state() -> Dictionary:
 		"chest_days": chest_days.duplicate(), "rest_springs_used": rest_springs_used.duplicate(),
 		"chapter_open": chapter_open.duplicate(), "chapter_done": chapter_done.duplicate(),
 		"chapter_given": chapter_given.duplicate(), "gift_week": gift_week.duplicate(true),
-		"heritage": heritage.duplicate()}
+		"heritage": heritage.duplicate(), "buildings": buildings.duplicate(), "animals": animals.duplicate()}
 
 
 func load_state(s: Dictionary) -> void:
@@ -630,6 +651,8 @@ func load_state(s: Dictionary) -> void:
 	chapter_given = s.get("chapter_given", {}).duplicate()
 	gift_week = s.get("gift_week", {}).duplicate(true)
 	heritage = s.get("heritage", {}).duplicate()
+	buildings = s.get("buildings", {}).duplicate()
+	animals = s.get("animals", {}).duplicate()
 	# A save from the 20-floor mine: its Chằn Tinh (the fang marks the first win) counts as
 	# the floor-25 boss beaten.
 	if found.get("nanh_chan_tinh", 0) > 0 and not bosses_beaten.has(25):

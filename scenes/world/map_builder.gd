@@ -75,6 +75,11 @@ var return_spots: Dictionary = {}
 var coop_hatch: Interactable
 var coop_hatch_spot := Vector2.ZERO
 var pasture := Rect2() # world rect the chickens roam outside
+## The big barn's lot (cells) and the barn itself, hidden until the carpenter has built it
+## (BarnHerd shows it); the sign on the lot says what it is for meanwhile.
+var barn_lot := Rect2i()
+var barn: StaticBody2D
+var barn_sign: StaticBody2D
 var resource_spawns: Array[Dictionary] = [] # trees, rocks, boulders for the ResourceField
 var hints: Array = [] # [world pos, text] shown when the player is near
 var glows: Array = [] # [world pos, radius] lanterns that light up at night

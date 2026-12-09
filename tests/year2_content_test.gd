@@ -198,5 +198,110 @@ func _run() -> void:
 	var hives: int = gs.count_of("to_ong")
 	check(orchard.pick_up(hive_spot) and gs.count_of("to_ong") == hives + 1, "the axe takes a hive back")
 
+	print("[big barn]")
+	var WDB = load("res://scripts/data/world_db.gd")
+	var herd = farm.barn_herd
+	pr.reset()
+	gs.gold = 50000
+	check(not SDB.stock_for("carpenter", "spring").has("build_barn"), "no barn to order before chapter 2 is done")
+	check(not farm.map.barn.visible and farm.map.barn_sign.visible, "an empty lot with a sign")
+	var lot_clear := true
+	for c in farm.map._cells_of(farm.map.barn_lot):
+		lot_clear = lot_clear and farm.resources.at(c) == null and not farm.map.tillable.has(c)
+	check(lot_clear, "no trees on the lot and it cannot be tilled")
+	check(farm.barn_herd.can_enter() == false, "its door does not open yet")
+	pr.chapter_done[2] = 1
+	check(SDB.stock_for("carpenter", "spring").has("build_barn"), "the carpenter takes the order after chapter 2")
+	check(SDB.service_block("cow") != "", "no cows before there is a barn")
+	gs.add_item("wood", 300)
+	gs.add_item("stone", 100)
+	var gold1: int = gs.gold
+	check(SDB.buy_service("build_barn") and gs.gold == gold1 - 6000 and gs.count_of("wood") == 0, "ordering it takes gold, wood and stone")
+	check(not SDB.stock_for("carpenter", "spring").has("build_barn"), "it is ordered only once")
+	check(not pr.built("barn"), "it is not up the same day")
+	gt.day += SDB.BUILD_DAYS
+	herd.refresh_building()
+	check(pr.built("barn") and farm.map.barn.visible and not farm.map.barn_sign.visible, "three days later the barn stands")
+	check(herd.can_enter(), "and its door opens")
+	check(SDB.buy_service("cow") and SDB.buy_service("goat"), "a cow and a goat from the ranch")
+	await process_frame
+	check(herd.animals.size() == 2, "they move into the barn")
+	check(pr.stat_value("barn_animals") == 2, "the chapter counts them")
+	gs.add_item("fiber", 60)
+	farm.go_to("barn")
+	herd.fill_hopper()
+	check(herd.hopper == WDB.BARN_HOPPER_MAX, "the trough takes fiber up to its size")
+	for i in WDB.GROWN_DAYS - 1:
+		herd.advance_day()
+	check(herd.products.is_empty(), "no milk while they are young")
+	herd.advance_day()
+	var milk_cells: Array = herd.products.keys()
+	check(milk_cells.size() == 2, "grown and fed: both give milk")
+	var milk_ids: Array = herd.products.values().map(func(p): return p.id)
+	check(milk_ids.has("sua_bo") and milk_ids.has("sua_de"), "cow's milk and goat's milk")
+	var milk: int = gs.count_of("sua_bo") + gs.count_of("sua_de")
+	for c in milk_cells:
+		herd.collect(c)
+	check(gs.count_of("sua_bo") + gs.count_of("sua_de") == milk + 2 and herd.products.is_empty(), "the action button takes the milk")
+	gt.day += 1
+	herd.advance_day()
+	var ids_now: Array = herd.products.values().map(func(p): return p.id)
+	check(ids_now.size() == 1 and ids_now[0] == "sua_bo", "the goat gives milk every other day only")
+	var cow: Dictionary = herd.animals.filter(func(a): return a.kind == "cow")[0]
+	cow.node.position = farm.cell_center(Vector2i(cow.node.position / 16.0))
+	var love: int = cow.love
+	check(herd.pet(Vector2i(cow.node.position / 16.0)) and cow.love == love + WDB.LOVE_PET, "petting raises love")
+	check(herd.pet(Vector2i(cow.node.position / 16.0)) and cow.love == love + WDB.LOVE_PET, "once a day")
+	check(herd.quality(0) == 0 and herd.quality(WDB.LOVE_SILVER) == 1 and herd.quality(WDB.LOVE_GOLD) == 2,
+		"love sets the milk's quality")
+	herd.hopper = 0
+	love = cow.love
+	herd.advance_day()
+	check(cow.love < love, "a hungry night lowers love")
+	var barn_saved: Dictionary = herd.save_state()
+	var progress_saved: Dictionary = pr.save_state()
+	herd.load_state({})
+	check(herd.animals.size() == 2, "Progress still owns the animals: they come back fresh")
+	herd.load_state(barn_saved)
+	check(herd.animals.filter(func(a): return a.kind == "cow")[0].love == cow.love, "love survives a save")
+	pr.load_state({"xp": {}, "professions": [], "pending": [], "stats": {}, "crop_kinds": {}, "unlocked": {},
+		"friendship": {}, "talked": {}, "gifted": {}, "festival_prizes": {}})
+	check(pr.buildings.is_empty() and pr.animals.is_empty(), "an old save has no barn and no animals")
+	pr.load_state(progress_saved)
+	check(pr.built("barn") and pr.animals.cow == 1, "the barn and herd survive a save")
+	farm.go_to("farm")
+
+	print("[coop and ducks]")
+	var ls = farm.livestock
+	check(SDB.service_block("duck") != "", "no ducks in the small coop")
+	pr.chapter_done[1] = 1
+	gs.add_item("wood", 150)
+	check(SDB.buy_service("upgrade_coop"), "the carpenter enlarges the coop")
+	gt.day += SDB.BUILD_DAYS
+	ls.refresh_coop()
+	check(farm.coop.nest_cells.size() == WDB.COOP_NESTS_BIG and pr.coop_nests() == WDB.COOP_NESTS_BIG, "eight nests")
+	check(SDB.buy_service("duck"), "a duck from the ranch")
+	await process_frame
+	check(ls.ducks.size() == 1, "it moves into the coop")
+	for c in ls.eggs.keys():
+		ls.collect(c)
+	ls.hopper = 20
+	gt.day = 1
+	ls.advance_day()
+	var duck_egg := false
+	for c in ls.eggs:
+		duck_egg = duck_egg or ls.egg_ids.get(c, "egg") == "trung_vit"
+	check(duck_egg, "the duck lays a duck egg")
+	var lsave: Dictionary = ls.save_state()
+	ls.load_state(lsave)
+	var still := false
+	for c in ls.eggs:
+		still = still or ls.egg_ids.get(c, "egg") == "trung_vit"
+	check(still, "a duck egg stays one over a save")
+	var hens_now: int = gs.hens
+	gs.hens = pr.coop_nests() - 1
+	check(SDB.service_block("hen") != "", "hens and ducks share the nests")
+	gs.hens = hens_now
+
 	print("RESULT: %s (%d failures)" % ["PASS" if fails == 0 else "FAIL", fails])
 	quit(fails)

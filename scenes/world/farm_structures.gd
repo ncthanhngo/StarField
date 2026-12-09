@@ -11,6 +11,7 @@ const GREENHOUSE_TEX: Texture2D = preload("res://assets/sprites/greenhouse.png")
 const COOP_TEX: Texture2D = preload("res://assets/sprites/coop.png")
 const CAVE_TEX: Texture2D = preload("res://assets/sprites/cave_mouth.png")
 const SIGN_TEX: Texture2D = preload("res://assets/sprites/signpost.png")
+const BARN_TEX: Texture2D = preload("res://assets/sprites/barn.png")
 const TILE := 16
 ## Scenery: marker -> [sprite, solid rect from the foot, shadow width (0: baked in)].
 ## Those in LANDMARK_USE get an Interactable: [prompt, offset from the foot, size] (FarmScenery).
@@ -42,6 +43,7 @@ func build() -> void:
 	_make_cave()
 	_make_greenhouse()
 	_make_coop()
+	_make_barn_lot()
 	_make_exits()
 	_make_boulders()
 	_make_large_stumps()
@@ -98,6 +100,21 @@ func _make_coop() -> void:
 	b.pasture = Rect2(Vector2(inner.position * TILE) + Vector2(4, 4), Vector2(inner.size * TILE) - Vector2(8, 8))
 	b._mark(inner, b._no_till)
 	b._block_rect(r)
+
+
+## The big barn stands on its lot (8x5 cells above the "barn" marker, its door cell) once
+## built; until then the lot stays clear grass (no trees, no tilling) with a sign on it.
+func _make_barn_lot() -> void:
+	var cell := b.marker("barn")
+	b.barn_lot = Rect2i(cell.x - 4, cell.y - 5, 8, 5)
+	b._mark(b.barn_lot, b._reserved)
+	b._mark(b.barn_lot, b._no_till)
+	var foot := Vector2(cell * TILE)
+	b.barn = b.add_prop("Barn", BARN_TEX, foot, Rect2(-56, -44, 112, 41), Rect2(), 0.0)
+	var door := b._add_interactable(b.barn, "Chuồng lớn: Vào trong", Vector2(0, -6), Vector2(16, 12))
+	door.needs_interact = true
+	_register("barn", door, foot + Vector2(0, 12), "Chuồng lớn")
+	b.barn_sign = b.add_prop("BarnSign", SIGN_TEX, foot + Vector2(0, -24), Rect2(-3, -4, 6, 4), Rect2(), 10.0)
 
 
 ## Walk-in exits on the map edge where the "exit_*" markers sit, with a signpost.

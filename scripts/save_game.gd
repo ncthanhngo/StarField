@@ -66,6 +66,7 @@ static func capture(farm: Farm) -> Dictionary:
 		"mill": farm.scenery.save_state(),
 		"digs": farm.digs.save_state(),
 		"orchard": farm.orchard.save_state(),
+		"barn": farm.barn_herd.save_state(),
 		"layout": LAYOUT,
 	}
 
@@ -94,6 +95,8 @@ static func apply(farm: Farm, state: Dictionary) -> void:
 	farm.digs.load_state(state.get("digs", []))
 	farm.orchard.load_state(state.get("orchard", []))
 	Progress.load_state(state.progress)
+	farm.livestock.refresh_coop() # both need the buildings and animals in Progress
+	farm.barn_herd.load_state(state.get("barn", {}))
 
 
 ## The state without what lay on the farm map (an older layout): zones (house, greenhouse,

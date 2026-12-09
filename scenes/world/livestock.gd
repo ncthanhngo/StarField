@@ -3,16 +3,20 @@ extends Node2D
 ## The coop's hens. With the hatch open they spend the day (7:00-18:00) out in the fenced
 ## pasture and feed on grass; otherwise they stay inside and eat from the trough, which the
 ## player fills with fiber. Every fed hen lays an egg overnight in front of a nest box;
-## the player picks eggs up with the action button.
+## the player picks eggs up with the action button. Ducks (Progress.animals "duck", once the
+## coop is enlarged) live with them and lay duck eggs, from year 2 now and then a feather.
 
 const CHICKEN_TEX: Texture2D = preload("res://assets/sprites/chicken.png")
+const DUCK_TEX: Texture2D = preload("res://assets/sprites/duck.png")
 const OUT_FROM := 7.0
 const OUT_UNTIL := 18.0
 
 var hatch_open := true
 var hopper := 0 # fiber in the trough
 var eggs: Dictionary = {} # world cell -> Sprite2D
+var egg_ids: Dictionary = {} # world cell -> item id when not a hen's egg (duck egg, feather)
 var hens: Array[Dictionary] = [] # {"node", "target", "wait", "grazed"}
+var ducks: Array[Dictionary] = [] # the same, for ducks
 var _farm: Farm
 var _coop: CoopInterior
 var _pasture := Rect2()
@@ -31,6 +35,7 @@ func setup(farm: Farm) -> void:
 	_entities = farm.entities
 	_rng.seed = 333
 	_coop.hopper.interacted.connect(fill_hopper)
+	_coop.set_big(Progress.built("coop2"))
 	_hatch.interacted.connect(toggle_hatch)
 	_sync_hens()
 	_outside = should_be_outside()
@@ -68,27 +73,37 @@ func fill_hopper() -> void:
 	_update_prompts()
 
 
-## Overnight: each hen that grazed or found fiber in the trough lays an egg.
+## Overnight: each hen or duck that grazed or found fiber in the trough lays an egg.
 func advance_day() -> void:
+	_coop.set_big(Progress.buildings.has("coop2") and GameTime.day + 1 >= Progress.buildings.coop2 + ShopDB.BUILD_DAYS)
 	var nests: Array[Vector2i] = []
 	for c in _coop.nest_cells:
 		if not eggs.has(c):
 			nests.append(c)
-	for hen in hens:
-		var fed: bool = hen.grazed
+	for bird in hens + ducks:
+		var fed: bool = bird.grazed
 		if not fed and hopper > 0:
 			hopper -= 1
 			fed = true
-		hen.grazed = false
+		bird.grazed = false
 		if fed and not nests.is_empty():
-			_lay(nests.pop_front())
+			var id := "egg"
+			if bird.get("duck", false):
+				id = "long_vit" if GameTime.year() >= 2 and _rng.randf() < WorldDB.DUCK_FEATHER_CHANCE else "trung_vit"
+			_lay(nests.pop_front(), id)
 	_outside = false
 	_place_all()
 	_update_prompts()
 
 
+## The coop's look and nests follow its upgrade (after loading Progress).
+func refresh_coop() -> void:
+	_coop.set_big(Progress.built("coop2"))
+	_sync_hens()
+
+
 func save_state() -> Dictionary:
-	return {"hatch_open": hatch_open, "hopper": hopper, "eggs": eggs.keys()}
+	return {"hatch_open": hatch_open, "hopper": hopper, "eggs": eggs.keys(), "egg_ids": egg_ids.duplicate()}
 
 
 func load_state(s: Dictionary) -> void:
@@ -97,8 +112,11 @@ func load_state(s: Dictionary) -> void:
 	for cell: Vector2i in eggs:
 		eggs[cell].queue_free()
 	eggs.clear()
+	egg_ids.clear()
+	_coop.set_big(Progress.built("coop2"))
+	var ids: Dictionary = s.get("egg_ids", {})
 	for cell: Vector2i in s.eggs:
-		_lay(cell)
+		_lay(cell, ids.get(cell, "egg"))
 	_sync_hens()
 	_outside = should_be_outside()
 	_place_all()
@@ -116,11 +134,17 @@ func collect(cell: Vector2i) -> bool:
 		GameState.notify("Túi đồ đã đầy!")
 		Sfx.play("error")
 		return true
+	var id: String = egg_ids.get(cell, "egg")
+	if not GameState.can_fit(id):
+		GameState.notify("Túi đồ đã đầy!")
+		Sfx.play("error")
+		return true
 	var s: Sprite2D = eggs[cell]
 	eggs.erase(cell)
-	GameState.add_item("egg", 1)
+	egg_ids.erase(cell)
+	GameState.add_item(id, 1)
 	Sfx.play("egg")
-	_farm.fx.fly_item(ItemDB.get_icon("egg"), s.global_position, _farm.player, "+1")
+	_farm.fx.fly_item(ItemDB.get_icon(id), s.global_position, _farm.player, "+1")
 	s.queue_free()
 	return true
 
@@ -131,10 +155,10 @@ func _process(delta: float) -> void:
 	if outside != _outside:
 		_outside = outside
 		_place_all()
-	for hen in hens:
+	for bird in hens + ducks:
 		if outside:
-			hen.grazed = true
-		_wander(hen, delta)
+			bird.grazed = true
+		_wander(bird, delta)
 	_cluck -= delta
 	if _cluck <= 0.0:
 		_cluck = _rng.randf_range(6.0, 14.0)
@@ -158,23 +182,29 @@ func _wander(hen: Dictionary, delta: float) -> void:
 	s.frame = int(Time.get_ticks_msec() / 150) % 2
 
 
-## A hen bought in town turns up in the coop.
+## A hen or duck bought in town turns up in the coop.
 func _sync_hens() -> void:
 	while hens.size() < GameState.hens:
-		var s := Sprite2D.new()
-		s.texture = CHICKEN_TEX
-		s.hframes = 2
-		s.offset = Vector2(0, -7)
-		_entities.add_child(s)
-		FxTextures.add_shadow(s, 10.0)
-		var hen := {"node": s, "target": Vector2.ZERO, "wait": 0.0, "grazed": false}
-		hens.append(hen)
-		s.position = _random_spot()
-		hen.target = s.position
+		hens.append(_bird(CHICKEN_TEX, false))
+	while ducks.size() < Progress.animals.get("duck", 0):
+		ducks.append(_bird(DUCK_TEX, true))
+
+
+func _bird(tex: Texture2D, duck: bool) -> Dictionary:
+	var s := Sprite2D.new()
+	s.texture = tex
+	s.hframes = 2
+	s.offset = Vector2(0, -7)
+	_entities.add_child(s)
+	FxTextures.add_shadow(s, 10.0)
+	var bird := {"node": s, "target": Vector2.ZERO, "wait": 0.0, "grazed": false, "duck": duck}
+	s.position = _random_spot()
+	bird.target = s.position
+	return bird
 
 
 func _place_all() -> void:
-	for hen in hens:
+	for hen in hens + ducks:
 		var s: Sprite2D = hen.node
 		s.position = _random_spot()
 		hen.target = s.position
@@ -186,9 +216,11 @@ func _random_spot() -> Vector2:
 	return (r.position + Vector2(_rng.randf() * r.size.x, _rng.randf() * r.size.y)).round()
 
 
-func _lay(cell: Vector2i) -> void:
+func _lay(cell: Vector2i, id := "egg") -> void:
 	var s := Sprite2D.new()
-	s.texture = ItemDB.get_icon("egg")
+	s.texture = ItemDB.get_icon(id)
+	if id != "egg":
+		egg_ids[cell] = id
 	s.scale = Vector2(0.75, 0.75)
 	s.position = Vector2(cell * 16) + Vector2(8, 10)
 	_entities.add_child(s)

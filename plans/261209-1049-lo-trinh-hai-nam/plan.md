@@ -91,10 +91,10 @@ Luật kèm theo:
 |---|---|---|---|---|
 | 1 | Hệ chương cốt truyện: `ProgressionDB` (chương, điều kiện, khóa mùa), trang Nhiệm vụ trong sổ tay, thư đầu mùa, **test đo ngày sớm nhất** | 6h | — | completed |
 | 2 | Cân bằng lại nội dung có sẵn theo lộ trình: quà 2 lần/tuần, sự kiện 8 và 10 tim, thành tựu năm 2 | 4h | 1 | completed |
-| 3 | Chuồng lớn (bò, dê), nâng cấp chuồng gà, vịt | 8h | 1 | pending |
+| 3 | Chuồng lớn (bò, dê), nâng cấp chuồng gà, vịt | 8h | 1 | completed |
 | 4 | Máy chế biến (chum mắm, vò rượu nếp, nồi đường, lò sấy), hầm ủ và đồ hảo hạng | 8h | 3 | pending |
-| 5 | Cây ăn quả (6 loại) và tổ ong | 6h | 1 | pending |
-| 6 | Nhà truyền thống: 40 cổ vật, nguồn rơi, quà mỗi mốc 10 món | 7h | 1 | pending |
+| 5 | Cây ăn quả (6 loại) và tổ ong | 6h | 1 | completed |
+| 6 | Nhà truyền thống: 40 cổ vật, nguồn rơi, quà mỗi mốc 10 món | 7h | 1 | completed |
 | 7 | Chợ phiên Chủ nhật và bảng đơn hàng ở đình | 6h | 1, 4 | pending |
 | 8 | Ba dân làng mới ở năm 2 và chương 5–8 | 10h | 1, 2 | pending |
 | 9 | Nâng cấp nhà (bếp nấu ăn, gian thờ, hầm) | 6h | 4 | pending |
@@ -111,6 +111,13 @@ Thứ tự gợi ý: 1 → 2 → (3, 5, 6 song song) → 4 → (7, 9) → 8 → 
 - Quà: 2 món/tuần mỗi người, quà sinh nhật tặng thêm. Tình bạn dừng ở 8 tim cho tới cảnh 8 tim, mà cảnh này chỉ có từ năm 2. Có 18 cảnh mới (8 và 10 tim cho 9 người).
 - Bốn thành tựu năm 2.
 - `tests/progression_test.gd` có 41 kiểm tra, PASS. `tests/gameplay_test.gd` vẫn PASS.
+
+## Đã làm (phase 3, 5, 6, 2026-12-09)
+
+- **Phase 6, nhà truyền thống:** 40 cổ vật có chuyện riêng. Nguồn: ô đất xáo (trang trại, rừng, bãi cát; đào bằng cuốc), rương mỏ, câu cá. Góp ở cửa đình sau chương 5, quà ở mốc 10/20/30/40. Có trang Cổ vật trong Bộ sưu tập. Chương 6 thêm việc "góp 15 cổ vật". Lệch so với thiết kế: chưa có gian phụ riêng trên bản đồ (góp qua cửa đình), quà mốc 10 là tổ ong thay cho công thức máy vì phase 4 chưa làm.
+- **Phase 5, cây ăn quả và tổ ong:** 6 cây non ở Tạp Hóa sau chương 4. Cây lớn sau 28 ngày, 1 quả/ngày trong mùa (tối đa 3), mỗi năm tuổi lên một bậc chất lượng. Tổ ong chế tạo được từ đầu, 4 ngày ra mật, thêm mật nhờ cây ăn quả gần. Chương 5 thêm "trồng 3 cây", chương 6 thêm "hái quả đầu tiên" và "đặt 2 tổ ong".
+- **Phase 3, chuồng lớn:** bãi đất có biển cạnh cây đa (marker `barn` mới trong `farm_kind.png`, không đổi `SaveGame.LAYOUT` vì ô marker vẫn là cỏ). Xây ở Xưởng Mộc sau chương 2, 3 ngày. Bò, dê ở Trại Gà, tối đa 8 con. Sữa theo độ thương. Nâng cấp chuồng gà (8 ổ) sau chương 1, vịt đẻ trứng vịt, từ năm 2 có lông vịt. Chương 3 thêm "nuôi con bò hoặc dê đầu tiên". Lệch so với thiết kế: bò, dê ở trong chuồng, không ra bãi cỏ.
+- Test: `tests/year2_content_test.gd` (85 kiểm tra).
 
 Ngày mở sớm nhất của 8 chương (`ProgressionDB.earliest_days`): 1, 29, 57, 85, 113, 141, 169, 197. Chương 8 mở sớm nhất Đông 1 năm 2. Điểm kết ở phase 10 là Đông 28 năm 2 (ngày 224).
 

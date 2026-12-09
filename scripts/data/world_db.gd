@@ -67,6 +67,19 @@ const MAP_SIZE := Vector2i(96, 56)
 const START_CHICKENS := 2
 const MAX_HENS := 4 # one per nest box
 const HOPPER_MAX := 20
+const COOP_NESTS_BIG := 8 # nest boxes once the carpenter has enlarged the coop
+## The big barn (BarnHerd): how many cows and goats it holds, its trough, the days a calf or kid
+## needs before it gives milk, and love per day petted / lost unfed (0..LOVE_MAX; quality).
+const BARN_MAX := 8
+const BARN_HOPPER_MAX := 40
+const GROWN_DAYS := 10
+const LOVE_MAX := 1000
+const LOVE_PET := 15
+const LOVE_FED := 10
+const LOVE_HUNGRY := -20
+const LOVE_SILVER := 400
+const LOVE_GOLD := 800
+const DUCK_FEATHER_CHANCE := 0.1 # from year 2, a duck sometimes leaves a feather instead of an egg
 
 ## Where each zone sits in the world (top-left, px), far off the farm map.
 const ZONE_ORIGINS := {
@@ -85,12 +98,13 @@ const ZONE_ORIGINS := {
 	"shop_carpenter": Vector2(2816, 1100),
 	"shop_ranch": Vector2(3424, 1100),
 	"shop_diner": Vector2(4032, 1100),
+	"barn": Vector2(4640, 1100),
 }
 const ZONE_NAMES := {
 	"farm": "Nông trại", "house": "Nhà", "greenhouse": "Nhà kính", "coop": "Chuồng gà",
 	"cave": "Hang đá", "mine": "Mỏ", "forest": "Rừng Thông", "town": "Xóm Trăng Non", "ferry": "Bến Đò", "islet": "Cồn Giữa Sông", "sea_isle": "Hòn Đảo Xa",
 	"shop_general": "Tạp Hóa Bà Sáu", "shop_blacksmith": "Lò Rèn Đá Đỏ", "shop_carpenter": "Xưởng Mộc Gió Tây",
-	"shop_ranch": "Trại Gà Đồi Cỏ", "shop_diner": "Quán Cơm Ven Sông",
+	"shop_ranch": "Trại Gà Đồi Cỏ", "shop_diner": "Quán Cơm Ven Sông", "barn": "Chuồng lớn",
 }
 
 

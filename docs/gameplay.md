@@ -175,11 +175,36 @@ Phần thưởng lần đầu cần đủ ô trống cho mọi món (4 ô ở t�
 
 ## Bộ sưu tập
 
-Menu → **Bộ sưu tập**, hai mục bấm chọn ở trên. **Khoáng & chiến lợi phẩm**: quặng, đá quý, đồ rơi từ quái trong mỏ và chiến lợi phẩm của trùm (`ItemDB.MINERALS`), nguồn gốc và số đã tìm (`Progress.found`, lưu cùng game); sau đó là 20 loại quái và trùm (vùng, số đã hạ; chưa gặp thì "???"). **Cá**: mọi loại cá, nơi sống (sông / ao làng / thác Rừng Thông / cồn giữa sông), độ hiếm; cá đã câu hiện số lần câu và cỡ lớn nhất, chưa câu thì hiện bóng đen "???".
+Menu → **Bộ sưu tập**, các mục bấm chọn ở trên (thêm **Cổ vật**, xem Nhà truyền thống). **Khoáng & chiến lợi phẩm**: quặng, đá quý, đồ rơi từ quái trong mỏ và chiến lợi phẩm của trùm (`ItemDB.MINERALS`), nguồn gốc và số đã tìm (`Progress.found`, lưu cùng game); sau đó là 20 loại quái và trùm (vùng, số đã hạ; chưa gặp thì "???"). **Cá**: mọi loại cá, nơi sống (sông / ao làng / thác Rừng Thông / cồn giữa sông), độ hiếm; cá đã câu hiện số lần câu và cỡ lớn nhất, chưa câu thì hiện bóng đen "???".
 
 ## Trồng trọt
 
 Không có ruộng đất sẵn. Mọi ô cỏ trống đều cuốc được: trong vườn hoặc ngoài đồng, miễn không phải đường đất, sông, nhà, cửa hàng, hàng rào, gốc cây, đá hay bụi. Các ô đất cạnh nhau liền thành một vùng đất có mép ngoằn ngoèo (`scenes/world/soil_renderer.gd`).
+- **Tổ ong** (40 gỗ + 8 nhựa cây + 1 than): xem Cây ăn quả và tổ ong.
+
+## Cây ăn quả và tổ ong
+
+Số liệu ở `scripts/data/orchard_db.gd`, logic ở `scenes/world/orchard.gd`.
+
+- Cây non bán ở Tạp Hóa sau khi xong chương 4: vải 3.000G, nhãn 2.500G, xoài 4.000G (quả mùa Hạ), bưởi 3.500G, hồng 3.000G (mùa Thu), quất 2.000G (mùa Đông).
+- Cầm cây non, bấm C trên đất trống ngoài trang trại. 8 ô xung quanh không được có cây ăn quả khác, đồ đã đặt, cây rừng hay đá.
+- Cây lớn sau 28 ngày. Từ đó, mỗi sáng trong mùa của nó thêm 1 quả, tối đa 3. Sang mùa khác thì quả rụng hết. Hái bằng nút hành động.
+- Quả tốt lên theo tuổi cây: năm đầu thường, sau một năm bạc, sau hai năm vàng.
+- Rìu hoặc cuốc chim bứng được cây chưa lớn về túi. Cây đã lớn thì không bứng được.
+- **Tổ ong:** đặt trên đất trống ngoài trang trại. Cứ 4 ngày có mật (mùa Đông ong ngủ). Mỗi cây ăn quả đã lớn trong vòng 4 ô thêm 1 hũ, tối đa 3 hũ một lần. Rìu hoặc cuốc chim nhặt tổ lại.
+
+## Nhà truyền thống
+
+Số liệu ở `scripts/data/heritage_db.gd`, 40 cổ vật ở `ItemDB` (loại `artifact`, mỗi món có một câu chuyện), ô đất xáo ở `scenes/world/dig_spots.gd`.
+
+- Cổ vật tìm được từ đầu game:
+  - **ô đất xáo** (vệt đất lật trên mặt đất): mỗi sáng có 2 ô trên trang trại, 2 ô trong Rừng Thông, 1 ô trên bãi cát; dùng cuốc đào, 45% ra cổ vật, còn lại là đất sét, đá, than hoặc quặng đồng;
+  - rương tầng nghỉ ở mỏ (lần mở hằng ngày): 25%;
+  - câu cá: 3% mỗi con cá câu được.
+- Món chưa từng gặp dễ ra hơn món đã có (nặng gấp 4).
+- Gõ cửa đình, chọn **Nhà truyền thống** (có sau khi xong chương 5): mỗi loại cổ vật trong túi được góp một món; món trùng giữ lại trong túi để bán.
+- Quà theo mốc: 10 món 2.000G + 2 tổ ong; 20 món nhẫn may mắn (gấp đôi cơ hội gặp cổ vật, trong mỏ dễ gặp mạch quặng quý); 30 món tượng đồng ông Đồ (đặt trang trí); 40 món 10.000G.
+- Bộ sưu tập → **Cổ vật**: nơi gặp từng món, câu chuyện của món đã tìm, món nào đình đã có.
 
 | Hành động | Điều kiện | Thể lực |
 |---|---|---|
@@ -331,6 +356,17 @@ Số liệu ở `WorldDB.RESOURCES`. Mỗi nhát tốn thể lực; dùng sai c�
 - Mỗi sáng hang có lại đủ 12 cục đá ở các ô trống (đá hang, mạch đồng, vỉa than). Đây là tầng 1 của mỏ (xem **Mỏ 100 tầng**).
 - Đi xuống lối sáng ở cuối hang để ra ngoài, xuất hiện ngay trước cửa hang.
 
+- **Nâng cấp chuồng gà** ở Xưởng Mộc (sau chương 1): 4.000G + 150 gỗ, xong sau 3 ngày. Chuồng có 8 ổ và nuôi thêm được **vịt** (800G ở Trại Gà). Gà và vịt dùng chung ổ. Vịt ăn như gà và đẻ trứng vịt (bán 95G); từ năm 2, thỉnh thoảng để lại **lông vịt** (250G) thay cho trứng.
+
+## Chuồng lớn
+
+Số liệu ở `WorldDB` (`BARN_MAX`, `GROWN_DAYS`, `LOVE_*`), logic ở `scenes/world/barn_herd.gd`, phòng trong `barn_interior.gd`.
+
+- Bãi đất cạnh cây đa (phía Đông, dưới đường lớn) có biển "để xây chuồng lớn": không mọc cây, không cuốc được, không đặt đồ được.
+- Đặt xây ở **Xưởng Mộc** sau khi xong chương 2: 6.000G + 300 gỗ + 100 đá, xong sau 3 ngày. Sáng hôm chuồng dựng xong, những gì còn nằm trên bãi (cây, đá, ruộng từ bản lưu cũ) được dọn; đồ đã đặt ở đó gửi về qua thư.
+- **Bò** 1.500G và **dê** 2.000G bán ở Trại Gà, cần có chuồng lớn, tối đa 8 con. Con mới mua còn nhỏ, sau 10 ngày mới lớn.
+- Máng cỏ ở tường trái nhận tối đa 40 xơ cỏ. Mỗi đêm mỗi con ăn 1 xơ. Con đã lớn và được ăn thì sáng hôm sau để sữa trước một ô chuồng: bò mỗi ngày (**sữa bò** 125G), dê cách ngày (**sữa dê** 225G). Nhặt bằng nút hành động.
+- **Thương:** vuốt ve (nút hành động vào con vật) mỗi ngày một lần +15, được ăn +10, đói −20, tối đa 1.000. Sữa đạt bạc khi thương từ 400, vàng từ 800, nên cần chăm khoảng một mùa mới có sữa vàng.
 ## Rừng Thông (bản đồ khác)
 
 - Đi theo đường phía Nam sông về phía Đông tới mép bản đồ: hiện hộp "Đi tới Rừng Thông?". Đồng ý thì màn hình mờ đi và chuyển sang rừng.
@@ -347,10 +383,10 @@ Số liệu ở `WorldDB.RESOURCES`. Mỗi nhát tốn thể lực; dùng sai c�
 
 | Tiệm | Giờ mở | Bán |
 |---|---|---|
-| Tạp Hóa Bà Sáu | 9:00–17:00 | Hạt giống của mùa (7 loại mỗi mùa Xuân, Hạ, Thu), bánh mì, trà gừng |
+| Tạp Hóa Bà Sáu | 9:00–17:00 | Hạt giống của mùa (7 loại mỗi mùa Xuân, Hạ, Thu), bánh mì, trà gừng; cây ăn quả non sau chương 4 |
 | Lò Rèn Đá Đỏ | 9:00–16:00 | Nâng cấp lần lượt từng bậc, quầy chỉ bày bậc kế tiếp của mỗi món: đồng (500G + 5 quặng đồng) → sắt (1500G + 5 quặng sắt) → vàng (4000G + 5 quặng vàng). Rìu, cuốc chim: mỗi nhát tính 2 / 3 / 4. Cuốc và bình tưới (bình chứa gấp 2 / 3 / 4 lần nước): **giữ phím dùng công cụ để gom lực**, mỗi 0,35 giây lên một nấc tới đúng bậc của công cụ (1 / 3 / 5 / 7 ô thẳng hàng phía trước, ô ngắm kéo dài theo), thả ra thì cuốc / tưới cả hàng. Bấm nhanh = 1 ô. Thể lực: thêm nửa mức cơ bản mỗi nấc (cuốc 10 / 15 / 20 / 25). Đứng yên khi đang gom. Rèn kiếm: đồng 800G + 5 quặng đồng, sắt 2000G + 5 quặng sắt, vàng 5000G + 5 quặng vàng (cần mang kiếm theo). Bán kiếm thép 2500G, kiếm lam 8000G (từ tầng 40), kiếm hắc thiết 18000G (từ tầng 70), mỗi loại một chiếc. Than 60G, quặng đồng 40G |
-| Xưởng Mộc Gió Tây | 9:00–17:00 | Gỗ 10G, đá 10G, nhựa cây 15G |
-| Trại Gà Đồi Cỏ | 9:00–16:00 | Gà mái 400G (tối đa 4 con, mỗi ổ 1 con), xơ cỏ 5G |
+| Xưởng Mộc Gió Tây | 9:00–17:00 | Gỗ 10G, đá 10G, nhựa cây 15G; nâng cấp chuồng gà (sau chương 1), xây chuồng lớn (sau chương 2) |
+| Trại Gà Đồi Cỏ | 9:00–16:00 | Gà mái 400G, vịt 800G (mỗi ổ một con, 4 ổ hoặc 8 ổ sau nâng cấp), bò 1.500G, dê 2.000G (cần chuồng lớn), xơ cỏ 5G |
 | Quán Cơm Ven Sông | 10:00–23:00 | Trà gừng 30G (+75 thể lực), bánh mì 60G (+150), cơm cá kho 150G (+350) |
 
 - **Ăn:** chọn đồ ăn trên hotbar rồi bấm nút hành động; hồi thể lực, không vượt quá tối đa. Đang đầy thể lực thì không ăn.
@@ -429,15 +465,6 @@ Mục tiêu dài hạn: đình làng xuống cấp, cả làng góp công đức
 - Trước khi trùng tu, bấm vào cối xay gió hoặc tháp canh thì có lời nhắc rằng làng đang góp công đức để sửa.
 - **Lễ khánh thành:** xong cả 5 gian thì lần sau vào làng có cảnh lễ (đồng hồ dừng, dân làng lần lượt nói). Sau lễ, đình đổi sang diện mạo mới (mái ngói mới, câu đối, biển vàng, đèn lồng), mở thành tựu "Trùng tu đình làng", sáng hôm sau Ông Ba gửi thư cảm ơn kèm 5.000G và 5 bánh chưng.
 
-## Câu cá
-
-1. Cầm cần câu, quay mặt về phía sông hoặc suối (trong vòng 6 ô). Giữ nút hành động: nhân vật cầm cần bằng hai tay và vung cần ra sau, một thanh lực bên cạnh nhấp nhô lên xuống. Thả nút để quăng (tốn 20 thể lực). Lực càng cao thì phao bay càng xa, từ 1 đến 6 ô, dừng ở ô nước xa nhất trong tầm.
-   - Quăng càng xa thì cá hiếm càng dễ cắn câu: ở tầm xa nhất, tỉ lệ cá hiếm vừa gấp 2, cá rất hiếm gấp 3. Cá câu được ở xa cũng thường dài và nặng hơn. Popup bắt cá hiện chiều dài và cân nặng.
-2. Sau 1,5–5 giây, phao giật và hiện "!" kèm âm thanh. Bấm hành động trong **1 giây** để giật câu; bấm sớm sẽ thu cần.
-3. Mini-game: giữ nút để thanh xanh nổi lên, thả để chìm. Cá trong thanh thì tiến độ tăng, ra ngoài thì giảm (0,09–0,18 mỗi giây theo độ khó). Đạt 100% bắt được cá, về 0% cá thoát. Cá bơi lướt với tốc độ và gia tốc có giới hạn (32–88 px/s), không nhảy giật. Một trận kéo mất khoảng 4 giây với cá dễ và 6 giây với cá khó nhất.
-   - **Thanh bắt dài theo cấp Câu cá:** 42 px ở cấp 0, thêm 2,4 px mỗi cấp (66 px ở cấp 10). Đầu game khó, lên cấp thì dễ dần.
-   - **Kéo hoàn hảo:** cá không lần nào ra khỏi thanh. Thông báo bắt cá ghi "Kéo hoàn hảo!" và cá dễ đạt chất lượng cao hơn.
-
 ## Cốt truyện tám mùa
 
 Số liệu ở `scripts/data/progression_db.gd`, trạng thái ở `Progress` (`chapter_open`, `chapter_done`, `chapter_given`), trang **Nhiệm vụ** trong menu (`scenes/ui/quest_page.gd`).
@@ -450,10 +477,10 @@ Số liệu ở `scripts/data/progression_db.gd`, trạng thái ở `Progress` (
 |---|---|---|---|
 | 1 | Xuân năm 1 | Khai hoang | 15 nông sản, trò chuyện với 8 người, xuống tầng 5, góp đủ 1 gói ở sổ công đức |
 | 2 | Hạ năm 1 | Mùa nước | 15 loài cá, xong 1 gian ở sổ công đức, dự Vu Lan, trồng 8 loại cây |
-| 3 | Thu năm 1 | Lửa lò rèn | Hạ Thuồng Luồng Băng, một công cụ bậc sắt, cấp 5 ở 2 kỹ năng, dự Trung Thu |
+| 3 | Thu năm 1 | Lửa lò rèn | Hạ Thuồng Luồng Băng, một công cụ bậc sắt, cấp 5 ở 2 kỹ năng, dự Trung Thu, nuôi con bò hoặc dê đầu tiên |
 | 4 | Đông năm 1 | Đêm dài | Khánh thành đình, kiếm 30.000G, dự Tiễn Ông Táo, 4 con gà |
-| 5 | Xuân năm 2 | Chợ phiên | 6 tim với 4 người, trồng 15 loại cây, 30 loài cá |
-| 6 | Hạ năm 2 | Vườn trái | Hạ Hỏa Xà, cấp 10 một kỹ năng, kiếm 100.000G |
+| 5 | Xuân năm 2 | Chợ phiên | 6 tim với 4 người, trồng 15 loại cây, 30 loài cá, trồng 3 cây ăn quả |
+| 6 | Hạ năm 2 | Vườn trái | Hạ Hỏa Xà, cấp 10 một kỹ năng, kiếm 100.000G, hái lứa quả đầu tiên, đặt 2 tổ ong, góp 15 cổ vật |
 | 7 | Thu năm 2 | Đường lên chùa | Góp 200 gỗ, 150 đá, 20 quặng tinh kim; 8 tim với 3 người; 38 loài cá |
 | 8 | Đông năm 2 | Hội làng lớn | Hạ Hồ Tinh Chín Đuôi, 10 tim với 5 người, mâm sản vật bốn mùa (súp lơ, dưa hấu, bí đỏ, hoa mai) |
 
@@ -465,8 +492,19 @@ Chương 8 mở sớm nhất vào Đông 1 năm 2, nên không ai xong câu chuy
 
 | Cá | Vùng | Mùa · thời tiết · giờ | Hiếm | Giá |
 |---|---|---|---|---|
+Xong chương mở thêm: chương 1 nâng cấp chuồng gà, chương 2 chuồng lớn, chương 4 cây ăn quả, chương 5 Nhà truyền thống.
+
 | Cá rô | sông, ao, thác | quanh năm | thường | 30 |
 | Cá chép | sông | quanh năm | thường | 45 |
+## Câu cá
+
+1. Cầm cần câu, quay mặt về phía sông hoặc suối (trong vòng 6 ô). Giữ nút hành động: nhân vật cầm cần bằng hai tay và vung cần ra sau, một thanh lực bên cạnh nhấp nhô lên xuống. Thả nút để quăng (tốn 20 thể lực). Lực càng cao thì phao bay càng xa, từ 1 đến 6 ô, dừng ở ô nước xa nhất trong tầm.
+   - Quăng càng xa thì cá hiếm càng dễ cắn câu: ở tầm xa nhất, tỉ lệ cá hiếm vừa gấp 2, cá rất hiếm gấp 3. Cá câu được ở xa cũng thường dài và nặng hơn. Popup bắt cá hiện chiều dài và cân nặng.
+2. Sau 1,5–5 giây, phao giật và hiện "!" kèm âm thanh. Bấm hành động trong **1 giây** để giật câu; bấm sớm sẽ thu cần.
+3. Mini-game: giữ nút để thanh xanh nổi lên, thả để chìm. Cá trong thanh thì tiến độ tăng, ra ngoài thì giảm (0,09–0,18 mỗi giây theo độ khó). Đạt 100% bắt được cá, về 0% cá thoát. Cá bơi lướt với tốc độ và gia tốc có giới hạn (32–88 px/s), không nhảy giật. Một trận kéo mất khoảng 4 giây với cá dễ và 6 giây với cá khó nhất.
+   - **Thanh bắt dài theo cấp Câu cá:** 42 px ở cấp 0, thêm 2,4 px mỗi cấp (66 px ở cấp 10). Đầu game khó, lên cấp thì dễ dần.
+   - **Kéo hoàn hảo:** cá không lần nào ra khỏi thanh. Thông báo bắt cá ghi "Kéo hoàn hảo!" và cá dễ đạt chất lượng cao hơn.
+
 | Cá trê | sông, ao | quanh năm | hiếm | 65 |
 | Cá lóc | sông, ao | quanh năm | hiếm | 90 |
 | Cá tầm vàng | sông | quanh năm | huyền thoại | 200 |

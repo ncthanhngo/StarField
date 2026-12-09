@@ -23,7 +23,7 @@ const MARKERS := {
 	"4040ff": "mailbox", "00ffff": "bin", "ffffff": "well", "ffe080": "lamp", "606060": "boulder",
 	"804000": "stump", "00ff80": "banyan", "ff4080": "exit_town", "80ff40": "exit_forest",
 	"e0e0ff": "lighthouse", "ffd0a0": "windmill", "a0d0ff": "watermill", "d0a0ff": "tower",
-	"a0ffa0": "cabin", "8080ff": "boat",
+	"a0ffa0": "cabin", "8080ff": "boat", "c05030": "barn",
 }
 const FACE_ROWS := 2
 const WALKABLE: Array[int] = [GRASS, SAND, PATH, STAIRS, BRIDGE, FIELD, CLEARED, PASTURE]

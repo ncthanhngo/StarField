@@ -631,7 +631,7 @@ static func sell_price(id: String, q := 0) -> int:
 
 ## Fish, crops and forage come in normal, silver and gold.
 static func has_quality(id: String) -> bool:
-	return get_type(id) in [TYPE_FISH, TYPE_CROP, TYPE_FORAGE]
+	return get_type(id) in [TYPE_FISH, TYPE_CROP, TYPE_FORAGE] or id in ["sua_bo", "sua_de"]
 
 
 ## "Cá rô" or "Cá rô (Vàng)".

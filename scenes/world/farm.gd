@@ -73,6 +73,8 @@ var games: FestivalGames
 var placeables: Placeables
 var digs: DigSpots
 var orchard: Orchard
+var barn: BarnInterior
+var barn_herd: BarnHerd
 var services: TownServices
 var scenery := FarmScenery.new(self)
 var neighbour: FarmNeighbour
@@ -181,6 +183,11 @@ func _ready() -> void:
 	digs.name = "DigSpots"
 	add_child(digs)
 	digs.setup(self, forest.free_cells)
+	barn_herd = BarnHerd.new()
+	barn_herd.name = "BarnHerd"
+	add_child(barn_herd)
+	barn_herd.setup(self)
+	GameTime.day_started.connect(func(_d: int) -> void: barn_herd.refresh_building())
 	GameTime.day_started.connect(func(_d: int) -> void: apply_weather())
 	for id in zones:
 		zones[id].exit_reached.connect(_on_zone_exit.bind(id))
@@ -312,7 +319,7 @@ func _on_player_action(interact: bool) -> void:
 	if livestock.collect(cell):
 		player.play_use_animation()
 		return
-	if orchard.collect(cell):
+	if orchard.collect(cell) or barn_herd.collect(cell):
 		return
 	if forage.collect(cell):
 		return
@@ -485,6 +492,7 @@ func advance_day() -> void:
 			GameState.notify("Sang mùa %s: %d cây trái mùa ngoài trời đã héo." % [GameTime.season_name(tomorrow), lost])
 	_spread_weeds()
 	livestock.advance_day()
+	barn_herd.advance_day()
 	scenery.advance_day()
 	resources.on_new_day()
 	mine.reset()
@@ -651,6 +659,8 @@ func _talk_at_counter(id: String) -> void:
 
 
 func _open_door(id: String) -> void:
+	if id == "barn" and not barn_herd.can_enter():
+		return
 	if id == "house":
 		_open_house_door()
 		return
@@ -786,6 +796,7 @@ func _build_zones() -> void:
 	interior = HouseInterior.new()
 	greenhouse = GreenhouseInterior.new()
 	coop = CoopInterior.new()
+	barn = BarnInterior.new()
 	cave = CaveInterior.new()
 	mine_floor = MineFloor.new()
 	forest = ForestArea.new()
@@ -798,7 +809,7 @@ func _build_zones() -> void:
 		var room := ShopInterior.new(id)
 		town.shop_rooms[id] = room
 		rooms.append(room)
-	for z: Zone in [interior, greenhouse, coop, cave, mine_floor, forest, town, ferry, islet, sea_isle] + rooms:
+	for z: Zone in [interior, greenhouse, coop, barn, cave, mine_floor, forest, town, ferry, islet, sea_isle] + rooms:
 		zones[z.zone_id] = z
 		add_child(z)
 		move_child(z, entities.get_index())
@@ -826,6 +837,8 @@ func prompt_text() -> String:
 		return "%s — dùng %s" % [data.name, ItemDB.get_item_name(data.tool)]
 	if livestock.has_egg(cell):
 		return "[C] Nhặt trứng"
+	if barn_herd.has_product(cell):
+		return "[C] Lấy sữa"
 	if forage.at(cell) != "":
 		return "[C] Nhặt %s" % ItemDB.get_item_name(forage.at(cell))
 	if orchard.prompt(cell) != "":

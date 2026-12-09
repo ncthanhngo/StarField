@@ -20,8 +20,8 @@ const SHOPS := {
 			"upgrade_can_iron", "upgrade_can_gold", "upgrade_sword", "upgrade_sword_iron", "upgrade_sword_gold",
 			"upgrade_axe_tinh_kim", "upgrade_pickaxe_tinh_kim", "upgrade_hoe_tinh_kim", "upgrade_can_tinh_kim",
 			"upgrade_sword_tinh_kim", "kiem_thep", "kiem_lam", "kiem_hac_thiet", "ao_da", "dao_gam_dong", "bua_go_lim", "forge_giap_tinh_kim", "coal", "copper_ore"]},
-	"carpenter": {"name": "Xưởng Mộc Gió Tây", "hours": [9, 17], "stock": ["wood", "stone", "sap"]},
-	"ranch": {"name": "Trại Gà Đồi Cỏ", "hours": [9, 16], "stock": ["hen", "fiber"]},
+	"carpenter": {"name": "Xưởng Mộc Gió Tây", "hours": [9, 17], "stock": ["wood", "stone", "sap", "upgrade_coop", "build_barn"]},
+	"ranch": {"name": "Trại Gà Đồi Cỏ", "hours": [9, 16], "stock": ["hen", "duck", "cow", "goat", "fiber"]},
 	"diner": {"name": "Quán Cơm Ven Sông", "hours": [10, 23], "stock": ["ginger_tea", "bread", "fish_rice"]},
 }
 
@@ -29,6 +29,7 @@ const SHOPS := {
 ## and only one of each ever (Progress.stats "bought_<id>").
 const GATED := {"ao_da": 10, "dao_gam_dong": 30, "bua_go_lim": 30, "kiem_thep": 0, "kiem_lam": 40,
 	"kiem_hac_thiet": 70}
+const BUILD_DAYS := 3 # a building ordered from the carpenter stands this many days later
 const TINH_KIM := {"price": 10000, "ore": 5, "ore_item": "tinh_kim_ore", "power": 5}
 
 ## Things sold once at a time that are not bag items.
@@ -36,6 +37,18 @@ const TINH_KIM := {"price": 10000, "ore": 5, "ore_item": "tinh_kim_ore", "power"
 ## gold 4; each hit counts `power` times; the sword's damage is ItemDB.SWORD_TIERS), ore: how many of ore_item it also takes.
 const SERVICES := {
 	"hen": {"name": "Gà mái", "icon": "egg", "price": 400, "info": "Về ở chuồng gà của bạn"},
+	# Animals (Progress.animals): ducks share the coop's nests, cows and goats need the big barn.
+	"duck": {"name": "Vịt", "icon": "trung_vit", "price": 800, "animal": "duck", "needs_building": "coop2",
+		"info": "Về chuồng gà đã nâng cấp; đẻ trứng vịt"},
+	"cow": {"name": "Bò sữa", "icon": "sua_bo", "price": 1500, "animal": "cow", "needs_building": "barn",
+		"info": "Về chuồng lớn; lớn sau 10 ngày thì cho sữa mỗi ngày"},
+	"goat": {"name": "Dê", "icon": "sua_de", "price": 2000, "animal": "goat", "needs_building": "barn",
+		"info": "Về chuồng lớn; lớn sau 10 ngày thì cho sữa cách ngày"},
+	# Buildings (Progress.buildings): on sale once story chapter "chapter" is done.
+	"upgrade_coop": {"name": "Nâng cấp chuồng gà", "icon": "egg", "price": 4000, "materials": {"wood": 150},
+		"building": "coop2", "chapter": 1, "info": "8 ổ đẻ, nuôi thêm được vịt. Xong sau 3 ngày"},
+	"build_barn": {"name": "Xây chuồng lớn", "icon": "sua_bo", "price": 6000, "materials": {"wood": 300, "stone": 100},
+		"building": "barn", "chapter": 2, "info": "Trên bãi đất cạnh cây đa. Nuôi 8 con bò, dê. Xong sau 3 ngày"},
 	"upgrade_axe": {"name": "Rìu đồng", "icon": "axe", "price": 500, "ore": 5, "ore_item": "copper_ore",
 		"tool": "axe", "power": 2, "info": "Nâng cấp: mỗi nhát rìu tính 2"},
 	"upgrade_pickaxe": {"name": "Cuốc chim đồng", "icon": "pickaxe", "price": 500, "ore": 5, "ore_item": "copper_ore",
@@ -92,6 +105,8 @@ static func stock_for(id: String, season: String) -> Array:
 	return shop(id).stock.filter(func(item: String) -> bool:
 		if SERVICES.get(item, {}).has("tool"):
 			return GameState.tool_power(SERVICES[item].tool) == SERVICES[item].power - 1
+		if SERVICES.get(item, {}).has("building"):
+			return Progress.chapter_done.has(SERVICES[item].chapter) and not Progress.buildings.has(SERVICES[item].building)
 		if GATED.has(item):
 			return Progress.stats.get("mine_depth", 0) >= GATED[item] and Progress.stats.get("bought_" + item, 0) == 0
 		var data := ItemDB.get_item(item)
@@ -140,8 +155,17 @@ static func service_block(id: String) -> String:
 		return "Mang kiếm tới mới rèn được"
 	if s.has("gives") and not GameState.can_fit(s.gives):
 		return "Túi đồ đã đầy!"
-	if id == "hen" and GameState.hens >= WorldDB.MAX_HENS:
-		return "Chuồng đã đủ %d con" % WorldDB.MAX_HENS
+	if s.has("needs_building") and not Progress.built(s.needs_building):
+		return "Cần chuồng lớn (Xưởng Mộc)" if s.needs_building == "barn" else "Cần nâng cấp chuồng gà (Xưởng Mộc)"
+	if (id == "hen" or id == "duck") and GameState.hens + Progress.animals.get("duck", 0) >= Progress.coop_nests():
+		return "Chuồng đã đủ %d con" % Progress.coop_nests()
+	if (id == "cow" or id == "goat") and Progress.stat_value("barn_animals") >= WorldDB.BARN_MAX:
+		return "Chuồng lớn đã đủ %d con" % WorldDB.BARN_MAX
+	if s.has("building") and Progress.buildings.has(s.building):
+		return "Đã đặt xây"
+	for m: String in s.get("materials", {}):
+		if GameState.count_of(m) < s.materials[m]:
+			return "Cần %d %s" % [s.materials[m], ItemDB.get_item_name(m).to_lower()]
 	if GameState.gold < service_price(id):
 		return "Không đủ Gold!"
 	if s.has("ore") and GameState.count_of(s.ore_item) < s.ore:
@@ -168,6 +192,8 @@ static func buy_service(id: String) -> bool:
 	GameState.spend_gold(service_price(id))
 	if s.has("ore"):
 		GameState.remove_item(s.ore_item, s.ore)
+	for m: String in s.get("materials", {}):
+		GameState.remove_item(m, s.materials[m])
 	if s.has("tool"):
 		GameState.upgrade_tool(s.tool, s.power)
 		if s.tool == "kiem":
@@ -182,4 +208,11 @@ static func buy_service(id: String) -> bool:
 		GameState.hens += 1
 		Progress.check_achievements()
 		GameState.notify("Một con gà mái mới đã về chuồng của bạn.")
+	elif s.has("animal"):
+		Progress.animals[s.animal] = Progress.animals.get(s.animal, 0) + 1
+		Progress.check_achievements()
+		GameState.notify("%s đã về %s của bạn." % [s.name, "chuồng gà" if s.animal == "duck" else "chuồng lớn"])
+	elif s.has("building"):
+		Progress.buildings[s.building] = GameTime.day
+		GameState.notify("Anh Bảy nhận việc: %s xong sau %d ngày." % [s.name.to_lower(), BUILD_DAYS])
 	return true
