@@ -125,6 +125,7 @@ Mỗi vật liệu có một dải 3–5 bậc, từ tối đến sáng. Asset m
 | Đất đã tưới | `#26160c` `#341f12` `#553521` `#6c452a` `#7a5236` | `soil_renderer.gd` |
 | Nước trang trại (vẽ pixel) | sâu `#2f8798`, nền `#3ca3b2`, nông `#5cbcc4`, bọt `#bfe8e6` | `tools/farm_terrain_art.gd` |
 | Vách đất bờ nước (5 px, sáng → ướt) | `#c08a55` `#a8703f` `#8a5a34` `#6e4526` `#4a3040`, mép cỏ `#8cc96a` | `tools/farm_terrain_art.gd` |
+| Vách đất các bậc trang trại, bậc thang cắt vào vách (chân tối → đỉnh nắng) | `#3b2610` `#5c3d12` `#7d5518` `#a06e22` `#c4903a` (`CLIFF`) | `tools/art_palette.gd`, `tools/farm_terrain_art.gd` |
 | Cát bãi biển, đường đất vẽ pixel | cát `#c8a868` `#d8b870` `#e8cf8a` `#f4e0a8`; đất `#9a6038` `#b87a48` `#ca8854` `#dca068` | `tools/farm_terrain_art.gd` |
 | Mái đá đen (cối xay nước ở bến đò) | `#2e3048` `#44506e` `#5a6a8a` `#7a8aa8` | `tools/art_palette.gd` |
 | Mái nhà đỏ | `#5e2430` `#9a3634` `#c44a3a` `#e0704c`, viền kem `#f0e0c0` | `tools/art_palette.gd` |
@@ -149,7 +150,7 @@ Luật dùng màu:
 **Lệch hiện tại** (đo được)
 Đã sửa (12/2026):
 - Mọi hằng `WOOD*`, `STONE*`, `LEAF*`, `OUTLINE` của 5 file `tools/*_art.gd` / `generate_art.gd` giờ trỏ về `tools/art_palette.gd`. Muốn đổi màu thì sửa đúng một chỗ, rồi chạy lại `generate_art.gd`.
-- Tảng đá, giếng, móng nhà kính và chuồng gà dùng dải đá ấm. Vách đá dùng dải đá, sáng dần lên trên và tối lạnh ở chân; cỏ trên đỉnh vách dùng dải cỏ nền.
+- Tảng đá, giếng, móng nhà kính và chuồng gà dùng dải đá ấm. Vách đá trang trại dùng dải nâu đất `CLIFF` (không dùng đá xám): khối đá xếp lệch, đỉnh khối sáng, khe tối, tối dần về chân; mép trên và mép dưới vách lấy mẫu mềm như mép nước nên vách cong, bậc thành sườn chéo, hai đầu bo tròn; cỏ trên đỉnh vách dùng dải cỏ nền.
 - Hạt `fx.gd`: `WOOD_CHIPS`/`STONE_CHIPS` theo dải mới; nước bắn màu ngọc như sông; bỏ màu đất `#e0b27a`.
 - Còn lại: hạt đá trong hang vẫn dùng dải đá ấm (nên dùng dải đá hang); các màu rời `Color("…")` bên trong từng hàm vẽ (mái chuồng gà, cây trồng, nội thất) chưa gom về palette.
 

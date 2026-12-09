@@ -10,7 +10,7 @@ const SLOT := "farm"
 const VERSION := 2
 ## Bumped when the farm map is laid out anew: an older save keeps everything but what lay on
 ## the farm map itself (plots, weeds, trees and rocks, forage, placed objects), which starts fresh.
-const LAYOUT := 6
+const LAYOUT := 7
 const OLD_MAP_SIZE := Vector2i(96, 56) # the largest farm map a save may come from
 const RELAYOUT_PARCEL := "parcel:relayout" # what stood on an older farm map, sent back by post
 

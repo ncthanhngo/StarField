@@ -12,6 +12,7 @@ const TILE := 16
 const OUT := "res://assets/sprites/farm_terrain.png"
 enum { CLEAR, WATER, SAND, PATH, ROCK, FALLS, STAIRS }
 const BANK := 5 # px of earth face under grass seen across water
+const CLIFF_ROUND := 4 # px from a cliff end that get its edge shading
 
 var L # the layout script (FarmLayout), loaded: --script cannot use class_name
 var lay # the layout
@@ -55,20 +56,26 @@ func make_all() -> void:
 # --- which pixel is what ----------------------------------------------------------
 
 ## Smooth outlines: each kind's share of the four nearest cell centres (bilinear), with a
-## little noise on the threshold. Faces and stairs keep hard cell edges.
+## little noise on the threshold. Rock faces are drawn the same way, so cliff lines curve,
+## steps become slopes and ends round off; waterfalls and stairs keep hard cell edges.
 func _classify() -> void:
 	var cw: int = lay.size.x
 	var ch: int = lay.size.y
 	var wet := _share(func(c: Vector2i) -> bool: return lay.kind(c) in [L.WATER, L.BRIDGE])
 	var sand := _share(func(c: Vector2i) -> bool: return lay.kind(c) == L.SAND)
 	var dirt := _share(func(c: Vector2i) -> bool: return lay.kind(c) in [L.PATH, L.STAIRS])
+	var rock := PackedFloat32Array()
+	for cy in ch:
+		for cx in cw:
+			var c := Vector2i(cx, cy)
+			rock.append(1.0 if lay.kind(c) == L.FACE and lay.kind(lay.face_source(c)) != L.WATER else 0.0)
 	for y in h:
 		for x in w:
 			var cell := Vector2i(x / TILE, y / TILE)
 			var k: int = lay.kind(cell)
 			var i := y * w + x
-			if k == L.FACE:
-				px[i] = FALLS if lay.kind(lay.face_source(cell)) == L.WATER else ROCK
+			if k == L.FACE and lay.kind(lay.face_source(cell)) == L.WATER:
+				px[i] = FALLS
 				continue
 			if k == L.STAIRS:
 				px[i] = STAIRS
@@ -76,7 +83,9 @@ func _classify() -> void:
 			var fx := (x + 0.5) / TILE - 0.5
 			var fy := (y + 0.5) / TILE - 0.5
 			var n := noise.get_noise_2d(x, y) * 0.18
-			if _sample(wet, fx, fy, cw, ch) > 0.5 + n:
+			if k not in [L.WATER, L.BRIDGE] and _sample(rock, fx, fy, cw, ch) > 0.5 + n * 1.6:
+				px[i] = ROCK
+			elif _sample(wet, fx, fy, cw, ch) > 0.5 + n:
 				px[i] = WATER
 			elif _sample(dirt, fx, fy, cw, ch) > 0.5 + n:
 				px[i] = PATH
@@ -153,14 +162,14 @@ func _path(x: int, y: int) -> void:
 func _stairs(x: int, y: int) -> void:
 	var lx := x % TILE
 	var ly := y % TILE
-	var c: Color = P.STONE
+	var c: Color = P.CLIFF[3]
 	match ly % 4:
-		0: c = P.STONE_HI
-		3: c = P.STONE_DARK
+		0: c = P.CLIFF[4]
+		3: c = P.CLIFF[1]
 	var left: bool = _cls(x - lx - 1, y) != STAIRS
 	var right: bool = _cls(x - lx + TILE, y) != STAIRS
 	if (left and lx < 2) or (right and lx > TILE - 3):
-		c = P.STONE_DARK
+		c = P.CLIFF[0]
 	if (left and lx == 0) or (right and lx == TILE - 1):
 		c = P.OUTLINE
 	img.set_pixel(x, y, c)
@@ -187,11 +196,15 @@ func _faces() -> void:
 				_falls_run(x, top, y)
 
 
+## Earth cliff, one pixel column: a ragged grass lip on top, then warm brown rock blocks
+## (_rock_px), darker toward the foot.
 func _rock_run(x: int, top: int, bottom: int) -> void:
 	var run := bottom - top
-	var lip := 2 + int((noise.get_noise_1d(x * 4.0) + 1.0) * 1.6)
-	var left_end: bool = _cls(x - 1, top + run / 2) not in [ROCK, FALLS]
-	var right_end: bool = _cls(x + 1, top + run / 2) not in [ROCK, FALLS]
+	var mid := top + run / 2
+	var lip := 2 + int((noise.get_noise_1d(x * 3.0) + 1.0) * 2.5)
+	var to_end := mini(_rock_reach(x, mid, -1), _rock_reach(x, mid, 1))
+	var foot := bottom
+	lip = mini(lip, maxi(1, run / 3))
 	for y in range(top, bottom):
 		var fy := y - top
 		var c: Color
@@ -200,20 +213,49 @@ func _rock_run(x: int, top: int, bottom: int) -> void:
 		elif fy == lip:
 			c = P.GRASS[0]
 		else:
-			var band := int((fy + 2.0 * sin(x * 0.31) + noise.get_noise_2d(x * 2.0, y) * 3.0) / 5.0)
-			c = [P.STONE_HI, P.STONE, P.STONE, P.STONE_DARK.lerp(P.STONE, 0.5)][band % 4]
-			if (x * 13 + band * 7) % 23 == 0 or absf(noise.get_noise_2d(x * 6.0, y * 0.7)) < 0.02:
-				c = P.STONE_DARK # cracks
-			c = c.lerp(P.COOL_SHADE, clampf(float(fy - lip) / run, 0.0, 1.0) * 0.45)
-			if fy >= run - 2:
-				c = P.COOL_SHADE.lerp(P.STONE_DARK, 0.3)
-		if left_end:
-			c = c.lerp(P.RIM_LIGHT, 0.3) if fy > lip else c
-		if right_end:
-			c = c.lerp(P.COOL_SHADE, 0.35)
+			c = _rock_px(x, y, fy - lip - 1)
+			var depth := clampf(float(fy - lip) / maxf(1.0, run - lip), 0.0, 1.0)
+			c = c.lerp(P.CLIFF[0], depth * 0.45)
+			if y >= foot - 2:
+				c = P.CLIFF[0].lerp(P.COOL_SHADE, 0.3)
+		if to_end <= 1 and fy > lip:
+			c = P.CLIFF[0] if _rock_reach(x, mid, 1) <= 1 else c.lerp(P.CLIFF[4], 0.25)
 		img.set_pixel(x, y, c)
-	if bottom < h and _cls(x, bottom) == CLEAR:
-		img.set_pixel(x, bottom, Color(P.OUTLINE, 0.5)) # contact shadow on the ground below
+	var shadow_y := foot
+	if shadow_y < h and _cls(x, shadow_y) == CLEAR:
+		img.set_pixel(x, shadow_y, Color(P.OUTLINE, 0.45)) # contact shadow on the ground below
+
+
+## Rock of a cliff: rounded blocks in staggered courses, sunlit on top and left, dark seams.
+func _rock_px(x: int, y: int, ry: int) -> Color:
+	var course := floori((ry + noise.get_noise_1d(x * 0.8) * 1.5) / 5.0)
+	var shift := course * 4 + int(noise.get_noise_1d(course * 13.0) * 6.0)
+	var bx := x + shift
+	var width := 6 + posmod(course * 7, 3)
+	var block := floori(float(bx) / width)
+	var lx := posmod(bx, width)
+	var ly := posmod(ry + int(noise.get_noise_1d(x * 0.8) * 1.5), 5)
+	if ry < 0:
+		return P.CLIFF[4]
+	if lx == width - 1 or ly == 4:
+		return P.CLIFF[0] # seam between blocks
+	var tone := 2 + posmod(block * 5 + course * 3, 3) / 2 # 2 or 3
+	if ly == 0 and lx < width - 2:
+		return P.CLIFF[mini(tone + 1, 4)] # lit top of the block
+	if lx == 0:
+		return P.CLIFF[tone]
+	if ly == 3 or lx == width - 2:
+		return P.CLIFF[tone - 1]
+	return P.CLIFF[tone] if (x + y + block) % 7 != 0 else P.CLIFF[tone - 1]
+
+
+## How many rock-face pixels lie from x to the end of the cliff in direction `dx` (counting
+## x), up to CLIFF_ROUND; a waterfall next to it is not an end.
+func _rock_reach(x: int, y: int, dx: int) -> int:
+	for k in range(1, CLIFF_ROUND + 1):
+		if _cls(x + dx * k, y) not in [ROCK, FALLS]:
+			return k
+	return CLIFF_ROUND
 
 
 func _falls_run(x: int, top: int, bottom: int) -> void:
@@ -334,5 +376,5 @@ func _ledges() -> void:
 				var edge: int = cx * TILE + (0 if d < 0 else TILE - 1)
 				for y in range(cy * TILE, cy * TILE + TILE):
 					for k in 3:
-						var c: Color = [P.OUTLINE, P.STONE_DARK, P.STONE][k] if d > 0 else [P.OUTLINE, P.STONE, P.STONE_HI][k]
+						var c: Color = [P.OUTLINE, P.CLIFF[0], P.CLIFF[2]][k] if d > 0 else [P.OUTLINE, P.CLIFF[2], P.CLIFF[4]][k]
 						img.set_pixel(edge - d * k, y, c)
