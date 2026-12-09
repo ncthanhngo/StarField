@@ -73,10 +73,18 @@ func _init(generator) -> void:
 
 
 func count() -> int:
-	return _mine().FIRST + _mine().count()
+	return _year2().FIRST + _year2().count()
 
 
 var _mine_art: RefCounted
+var _year2_art: RefCounted
+
+
+## Icons of the two-year content (artifacts, fruit trees, barn produce) after the mine's.
+func _year2() -> RefCounted:
+	if _year2_art == null:
+		_year2_art = load("res://tools/year2_item_art.gd").new(g)
+	return _year2_art
 
 
 ## Icons of the deep mine (gear, food, loot) after the gems.
@@ -98,6 +106,8 @@ func draw_icon(c: Image, idx: int) -> void:
 		_forage(c, FORAGE[idx - FORAGE_FIRST])
 	elif idx < GEM_FIRST + GEMS.size():
 		_gem(c, Color(GEMS[idx - GEM_FIRST]), idx - GEM_FIRST)
+	elif idx >= _year2().FIRST:
+		_year2().draw(c, idx - _year2().FIRST)
 	elif idx >= _mine().FIRST:
 		_mine().draw(c, idx - _mine().FIRST)
 

@@ -32,6 +32,9 @@ func use(id: String, cell: Vector2i) -> void:
 	if CraftDB.PLACEABLE.has(id):
 		farm.placeables.place_selected(cell)
 		return
+	if id == "to_ong":
+		farm.orchard.place_hive(cell)
+		return
 	match ItemDB.get_type(id):
 		ItemDB.TYPE_TOOL:
 			match id:
@@ -53,8 +56,12 @@ func use(id: String, cell: Vector2i) -> void:
 					GameState.notify(why if why != "" else "Đã mặc / đeo %s." % ItemDB.get_item_name(id))
 		ItemDB.TYPE_SEED:
 			_use_seed(id, cell)
+		ItemDB.TYPE_SAPLING:
+			farm.orchard.plant_selected(cell)
 		ItemDB.TYPE_FOOD:
 			eat_selected()
+		ItemDB.TYPE_ARTIFACT:
+			GameState.notify("Cổ vật: mang tới đình góp cho Nhà truyền thống, hoặc bán ở thùng gỗ.")
 		ItemDB.TYPE_CROP, ItemDB.TYPE_FISH, ItemDB.TYPE_MATERIAL:
 			GameState.notify("Mang tới thùng gỗ cạnh nhà để bán.")
 
@@ -80,6 +87,8 @@ func _charged_cost(tool: String, base: int, level: int) -> int:
 
 
 func _use_hoe(cell: Vector2i, level := 1) -> void:
+	if farm.digs.dig(cell):
+		return
 	if farm.weeds.has(cell):
 		if not GameState.use_energy(Progress.energy_cost("hoe", ENERGY_WEED)):
 			return
@@ -178,7 +187,7 @@ func _use_weapon(id: String, cell: Vector2i) -> void:
 
 ## Axe and pickaxe: trees and rocks first; the axe also hacks through weeds.
 func _use_breaker(tool: String, cell: Vector2i) -> void:
-	if farm.placeables.pick_up(cell):
+	if farm.placeables.pick_up(cell) or farm.orchard.pick_up(cell):
 		farm.player.play_tool(tool)
 		return
 	if farm.mine.monsters.hit(cell, roundi(TOOL_DAMAGE * GameState.attack_mult())):

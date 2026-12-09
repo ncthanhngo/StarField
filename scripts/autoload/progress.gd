@@ -47,6 +47,8 @@ var chapter_done: Dictionary = {}
 var chapter_given: Dictionary = {}
 ## Gifts this week (birthdays not counted): villager -> [week index, gifts].
 var gift_week: Dictionary = {}
+## The Nhà truyền thống (HeritageDB): artifact id -> day it was given.
+var heritage: Dictionary = {}
 var blessed_day := 0 # day incense was lit at the islet shrine (rare fish that day); not saved
 var _rng := RandomNumberGenerator.new()
 
@@ -84,6 +86,7 @@ func reset() -> void:
 	chapter_done.clear()
 	chapter_given.clear()
 	gift_week.clear()
+	heritage.clear()
 	parcels.clear()
 	blessed_day = 0
 	_rng.randomize()
@@ -460,11 +463,55 @@ func note_fish(id: String, size_cm: int, q := 0) -> void:
 	rec.best = maxi(rec.best, size_cm)
 	rec.q = maxi(rec.get("q", 0), q)
 	fish_log[id] = rec
+	if _rng.randf() < artifact_chance(HeritageDB.FISH_CHANCE):
+		var found_id := find_artifact("fish")
+		if found_id != "":
+			GameState.notify("Lưỡi câu móc lên cả %s!" % ItemDB.get_item_name(found_id))
+
+
+# --- the Nhà truyền thống ---------------------------------------------------------
+
+func heritage_open() -> bool:
+	return chapter_done.has(HeritageDB.OPEN_CHAPTER)
+
+
+## A chance of turning up an artifact, doubled by the lucky ring.
+func artifact_chance(base: float) -> float:
+	return base * (HeritageDB.LUCKY_MULT if GameState.has_ring("nhan_may_man") else 1.0)
+
+
+## An artifact of `source` into the bag (counted for the collection). Returns its id, or ""
+## when the bag has no room.
+func find_artifact(source: String) -> String:
+	var id := HeritageDB.pick(_rng, source, found)
+	if not GameState.can_fit(id):
+		return ""
+	GameState.add_item(id, 1)
+	note_found(id, 1)
+	return id
+
+
+## Gives every artifact in the bag the house does not have yet (one of each). Returns their
+## ids; gifts for each milestone reached come at once (by post if the bag is full).
+func donate_artifacts() -> Array[String]:
+	var given: Array[String] = []
+	for id: String in HeritageDB.ids():
+		if not heritage.has(id) and GameState.count_of(id) > 0:
+			GameState.remove_item(id, 1)
+			heritage[id] = GameTime.day
+			given.append(id)
+			var gift: Dictionary = HeritageDB.MILESTONES.get(heritage.size(), {})
+			if not gift.is_empty():
+				_give_reward(gift, "parcel:%d:heritage%d" % [GameTime.day, heritage.size()], "Nhà truyền thống")
+				GameState.notify("Nhà truyền thống đủ %d cổ vật! Quà: %s." % [heritage.size(), reward_text(gift)])
+	if not given.is_empty():
+		_check_achievements()
+	return given
 
 
 ## Counts a mineral or mine loot drop for the collection page; other items are ignored.
 func note_found(id: String, count: int) -> void:
-	if ItemDB.is_mineral(id) or ItemDB.is_forage(id):
+	if ItemDB.is_mineral(id) or ItemDB.is_forage(id) or ItemDB.get_type(id) == ItemDB.TYPE_ARTIFACT:
 		found[id] = found.get(id, 0) + count
 
 
@@ -500,6 +547,10 @@ func stat_value(stat: String) -> int:
 			return best
 		"chapters_done":
 			return chapter_done.size()
+		"artifacts":
+			return heritage.size()
+		"artifacts_found":
+			return HeritageDB.ids().filter(func(id: String) -> bool: return found.get(id, 0) > 0).size()
 		"best_hearts":
 			var best := 0
 			for v: String in friendship:
@@ -545,7 +596,8 @@ func save_state() -> Dictionary:
 		"bosses_beaten": bosses_beaten.duplicate(), "mine_chests": mine_chests.duplicate(),
 		"chest_days": chest_days.duplicate(), "rest_springs_used": rest_springs_used.duplicate(),
 		"chapter_open": chapter_open.duplicate(), "chapter_done": chapter_done.duplicate(),
-		"chapter_given": chapter_given.duplicate(), "gift_week": gift_week.duplicate(true)}
+		"chapter_given": chapter_given.duplicate(), "gift_week": gift_week.duplicate(true),
+		"heritage": heritage.duplicate()}
 
 
 func load_state(s: Dictionary) -> void:
@@ -577,6 +629,7 @@ func load_state(s: Dictionary) -> void:
 	chapter_done = s.get("chapter_done", {}).duplicate()
 	chapter_given = s.get("chapter_given", {}).duplicate()
 	gift_week = s.get("gift_week", {}).duplicate(true)
+	heritage = s.get("heritage", {}).duplicate()
 	# A save from the 20-floor mine: its Chằn Tinh (the fang marks the first win) counts as
 	# the floor-25 boss beaten.
 	if found.get("nanh_chan_tinh", 0) > 0 and not bosses_beaten.has(25):

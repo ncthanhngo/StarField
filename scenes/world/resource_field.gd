@@ -235,7 +235,7 @@ func refill_cave() -> void:
 			free.erase(c)
 			free.erase(c + Vector2i.RIGHT)
 			have += 1
-	var luck := GameState.buff("luck") > 0
+	var luck := GameState.buff("luck") > 0 or GameState.has_ring("nhan_may_man")
 	for i in range(have, target):
 		if free.is_empty():
 			return

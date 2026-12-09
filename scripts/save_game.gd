@@ -64,6 +64,8 @@ static func capture(farm: Farm) -> Dictionary:
 		"progress": Progress.save_state(),
 		"placed": farm.placeables.save_state(),
 		"mill": farm.scenery.save_state(),
+		"digs": farm.digs.save_state(),
+		"orchard": farm.orchard.save_state(),
 		"layout": LAYOUT,
 	}
 
@@ -89,6 +91,8 @@ static func apply(farm: Farm, state: Dictionary) -> void:
 	farm.forage.load_state(state.forage)
 	farm.placeables.load_state(state.get("placed", []))
 	farm.scenery.load_state(state.get("mill", []))
+	farm.digs.load_state(state.get("digs", []))
+	farm.orchard.load_state(state.get("orchard", []))
 	Progress.load_state(state.progress)
 
 
@@ -101,6 +105,8 @@ static func _off_farm_map(farm: Farm, state: Dictionary) -> Dictionary:
 	out.weeds = state.weeds.filter(func(c: Vector2i) -> bool: return not on_map.call(c))
 	out.forage = state.forage.filter(func(f: Array) -> bool: return not on_map.call(f[0]))
 	out.placed = state.get("placed", []).filter(func(o: Array) -> bool: return not on_map.call(o[0]))
+	out.digs = state.get("digs", []).filter(func(d: Array) -> bool: return not on_map.call(d[0]))
+	out.orchard = state.get("orchard", []).filter(func(o: Array) -> bool: return not on_map.call(o[0]))
 	var fresh: Dictionary = farm.resources.save_state()
 	var standing: Array = fresh.standing.filter(func(spec: Dictionary) -> bool: return on_map.call(spec.cells[0]))
 	standing.append_array(state.resources.standing.filter(func(spec: Dictionary) -> bool:

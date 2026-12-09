@@ -5,12 +5,15 @@ extends PanelContainer
 ##   and the biggest.
 ## - Khoáng & chiến lợi phẩm: ores, gems and mine loot (ItemDB.MINERALS), where each comes
 ##   from and how many were found (Progress.found), plus the creatures beaten.
+## - Cổ vật: the forty artifacts of the Nhà truyền thống (HeritageDB), where each turns up, its
+##   story once found, and whether the house has it.
 ## Things not found yet show as "???".
 
 const DIM := Color("8a7a66")
 const PLACES := {"river": "sông, suối", "pond": "ao làng", "falls": "thác Rừng Thông", "islet": "cồn giữa sông",
 	"sea": "biển Hòn Đảo Xa", "bay": "vịnh trang trại"}
 const LIST_HEIGHT := 190.0
+const SECTIONS := [["fish", "Cá"], ["forage", "Hái lượm"], ["minerals", "Khoáng & chiến lợi phẩm"], ["artifacts", "Cổ vật"]]
 const FORAGE_REGIONS := {"farm": "trang trại", "forest": "Rừng Thông", "shore": "bãi cát, bến đò"}
 
 var section := "fish"
@@ -23,7 +26,7 @@ func _ready() -> void:
 	add_child(box)
 	var bar := HBoxContainer.new()
 	box.add_child(bar)
-	for t in [["fish", "Cá"], ["forage", "Hái lượm"], ["minerals", "Khoáng & chiến lợi phẩm"]]:
+	for t in SECTIONS:
 		var b := Button.new()
 		b.text = t[1]
 		b.toggle_mode = true
@@ -48,10 +51,11 @@ func open() -> void:
 	for c in _grid.get_children():
 		c.queue_free()
 	for i in _tabs.size():
-		_tabs[i].button_pressed = section == ["fish", "forage", "minerals"][i]
+		_tabs[i].button_pressed = section == SECTIONS[i][0]
 	match section:
 		"fish": _fill_fish()
 		"forage": _fill_forage()
+		"artifacts": _fill_artifacts()
 		_: _fill_minerals()
 
 
@@ -108,6 +112,22 @@ func _fill_minerals() -> void:
 	_total("Đã tìm: %d/%d · Quái đã gặp: %d/%d" % [got, ItemDB.MINERALS.size(), met, MineDB.MONSTERS.size()])
 
 
+func _fill_artifacts() -> void:
+	var got := 0
+	for id: String in HeritageDB.ids():
+		var n: int = Progress.found.get(id, 0)
+		got += 1 if n > 0 else 0
+		var where := "Gặp khi: " + HeritageDB.where_text(id)
+		if n == 0:
+			_row(id, false, "???\n%s" % where)
+		else:
+			var kept := " · đã góp" if Progress.heritage.has(id) else ""
+			_row(id, true, "%s%s\n%s" % [ItemDB.get_item_name(id), kept, ItemDB.get_item(id).info], null, true)
+	var house := "Nhà truyền thống: %d/%d" % [Progress.heritage.size(), HeritageDB.count()] if Progress.heritage_open() \
+		else "Nhà truyền thống mở khi xong chương %d" % HeritageDB.OPEN_CHAPTER
+	_total("Đã tìm: %d/%d · %s" % [got, HeritageDB.count(), house])
+
+
 ## The first frame of a creature (or boss) as an icon.
 func _monster_icon(kind: String) -> Texture2D:
 	var m: Dictionary = MineDB.MONSTERS[kind]
@@ -125,7 +145,7 @@ func _monster_icon(kind: String) -> Texture2D:
 	return tex
 
 
-func _row(id: String, known: bool, info: String, tex: Texture2D = null) -> void:
+func _row(id: String, known: bool, info: String, tex: Texture2D = null, wrap := false) -> void:
 	var row := HBoxContainer.new()
 	var icon := TextureRect.new()
 	icon.texture = tex if tex != null else ItemDB.get_icon(id)
@@ -138,6 +158,8 @@ func _row(id: String, known: bool, info: String, tex: Texture2D = null) -> void:
 	text.add_theme_font_size_override("font_size", UiSkin.FONT)
 	text.custom_minimum_size = Vector2(150, 0)
 	text.text = info
+	if wrap: # long stories wrap inside the column
+		text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	if not known:
 		text.add_theme_color_override("font_color", DIM)
 	row.add_child(text)

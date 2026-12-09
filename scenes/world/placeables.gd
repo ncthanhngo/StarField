@@ -27,7 +27,7 @@ func at(cell: Vector2i) -> String:
 func can_place(cell: Vector2i) -> bool:
 	if not _farm.zone in ["farm", "house"] or not _farm._in_zone(cell) or objects.has(cell):
 		return false
-	if _farm.plots.has(cell) or _farm.weeds.has(cell) or _farm.resources.at(cell) != null \
+	if _farm.plots.has(cell) or _farm.weeds.has(cell) or _farm.resources.at(cell) != null or _farm.orchard.at(cell) != "" \
 			or _farm.forage.at(cell) != "" or _farm.map.river.has(cell):
 		return false
 	var q := PhysicsPointQueryParameters2D.new()

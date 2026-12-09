@@ -71,6 +71,8 @@ var tools := FarmTools.new(self)
 var social := Social.new(self)
 var games: FestivalGames
 var placeables: Placeables
+var digs: DigSpots
+var orchard: Orchard
 var services: TownServices
 var scenery := FarmScenery.new(self)
 var neighbour: FarmNeighbour
@@ -171,6 +173,14 @@ func _ready() -> void:
 		_open_chest = cell
 		Sfx.play("lid")
 		chest_requested.emit(cell))
+	orchard = Orchard.new()
+	orchard.name = "Orchard"
+	add_child(orchard)
+	orchard.setup(self)
+	digs = DigSpots.new()
+	digs.name = "DigSpots"
+	add_child(digs)
+	digs.setup(self, forest.free_cells)
 	GameTime.day_started.connect(func(_d: int) -> void: apply_weather())
 	for id in zones:
 		zones[id].exit_reached.connect(_on_zone_exit.bind(id))
@@ -301,6 +311,8 @@ func _on_player_action(interact: bool) -> void:
 		return
 	if livestock.collect(cell):
 		player.play_use_animation()
+		return
+	if orchard.collect(cell):
 		return
 	if forage.collect(cell):
 		return
@@ -477,6 +489,8 @@ func advance_day() -> void:
 	resources.on_new_day()
 	mine.reset()
 	forage.on_new_day(tomorrow, new_season)
+	orchard.advance_day(tomorrow)
+	digs.on_new_day()
 
 
 ## A new season: crops out of season die outdoors (the greenhouse keeps everything).
@@ -814,6 +828,10 @@ func prompt_text() -> String:
 		return "[C] Nhặt trứng"
 	if forage.at(cell) != "":
 		return "[C] Nhặt %s" % ItemDB.get_item_name(forage.at(cell))
+	if orchard.prompt(cell) != "":
+		return "[C] " + orchard.prompt(cell)
+	if digs.has_spot(cell):
+		return "Ô đất xáo — dùng Cuốc"
 	var hints: Array = map.hints + [forest.exit_hint, forest.falls_hint, town.exit_hint, town.south_hint, ferry.exit_hint]
 	for h in hints:
 		if player.global_position.distance_to(h[0]) < 40.0:

@@ -205,7 +205,12 @@ func open_chest() -> void:
 	Progress.note_found(gem, 1)
 	Progress.chest_days[n] = GameTime.day
 	_chest_open_fx()
-	GameState.notify("Trong rương có %d %s và 1 %s." % [count, ItemDB.get_item_name(ore).to_lower(), ItemDB.get_item_name(gem)])
+	var text := "Trong rương có %d %s và 1 %s" % [count, ItemDB.get_item_name(ore).to_lower(), ItemDB.get_item_name(gem)]
+	if _rng.randf() < Progress.artifact_chance(HeritageDB.MINE_CHANCE):
+		var old := Progress.find_artifact("mine")
+		if old != "":
+			text += ", cả %s nữa" % ItemDB.get_item_name(old)
+	GameState.notify(text + ".")
 
 
 func _chest_open_fx() -> void:

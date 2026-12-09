@@ -50,14 +50,18 @@ const CHAPTERS := [
 		"tasks": [
 			{"id": "friends_6", "text": "Có 6 tim với 4 người", "stat": "friends_6", "goal": 4},
 			{"id": "crops_15", "text": "Trồng 15 loại cây", "stat": "crop_kinds", "goal": 15},
-			{"id": "fish_30", "text": "Câu được 30 loài cá", "stat": "fish_kinds", "goal": 30}],
+			{"id": "fish_30", "text": "Câu được 30 loài cá", "stat": "fish_kinds", "goal": 30},
+			{"id": "trees_3", "text": "Trồng 3 cây ăn quả (cây non ở Tạp Hóa)", "stat": "trees_planted", "goal": 3}],
 		"reward": {"gold": 3000, "cauliflower_seed": 10}},
 	{"name": "Vườn trái", "from": "co_lan",
 		"letter": "Hè này nóng lắm con ơi. Nghe đồn dưới Hang Lửa có con Hỏa Xà phun lửa, thợ mỏ chẳng ai dám xuống. Con giỏi nghề nào thì theo nghề đó tới nơi tới chốn nghe con.",
 		"tasks": [
 			{"id": "boss_75", "text": "Hạ Hỏa Xà ở tầng 75", "stat": "kills_hoa_xa", "goal": 1},
 			{"id": "master", "text": "Đạt cấp 10 ở một kỹ năng", "stat": "skill_max", "goal": 1},
-			{"id": "earn_100k", "text": "Kiếm tổng cộng 100.000G từ thùng bán", "stat": "earned", "goal": 100000}],
+			{"id": "earn_100k", "text": "Kiếm tổng cộng 100.000G từ thùng bán", "stat": "earned", "goal": 100000},
+			{"id": "first_fruit", "text": "Hái lứa quả đầu tiên", "stat": "fruit", "goal": 1},
+			{"id": "hives_2", "text": "Đặt 2 tổ ong", "stat": "hives_placed", "goal": 2},
+			{"id": "artifacts_15", "text": "Góp 15 cổ vật cho Nhà truyền thống", "stat": "artifacts", "goal": 15}],
 		"reward": {"gold": 5000, "ruou_nep": 5}},
 	{"name": "Đường lên chùa", "from": "anh_bay",
 		"letter": "Mùa Thu khô ráo, làm đường là vừa. Con đường mòn lên ngôi chùa trên núi sạt lở từ trận lũ năm nào. Anh tính sửa lại, nhưng cần nhiều gỗ đá lắm. Em góp với anh ở đình nhé!",
@@ -88,6 +92,7 @@ const SIDE_GOALS: Array[String] = [
 	"Kết thân với dân làng",
 	"Nâng cấp công cụ ở Lò Rèn",
 	"Đưa các kỹ năng lên cấp 10",
+	"Tìm cổ vật: cuốc ô đất xáo, câu cá, mở rương ở mỏ",
 ]
 
 

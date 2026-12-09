@@ -12,7 +12,8 @@ const SEEDS := ["turnip_seed", "potato_seed", "strawberry_seed", "tomato_seed", 
 	"sugarcane_seed", "napa_cabbage_seed"]
 const SHOPS := {
 	"seeds": {"name": "Quầy hạt giống", "stock": SEEDS},
-	"general": {"name": "Tạp Hóa Bà Sáu", "hours": [9, 17], "stock": SEEDS + ["bread", "ginger_tea", "com_nam"]},
+	"general": {"name": "Tạp Hóa Bà Sáu", "hours": [9, 17], "stock": SEEDS + ["bread", "ginger_tea", "com_nam"]
+		+ OrchardDB.SAPLINGS},
 	"blacksmith": {"name": "Lò Rèn Đá Đỏ", "hours": [9, 16],
 		"stock": ["upgrade_axe", "upgrade_axe_iron", "upgrade_axe_gold", "upgrade_pickaxe", "upgrade_pickaxe_iron",
 			"upgrade_pickaxe_gold", "upgrade_hoe", "upgrade_hoe_iron", "upgrade_hoe_gold", "upgrade_can",
@@ -94,6 +95,8 @@ static func stock_for(id: String, season: String) -> Array:
 		if GATED.has(item):
 			return Progress.stats.get("mine_depth", 0) >= GATED[item] and Progress.stats.get("bought_" + item, 0) == 0
 		var data := ItemDB.get_item(item)
+		if data.get("type", "") == ItemDB.TYPE_SAPLING:
+			return Progress.chapter_done.has(OrchardDB.OPEN_CHAPTER)
 		return data.get("type", "") != ItemDB.TYPE_SEED or ItemDB.in_season(data.crop, season))
 
 

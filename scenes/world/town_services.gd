@@ -29,6 +29,8 @@ func dinh() -> void:
 	var options := [["board", "Xem bảng tin", ""], ["book", "Sổ công đức", ""]]
 	if not Progress.pending_gives().is_empty():
 		options.append(["give", "Góp việc làng", ""])
+	if Progress.heritage_open():
+		options.append(["heritage", "Nhà truyền thống", ""])
 	options.append(["", "Thôi", ""])
 	farm.choice_requested.emit("Đình làng", "Đình đang góp công đức để trùng tu.", options,
 		func(k: String) -> void:
@@ -37,7 +39,9 @@ func dinh() -> void:
 			elif k == "book":
 				farm.bundles_requested.emit()
 			elif k == "give":
-				give_chapter_items())
+				give_chapter_items()
+			elif k == "heritage":
+				give_artifacts())
 
 
 ## Hands over what the chapter's "give" tasks need from the bag, and says what is still missing.
@@ -49,6 +53,20 @@ func give_chapter_items() -> void:
 		text += "\nCòn cần: %s." % "; ".join(left)
 	Sfx.play("coin" if not done.is_empty() else "error")
 	farm.dialogue_requested.emit("Đình làng", text)
+
+
+## The Nhà truyền thống beside the đình takes one of each artifact it does not have yet.
+func give_artifacts() -> void:
+	var given := Progress.donate_artifacts()
+	var have := "Tủ trưng bày có %d/%d cổ vật." % [Progress.heritage.size(), HeritageDB.count()]
+	var text: String
+	if given.is_empty():
+		text = "Cụ Từ giữ nhà truyền thống lật từng món trong túi bạn: \"Chưa có món nào mới. Đào ô đất xáo, câu cá, mở rương ở mỏ là gặp thôi.\"\n" + have
+	else:
+		var names: Array = given.map(func(id: String) -> String: return ItemDB.get_item_name(id))
+		text = "Đã góp: %s.\n%s\n(Chuyện của từng món xem ở menu, Bộ sưu tập, trang Cổ vật.)" % [", ".join(names), have]
+	Sfx.play("coin" if not given.is_empty() else "select")
+	farm.dialogue_requested.emit("Nhà truyền thống", text)
 
 
 func clinic() -> void:
