@@ -36,6 +36,11 @@ const LETTERS := {
 static func letter(id: String) -> Dictionary:
 	if LETTERS.has(id):
 		return LETTERS[id]
+	if id.begins_with("chapter:"):
+		var n := int(id.get_slice(":", 1))
+		var c := ProgressionDB.chapter(n)
+		return {"from": c.from, "items": {},
+			"text": "Chương %d: %s.\n%s\n(Xem việc cần làm trong menu, trang Nhiệm vụ.)" % [n, c.name, c.letter]}
 	if id.begins_with("fest:"):
 		var f: Dictionary = TownDB.festival(int(id.get_slice(":", 2)) + 1)
 		return {"from": "ong_ba", "items": {},

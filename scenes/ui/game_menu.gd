@@ -4,7 +4,7 @@ extends PanelContainer
 ## an `open()` that rebuilds them from the game state.
 
 const TABS := [["bag", "Túi đồ"], ["gear", "Trang bị"], ["craft", "Chế tạo"], ["skills", "Kỹ năng"], ["social", "Dân làng"],
-	["collection", "Bộ sưu tập"]]
+	["collection", "Bộ sưu tập"], ["quests", "Nhiệm vụ"]]
 
 var pages: Dictionary = {} # tab id -> Control
 var current := ""
@@ -19,7 +19,8 @@ func _ready() -> void:
 	bar.add_theme_constant_override("separation", 2)
 	box.add_child(bar)
 	pages = {"bag": InventoryPanel.new(), "gear": EquipmentPage.new(), "craft": CraftingPage.new(), "skills": JournalPanel.new(),
-		"social": SocialPage.new(), "collection": CollectionPage.new()}
+		"social": SocialPage.new(), "collection": CollectionPage.new(),
+		"quests": QuestPage.new()}
 	for t: Array in TABS:
 		var b := Button.new()
 		b.text = t[1]

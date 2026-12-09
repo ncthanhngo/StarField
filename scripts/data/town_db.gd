@@ -9,6 +9,8 @@ const TALK_POINTS := 20
 ## Gift points by taste; birthday gifts count BIRTHDAY_FACTOR times.
 const GIFT_POINTS := {"love": 80, "like": 45, "neutral": 20, "hate": -40}
 const BIRTHDAY_FACTOR := 8
+## Gifts per villager per week (days 1–7, 8–14 ... of a season); a birthday gift is extra.
+const GIFTS_PER_WEEK := 2
 
 ## house: the shop (TownArea.DOORS) they live or work in; home: their own house
 ## (TownArea.BUILDINGS), if any. schedule: [hour, place] in order; place is
@@ -126,7 +128,12 @@ const HEART_GIFTS := {
 
 ## Heart events: reaching 3 / 6 / 9 hearts with someone plays a short scene the next time the
 ## player walks into town (once each). Lines: [speaker id ("" = narration), text].
-const HEART_LEVELS: Array[int] = [3, 6, 9]
+const HEART_LEVELS: Array[int] = [3, 6, 8, 9, 10]
+## Scenes that wait for a year (HEART_EVENTS_LATE): the 8-heart one only from year 2. Until
+## someone's 8-heart scene has played, friendship with them stops at GATE_HEARTS, so the last
+## hearts are a second-year goal.
+const HEART_LEVEL_YEAR := {8: 2}
+const GATE_HEARTS := 8
 ## The đình's inauguration (lễ khánh thành), played once all five halls are restored
 ## (main.play_inauguration): [speaker or "" for narration, line].
 const INAUGURATION := [
@@ -257,6 +264,68 @@ const RIDDLES := [
 	["Tròn tròn nhân ngọt trong lòng, mỗi năm chỉ đến khi trăng rằm tháng Tám. Là bánh gì?",
 		["Bánh chưng", "Bánh trung thu", "Bánh trôi"], 1],
 ]
+
+
+## The scene at `hearts` with `villager` (lines as in HEART_EVENTS), or [].
+static func heart_event(villager: String, hearts: int) -> Array:
+	for table: Dictionary in [HEART_EVENTS, HEART_EVENTS_LATE]:
+		if table.get(villager, {}).has(hearts):
+			return table[villager][hearts]
+	return []
+
+## The 8- and 10-heart scenes, from the second year (HEART_LEVEL_YEAR).
+const HEART_EVENTS_LATE := {
+	"chi_mai": {
+		8: [["", "Sáng sớm, Chị Mai gõ cửa nhà bạn, tay ôm một cái thùng gỗ."], ["chi_mai", "Chị đóng thêm một đõ ong, để bên này suối cho em."],
+			["chi_mai", "Ong nó thương ai thì về ở với người đó. Chị đoán nó thương em."]],
+		10: [["", "Hoàng hôn trên đồi. Chị Mai rót hai chén trà mật ong."], ["chi_mai", "Hai năm rồi đó em. Hồi em mới về, đồi bên này còn toàn cỏ dại."],
+			["chi_mai", "Giờ sáng nào chị cũng nghe tiếng em tưới cây. Nghe quen rồi, thiếu là chị nhớ."],
+			["", "Hai chị em ngồi tới khi đom đóm bay đầy suối."]]},
+	"ong_ba": {
+		8: [["", "Ông Ba mở cuốn sổ cũ ra giữa quảng trường."], ["ong_ba", "Cháu xem này, ông ghi tên những người đã góp công cho làng, từ đời ông cố."],
+			["ong_ba", "Trang mới nhất, ông vừa ghi tên cháu vào đây."]],
+		10: [["ong_ba", "Cháu ngồi đây. Hôm nay ông không nói chuyện làng, ông nói chuyện ông cháu mình."],
+			["ong_ba", "Ông với ông nội cháu ngày xưa thân nhau lắm. Ổng mà thấy cháu bây giờ, chắc vui lắm."],
+			["", "Ông Ba vỗ vai bạn, rồi quay đi lau vội khóe mắt."]]},
+	"ba_sau": {
+		8: [["ba_sau", "Con ơi, bà dạy con làm mứt gừng nhé. Công thức này bà chưa dạy ai ngoài con Hạnh."],
+			["", "Cả buổi chiều, gian bếp sau tiệm thơm mùi gừng và đường."], ["ba_sau", "Tết năm nay, con làm một hũ đem biếu Ông Ba nghe chưa."]],
+		10: [["ba_sau", "Bà già rồi, mắt kém, nhiều hôm không nhìn rõ số trên tiền."],
+			["ba_sau", "Bữa nào bà mệt, con ra trông tiệm giúp bà một bữa nghe con."],
+			["", "Bà Sáu đưa bạn chiếc chìa khóa tiệm, buộc sợi chỉ đỏ."]]},
+	"chu_tu": {
+		8: [["chu_tu", "Cháu cầm búa thử coi. Không phải vậy, phải để sức nặng của búa làm việc."],
+			["", "Chú Tư chỉ cho bạn từng nhát búa, tới khi thanh sắt đỏ thành một chiếc đinh."], ["chu_tu", "Được đó. Có tay nghề rồi."]],
+		10: [["chu_tu", "Cái lò này của ba chú để lại. Chú không có con."], ["chu_tu", "Sau này chú không cầm búa nổi, cháu ghé đây đốt lò giùm chú vài bữa."],
+			["", "Chú Tư nói xong thì quay đi đập sắt, tiếng búa vang hơn mọi ngày."]]},
+	"co_lan": {
+		8: [["co_lan", "Ba bé Na gửi thư về. Ổng nói năm sau về hẳn, không đi biển nữa."], ["co_lan", "Cô đọc cho con nghe đoạn này nè: \"Gửi lời cảm ơn người ở trang trại ven sông.\""],
+			["", "Cô Lan cười mà mắt đỏ hoe."]],
+		10: [["", "Quán cơm treo đèn lồng. Ba bé Na đã về, ngồi cạnh Cô Lan."], ["co_lan", "Hôm nay nhà cô đủ người rồi. Mà thiếu con là chưa đủ."],
+			["co_lan", "Con ngồi vô đây, ghế này từ nay là ghế của con."]]},
+	"anh_bay": {
+		8: [["anh_bay", "Em biết không, ba anh nói lâu rồi ổng không thấy vui như năm nay."], ["anh_bay", "Anh với ổng mới đi câu với nhau một bữa. Lần đầu sau mười năm."],
+			["", "Anh Bảy gãi đầu, cười ngượng."]],
+		10: [["anh_bay", "Anh dựng cho em cái chòi nhỏ ở bờ sông trong trang trại nhé. Gỗ anh để dành lâu rồi."],
+			["anh_bay", "Để mai mốt em có chỗ ngồi nghỉ, ngó ra sông mà nhớ tới anh em mình."],
+			["", "Anh Bảy đã đo đất từ hôm nào, chỉ chờ bạn gật đầu."]]},
+	"be_na": {
+		8: [["be_na", "Anh chị ơi! Em được lên lớp rồi, cô Hạnh khen em đọc giỏi nhất lớp!"], ["be_na", "Em đọc cho anh chị nghe bài Bốn mùa nha."],
+			["", "Bé Na đọc thật to, vấp chữ nào lại cười khúc khích."]],
+		10: [["be_na", "Ba em về rồi, ba hỏi ai dạy em biết tên mấy loài cá vậy."], ["be_na", "Em nói: anh chị ở trang trại đó ba!"],
+			["be_na", "Ba em bảo phải cảm ơn anh chị. Nên em... ôm anh chị một cái nha!"], ["", "Bé Na ôm chầm lấy bạn rồi chạy biến đi."]]},
+	"ong_nam": {
+		8: [["ong_nam", "Năm nay nước sông trong lắm. Cá về nhiều như hồi ông còn trẻ."], ["ong_nam", "Ông nghĩ là nhờ có người chăm đất ven sông, sông nó cũng vui lây."],
+			["", "Ông Năm thả con cá nhỏ vừa câu được về lại sông."]],
+		10: [["ong_nam", "Cháu cầm lấy cây cần này. Cần trúc của ông, đi với ông sáu mươi năm rồi."],
+			["ong_nam", "Ông câu đủ rồi. Giờ ông ngồi coi cháu câu là vui."], ["", "Cây cần nhẵn bóng vì tay người cầm. Ông Năm cười móm mém."]]},
+	"co_hanh": {
+		8: [["co_hanh", "Lớp học năm nay đông quá, mình xin làng mở thêm một lớp buổi chiều."], ["co_hanh", "Bạn ghé dạy tụi nhỏ một buổi về trồng trọt nhé? Tụi nó mê bạn lắm."],
+			["", "Buổi học hôm đó, cả lớp ra vườn trường gieo hạt củ cải."]],
+		10: [["co_hanh", "Mình viết xong cuốn sổ về xóm Trăng Non rồi: con người, lễ hội, mùa màng."],
+			["co_hanh", "Chương cuối mình viết về bạn. Người về làm sống lại mảnh đất ven sông."],
+			["", "Cô Hạnh đưa bạn đọc trang cuối. Nét chữ nắn nót, mực còn thơm."]]},
+}
 
 
 ## The festival held on absolute day `d`, or {}.

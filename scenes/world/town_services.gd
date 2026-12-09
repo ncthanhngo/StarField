@@ -23,15 +23,32 @@ func use(id: String) -> void:
 		_: _home(id)
 
 
-## The đình: the notice board, or the book of offerings for its restoration.
+## The đình: the notice board, the book of offerings for its restoration, and (while the
+## story chapter asks for it) handing over things for the village's work.
 func dinh() -> void:
-	farm.choice_requested.emit("Đình làng", "Đình đang góp công đức để trùng tu.",
-		[["board", "Xem bảng tin", ""], ["book", "Sổ công đức", ""], ["", "Thôi", ""]],
+	var options := [["board", "Xem bảng tin", ""], ["book", "Sổ công đức", ""]]
+	if not Progress.pending_gives().is_empty():
+		options.append(["give", "Góp việc làng", ""])
+	options.append(["", "Thôi", ""])
+	farm.choice_requested.emit("Đình làng", "Đình đang góp công đức để trùng tu.", options,
 		func(k: String) -> void:
 			if k == "board":
 				farm.dialogue_requested.emit("Bảng tin đình làng", board_text(GameTime.day))
 			elif k == "book":
-				farm.bundles_requested.emit())
+				farm.bundles_requested.emit()
+			elif k == "give":
+				give_chapter_items())
+
+
+## Hands over what the chapter's "give" tasks need from the bag, and says what is still missing.
+func give_chapter_items() -> void:
+	var done := Progress.give_chapter_items()
+	var left: Array = Progress.pending_gives().map(func(t: Dictionary) -> String: return t.text)
+	var text := "Đã góp: %s." % "; ".join(done) if not done.is_empty() else "Trong túi chưa đủ đồ để góp."
+	if not left.is_empty():
+		text += "\nCòn cần: %s." % "; ".join(left)
+	Sfx.play("coin" if not done.is_empty() else "error")
+	farm.dialogue_requested.emit("Đình làng", text)
 
 
 func clinic() -> void:

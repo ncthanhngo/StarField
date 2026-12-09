@@ -8,6 +8,9 @@ signal achievement_unlocked(id: String)
 ## The đình's book of offerings (BundleDB): a bundle filled, a whole hall finished.
 signal bundle_completed(bundle: String)
 signal room_completed(room: String)
+## The two-year story (ProgressionDB): a chapter opened (its letter is in the mailbox) or done.
+signal chapter_opened(n: int)
+signal chapter_completed(n: int)
 
 var xp: Dictionary = {} # skill -> total XP
 var professions: Array[String] = []
@@ -37,6 +40,13 @@ var rest_springs_used: Dictionary = {}
 var inauguration_day := 0 # day the inauguration was held (0: not yet); the thanks letter comes next morning
 ## Rewards that did not fit in the bag, sent by post: letter id "parcel:N" -> {item: count}.
 var parcels: Dictionary = {}
+## The story chapters (ProgressionDB, 1-based): day each opened / was done, and the "give"
+## tasks already handed over at the đình (task id -> true).
+var chapter_open: Dictionary = {}
+var chapter_done: Dictionary = {}
+var chapter_given: Dictionary = {}
+## Gifts this week (birthdays not counted): villager -> [week index, gifts].
+var gift_week: Dictionary = {}
 var blessed_day := 0 # day incense was lit at the islet shrine (rare fish that day); not saved
 var _rng := RandomNumberGenerator.new()
 
@@ -70,6 +80,10 @@ func reset() -> void:
 	chest_days.clear()
 	rest_springs_used.clear()
 	inauguration_day = 0
+	chapter_open.clear()
+	chapter_done.clear()
+	chapter_given.clear()
+	gift_week.clear()
 	parcels.clear()
 	blessed_day = 0
 	_rng.randomize()
@@ -166,8 +180,11 @@ func hearts(villager: String) -> int:
 
 
 func add_friendship(villager: String, points: int) -> void:
+	var now: int = friendship.get(villager, 0)
 	var top := TownDB.POINTS_PER_HEART * TownDB.MAX_HEARTS
-	friendship[villager] = clampi(friendship.get(villager, 0) + points, 0, top)
+	if not heart_events.has("%s:%d" % [villager, TownDB.GATE_HEARTS]): # the last hearts wait for that scene
+		top = maxi(TownDB.POINTS_PER_HEART * TownDB.GATE_HEARTS, mini(now, top))
+	friendship[villager] = clampi(now + points, 0, top)
 	_check_achievements()
 
 
@@ -180,14 +197,25 @@ func talk(villager: String) -> bool:
 	return true
 
 
-## One gift a day per villager. Returns the taste ("love", ...), or "" if already gifted.
+## One gift a day and TownDB.GIFTS_PER_WEEK a week per villager (a birthday gift is extra).
+## Returns the taste ("love", ...), "" if already gifted today, "week" if this week's are given.
 func give_gift(villager: String, item: String) -> String:
 	if gifted.get(villager, 0) == GameTime.day:
 		return ""
+	var birthday := TownDB.birthday_of(GameTime.day) == villager
+	var week := (GameTime.day - 1) / 7
+	var w: Array = gift_week.get(villager, [week, 0])
+	if w[0] != week:
+		w = [week, 0]
+	if not birthday:
+		if w[1] >= TownDB.GIFTS_PER_WEEK:
+			return "week"
+		w[1] += 1
+		gift_week[villager] = w
 	gifted[villager] = GameTime.day
 	var taste := TownDB.taste(villager, item)
 	var points: int = TownDB.GIFT_POINTS[taste]
-	if TownDB.birthday_of(GameTime.day) == villager:
+	if birthday:
 		points *= TownDB.BIRTHDAY_FACTOR
 	add_friendship(villager, points)
 	return taste
@@ -200,7 +228,8 @@ func next_heart_event(on_farm := false) -> Array:
 		if TownDB.VILLAGERS[id].get("farm", false) != on_farm:
 			continue
 		for lv in TownDB.HEART_LEVELS:
-			if hearts(id) >= lv and not heart_events.has("%s:%d" % [id, lv]):
+			if hearts(id) >= lv and not heart_events.has("%s:%d" % [id, lv]) \
+					and GameTime.year() >= TownDB.HEART_LEVEL_YEAR.get(lv, 1):
 				return [id, lv]
 	return []
 
@@ -236,6 +265,7 @@ func deliver_mail(day: int) -> void:
 	if inauguration_day > 0 and day > inauguration_day and not mail_seen.has("dinh_thanks"):
 		mail_seen["dinh_thanks"] = true
 		mailbox.append("dinh_thanks")
+	_open_chapters(day)
 	for room: String in rooms_done:
 		if rooms_done[room] == day - 1:
 			GameState.notify("%s đã xong: %s" % [BundleDB.ROOMS[room].name, BundleDB.ROOMS[room].info])
@@ -249,7 +279,7 @@ func read_letter() -> Dictionary:
 	var l := MailDB.letter(id)
 	if parcels.has(id):
 		l = {"from": "ong_ba", "items": parcels[id],
-			"text": "Quà của sổ công đức hôm trước túi cháu đầy chưa nhận được, ông gửi theo thư đây."}
+			"text": "Quà hôm trước túi cháu đầy chưa nhận được, ông gửi theo thư đây."}
 		parcels.erase(id)
 	for item: String in l.items:
 		if item == "gold":
@@ -307,7 +337,102 @@ func donate_gold(bundle: String) -> bool:
 func _after_donation(bundle: String) -> void:
 	if not bundle_done(bundle):
 		return
-	var reward: Dictionary = BundleDB.BUNDLES[bundle].reward
+	_give_reward(BundleDB.BUNDLES[bundle].reward, "parcel:%d:%s" % [GameTime.day, bundle], BundleDB.BUNDLES[bundle].name)
+	bundle_completed.emit(bundle)
+	var room := BundleDB.room_of(bundle)
+	if not rooms_done.has(room) and BundleDB.ROOMS[room].bundles.all(bundle_done):
+		rooms_done[room] = GameTime.day
+		room_completed.emit(room)
+		if all_rooms_done():
+			add_stat("dinh_restored")
+
+
+# --- the story chapters -----------------------------------------------------------
+
+## The chapter being played (opened, not done), or 0.
+func current_chapter() -> int:
+	for n in range(1, ProgressionDB.count() + 1):
+		if chapter_open.has(n) and not chapter_done.has(n):
+			return n
+	return 0
+
+
+## The next chapter not opened yet (0 when all have opened).
+func next_chapter() -> int:
+	for n in range(1, ProgressionDB.count() + 1):
+		if not chapter_open.has(n):
+			return n
+	return 0
+
+
+func story_done() -> bool:
+	return chapter_done.size() == ProgressionDB.count()
+
+
+## Opens every chapter whose season has come and whose previous chapter is done (a save
+## from before the story opens its first chapters together), each with Ông Ba's letter.
+func _open_chapters(day: int) -> void:
+	var n := next_chapter()
+	while n > 0 and day >= ProgressionDB.season_start(n) and (n == 1 or chapter_done.has(n - 1)):
+		chapter_open[n] = day
+		var id := "chapter:%d" % n
+		if not mail_seen.has(id):
+			mail_seen[id] = true
+			mailbox.append(id)
+		chapter_opened.emit(n)
+		_check_chapter()
+		n = next_chapter()
+
+
+func task_done(task: Dictionary) -> bool:
+	if task.has("give"):
+		return chapter_given.has(task.id)
+	return stat_value(task.stat) >= task.goal
+
+
+## Finishes the current chapter when all its tasks are met: reward (by post when the bag is
+## full) and a note; the next chapter opens on a later morning.
+func _check_chapter() -> void:
+	var n := current_chapter()
+	if n == 0 or not ProgressionDB.chapter(n).tasks.all(task_done):
+		return
+	chapter_done[n] = GameTime.day
+	var c := ProgressionDB.chapter(n)
+	_give_reward(c.reward, "parcel:%d:chapter%d" % [GameTime.day, n], "Chương %d" % n)
+	GameState.notify("Xong chương %d: %s! Quà: %s." % [n, c.name, reward_text(c.reward)])
+	Sfx.play("new_day")
+	chapter_completed.emit(n)
+	_check_achievements()
+
+
+## Hands over at the đình whatever the current chapter's "give" tasks still need and the bag
+## holds (any quality, lowest first). Returns the task texts done now.
+func give_chapter_items() -> Array[String]:
+	var done: Array[String] = []
+	var n := current_chapter()
+	if n == 0:
+		return done
+	for t: Dictionary in ProgressionDB.chapter(n).tasks:
+		if t.has("give") and not chapter_given.has(t.id) and GameState.count_of(t.give[0]) >= t.give[1]:
+			GameState.remove_item(t.give[0], t.give[1])
+			chapter_given[t.id] = true
+			done.append(t.text)
+	if not done.is_empty():
+		_check_chapter()
+	return done
+
+
+## The current chapter's "give" tasks not handed over yet.
+func pending_gives() -> Array:
+	var n := current_chapter()
+	if n == 0:
+		return []
+	return ProgressionDB.chapter(n).tasks.filter(func(t: Dictionary) -> bool:
+		return t.has("give") and not chapter_given.has(t.id))
+
+
+## Gold and items into the bag; what does not fit comes by post as `parcel_id`.
+func _give_reward(reward: Dictionary, parcel_id: String, what: String) -> void:
 	var parcel := {}
 	for id: String in reward:
 		if id == "gold":
@@ -317,15 +442,15 @@ func _after_donation(bundle: String) -> void:
 			if left > 0:
 				parcel[id] = left
 	if not parcel.is_empty():
-		parcels["parcel:%d:%s" % [GameTime.day, bundle]] = parcel
-		GameState.notify("Túi đầy: quà của %s sẽ gửi qua thư ngày mai." % BundleDB.BUNDLES[bundle].name)
-	bundle_completed.emit(bundle)
-	var room := BundleDB.room_of(bundle)
-	if not rooms_done.has(room) and BundleDB.ROOMS[room].bundles.all(bundle_done):
-		rooms_done[room] = GameTime.day
-		room_completed.emit(room)
-		if all_rooms_done():
-			add_stat("dinh_restored")
+		parcels[parcel_id] = parcel
+		GameState.notify("Túi đầy: quà của %s sẽ gửi qua thư ngày mai." % what)
+
+
+static func reward_text(reward: Dictionary) -> String:
+	var parts: Array[String] = []
+	for id: String in reward:
+		parts.append("%dG" % reward[id] if id == "gold" else "%d %s" % [reward[id], ItemDB.get_item_name(id)])
+	return ", ".join(parts)
 
 
 ## A fish landed: counts it and keeps the biggest size (collection page).
@@ -362,11 +487,33 @@ func stat_value(stat: String) -> int:
 			return SkillDB.SKILL_ORDER.filter(func(s: String) -> bool: return level(s) >= SkillDB.MAX_LEVEL).size()
 		"met":
 			return talked.size()
+		"fish_kinds":
+			return fish_log.size()
+		"rooms_done":
+			return rooms_done.size()
+		"bundles_done":
+			return BundleDB.BUNDLES.keys().filter(bundle_done).size()
+		"best_tool":
+			var best := 1
+			for t in ["hoe", "watering_can", "axe", "pickaxe"]:
+				best = maxi(best, GameState.tool_power(t))
+			return best
+		"chapters_done":
+			return chapter_done.size()
 		"best_hearts":
 			var best := 0
 			for v: String in friendship:
 				best = maxi(best, hearts(v))
 			return best
+	if stat.begins_with("skills_"): # skills at this level or above
+		var lv := int(stat.trim_prefix("skills_"))
+		return SkillDB.SKILL_ORDER.filter(func(s: String) -> bool: return level(s) >= lv).size()
+	if stat.begins_with("friends_"): # villagers at this many hearts or more
+		var h := int(stat.trim_prefix("friends_"))
+		return friendship.keys().filter(func(v: String) -> bool: return hearts(v) >= h).size()
+	if stat.begins_with("fest_"): # years this festival was attended (its gift from Ông Ba taken)
+		var fest := stat.trim_prefix("fest_") + ":"
+		return festival_prizes.keys().filter(func(k: String) -> bool: return k.begins_with(fest)).size()
 	return stats.get(stat, 0)
 
 
@@ -378,6 +525,7 @@ func _check_achievements() -> void:
 			GameState.notify("Thành tựu mới: %s! %s" % [a.name, a.info])
 			Sfx.play("new_day")
 			achievement_unlocked.emit(a.id)
+	_check_chapter()
 
 
 func check_achievements() -> void:
@@ -395,7 +543,9 @@ func save_state() -> Dictionary:
 		"bundle_given": bundle_given.duplicate(true), "rooms_done": rooms_done.duplicate(),
 		"inauguration_day": inauguration_day, "parcels": parcels.duplicate(true),
 		"bosses_beaten": bosses_beaten.duplicate(), "mine_chests": mine_chests.duplicate(),
-		"chest_days": chest_days.duplicate(), "rest_springs_used": rest_springs_used.duplicate()}
+		"chest_days": chest_days.duplicate(), "rest_springs_used": rest_springs_used.duplicate(),
+		"chapter_open": chapter_open.duplicate(), "chapter_done": chapter_done.duplicate(),
+		"chapter_given": chapter_given.duplicate(), "gift_week": gift_week.duplicate(true)}
 
 
 func load_state(s: Dictionary) -> void:
@@ -423,6 +573,10 @@ func load_state(s: Dictionary) -> void:
 	mine_chests = s.get("mine_chests", {}).duplicate()
 	chest_days = s.get("chest_days", {}).duplicate()
 	rest_springs_used = s.get("rest_springs_used", {}).duplicate()
+	chapter_open = s.get("chapter_open", {}).duplicate()
+	chapter_done = s.get("chapter_done", {}).duplicate()
+	chapter_given = s.get("chapter_given", {}).duplicate()
+	gift_week = s.get("gift_week", {}).duplicate(true)
 	# A save from the 20-floor mine: its Chằn Tinh (the fang marks the first win) counts as
 	# the floor-25 boss beaten.
 	if found.get("nanh_chan_tinh", 0) > 0 and not bosses_beaten.has(25):

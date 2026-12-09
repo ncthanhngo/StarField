@@ -1,0 +1,82 @@
+class_name QuestPage
+extends PanelContainer
+## Game menu "Nhiệm vụ" tab: the story chapter being played and its tasks on the left
+## (or when the next chapter opens), the chapters done and the goals open any time on the right.
+## Rebuilt from Progress each time it opens.
+
+const DIM := Color("8a7a66")
+
+var _story: VBoxContainer
+var _side: VBoxContainer
+
+
+func _ready() -> void:
+	var cols := HBoxContainer.new()
+	cols.add_theme_constant_override("separation", 10)
+	add_child(cols)
+	var scroll := ScrollContainer.new() # tasks plus the side goals: scroll instead of growing the menu
+	scroll.custom_minimum_size = Vector2(262, JournalPanel.LIST_HEIGHT)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	cols.add_child(scroll)
+	_story = _column(scroll, "Cốt truyện", 250)
+	_side = _column(cols, "Các chương", 240)
+
+
+func open() -> void:
+	for box in [_story, _side]:
+		for i in range(1, box.get_child_count()):
+			box.get_child(i).queue_free()
+	var n := Progress.current_chapter()
+	if n > 0:
+		_chapter(n)
+	elif Progress.story_done():
+		_story.add_child(_label("Đã xong cả %d chương. Cuối năm 2 làng sẽ bình bầu nông hộ tiêu biểu." %
+			ProgressionDB.count(), UiSkin.WOOD_DARK))
+	else:
+		var next := Progress.next_chapter()
+		var opens := maxi(ProgressionDB.season_start(next), GameTime.day + 1)
+		_story.add_child(_label("Chương %d: %s" % [next, ProgressionDB.chapter(next).name], UiSkin.WOOD_DARK))
+		_story.add_child(_label("Mở vào sáng %s, có thư báo." % ProgressionDB.date_of(opens), DIM))
+	_story.add_child(_label("Việc làm bất cứ lúc nào:", UiSkin.WOOD_DARK))
+	for g in ProgressionDB.SIDE_GOALS:
+		_story.add_child(_label("· " + g, DIM))
+	for i in range(1, ProgressionDB.count() + 1):
+		var c := ProgressionDB.chapter(i)
+		var state := "xong" if Progress.chapter_done.has(i) else ("đang làm" if Progress.chapter_open.has(i)
+			else "từ %s" % ProgressionDB.date_of(ProgressionDB.season_start(i)))
+		_side.add_child(_label("%s %d. %s (%s)" % ["●" if Progress.chapter_done.has(i) else "○", i, c.name, state],
+			UiSkin.WOOD_DARK if Progress.chapter_open.has(i) else DIM))
+
+
+func _chapter(n: int) -> void:
+	var c := ProgressionDB.chapter(n)
+	_story.add_child(_label("Chương %d: %s" % [n, c.name], UiSkin.WOOD_DARK))
+	for t: Dictionary in c.tasks:
+		var done := Progress.task_done(t)
+		var progress := ""
+		if not done and t.has("stat"):
+			progress = "  (%d/%d)" % [mini(Progress.stat_value(t.stat), t.goal), t.goal]
+		elif not done:
+			progress = "  (có %d)" % mini(GameState.count_of(t.give[0]), t.give[1])
+		_story.add_child(_label("%s %s%s" % ["●" if done else "○", t.text, progress],
+			UiSkin.WOOD_DARK if done else DIM))
+	_story.add_child(_label("Quà: " + Progress.reward_text(c.reward), DIM))
+
+
+func _column(parent: Control, title: String, width: float) -> VBoxContainer:
+	var box := VBoxContainer.new()
+	box.custom_minimum_size = Vector2(width, 0)
+	box.add_theme_constant_override("separation", 2)
+	parent.add_child(box)
+	box.add_child(_label(title, UiSkin.WOOD_DARK))
+	return box
+
+
+func _label(text: String, color: Color) -> Label:
+	var l := Label.new()
+	l.text = text
+	l.add_theme_font_size_override("font_size", UiSkin.FONT)
+	l.add_theme_color_override("font_color", color)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.custom_minimum_size = Vector2(160, 0)
+	return l

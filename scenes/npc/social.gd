@@ -54,6 +54,9 @@ func _gift(v: Villager, item: String) -> void:
 	if taste == "":
 		farm.dialogue_requested.emit(v.data.name, "Hôm nay con/cháu tặng rồi mà. Để mai nhé!")
 		return
+	if taste == "week":
+		farm.dialogue_requested.emit(v.data.name, "Tuần này con/cháu tặng nhiều quá rồi. Cứ ghé chơi là vui rồi!")
+		return
 	GameState.remove_at(GameState.selected, 1)
 	var reply: String = TownDB.GIFT_REPLIES[taste] % v.data.name
 	if TownDB.birthday_of(GameTime.day) == v.id:

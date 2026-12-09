@@ -125,7 +125,7 @@ func play_heart_event(on_farm := false) -> bool:
 	if ev.is_empty():
 		return false
 	Progress.heart_events["%s:%d" % ev] = true
-	var lines: Array = TownDB.HEART_EVENTS[ev[0]][ev[1]].duplicate()
+	var lines: Array = TownDB.heart_event(ev[0], ev[1]).duplicate()
 	if ev[1] == 6 and TownDB.HEART_GIFTS.has(ev[0]):
 		var gift: Array = TownDB.HEART_GIFTS[ev[0]]
 		GameState.add_item(gift[0], gift[1])

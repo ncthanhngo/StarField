@@ -7,7 +7,7 @@
 | WASD / mũi tên | Di chuyển 4 hướng |
 | C / Space / chuột trái | Dùng vật phẩm đang cầm (cuốc, tưới, rìu, cuốc chim, liềm, quăng cần, giật câu, giữ để kéo cá; ăn đồ ăn; đặt rương/đồ trang trí xuống ô trước mặt), hoặc thao tác với vật trước mặt (thùng bán, quầy hạt giống, giường, máng ăn, cây chín, trứng) |
 | X / chuột phải | Tương tác (giống Stardew): mở cửa, vào tiệm, nói chuyện / tặng quà, mở rương, quầy hàng, lồng đèn |
-| E / I / Tab | Mở **menu** (giống Stardew): Túi đồ · Chế tạo · Kỹ năng · Dân làng · Bộ sưu tập |
+| E / I / Tab | Mở **menu** (giống Stardew): Túi đồ · Trang bị · Chế tạo · Kỹ năng · Dân làng · Bộ sưu tập · Nhiệm vụ |
 | K | Mở menu ở trang Kỹ năng |
 | 1–9 / lăn chuột / click ô | Chọn ô trên thanh công cụ |
 | Esc | Đóng bảng |
@@ -375,12 +375,14 @@ Số liệu ở `WorldDB.RESOURCES`. Mỗi nhát tốn thể lực; dùng sai c�
 
 **Ao làng:** bên trái quảng trường, dưới phố Bắc, có bến gỗ chạy xuống ao. Câu cá, múc nước tưới và thả đèn hoa đăng ở ao như ở sông; mùa Đông ao đóng băng. Cá ở ao khác sông: ao có cá rô, **cá diếc** (35G), **cá trắm** (80G, hiếm), cá trê, cá lóc; không có cá chép và cá tầm vàng (chỉ ở sông).
 
-**Sự kiện theo tim:** đạt 3, 6 và 9 tim với một người, lần sau bước vào làng sẽ xem một đoạn chuyện ngắn với họ (mỗi đoạn một lần, lưu trong `Progress.heart_events`). Nội dung ở `TownDB.HEART_EVENTS`; lời dẫn truyện hiện chữ nghiêng, không có tên. Cảnh 6 tim tặng quà thật vào túi (`TownDB.HEART_GIFTS`): Ông Ba nón lá, Bà Sáu 5 kẹo lạc (+60 thể lực), Chú Tư 5 quặng đồng, Cô Lan 3 canh chua (+250), Anh Bảy hộp gỗ khắc cá, Bé Na bức tranh, Ông Năm **lưỡi câu đồng** (để trong túi: dễ câu cá hiếm hơn), Cô Hạnh sổ tay hoa cúc.
+**Sự kiện theo tim:** đạt 3, 6, 8, 9 và 10 tim với một người, lần sau bước vào làng sẽ xem một đoạn chuyện ngắn với họ (mỗi đoạn một lần, lưu trong `Progress.heart_events`). Nội dung ở `TownDB.HEART_EVENTS`; lời dẫn truyện hiện chữ nghiêng, không có tên. Cảnh 6 tim tặng quà thật vào túi (`TownDB.HEART_GIFTS`): Ông Ba nón lá, Bà Sáu 5 kẹo lạc (+60 thể lực), Chú Tư 5 quặng đồng, Cô Lan 3 canh chua (+250), Anh Bảy hộp gỗ khắc cá, Bé Na bức tranh, Ông Năm **lưỡi câu đồng** (để trong túi: dễ câu cá hiếm hơn), Cô Hạnh sổ tay hoa cúc.
+
+**Tim cuối là mục tiêu năm 2:** cảnh 8 tim chỉ đến từ năm 2. Trước khi xem cảnh 8 tim với ai, tình bạn với người đó dừng ở 8 tim; xem xong thì lên tiếp tới 10 tim, có cảnh 10 tim. Cảnh 8 và 10 tim ở `TownDB.HEART_EVENTS_LATE` (`TownDB.heart_event` đọc cả hai bảng). Bản lưu cũ đã quá 8 tim giữ nguyên điểm.
 
 **Bên trong tiệm:** cửa tiệm (E) dẫn vào phòng của tiệm khi đang mở cửa (đóng cửa thì báo giờ mở). Trong phòng: kệ hàng, quầy ngang giữa phòng. Đứng trước nửa trái quầy, bấm E: nói chuyện / tặng quà cho chủ tiệm (nếu đang đứng quầy); trước hộp tiền bên phải: mở bảng mua bán. Ra cửa dưới cùng để về đường làng, ngay trước cửa tiệm.
 
 - Đứng trước mặt, bấm E: **trò chuyện** (+20 điểm, mỗi ngày một lần). Lời thoại đổi theo số tim (0, 3, 6).
-- Cầm vật phẩm (không phải công cụ) rồi bấm E: **tặng quà**, mỗi người một món/ngày. Rất thích +80, thích +45, bình thường +20, ghét −40. Quà đúng sinh nhật ×8.
+- Cầm vật phẩm (không phải công cụ) rồi bấm E: **tặng quà**, mỗi người một món/ngày và tối đa **2 món/tuần** (tuần là ngày 1–7, 8–14, 15–21, 22–28 của mùa); quà sinh nhật được tặng thêm, không tính vào 2 món. Rất thích +80, thích +45, bình thường +20, ghét −40. Quà đúng sinh nhật ×8.
 - 250 điểm = 1 tim, tối đa 10 tim. Xem tim và sinh nhật trong sổ tay (K).
 
 ### Lễ hội (theo Tết Việt)
@@ -435,6 +437,27 @@ Mục tiêu dài hạn: đình làng xuống cấp, cả làng góp công đức
 3. Mini-game: giữ nút để thanh xanh nổi lên, thả để chìm. Cá trong thanh thì tiến độ tăng, ra ngoài thì giảm (0,09–0,18 mỗi giây theo độ khó). Đạt 100% bắt được cá, về 0% cá thoát. Cá bơi lướt với tốc độ và gia tốc có giới hạn (32–88 px/s), không nhảy giật. Một trận kéo mất khoảng 4 giây với cá dễ và 6 giây với cá khó nhất.
    - **Thanh bắt dài theo cấp Câu cá:** 42 px ở cấp 0, thêm 2,4 px mỗi cấp (66 px ở cấp 10). Đầu game khó, lên cấp thì dễ dần.
    - **Kéo hoàn hảo:** cá không lần nào ra khỏi thanh. Thông báo bắt cá ghi "Kéo hoàn hảo!" và cá dễ đạt chất lượng cao hơn.
+
+## Cốt truyện tám mùa
+
+Số liệu ở `scripts/data/progression_db.gd`, trạng thái ở `Progress` (`chapter_open`, `chapter_done`, `chapter_given`), trang **Nhiệm vụ** trong menu (`scenes/ui/quest_page.gd`).
+
+- Tám chương, mỗi mùa một chương trong hai năm đầu. Chương N mở vào **sáng ngày 1 của mùa thứ N** (tính từ Xuân năm 1) khi chương trước đã xong, kèm thư của một người trong làng. Xong chương muộn thì chương sau mở ngay sáng hôm sau nếu mùa của nó đã tới.
+- Mỗi chương có 3–6 việc. Xong hết thì nhận quà ngay (túi đầy thì gửi qua thư). Việc "góp" (gỗ, đá, quặng, mâm sản vật) nộp ở đình: gõ cửa, chọn **Góp việc làng** (chỉ hiện khi chương đang cần), món nào đủ số thì nộp, còn thiếu gì thì đình báo.
+- Chỉ chương sau phải chờ mùa, việc hằng ngày không bị khóa. Trang Nhiệm vụ ghi việc của chương đang làm (có tiến độ), ngày mở của chương kế tiếp, các việc làm được bất cứ lúc nào và trạng thái cả tám chương.
+
+| # | Mùa sớm nhất | Chương | Việc |
+|---|---|---|---|
+| 1 | Xuân năm 1 | Khai hoang | 15 nông sản, trò chuyện với 8 người, xuống tầng 5, góp đủ 1 gói ở sổ công đức |
+| 2 | Hạ năm 1 | Mùa nước | 15 loài cá, xong 1 gian ở sổ công đức, dự Vu Lan, trồng 8 loại cây |
+| 3 | Thu năm 1 | Lửa lò rèn | Hạ Thuồng Luồng Băng, một công cụ bậc sắt, cấp 5 ở 2 kỹ năng, dự Trung Thu |
+| 4 | Đông năm 1 | Đêm dài | Khánh thành đình, kiếm 30.000G, dự Tiễn Ông Táo, 4 con gà |
+| 5 | Xuân năm 2 | Chợ phiên | 6 tim với 4 người, trồng 15 loại cây, 30 loài cá |
+| 6 | Hạ năm 2 | Vườn trái | Hạ Hỏa Xà, cấp 10 một kỹ năng, kiếm 100.000G |
+| 7 | Thu năm 2 | Đường lên chùa | Góp 200 gỗ, 150 đá, 20 quặng tinh kim; 8 tim với 3 người; 38 loài cá |
+| 8 | Đông năm 2 | Hội làng lớn | Hạ Hồ Tinh Chín Đuôi, 10 tim với 5 người, mâm sản vật bốn mùa (súp lơ, dưa hấu, bí đỏ, hoa mai) |
+
+Chương 8 mở sớm nhất vào Đông 1 năm 2, nên không ai xong câu chuyện trước mùa Đông năm 2. `tests/progression_test.gd` kiểm điều này (`ProgressionDB.earliest_days`). Thành tựu mới: Tròn năm đầu (4 chương), Tám mùa bên sông (8 chương), Tri âm (10 tim với 5 người), Đủ mặt sông nước (đủ 43 loài cá).
 
 **Chất lượng cá:** điểm = vị trí chiều dài con cá trong khoảng cỡ của loài (0 nhỏ nhất, 1 lớn nhất; cân nặng đi theo chiều dài) + 0,15 nếu kéo hoàn hảo + 0,01 mỗi cấp Câu cá. Từ 0,65 là **bạc**, từ 0,9 là **vàng**. Cá to (quăng xa thì cá thường to hơn) và kéo khéo thì bán được giá hơn.
 
