@@ -12,7 +12,8 @@ const TILE := 16
 const OUT := "res://assets/sprites/farm_terrain.png"
 enum { CLEAR, WATER, SAND, PATH, ROCK, FALLS, STAIRS }
 const BANK := 8 # px of earth face under grass seen across water
-const RIM := 4 # px of earth ledge round grass where it meets water at the sides or above
+const SUNK := 8 # px of the bank's foot seen through the water under it
+const RIM := 5 # px of earth ledge round grass where it meets water at the sides or above
 const CLIFF_ROUND := 4 # px from a cliff end that get its edge shading
 
 var L # the layout script (FarmLayout), loaded: --script cannot use class_name
@@ -301,15 +302,26 @@ func _water() -> void:
 func _water_px(x: int, y: int, up: int, down: int, above: int) -> void:
 	var earth := above == CLEAR or above == PATH
 	if earth and up <= BANK:
-		# The same warm earth as the cliffs: lit just under the grass, dark at the waterline.
-		var c: Color = P.CLIFF[clampi(4 - (up - 1) * 4 / BANK, 0, 4)]
-		if up < BANK and (x * 7 + y * 3) % 11 == 0:
-			c = c.darkened(0.18)
+		# The same earth blocks as the cliffs: a sunlit golden edge under the grass, darker
+		# toward the waterline.
+		var c: Color = P.CLIFF[4].lerp(P.RIM_LIGHT, 0.3)
+		if up > 1:
+			c = _rock_px(x, y, up - 2).lerp(P.CLIFF[4], 0.4).lerp(P.CLIFF[0], float(up) / BANK * 0.3)
 		img.set_pixel(x, y, c)
 		if up == 1 and y > 0:
 			img.set_pixel(x, y - 1, P.GRASS_LIP)
 		return
-	var shore := up - (BANK if earth else 0)
+	if earth and up <= BANK + SUNK:
+		# The bank's foot under the water: grey stone blocks seen through it, fading into the
+		# water with depth, under a pale waterline.
+		var sy := up - BANK
+		var c: Color = P.STONE_HI.lerp(P.WATER[4], 0.3)
+		if sy > 1:
+			var seam := _rock_px(x, y, sy + 1) == P.CLIFF[0]
+			c = (P.STONE_DARK if seam else P.STONE).lerp(P.WATER[0], 0.25 + 0.07 * sy)
+		img.set_pixel(x, y, c)
+		return
+	var shore := up - ((BANK + SUNK) if earth else 0)
 	var side := mini(_side(x, y, -1), _side(x, y, 1))
 	var c: Color = P.WATER[2]
 	if shore == 1:
@@ -364,9 +376,7 @@ func _rims() -> void:
 					break
 			if d > RIM:
 				continue
-			var col: Color = [P.CLIFF[1], P.CLIFF[2], P.CLIFF[3], P.CLIFF[4]][d - 1]
-			if d == RIM:
-				col = col.lerp(P.GRASS_LIP, 0.35)
+			var col: Color = [P.CLIFF[1], P.CLIFF[3], P.CLIFF[4], P.CLIFF[4].lerp(P.RIM_LIGHT, 0.3), P.GRASS_LIP][d - 1]
 			img.set_pixel(x, y, col)
 
 

@@ -529,13 +529,16 @@ func sway(amplitude: float) -> ShaderMaterial:
 
 
 ## Grass detail drawn over the flat grass tiles: soft lighter/darker patches from noise,
-## darker blades and tiny wildflowers. Half resolution (2x2 screen pixels per texel).
+## darker blades and tiny wildflowers. Half resolution (2x2 screen pixels per texel). Its own
+## random stream, so repainting the ground art does not move the farm's trees and rocks.
 func _make_ground_detail() -> void:
+	var rnd := RandomNumberGenerator.new()
+	rnd.seed = rng.randi()
 	var w := SIZE.x * TILE / 2
 	var h := SIZE.y * TILE / 2
 	var img := Image.create_empty(w, h, false, Image.FORMAT_RGBA8)
 	var noise := FastNoiseLite.new()
-	noise.seed = rng.randi()
+	noise.seed = rnd.randi()
 	noise.frequency = 0.045
 	var light := Color(0.78, 0.96, 0.5, 0.16)
 	var shade := Color(0.04, 0.22, 0.12, 0.2)
@@ -549,9 +552,9 @@ func _make_ground_detail() -> void:
 			if _paths.has(cell) or river.has(cell) or ground_art.get_pixel(x * 2, y * 2).a > 0.0:
 				continue
 			var n := noise.get_noise_2d(x, y)
-			var r := rng.randf()
+			var r := rnd.randf()
 			if r < 0.0025:
-				img.set_pixel(x, y, petals[rng.randi() % petals.size()])
+				img.set_pixel(x, y, petals[rnd.randi() % petals.size()])
 			elif r < 0.03:
 				img.set_pixel(x, y, blade if n < 0.2 else blade_hi)
 			elif n > 0.28 and r < 0.75:
