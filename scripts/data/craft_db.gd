@@ -1,7 +1,9 @@
 class_name CraftDB
 extends RefCounted
 ## Crafting recipes (game menu, "Chế tạo" tab) and what placeable items become on the
-## ground (Placeables). Every recipe is known from the start.
+## ground (Placeables). Most recipes are known from the start; some wait for something
+## (`known`): "chapter" (story chapter done), "building" (Progress.built), "heritage"
+## (artifacts given to the Nhà truyền thống).
 
 ## item id -> {"needs": {material: count}, "count": made}
 const RECIPES := {
@@ -20,8 +22,16 @@ const RECIPES := {
 	"che_dau_xanh": {"needs": {"green_bean": 2, "sugarcane": 1}, "count": 1},
 	"chao_linh_chi": {"needs": {"nam_linh_chi": 1, "sweet_potato": 1}, "count": 1},
 	"goi_ca_thu": {"needs": {"fish_thu": 1, "cucumber": 1, "hoa_mai": 1}, "count": 1},
+	# Processing machines (MachineDB).
+	"chum_mam": {"needs": {"wood": 30, "stone": 20, "iron_ore": 1}, "count": 1, "chapter": 3},
+	"vo_ruou": {"needs": {"wood": 20, "copper_ore": 1, "quartz": 1}, "count": 1, "chapter": 3},
+	"noi_duong": {"needs": {"stone": 40, "coal": 10}, "count": 1, "chapter": 3},
+	"lo_say": {"needs": {"wood": 30, "stone": 30, "coal": 5}, "count": 1, "heritage": 10},
+	"may_pho_mai": {"needs": {"wood": 50, "gold_ore": 2}, "count": 1, "building": "barn"},
+	"thung_u": {"needs": {"wood": 20, "iron_ore": 1}, "count": 1, "building": "house2"},
 }
-const RECIPE_ORDER: Array[String] = ["chest", "torch", "wood_fence", "stone_path", "to_ong", "nhan_luc_bao", "banh_bap",
+const RECIPE_ORDER: Array[String] = ["chest", "torch", "wood_fence", "stone_path", "to_ong", "chum_mam", "vo_ruou", "noi_duong",
+	"lo_say", "may_pho_mai", "thung_u", "nhan_luc_bao", "banh_bap",
 	"canh_rau_ma", "ca_loc_nuong", "lau_ca_linh", "ga_nuong", "che_dau_xanh", "chao_linh_chi", "goi_ca_thu"]
 
 ## Placeable item -> how it sits on the ground: solid (blocks walking), light (glows at
@@ -37,6 +47,12 @@ const PLACEABLE := {
 	"so_tay": {"solid": false},
 	"nanh_chan_tinh": {"solid": true},
 	"tuong_dong": {"solid": true},
+	"chum_mam": {"solid": true, "machine": true},
+	"vo_ruou": {"solid": true, "machine": true},
+	"noi_duong": {"solid": true, "machine": true},
+	"lo_say": {"solid": true, "machine": true},
+	"may_pho_mai": {"solid": true, "machine": true},
+	"thung_u": {"solid": true, "machine": true},
 }
 const CHEST_SIZE := 27
 
@@ -46,7 +62,29 @@ static func section_of(id: String) -> String:
 	return "food" if ItemDB.get_type(id) == ItemDB.TYPE_FOOD else "craft"
 
 
+## Whether the recipe shows in the menu yet.
+static func known(id: String) -> bool:
+	var r: Dictionary = RECIPES[id]
+	return (not r.has("chapter") or Progress.chapter_done.has(r.chapter)) \
+		and (not r.has("building") or Progress.built(r.building)) \
+		and Progress.heritage.size() >= r.get("heritage", 0)
+
+
+## What a recipe still waits for, for the menu ("" when known).
+static func lock_text(id: String) -> String:
+	var r: Dictionary = RECIPES[id]
+	if r.has("chapter") and not Progress.chapter_done.has(r.chapter):
+		return "Mở khi xong chương %d" % r.chapter
+	if r.has("building") and not Progress.built(r.building):
+		return {"barn": "Mở khi có chuồng lớn", "house2": "Mở khi có hầm nhà"}.get(r.building, "Cần thêm công trình")
+	if Progress.heritage.size() < r.get("heritage", 0):
+		return "Mở khi Nhà truyền thống có %d cổ vật" % r.heritage
+	return ""
+
+
 static func can_craft(id: String) -> bool:
+	if not known(id):
+		return false
 	for m: String in RECIPES[id].needs:
 		if GameState.count_of(m) < RECIPES[id].needs[m]:
 			return false

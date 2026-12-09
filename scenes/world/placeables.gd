@@ -25,7 +25,7 @@ func at(cell: Vector2i) -> String:
 
 ## Free ground on the farm map or the house floor: nothing built, growing or lying there.
 func can_place(cell: Vector2i) -> bool:
-	if not _farm.zone in ["farm", "house"] or not _farm._in_zone(cell) or objects.has(cell) \
+	if not _farm.zone in ["farm", "house", "cellar"] or not _farm._in_zone(cell) or objects.has(cell) \
 			or _farm.zone == "farm" and _farm.map.barn_lot.has_point(cell):
 		return false
 	if _farm.plots.has(cell) or _farm.weeds.has(cell) or _farm.resources.at(cell) != null or _farm.orchard.at(cell) != "" \
@@ -40,6 +40,15 @@ func can_place(cell: Vector2i) -> bool:
 ## Sets the selected item down on `cell`. Returns false (and says why) if it cannot go there.
 func place_selected(cell: Vector2i) -> bool:
 	var id := GameState.selected_id()
+	var why := ""
+	if id == MachineDB.CASK and _farm.zone != "cellar":
+		why = "Thùng ủ chỉ đặt trong hầm."
+	elif _farm.zone == "cellar" and not MachineDB.is_machine(id):
+		why = "Trong hầm chỉ đặt máy và thùng ủ."
+	if why != "":
+		GameState.notify(why)
+		Sfx.play("error")
+		return false
 	if not can_place(cell):
 		GameState.notify("Không đặt %s ở đây được." % ItemDB.get_item_name(id))
 		Sfx.play("error")
@@ -106,6 +115,10 @@ func pick_up(cell: Vector2i) -> bool:
 	var o: Dictionary = objects[cell]
 	if o.id == "chest" and o.items.any(func(s: Variant) -> bool: return s != null):
 		GameState.notify("Rương còn đồ, lấy hết ra trước đã.")
+		Sfx.play("error")
+		return true
+	if MachineDB.is_machine(o.id) and not o.items.is_empty():
+		GameState.notify("Lấy đồ trong %s ra trước đã." % ItemDB.get_item_name(o.id))
 		Sfx.play("error")
 		return true
 	if not GameState.can_fit(o.id):

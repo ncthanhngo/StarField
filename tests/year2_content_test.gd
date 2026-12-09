@@ -1,7 +1,7 @@
 extends SceneTree
 ## Headless test of the content that opens over the two years: the Nhà truyền thống (artifacts,
 ## dig spots, gifts), fruit trees and beehives, and the big barn with its cows and goats and
-## the coop's ducks. Each is gated on a story chapter (ProgressionDB).
+## the coop's ducks, the processing machines. Each is gated on a story chapter (ProgressionDB).
 ## Run: $GODOT --headless --path . --script res://tests/year2_content_test.gd  (exit code = failures)
 ## Untyped on purpose: --script compiles before autoloads exist, so game class_names cannot be referenced statically.
 
@@ -104,7 +104,7 @@ func _run() -> void:
 	gs.add_item(ids[9], 1)
 	given = pr.donate_artifacts()
 	check(pr.heritage.size() == 10 and gs.gold == gold0 + HDB.MILESTONES[10].gold, "the tenth brings the first gift")
-	check(gs.count_of("to_ong") == HDB.MILESTONES[10].to_ong, "…with beehives")
+	check(gs.count_of("lo_say") == HDB.MILESTONES[10].lo_say, "…with a drying kiln")
 	check(pr.donate_artifacts().is_empty(), "nothing new: nothing taken")
 	check(pr.stat_value("artifacts") == 10, "the chapter task counts what the house holds")
 	var state: Dictionary = pr.save_state()
@@ -197,6 +197,53 @@ func _run() -> void:
 	check(orchard.at(spot) == "tree" and orchard.objects[spot].age == age, "trees and hives survive a save")
 	var hives: int = gs.count_of("to_ong")
 	check(orchard.pick_up(hive_spot) and gs.count_of("to_ong") == hives + 1, "the axe takes a hive back")
+
+	print("[machines]")
+	var CDB = load("res://scripts/data/craft_db.gd")
+	var MDB = load("res://scripts/data/machine_db.gd")
+	var mach = farm.machines
+	farm.go_to("farm")
+	pr.reset()
+	check(not CDB.known("chum_mam") and not CDB.can_craft("chum_mam"), "no machine recipes before chapter 3")
+	check(CDB.lock_text("chum_mam") != "", "the menu says what it waits for")
+	pr.chapter_done[3] = 1
+	gs.add_item("wood", 30)
+	gs.add_item("stone", 20)
+	gs.add_item("iron_ore", 1)
+	check(CDB.known("chum_mam") and CDB.craft("chum_mam"), "after chapter 3 a fish-sauce jar can be made")
+	check(not CDB.known("lo_say") and not CDB.known("may_pho_mai") and not CDB.known("thung_u"), "the kiln, cheese mould and cask wait longer")
+	var mspot := Vector2i(-1, -1)
+	for c in farm.map.tillable:
+		if farm.placeables.can_place(c):
+			mspot = c
+			break
+	gs.slots[gs.selected] = {"id": "chum_mam", "count": 1, "q": 0}
+	check(farm.placeables.place_selected(mspot) and farm.placeables.at(mspot) == "chum_mam", "it is set down")
+	gs.slots[gs.selected] = {"id": "fish_com", "count": 2, "q": 1}
+	check(mach.use(mspot) and mach.job(mspot).is_empty(), "two fish are not enough")
+	gs.slots[gs.selected].count = 4
+	check(mach.use(mspot) and gs.slots[gs.selected].count == 1, "three fish go in")
+	check(mach.job(mspot).out == "nuoc_mam" and not mach.is_ready(mspot), "it works on fish sauce")
+	check(farm.placeables.pick_up(mspot) and farm.placeables.at(mspot) == "chum_mam", "a working machine cannot be picked up")
+	check(mach.prompt(mspot).contains("còn"), "its prompt counts the days")
+	var placed: Array = farm.placeables.save_state()
+	farm.placeables.load_state(placed)
+	check(mach.job(mspot).out == "nuoc_mam", "the job survives a save")
+	gt.day += MDB.MACHINES.chum_mam.days
+	mach.refresh()
+	check(mach.is_ready(mspot) and mach._bubbles.has(mspot), "seven days later it is ready and shows it")
+	var sauce: int = gs.count_of("nuoc_mam")
+	check(mach.use(mspot) and gs.count_of("nuoc_mam") == sauce + 1 and mach.job(mspot).is_empty(), "the action button takes it out")
+	check(gs.count_of("nuoc_mam", 1) >= 1, "it keeps the fish's quality")
+	check(pr.stat_value("processed") == 1, "chapter 4 counts processed goods")
+	check(MDB.rule_for("vo_ruou", "xoai").out == "ruou_trai" and MDB.rule_for("vo_ruou", "corn").out == "ruou_bap"
+		and MDB.rule_for("lo_say", "nam_meo").out == "nam_say" and MDB.rule_for("may_pho_mai", "sua_de").out == "pho_mai_de"
+		and MDB.rule_for("chum_mam", "corn").is_empty(), "each machine takes its own inputs")
+	check(DB.QUALITY_NAMES.size() == 4 and DB.sell_price("pho_mai", 3) == 2 * DB.sell_price("pho_mai", 0), "hảo hạng is worth double")
+	check(farm.placeables.pick_up(mspot), "an idle machine is picked back up")
+	gs.slots[gs.selected] = {"id": "thung_u", "count": 1, "q": 0}
+	check(not farm.placeables.place_selected(mspot), "casks only go in the cellar")
+	gs.slots[gs.selected] = null
 
 	print("[big barn]")
 	var WDB = load("res://scripts/data/world_db.gd")

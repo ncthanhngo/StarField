@@ -194,7 +194,7 @@ func remove_at(index: int, count: int) -> void:
 ## Removes `count` of item `id` from wherever it sits in the bag: only quality q, or
 ## (q = -1) any quality, lowest first.
 func remove_item(id: String, count: int, q := -1) -> void:
-	for want in ([q] if q >= 0 else [0, 1, 2]):
+	for want in ([q] if q >= 0 else range(ItemDB.QUALITY_NAMES.size())):
 		for i in slots.size():
 			var s: Variant = slots[i]
 			if count == 0:

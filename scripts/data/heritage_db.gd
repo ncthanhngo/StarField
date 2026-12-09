@@ -22,7 +22,7 @@ const SOURCES := {
 }
 ## Given so far -> gift ("gold" or item id -> count, like ProgressionDB rewards).
 const MILESTONES := {
-	10: {"gold": 2000, "to_ong": 2},
+	10: {"gold": 2000, "lo_say": 1}, # and the Lò sấy recipe (CraftDB "heritage")
 	20: {"nhan_may_man": 1},
 	30: {"tuong_dong": 1},
 	40: {"gold": 10000},

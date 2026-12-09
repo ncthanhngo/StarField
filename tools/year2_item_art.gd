@@ -2,7 +2,7 @@ extends RefCounted
 ## Item icons from index FIRST on, after the deep mine's: the forty artifacts of the Nhà
 ## truyền thống (HeritageDB), clay, the lucky ring and bronze statue, the dig spot drawn on the
 ## ground, the fruit trees' young trees and fruit (OrchardDB), the beehive, and the barn and
-## duck produce. One table row per icon: a shape and two colours. Called by
+## duck produce, the processing machines and their goods (MachineDB). One table row per icon: a shape and two colours. Called by
 ## tools/item_art_extra.gd after tools/mine_item_art.gd.
 
 const P := preload("res://tools/art_palette.gd")
@@ -70,6 +70,21 @@ const ICONS := [
 	["milk", "f4f0e0", "8ab048"], # sua_de
 	["egg", "d8e8e0", "a8c8b8"], # trung_vit
 	["feather", "f4f4f0", "c8d0d8"], # long_vit
+	["bottle", "a05a20", "e8d8a8"], # nuoc_mam
+	["bottle", "b03050", "f0d0a0"], # ruou_trai
+	["bottle", "e8d8a0", "8a6a3a"], # ruou_bap
+	["sugar", "a8662c", "d89a58"], # duong_thot_not
+	["dried_fish", "b08a58", "6e4526"], # ca_kho
+	["dried_fruit", "e8902c", "a85a20"], # trai_say
+	["dried_mushroom", "8a6a4a", "c8a878"], # nam_say
+	["cheese", "f2d060", "c8a030"], # pho_mai
+	["cheese", "f4f0e0", "c8c0a0"], # pho_mai_de
+	["urn", "8a5a34", "c8a070"], # chum_mam
+	["wine_jar", "6e4526", "d83a48"], # vo_ruou
+	["pot", "5a5a68", "a8a8b8"], # noi_duong
+	["kiln", "a0503a", "f8a020"], # lo_say
+	["press", "a8743c", "f4f0e0"], # may_pho_mai
+	["cask", "8a5a34", "5a5a68"], # thung_u
 ]
 
 var g # the generator (tools/generate_art.gd)
@@ -364,6 +379,68 @@ func draw(c: Image, i: int) -> void:
 			g._ellipse(c, 8, 9, 4, 5, a)
 			g._px(c, 6, 7, Color.WHITE)
 			g._px(c, 10, 11, b)
+		"bottle": # a glass bottle, cork, label
+			g._rect(c, 5, 6, 6, 9, a)
+			g._rect(c, 7, 2, 2, 4, a)
+			g._rect(c, 7, 1, 2, 1, P.WOOD)
+			g._rect(c, 5, 9, 6, 3, b)
+			g._px(c, 6, 7, a.lightened(0.4))
+		"sugar": # three round palm sugar cakes
+			for p: Vector2 in [Vector2(5, 10), Vector2(11, 10), Vector2(8, 6)]:
+				g._disc(c, p.x, p.y, 3.5, a)
+				g._disc(c, p.x, p.y, 1.5, b)
+		"dried_fish": # a flat fish on a string
+			g._ellipse(c, 8, 9, 6, 3, a)
+			g._rect(c, 2, 7, 2, 5, a)
+			g._line(c, 5, 9, 12, 9, b)
+			g._px(c, 12, 8, P.OUTLINE)
+			g._line(c, 8, 2, 8, 6, P.WOOD)
+		"dried_fruit": # chewy slices in a paper cone
+			for k in 3:
+				g._ellipse(c, 5 + k * 3, 7 + (k % 2) * 2, 2.5, 2, a if k % 2 == 0 else b)
+			g._rect(c, 4, 11, 9, 4, Color("e8d8a8"))
+		"dried_mushroom":
+			for p: Vector2 in [Vector2(5, 8), Vector2(11, 9)]:
+				g._ellipse(c, p.x, p.y, 3.5, 2, a)
+				g._rect(c, int(p.x) - 1, int(p.y) + 1, 2, 4, b)
+		"cheese": # a wedge with holes
+			for y in range(6, 14):
+				g._rect(c, 3, y, 2 + (y - 6) * 3 / 2, 1, a)
+			g._rect(c, 3, 13, 12, 1, b)
+			g._px(c, 5, 10, b)
+			g._px(c, 8, 12, b)
+		"urn": # a fat clay jar, lid on
+			g._ellipse(c, 8, 9, 6, 5.5, a)
+			g._rect(c, 5, 2, 6, 2, b)
+			g._rect(c, 4, 4, 8, 1, d)
+			g._px(c, 5, 7, a.lightened(0.3))
+		"wine_jar": # a jar with a red cloth over the mouth
+			g._ellipse(c, 8, 10, 5.5, 4.5, a)
+			g._rect(c, 6, 3, 4, 3, a)
+			g._ellipse(c, 8, 4, 4, 2, b)
+			g._px(c, 6, 9, a.lightened(0.3))
+		"pot": # a wide pot on three stones, fire under
+			g._rect(c, 3, 5, 10, 6, a)
+			g._rect(c, 2, 5, 12, 1, b)
+			g._rect(c, 3, 12, 2, 2, P.STONE)
+			g._rect(c, 11, 12, 2, 2, P.STONE)
+			g._rect(c, 6, 12, 4, 2, Color("f8a020"))
+		"kiln": # a brick dome with a glowing mouth
+			g._ellipse(c, 8, 9, 6, 6, a)
+			g._rect(c, 2, 9, 12, 6, a)
+			g._rect(c, 6, 10, 4, 4, b)
+			for y in [8, 11, 14]:
+				g._rect(c, 2, y, 12, 1, d)
+		"press": # a wooden box mould with a white cheese inside
+			g._rect(c, 3, 6, 10, 8, a)
+			g._rect(c, 5, 8, 6, 4, b)
+			g._rect(c, 7, 2, 2, 4, d)
+			g._rect(c, 4, 2, 8, 1, d)
+		"cask": # a barrel with iron bands
+			g._ellipse(c, 8, 8, 5.5, 7, a)
+			for y in [3, 8, 13]:
+				g._rect(c, 3, y, 10, 1, b)
+			g._px(c, 6, 6, a.lightened(0.3))
 		"feather":
 			g._line(c, 4, 13, 11, 3, P.STONE)
 			for k in 7:

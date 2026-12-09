@@ -91,6 +91,7 @@ static func apply(farm: Farm, state: Dictionary) -> void:
 	farm.livestock.load_state(state.livestock)
 	farm.forage.load_state(state.forage)
 	farm.placeables.load_state(state.get("placed", []))
+	farm.machines.refresh()
 	farm.scenery.load_state(state.get("mill", []))
 	farm.digs.load_state(state.get("digs", []))
 	farm.orchard.load_state(state.get("orchard", []))

@@ -45,6 +45,12 @@ func _row(id: String) -> HBoxContainer:
 	row.add_child(icon)
 	var text := Label.new()
 	var effect := ItemDB.food_text(id) if CraftDB.section_of(id) == "food" else ItemDB.gear_text(id)
+	if MachineDB.is_machine(id):
+		effect = MachineDB.rules_text(id)
+	var lock := CraftDB.lock_text(id)
+	if lock != "":
+		effect = lock
+		row.modulate = Color(1, 1, 1, 0.55)
 	text.text = "%s — %s%s" % [ItemDB.get_item_name(id), CraftDB.needs_text(id), "\n" + effect if effect != "" else ""]
 	text.add_theme_font_size_override("font_size", UiSkin.FONT)
 	text.add_theme_constant_override("line_spacing", -2)

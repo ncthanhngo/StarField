@@ -36,9 +36,9 @@ const BUFFS := {
 }
 
 ## Quality of fish, crops and forage (the "q" of a bag slot): 0 normal, 1 silver, 2 gold.
-const QUALITY_MULT := [1.0, 1.25, 1.5]
-const QUALITY_NAMES := ["", "Bạc", "Vàng"]
-const QUALITY_COLORS := [Color.WHITE, Color("c8d0d8"), Color("f2c230")]
+const QUALITY_MULT := [1.0, 1.25, 1.5, 2.0]
+const QUALITY_NAMES := ["", "Bạc", "Vàng", "Hảo hạng"] # hảo hạng only from the cellar's casks
+const QUALITY_COLORS := [Color.WHITE, Color("c8d0d8"), Color("f2c230"), Color("e0503c")]
 ## Fish quality score (size share + perfect bonus + per level) needed for silver / gold.
 const FISH_SILVER := 0.65
 const FISH_GOLD := 0.9
@@ -384,6 +384,28 @@ const ITEMS := {
 	"sua_de": {"name": "Sữa dê", "type": TYPE_MATERIAL, "icon": 263, "sell": 225},
 	"trung_vit": {"name": "Trứng vịt", "type": TYPE_MATERIAL, "icon": 264, "sell": 95},
 	"long_vit": {"name": "Lông vịt", "type": TYPE_MATERIAL, "icon": 265, "sell": 250},
+	# Processed goods (MachineDB); the cellar's casks age the AGEABLE ones up to hảo hạng.
+	"nuoc_mam": {"name": "Nước mắm", "type": TYPE_MATERIAL, "icon": 266, "sell": 300},
+	"ruou_trai": {"name": "Rượu trái cây", "type": TYPE_MATERIAL, "icon": 267, "sell": 350},
+	"ruou_bap": {"name": "Rượu bắp", "type": TYPE_MATERIAL, "icon": 268, "sell": 220},
+	"duong_thot_not": {"name": "Đường thốt nốt", "type": TYPE_MATERIAL, "icon": 269, "sell": 750},
+	"ca_kho": {"name": "Cá khô", "type": TYPE_FOOD, "icon": 270, "sell": 150, "energy": 250},
+	"trai_say": {"name": "Trái cây sấy", "type": TYPE_FOOD, "icon": 271, "sell": 260, "energy": 220},
+	"nam_say": {"name": "Nấm sấy", "type": TYPE_FOOD, "icon": 272, "sell": 160, "energy": 200},
+	"pho_mai": {"name": "Phô mai", "type": TYPE_MATERIAL, "icon": 273, "sell": 300},
+	"pho_mai_de": {"name": "Phô mai dê", "type": TYPE_MATERIAL, "icon": 274, "sell": 450},
+	"chum_mam": {"name": "Chum mắm", "type": TYPE_MATERIAL, "icon": 275, "sell": 50,
+		"info": "Đặt xuống rồi cầm 3 con cá bấm vào: 7 ngày sau có nước mắm."},
+	"vo_ruou": {"name": "Vò rượu", "type": TYPE_MATERIAL, "icon": 276, "sell": 50,
+		"info": "2 trái cây (hoặc 2 bắp): 5 ngày sau có rượu."},
+	"noi_duong": {"name": "Nồi nấu đường", "type": TYPE_MATERIAL, "icon": 277, "sell": 50,
+		"info": "3 cây mía: 2 ngày sau có đường thốt nốt."},
+	"lo_say": {"name": "Lò sấy", "type": TYPE_MATERIAL, "icon": 278, "sell": 50,
+		"info": "3 cá, 3 trái cây hoặc 3 nấm: sáng hôm sau có đồ sấy, ăn đi đường rất chắc bụng."},
+	"may_pho_mai": {"name": "Khuôn phô mai", "type": TYPE_MATERIAL, "icon": 279, "sell": 50,
+		"info": "1 sữa bò hoặc sữa dê: 3 ngày sau có phô mai."},
+	"thung_u": {"name": "Thùng ủ", "type": TYPE_MATERIAL, "icon": 280, "sell": 50,
+		"info": "Chỉ đặt trong hầm. Rượu, phô mai, nước mắm lên một bậc mỗi 14 ngày, tới Hảo hạng."},
 }
 
 ## days: watered days from seed to ripe. regrow: days to ripen again after harvest (0 = single harvest).
@@ -631,7 +653,8 @@ static func sell_price(id: String, q := 0) -> int:
 
 ## Fish, crops and forage come in normal, silver and gold.
 static func has_quality(id: String) -> bool:
-	return get_type(id) in [TYPE_FISH, TYPE_CROP, TYPE_FORAGE] or id in ["sua_bo", "sua_de"]
+	return get_type(id) in [TYPE_FISH, TYPE_CROP, TYPE_FORAGE] or id in ["sua_bo", "sua_de"] \
+		or id in MachineDB.AGEABLE or id in ["duong_thot_not", "ca_kho", "trai_say", "nam_say"]
 
 
 ## "Cá rô" or "Cá rô (Vàng)".

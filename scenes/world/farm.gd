@@ -71,6 +71,7 @@ var tools := FarmTools.new(self)
 var social := Social.new(self)
 var games: FestivalGames
 var placeables: Placeables
+var machines: Machines
 var digs: DigSpots
 var orchard: Orchard
 var barn: BarnInterior
@@ -170,6 +171,10 @@ func _ready() -> void:
 	placeables.name = "Placeables"
 	add_child(placeables)
 	placeables.setup(self)
+	machines = Machines.new()
+	machines.name = "Machines"
+	add_child(machines)
+	machines.setup(self)
 	placeables.chest_opened.connect(func(cell: Vector2i) -> void:
 		placeables.set_open(cell, true)
 		_open_chest = cell
@@ -220,7 +225,7 @@ func _process(delta: float) -> void:
 	if not _charge.is_empty():
 		_update_charge(delta)
 	var show := (not GameState.is_input_locked() or GameState.charging) and _in_zone(cell) \
-			and (zone != "house" or CraftDB.PLACEABLE.has(GameState.selected_id()))
+			and (not zone in ["house", "cellar"] or CraftDB.PLACEABLE.has(GameState.selected_id()))
 	if show:
 		cursor.visible = true
 		cursor.aim(cell, _cursor_hint(cell))
@@ -310,7 +315,9 @@ func _on_player_action(interact: bool) -> void:
 		obj.interact()
 		return
 	var cell := player.get_target_cell()
-	if zone == "house":
+	if machines.use(cell):
+		return
+	if zone in ["house", "cellar"]:
 		# Indoors only decorations go down or come back up.
 		var id := GameState.selected_id()
 		if CraftDB.PLACEABLE.has(id) or (id in ["axe", "pickaxe"] and placeables.at(cell) != ""):
@@ -828,9 +835,11 @@ func prompt_text() -> String:
 			var keeper := town.keeper_in(zone.trim_prefix("shop_"))
 			return "[X] Nói chuyện với %s" % keeper.data.name if keeper != null else "Quầy không có ai"
 		return "[X] " + obj.prompt
-	if zone == "house":
-		return ""
 	var cell := player.get_target_cell()
+	if machines.prompt(cell) != "":
+		return machines.prompt(cell)
+	if zone in ["house", "cellar"]:
+		return ""
 	var node := resources.at(cell)
 	if node != null:
 		var data := WorldDB.resource(node.kind)
