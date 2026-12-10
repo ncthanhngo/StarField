@@ -6,7 +6,7 @@ extends RefCounted
 ## A command is {"op": String, "cell": Vector2i, ...}; `apply` returns whether it changed the
 ## world and then emits `Farm.world_command` for whoever mirrors the world (the network later).
 
-const OPS: Array[String] = ["till", "water", "plant", "cut_weed", "harvest"]
+const OPS: Array[String] = ["till", "water", "plant", "cut_weed", "harvest", "fertilize"]
 
 
 ## Whether `cmd` would change the world now.
@@ -25,6 +25,8 @@ static func can_apply(farm: Farm, cmd: Dictionary) -> bool:
 			return farm.weeds.has(cell)
 		"harvest":
 			return farm.plots.has(cell) and farm.is_ripe(cell)
+		"fertilize": # guano on a growing crop ("days": how much it grows at once)
+			return farm.plots.has(cell) and farm.plots[cell].crop != "" and not farm.is_ripe(cell) and cmd.get("days", 0) > 0
 	return false
 
 
@@ -51,6 +53,10 @@ static func apply(farm: Farm, cmd: Dictionary, for_guest := false) -> bool:
 				farm.clear_weed(cell)
 			else:
 				farm.cut_weed(cell)
+		"fertilize":
+			var p: Dictionary = farm.plots[cell]
+			p.growth = mini(p.growth + int(cmd.days), ItemDB.CROPS[p.crop].days)
+			farm._refresh_plot(cell)
 		"harvest" when for_guest:
 			farm.take_crop(cell)
 		"harvest":

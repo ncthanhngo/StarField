@@ -30,6 +30,12 @@ const LETTERS := {
 	"phi_lao_seeds": {"day": 10, "from": "chu_tu",
 		"text": "Bà Thào kể chuyện gió cát rồi. Gửi cháu 30 hạt phi lao. Gieo ở ruộng, tưới đều, năm ngày thành cây con. Đủ 30 cây thì ra tấm biển trên bãi cát, làng góp tay trồng một hàng. Ông Bảy ngày trước cũng trồng chỗ ấy. Lực.",
 		"items": {"phi_lao_seed": 30}},
+	"ladder": {"day": StoryDB.ATTIC_DAY, "from": "chu_tu",
+		"text": "Mưa đêm qua to. Gác nhà ông Bảy lâu không ai lên, thế nào cũng dột. Ông để cái thang ở hiên nhà cháu rồi, leo lên mà chữa, ngói ở góc gác. Lực.",
+		"items": {}},
+	"cho_ca_soon": {"day": 20, "from": "ba_sau", # ProjectDB cho_ca gather_day
+		"text": "Cháu ơi, Hạ này làng tính họp lại chợ cá sáng. Rau củ mùa Xuân của cháu đừng bán hết, để dành mỗi thứ một ít (ba loại) góp ở đình nhé, hết mùa là không còn đâu.",
+		"items": {}},
 	"tools": {"day": 9, "from": "chu_tu",
 		"text": "Gốc lớn, đá to thì rìu cuốc thường chịu thua. Gom quặng đồng dưới mỏ, mang ra lò. Ông nâng cấp cho. Đừng xuống sâu quá. Lực.",
 		"items": {}},

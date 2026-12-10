@@ -22,12 +22,38 @@ func interact(v: Villager) -> void:
 		farm.dialogue_requested.emit(v.data.name, "Cháu là khách của %s hả? Cứ tự nhiên như ở nhà nhé." % Visit.host_name)
 		return
 	var held := GameState.selected_id()
+	if _story_beat(v, held):
+		return
 	if held != "" and ItemDB.get_type(held) == ItemDB.TYPE_KEEPSAKE:
 		_show_keepsake(v, held)
 	elif held != "" and ItemDB.get_type(held) != ItemDB.TYPE_TOOL:
 		_gift(v, held)
 	else:
 		_talk(v)
+
+
+## Main-quest moments in a talk: handing over what the chapter brings this villager, and
+## the photo shown to Ông Lực in the evening (MQ15). True when one played.
+func _story_beat(v: Villager, held: String) -> bool:
+	var given := Progress.give_to(v.id)
+	if not given.is_empty():
+		Progress.talk(v.id)
+		Sfx.play("coin")
+		farm.dialogue_requested.emit(v.data.name, "%s nhận lấy, gật đầu: \"Được rồi. Để ông.\" (%s)" % [v.data.name, "; ".join(given)])
+		return true
+	if v.id == "chu_tu" and held == "anh_cu" and Progress.memories.has("photo") and Progress.stat_value("luc_story") == 0:
+		Progress.talk(v.id)
+		Sfx.play("talk")
+		if Progress.hearts(v.id) < StoryDB.LUC_HEARTS:
+			farm.dialogue_requested.emit(v.data.name, StoryDB.LUC_LATER + " (Cần Ông Lực %d tim: ông thích quặng, than, đồ rèn.)" % StoryDB.LUC_HEARTS)
+		elif GameTime.get_day_hour() < StoryDB.LUC_HOUR:
+			farm.dialogue_requested.emit(v.data.name, StoryDB.LUC_EVENING)
+		else:
+			Progress.add_stat("luc_story")
+			Progress.add_friendship(v.id, 100)
+			farm.scene_requested.emit(StoryDB.LUC_STORY)
+		return true
+	return false
 
 
 ## A family keepsake in hand is shown, never given (MemoryDB): the one who knows it tells

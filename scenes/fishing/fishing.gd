@@ -212,7 +212,7 @@ func _on_landed() -> void:
 func water_place() -> String:
 	if farm.zone == "farm":
 		return "river" if farm.map.creek_cells.has(_target_cell) else "bay"
-	return {"town": "pond", "forest": "falls", "islet": "islet", "sea_isle": "sea", "mountain": "mountain", "bai_da": "sea"}.get(farm.zone, "river")
+	return {"town": "pond", "forest": "falls", "islet": "islet", "sea_isle": "sea", "mountain": "mountain", "bai_da": "sea", "bai_nam": "surf", "cua_lach": "estuary"}.get(farm.zone, "river")
 
 
 func _start_bite() -> void:

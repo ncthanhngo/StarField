@@ -32,6 +32,15 @@ var mailbox: Array = [] # letter ids waiting in the mailbox, oldest first
 var bundle_given: Dictionary = {} # bundle id -> Array of item indexes given (gold bundles: [0])
 var rooms_done: Dictionary = {} # hall id -> day it was finished; its unlock works from the next day
 var projects: Dictionary = {} # shared work (ProjectDB) id -> day it was finished
+var project_kinds: Dictionary = {} # shared work id -> {"kinds" entry id -> Array of items given}
+## The bat colony (story 6.2, TR5): "level" 0-5, "box": day the bat box went up (0: not yet),
+## "up": day of the last level gained, "guano": last day the roost was gleaned.
+var colony: Dictionary = {"level": 0, "box": 0, "up": 0, "guano": 0}
+## Real seconds played on this save (story 11.7: compare with the pacing table), and the
+## playtime when each chapter ended (chapter -> seconds).
+var playtime := 0.0
+var chapter_time: Dictionary = {}
+var showcase: Dictionary = {} # step index of ProjectDB.SHOWCASE_STEPS -> day its reward was given
 ## The mine: boss floor -> day of the first win (its rewards were handed over); rest floor
 ## chests whose gift was taken (floor -> true) and the day each chest / spring was last used.
 var bosses_beaten: Dictionary = {}
@@ -97,6 +106,11 @@ func reset() -> void:
 	bundle_given.clear()
 	rooms_done.clear()
 	projects.clear()
+	project_kinds.clear()
+	colony = {"level": 0, "box": 0, "up": 0, "guano": 0}
+	showcase.clear()
+	playtime = 0.0
+	chapter_time.clear()
 	bosses_beaten.clear()
 	mine_chests.clear()
 	chest_days.clear()
@@ -281,7 +295,11 @@ func project_block(id: String) -> String:
 	if projects.has(id):
 		return "%s đã xong." % p.name
 	if GameTime.day < p.open_day:
-		return "Việc này bắt đầu từ ngày %d." % p.open_day
+		return "Việc này bắt đầu từ %s." % ProgressionDB.date_of(p.open_day)
+	for k: Dictionary in p.get("kinds", []):
+		var have := kinds_given(id, k.id).size()
+		if have < k.count:
+			return "Cần góp thêm %d %s (đã góp %d/%d)." % [k.count - have, k.text, have, k.count]
 	var npc: String = p.npc
 	if hearts(npc) < p.hearts:
 		return "Cần %s %d tim (đang %d)." % [TownDB.VILLAGERS[npc].name, p.hearts, hearts(npc)]
@@ -306,6 +324,84 @@ func finish_project(id: String) -> String:
 	add_friendship(p.npc, 100)
 	add_stat("projects_done")
 	return ""
+
+
+# --- the bat colony (ColonyDB) ------------------------------------------------------
+
+## Hangs the bat box in the bag up in the cave (after Hải's survey). Returns "" or why not.
+func hang_bat_box() -> String:
+	if colony.box > 0:
+		return "Hộp dơi đã treo rồi."
+	if stats.get("bat_survey", 0) == 0:
+		return "Chưa biết treo hộp dơi chỗ nào."
+	if GameState.count_of("hop_doi") == 0:
+		return "Cần một hộp dơi (lò rèn Ông Lực)."
+	GameState.remove_item("hop_doi", 1)
+	colony.box = GameTime.day
+	return ""
+
+
+## Morning: the colony gains a level when its time and the farm's fruit trees allow (never loses one).
+func _grow_colony(day: int) -> void:
+	var lv: int = colony.level
+	if lv >= ColonyDB.MAX_LEVEL or colony.box == 0 or stats.get("trees_planted", 0) < ColonyDB.trees_for(lv):
+		return
+	var season_start := (day - 1) % GameTime.DAYS_PER_SEASON == 0
+	var ready: bool = day >= colony.box + ColonyDB.FIRST_DAYS if lv == 0 \
+		else season_start and day - colony.up >= GameTime.DAYS_PER_SEASON / 2
+	if not ready:
+		return
+	colony.level = lv + 1
+	colony.up = day
+	GameState.notify("Đàn dơi lên cấp %d: %s" % [colony.level, ColonyDB.PERKS[colony.level]])
+	_check_achievements()
+
+
+## The roost once a day from level 1: the guano (and wild fruit) lying under it today, marked
+## taken ({} when nothing). The caller hands it over.
+func glean_roost() -> Dictionary:
+	var got := ColonyDB.gleaning(colony.level)
+	if got.is_empty() or colony.guano == GameTime.day:
+		return {}
+	colony.guano = GameTime.day
+	return got
+
+
+## What has been given for the "kinds" entry `group` of shared work `id`.
+func kinds_given(id: String, group: String) -> Array:
+	return project_kinds.get(id, {}).get(group, [])
+
+
+## Gives from the bag one of each new thing the "kinds" of shared work `id` still need (lowest
+## quality first). Returns the names given.
+func give_project_kinds(id: String) -> Array[String]:
+	var out: Array[String] = []
+	var p := ProjectDB.project(id)
+	if projects.has(id) or GameTime.day < ProjectDB.gather_day(id):
+		return out
+	var given: Dictionary = project_kinds.get(id, {})
+	for k: Dictionary in p.get("kinds", []):
+		var have: Array = given.get(k.id, [])
+		for slot in GameState.slots:
+			if have.size() >= k.count:
+				break
+			if slot == null or slot.id in have or not ProjectDB.takes(k.of, slot.id):
+				continue
+			GameState.remove_item(slot.id, 1)
+			have.append(slot.id)
+			out.append(ItemDB.get_item_name(slot.id))
+		given[k.id] = have
+	project_kinds[id] = given
+	return out
+
+
+## The shared works that can take something now (open or gathering, not done).
+func open_projects() -> Array[String]:
+	var out: Array[String] = []
+	for id: String in ProjectDB.PROJECTS:
+		if id != "phi_lao" and not projects.has(id) and GameTime.day >= ProjectDB.gather_day(id):
+			out.append(id)
+	return out
 
 
 func sand_wind_today() -> bool:
@@ -358,6 +454,7 @@ func deliver_mail(day: int) -> void:
 	if inauguration_day > 0 and day > inauguration_day and not mail_seen.has("dinh_thanks"):
 		mail_seen["dinh_thanks"] = true
 		mailbox.append("dinh_thanks")
+	_grow_colony(day)
 	_open_chapters(day)
 	_hold_vote(day)
 	for room: String in rooms_done:
@@ -543,11 +640,13 @@ func task_done(task: Dictionary) -> bool:
 func _check_chapter() -> void:
 	var n := current_chapter()
 	if n == 0:
+		_reward_tasks() # side tasks of chapters already ended
 		return
-	_reward_tasks(n)
-	if not ProgressionDB.chapter(n).tasks.all(task_done):
+	_reward_tasks()
+	if not ProgressionDB.main_tasks(n).all(task_done):
 		return
 	chapter_done[n] = GameTime.day
+	chapter_time[n] = playtime
 	var c := ProgressionDB.chapter(n)
 	_give_reward(c.reward, "parcel:%d:chapter%d" % [GameTime.day, n], "Chương %d" % n)
 	GameState.notify("Xong chương %d: %s! Quà: %s." % [n, c.name, reward_text(c.reward)])
@@ -556,15 +655,35 @@ func _check_chapter() -> void:
 	_check_achievements()
 
 
-## Each task met in chapter `n` gives its own reward once (by post when the bag is full).
-func _reward_tasks(n: int) -> void:
-	for t: Dictionary in ProgressionDB.chapter(n).tasks:
+## Each task met in an opened chapter gives its own reward once (by post when the bag is full).
+func _reward_tasks() -> void:
+	for t: Dictionary in open_tasks():
 		if task_rewarded.has(t.id) or not task_done(t):
 			continue
 		task_rewarded[t.id] = GameTime.day
 		var reward: Dictionary = t.get("reward", {})
 		_give_reward(reward, "parcel:%d:task_%s" % [GameTime.day, t.id], t.text)
 		GameState.notify("Xong việc: %s. Quà: %s." % [t.text, reward_text(reward)])
+
+
+## Every task of the chapters opened so far (the current one's and the side tasks of earlier ones).
+func open_tasks() -> Array:
+	var out: Array = []
+	for n in range(1, ProgressionDB.count() + 1):
+		if chapter_open.has(n):
+			out.append_array(ProgressionDB.chapter(n).tasks)
+	return out
+
+
+## Side tasks of chapters already ended, not met yet (shown on the quest page).
+func side_tasks_left() -> Array:
+	var cur := current_chapter()
+	var out: Array = []
+	for n in range(1, ProgressionDB.count() + 1):
+		if chapter_done.has(n) and n != cur:
+			out.append_array(ProgressionDB.chapter(n).tasks.filter(func(t: Dictionary) -> bool:
+				return t.get("side", false) and not task_done(t)))
+	return out
 
 
 ## A keepsake came into the bag: one that needs no one to explain it is a memory at once.
@@ -612,7 +731,7 @@ func give_chapter_items() -> Array[String]:
 	if n == 0:
 		return done
 	for t: Dictionary in ProgressionDB.chapter(n).tasks:
-		if t.has("give") and not chapter_given.has(t.id) and GameState.count_of(t.give[0]) >= t.give[1]:
+		if t.has("give") and not t.has("to") and not chapter_given.has(t.id) and GameState.count_of(t.give[0]) >= t.give[1]:
 			GameState.remove_item(t.give[0], t.give[1])
 			chapter_given[t.id] = true
 			done.append(t.text)
@@ -627,7 +746,24 @@ func pending_gives() -> Array:
 	if n == 0:
 		return []
 	return ProgressionDB.chapter(n).tasks.filter(func(t: Dictionary) -> bool:
-		return t.has("give") and not chapter_given.has(t.id))
+		return t.has("give") and not t.has("to") and not chapter_given.has(t.id))
+
+
+## Hands `villager` what the current chapter's tasks bring to them ("to") if the bag holds
+## enough. Returns the task texts done now.
+func give_to(villager: String) -> Array[String]:
+	var done: Array[String] = []
+	var n := current_chapter()
+	if n == 0 or Visit.is_guest():
+		return done
+	for t: Dictionary in ProgressionDB.chapter(n).tasks:
+		if t.get("to", "") == villager and not chapter_given.has(t.id) and GameState.count_of(t.give[0]) >= t.give[1]:
+			GameState.remove_item(t.give[0], t.give[1])
+			chapter_given[t.id] = true
+			done.append(t.text)
+	if not done.is_empty():
+		_check_achievements()
+	return done
 
 
 ## Gold and items into the bag; what does not fit comes by post as `parcel_id`.
@@ -636,6 +772,11 @@ func _give_reward(reward: Dictionary, parcel_id: String, what: String) -> void:
 	for id: String in reward:
 		if id == "gold":
 			GameState.add_gold(reward[id])
+		elif id == "tool": # Ông Lực reforges the pickaxe (gold instead if it is that good already)
+			if GameState.tool_power("pickaxe") < reward[id]:
+				GameState.upgrade_tool("pickaxe", reward[id])
+			else:
+				GameState.add_gold(1000)
 		else:
 			var left := GameState.add_item(id, reward[id])
 			if left > 0:
@@ -648,6 +789,9 @@ func _give_reward(reward: Dictionary, parcel_id: String, what: String) -> void:
 static func reward_text(reward: Dictionary) -> String:
 	var parts: Array[String] = []
 	for id: String in reward:
+		if id == "tool":
+			parts.append("cuốc chim rèn lại")
+			continue
 		parts.append("%dG" % reward[id] if id == "gold" else "%d %s" % [reward[id], ItemDB.get_item_name(id)])
 	return ", ".join(parts)
 
@@ -818,6 +962,12 @@ func stat_value(stat: String) -> int:
 	if stat.begins_with("friends_"): # villagers at this many hearts or more
 		var h := int(stat.trim_prefix("friends_"))
 		return friendship.keys().filter(func(v: String) -> bool: return hearts(v) >= h).size()
+	if stat == "bat_level":
+		return colony.level
+	if stat.begins_with("project_"):
+		return 1 if projects.has(stat.trim_prefix("project_")) else 0
+	if stat.begins_with("memory_"):
+		return 1 if memories.has(stat.trim_prefix("memory_")) else 0
 	if stat.begins_with("fest_"): # years this festival was attended (its gift from Ông Ba taken)
 		var fest := stat.trim_prefix("fest_") + ":"
 		return festival_prizes.keys().filter(func(k: String) -> bool: return k.begins_with(fest)).size()
@@ -853,7 +1003,7 @@ func save_state() -> Dictionary:
 		"chest_days": chest_days.duplicate(), "rest_springs_used": rest_springs_used.duplicate(),
 		"chapter_open": chapter_open.duplicate(), "chapter_done": chapter_done.duplicate(),
 		"chapter_given": chapter_given.duplicate(), "task_rewarded": task_rewarded.duplicate(), "gift_week": gift_week.duplicate(true),
-		"heritage": heritage.duplicate(), "memories": memories.duplicate(), "calls_heard": calls_heard.duplicate(), "projects": projects.duplicate(), "buildings": buildings.duplicate(), "animals": animals.duplicate(), "award": award,
+		"heritage": heritage.duplicate(), "memories": memories.duplicate(), "calls_heard": calls_heard.duplicate(), "projects": projects.duplicate(), "project_kinds": project_kinds.duplicate(true), "colony": colony.duplicate(), "showcase": showcase.duplicate(), "playtime": playtime, "chapter_time": chapter_time.duplicate(), "buildings": buildings.duplicate(), "animals": animals.duplicate(), "award": award,
 		"award_year": award_year, "ending_day": ending_day,
 		"orders_done": orders_done.duplicate(), "market": market.duplicate(true), "net_perks": net_perks.duplicate()}
 
@@ -893,6 +1043,13 @@ func load_state(s: Dictionary) -> void:
 	memories = s.get("memories", {}).duplicate()
 	calls_heard = s.get("calls_heard", {}).duplicate()
 	projects = s.get("projects", {}).duplicate()
+	project_kinds = s.get("project_kinds", {}).duplicate(true)
+	colony.merge(s.get("colony", {}), true)
+	if stats.has("bat_level"): # older saves counted the colony in stats
+		colony.level = maxi(colony.level, stats.bat_level)
+	showcase = s.get("showcase", {}).duplicate()
+	playtime = s.get("playtime", 0.0)
+	chapter_time = s.get("chapter_time", {}).duplicate()
 	buildings = s.get("buildings", {}).duplicate()
 	animals = s.get("animals", {}).duplicate()
 	award = s.get("award", 0)

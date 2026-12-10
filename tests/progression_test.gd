@@ -85,7 +85,6 @@ func _run() -> void:
 	var gold0: int = gs.gold
 	pr.stats["harvested"] = 15
 	pr.stats["mine_depth"] = 10
-	pr.stats["bats_counted"] = 4
 	pr.memories["helmet"] = 1
 	for f in ["fish_carp", "fish_perch", "fish_catfish"]:
 		pr.fish_log[f] = {"count": 1, "best": 10}
@@ -94,8 +93,8 @@ func _run() -> void:
 	pr.check_achievements()
 	check(not pr.chapter_done.has(1), "not done while a task is left")
 	check(pr.task_rewarded.has("harvest_15") and pr.task_rewarded.has("meet_6")
-		and pr.task_rewarded.has("fish_3") and pr.task_rewarded.has("bats_4") and pr.task_rewarded.has("memory_1")
-		and not pr.task_rewarded.has("bundle_1") and gs.count_of("potato_seed") >= 5,
+		and pr.task_rewarded.has("fish_3") and pr.task_rewarded.has("memory_1")
+		and not pr.task_rewarded.has("bats_4") and gs.count_of("potato_seed") >= 5,
 		"each task met gives its own reward")
 	var gold_tasks: int = gs.gold
 	pr.check_achievements()
@@ -103,11 +102,17 @@ func _run() -> void:
 	var task_gold := 0
 	for t: Dictionary in PDB.CHAPTERS[0].tasks:
 		check(t.has("reward") and not t.reward.is_empty(), "task %s has its own reward" % t.id)
-		task_gold += t.reward.get("gold", 0)
-	pr.bundle_given["produce"] = [0, 1]
+		if t.id != "phi_lao":
+			task_gold += t.reward.get("gold", 0)
+	pr.stats["bats_counted"] = 4
 	pr.check_achievements()
 	check(pr.chapter_done.has(1) and gs.gold == gold0 + PDB.CHAPTERS[0].reward.gold + task_gold
-		and gs.count_of("strawberry_seed") >= 10, "all tasks met: chapter done, reward handed over")
+		and gs.count_of("strawberry_seed") >= 10, "the main tasks met: chapter done, reward handed over")
+	check(not pr.task_rewarded.has("phi_lao") and pr.side_tasks_left().size() == 1,
+		"the windbreak runs alongside: not needed to end the chapter, still on the list")
+	pr.projects["phi_lao"] = 5
+	pr.check_achievements()
+	check(pr.task_rewarded.has("phi_lao") and pr.side_tasks_left().is_empty(), "done later, it still gives its reward")
 	gt.day = 10
 	pr.deliver_mail(10)
 	check(not pr.chapter_open.has(2), "the next chapter waits for its season (Hạ)")

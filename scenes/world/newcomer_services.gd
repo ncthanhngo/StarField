@@ -53,16 +53,8 @@ func scene_near(feet: Vector2) -> String:
 	return ""
 
 
-static func road_open() -> bool:
-	return Progress.chapter_done.has(7) or NewcomerDB.ROAD_TASKS.all(func(t: String) -> bool: return Progress.chapter_given.has(t))
-
-
 func climb() -> void:
-	if road_open():
-		_farm.travel_requested.emit("mountain")
-	else:
-		GameState.notify("Đường lên Lăng Ông sạt lở từ trận lũ năm nào. Làng sẽ góp gỗ, đá sửa đường (chương 7).")
-		Sfx.play("error")
+	_farm.travel_requested.emit("mountain")
 
 
 ## Lan Anh's stall: medicines, and this season's herb she asks for.

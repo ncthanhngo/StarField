@@ -12,7 +12,7 @@ const TILE := 16
 const OUT := "res://assets/sprites/farm_terrain.png"
 enum { CLEAR, WATER, SAND, PATH, ROCK, FALLS, STAIRS, RED }
 ## Zones laid out like the farm (assets/maps/<zone>_kind.png): each gets <zone>_terrain.png.
-const ZONES: Array[String] = ["farm", "lang_ganh", "ganh_farm", "bai_da", "bai_nam", "hon_nghe"]
+const ZONES: Array[String] = ["farm", "lang_ganh", "ganh_farm", "bai_da", "bai_nam", "cua_lach", "hon_nghe"]
 const BANK := 6 # most px of the scalloped earth lip under grass seen across water
 const SUNK := 8 # most px of the submerged bank seen through the water under the lip
 const SIDE_SUNK := 5 # px of submerged stones beside a bank's east and west edges

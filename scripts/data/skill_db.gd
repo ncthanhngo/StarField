@@ -94,7 +94,7 @@ const ACHIEVEMENTS := [
 	{"id": "story_year1", "name": "Tròn năm đầu", "info": "Xong bốn chương đầu của câu chuyện.", "stat": "chapters_done", "goal": 4},
 	{"id": "story_done", "name": "Tám mùa ở Làng Gành", "info": "Xong cả tám chương của câu chuyện.", "stat": "chapters_done", "goal": 8},
 	{"id": "soulmates", "name": "Tri âm", "info": "Đạt 10 tim với 5 người.", "stat": "friends_10", "goal": 5},
-	{"id": "all_fish", "name": "Đủ mặt sông nước", "info": "Câu được đủ 46 loài cá.", "stat": "fish_kinds", "goal": 46},
+	{"id": "all_fish", "name": "Đủ mặt sông nước", "info": "Câu được đủ 57 loài cá.", "stat": "fish_kinds", "goal": 57},
 	{"id": "two_years", "name": "Hai năm ở Làng Gành", "info": "Đón Tết năm thứ ba cùng cả Làng Gành.", "stat": "ending", "goal": 1},
 	{"id": "model_farm", "name": "Nông hộ tiêu biểu", "info": "Được bằng khen bốn bông lúa.", "stat": "award", "goal": 4},
 	{"id": "newcomers", "name": "Người mới, bạn mới", "info": "Đạt 6 tim với cả ba người mới tới làng.", "stat": "newcomer_friends", "goal": 3},

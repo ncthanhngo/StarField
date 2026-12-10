@@ -31,6 +31,7 @@ var bed_spot := Vector2.ZERO
 var stove: Interactable
 var altar: Interactable
 var trapdoor: Interactable
+var attic: Interactable # the hatch to the leaking attic (story MQ14), only while it leaks
 var trapdoor_spot := Vector2.ZERO # where the player comes up from the cellar
 var level := 0
 var _props: Array = [] # [spec, Sprite2D, StaticBody2D or null, Interactable]
@@ -50,6 +51,9 @@ func _ready() -> void:
 	stove = _add_prop(STOVE, "Bếp: Nấu ăn", Rect2(16, 150, 32, 22))
 	altar = _add_prop(ALTAR, "Bàn thờ: Thắp nhang", Rect2(158, 152, 36, 20))
 	trapdoor = _add_prop(TRAPDOOR, "Xuống hầm", Rect2(24, 84, 16, 16))
+	attic = add_interactable("Lên gác chữa dột", Rect2(88, 40, 40, 20))
+	attic.needs_interact = true
+	set_attic(false)
 	_award = Sprite2D.new()
 	_award.texture = PROPS
 	_award.region_enabled = true
@@ -70,6 +74,10 @@ func set_level(n: int) -> void:
 			for c in p[2].get_children():
 				(c as CollisionShape2D).set_deferred("disabled", not on)
 		p[3].set_deferred("monitorable", on)
+
+
+func set_attic(leaking: bool) -> void:
+	attic.set_deferred("monitorable", leaking)
 
 
 ## The certificate from the year-end vote (1..4 rice ears; 0 = none), on the wall once the

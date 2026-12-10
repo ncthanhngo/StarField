@@ -34,6 +34,10 @@ func dinh() -> void:
 		options.append(["orders", "Bảng đơn hàng", ""])
 	if not Progress.pending_gives().is_empty():
 		options.append(["give", "Góp việc làng", ""])
+	if not Progress.open_projects().is_empty():
+		options.append(["works", "Công trình chung", ""])
+	if TownDB.festival(GameTime.day).get("game", "") == "offer" and Progress.stat_value("cau_ngu_offered") < GameTime.year():
+		options.append(["offer", "Dâng cá cúng Ông", ""])
 	if Progress.heritage_open():
 		options.append(["heritage", "Nhà truyền thống", ""])
 	if VillageNet.ready_to_use():
@@ -52,7 +56,67 @@ func dinh() -> void:
 			elif k == "orders":
 				order_board()
 			elif k == "net":
-				network_board())
+				network_board()
+			elif k == "works":
+				works()
+			elif k == "offer":
+				offer_fish())
+
+
+## "Công trình chung" (ProjectDB): each open shared work, what it still needs; giving hands
+## over the kinds the bag holds and, when nothing else is missing, finishes it.
+func works() -> void:
+	var options := []
+	var lines: Array[String] = []
+	for id: String in Progress.open_projects():
+		var p := ProjectDB.project(id)
+		var why := Progress.project_block(id)
+		lines.append("%s: %s" % [p.name, why if why != "" else "đủ rồi, góp là xong!"])
+		options.append([id, "Góp cho %s" % p.name, ""])
+	options.append(["", "Thôi", ""])
+	farm.choice_requested.emit("Công trình chung", "\n".join(lines), options,
+		func(k: String) -> void:
+			if k != "":
+				give_to_project(k))
+
+
+## Gives what the bag holds for shared work `id`, then finishes it if it can. Returns the line told.
+func give_to_project(id: String) -> String:
+	var p := ProjectDB.project(id)
+	var got := Progress.give_project_kinds(id)
+	var text := "Đã góp: %s. " % ", ".join(got) if not got.is_empty() else ""
+	var why := Progress.project_block(id) if GameTime.day >= p.open_day else "%s bắt đầu từ %s." % [p.name, ProgressionDB.date_of(p.open_day)]
+	if why == "" and Progress.finish_project(id) == "":
+		Sfx.play("new_day")
+		text += "%s đã xong! %s" % [p.name, p.done]
+		Progress.check_achievements()
+	else:
+		if not got.is_empty():
+			Sfx.play("coin")
+		text += why
+	farm.dialogue_requested.emit(p.name, text)
+	return text
+
+
+## Lễ Cầu Ngư (story MQ11): a fish from the bag is offered to Ông at the đình, once a year;
+## Ông Từ Kha tells why the festival is sad.
+func offer_fish() -> void:
+	var fish := ""
+	for slot in GameState.slots:
+		if slot != null and ItemDB.get_type(slot.id) == ItemDB.TYPE_FISH:
+			fish = slot.id
+			break
+	if fish == "":
+		farm.dialogue_requested.emit("Lễ Cầu Ngư", "Mang theo một con cá bất kỳ để dâng Ông.")
+		return
+	GameState.remove_item(fish, 1)
+	Progress.stats["cau_ngu_offered"] = GameTime.year()
+	for v in TownDB.VILLAGER_ORDER:
+		Progress.add_friendship(v, 10)
+	Progress.add_friendship("su_tinh", 250)
+	Progress.check_achievements()
+	Sfx.play("splash")
+	farm.scene_requested.emit([["", "Bạn đặt %s lên mâm cúng trước sân đình." % ItemDB.get_item_name(fish).to_lower()]] + StoryDB.CAU_NGU)
 
 
 ## "Mạng lưới Về Làng" (NetworkDB): the group's weekly quest and shared projects, giving from the
@@ -180,11 +244,39 @@ static func board_text(day: int) -> String:
 
 
 func _school() -> void:
+	if Progress.projects.has("diem_truong") and not Visit.is_guest():
+		showcase()
+		return
 	var h := GameTime.get_day_hour()
 	if h >= SCHOOL_HOURS[0] and h < SCHOOL_HOURS[1]:
 		farm.dialogue_requested.emit("Lớp học", "Tiếng bọn trẻ đồng thanh đọc bài vọng ra: \"Bầu ơi thương lấy bí cùng...\" Đang giờ học, không nên làm phiền.")
 	else:
 		farm.dialogue_requested.emit("Lớp học", "Lớp đã tan. Trên bảng còn dòng chữ phấn: \"Ngày mai học bài Bốn mùa\".")
+
+
+## The display case at the school (after the school is saved, story MQ12): the fish and
+## minerals the player has found, and a gift from the village at each share of the collection.
+func showcase() -> void:
+	var share := showcase_share()
+	var text := "Tủ trưng bày: %d/%d loài cá, %d/%d loại khoáng vật (%d%%)." % [Progress.fish_log.size(), ItemDB.FISH.size(),
+		_minerals_found(), ProjectDB.MINERALS.size(), roundi(share * 100)]
+	for i in ProjectDB.SHOWCASE_STEPS.size():
+		var step: Array = ProjectDB.SHOWCASE_STEPS[i]
+		if share >= step[0] and not Progress.showcase.has(i):
+			Progress.showcase[i] = GameTime.day
+			Progress._give_reward(step[1], "parcel:%d:showcase%d" % [GameTime.day, i], "Tủ trưng bày")
+			text += " Cô Hạnh: \"Đủ %d%% rồi, bọn trẻ mê lắm!\" Quà: %s." % [roundi(step[0] * 100), Progress.reward_text(step[1])]
+			Sfx.play("coin")
+	farm.dialogue_requested.emit("Điểm trường", text)
+
+
+static func showcase_share() -> float:
+	var total := ItemDB.FISH.size() + ProjectDB.MINERALS.size()
+	return float(Progress.fish_log.size() + _minerals_found()) / total
+
+
+static func _minerals_found() -> int:
+	return ProjectDB.MINERALS.filter(func(id: String) -> bool: return Progress.found.get(id, 0) > 0).size()
 
 
 func _home(id: String) -> void:

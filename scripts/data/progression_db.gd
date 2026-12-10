@@ -7,47 +7,52 @@ extends RefCounted
 ## chapter waits for its season, so the last one cannot end before winter of year 2.
 ##
 ## Task: {"id", "text", and either "stat" + "goal" (Progress.stat_value) or "give": [item, count]
-## (handed over at the đình), "reward": its own gift, given once when the task is met}. "on": [season index, day of season] is the earliest date the
-## task can be met at all (a festival), used by the pacing test.
+## (handed over at the đình, or to villager "to" when talking to them), "reward": its own gift,
+## given once when the task is met ("tool": n raises the pickaxe to tier n, gold if it already is)}.
+## "on": [season index, day of season] is the earliest date the task can be met at all (a
+## festival), used by the pacing test. "mq": the main-quest id of the story document. "side":
+## runs alongside (story: "không chặn mạch chính"): rewarded when met, but the chapter can end
+## without it and it stays on the quest page until done.
 
 const FINALE_DAY := 224 # Đông 28, year 2: the last day of the eighth season
 
 const CHAPTERS := [
 	{"name": "Về Làng", "from": "ong_ba",
-		"letter": "Cháu à, bà là Thào, trưởng thôn Làng Gành. Mảnh đất trên đồi là đất nhà ông Bảy, bỏ hoang hai năm rồi. Xã giao cháu khoán ba năm theo chương trình \"Về Làng\": cháu làm được thì làng mừng, đất cũng mừng. Mùa Xuân này cứ từ từ: dọn đất, gieo vụ đầu, đi chào bà con, ra bãi đá thả câu. Ông Lực dọn xong đá lở ở cửa Mỏ Gành rồi, xuống thì đừng ham sâu. Gió cát năm nào cũng thổi vào ruộng, làng đang góp công làm việc chung ở đình, góp được gì hay nấy.",
+		"letter": "Cháu à, bà là Thào, trưởng thôn Làng Gành. Mảnh đất trên đồi là đất nhà ông Bảy, bỏ hoang hai năm rồi. Xã giao cháu khoán ba năm theo chương trình \"Về Làng\": cháu làm được thì làng mừng, đất cũng mừng. Mùa Xuân này cứ từ từ: dọn đất, gieo vụ đầu, đi chào bà con, ra bãi đá thả câu. Ông Lực dọn xong đá lở ở cửa Mỏ Gành rồi, xuống thì đừng ham sâu. Gió cát năm nào cũng thổi vào ruộng, Ông Lực đang tính trồng lại hàng phi lao.",
 		"tasks": [
-			{"id": "harvest_15", "text": "Đất nhà ông Bảy: thu hoạch 15 nông sản", "stat": "harvested", "goal": 15, "reward": {"gold": 100, "potato_seed": 5}},
-			{"id": "meet_6", "text": "Chào làng: trò chuyện với 6 người", "stat": "met", "goal": 6, "reward": {"gold": 150}},
-			{"id": "fish_3", "text": "Mẻ cá đầu tiên: câu được 3 loài cá", "stat": "fish_kinds", "goal": 3, "reward": {"fish_rice": 3}},
-			{"id": "bundle_1", "text": "Gió cát: góp đủ một gói việc chung ở đình", "stat": "bundles_done", "goal": 1, "reward": {"gold": 200}},
-			{"id": "bats_4", "text": "Hang ma: theo Bé Na vào hang dơi (từ Xuân 8), soi đèn đếm dơi", "stat": "bats_counted", "goal": 4, "reward": {"gold": 100, "torch": 5}},
-			{"id": "memory_1", "text": "Chữ B.T.: tìm chiếc mũ cũ ở rương tầng 10 của mỏ, đưa Ông Lực xem", "stat": "memories", "goal": 1, "reward": {"gold": 150, "coal": 5, "copper_ore": 10}}],
+			{"id": "harvest_15", "mq": "MQ01", "text": "Đất nhà ông Bảy: thu hoạch 15 nông sản", "stat": "harvested", "goal": 15, "reward": {"gold": 100, "potato_seed": 5}},
+			{"id": "meet_6", "mq": "MQ02", "text": "Chào làng: trò chuyện với 6 người", "stat": "met", "goal": 6, "reward": {"gold": 150}},
+			{"id": "fish_3", "mq": "MQ03", "text": "Mẻ cá đầu tiên: câu được 3 loài cá", "stat": "fish_kinds", "goal": 3, "reward": {"fish_rice": 3}},
+			{"id": "bats_4", "mq": "MQ05", "text": "Hang ma: theo Bé Na vào hang dơi (từ Xuân 8), soi đèn đếm dơi", "stat": "bats_counted", "goal": 4, "reward": {"gold": 100, "torch": 5}},
+			{"id": "phi_lao", "mq": "MQ06", "side": true, "text": "Gió cát: ươm 30 cây phi lao, góp 2.000G, trồng hàng phi lao trên bãi cát (Ông Lực 2 tim)", "stat": "project_phi_lao", "goal": 1, "on": [0, 15], "reward": {"gold": 300}},
+			{"id": "memory_1", "mq": "MQ07", "side": true, "text": "Chữ B.T.: tìm chiếc mũ cũ ở rương tầng 10 của mỏ, đưa Ông Lực xem", "stat": "memory_helmet", "goal": 1, "reward": {"gold": 150, "coal": 5, "copper_ore": 10}}],
 		"reward": {"gold": 500, "strawberry_seed": 10}},
-	{"name": "Biển và hang", "from": "ong_nam",
-		"letter": "Hè về, biển lặng rồi cháu. Ông già ngồi bến này cả đời, chỉ mong cháu biết mặt cá bãi đá, cá lạch, cá ao, cá thác. Hồi trước ra khơi một buổi là đầy khoang, giờ phải chờ cả ngày. Đêm Vu Lan nhớ thả đèn hoa đăng nhé, cho người đi biển không về được vui.",
+	{"name": "Biển và hang", "from": "ba_sau",
+		"letter": "Hè về rồi cháu! Đường ra Bãi Nam (qua bến ghe, đi về phía Đông) với cửa lạch (sau Bãi Đá) bà con dọn xong, cá biển cá lạch nhiều loài lắm. Ngày xưa sáng nào bến cũng họp chợ cá, giờ vắng hoe. Cô muốn họp lại: cháu góp ở đình ba loại nông sản mỗi mùa Xuân, Hạ, Thu với sáu loài cá, cô gom thêm tiền dựng sạp. Cậu Hải bảo Hạ 8 lên hang dơi nhà cháu xem đàn dơi. Hạ 16 là Lễ Cầu Ngư, nhớ ra đình dâng cá cúng Ông.",
 		"tasks": [
-			{"id": "fish_15", "text": "Câu được 15 loài cá", "stat": "fish_kinds", "goal": 15, "reward": {"fish_rice": 3}},
-			{"id": "room_1", "text": "Xong một gian ở sổ công đức", "stat": "rooms_done", "goal": 1, "reward": {"gold": 300}},
-			{"id": "vu_lan", "text": "Dự Lễ Vu Lan (Hạ 26)", "stat": "fest_vu_lan", "goal": 1, "on": [1, 26], "reward": {"banh_chung": 1}},
-			{"id": "crops_8", "text": "Trồng 8 loại cây", "stat": "crop_kinds", "goal": 8, "reward": {"melon_seed": 5}}],
+			{"id": "cho_ca", "mq": "MQ08", "text": "Chợ cá sáng: góp ở đình 3 loại nông sản mỗi mùa Xuân/Hạ/Thu, 6 loài cá, 5.000G (Cô Mai 3 tim)", "stat": "project_cho_ca", "goal": 1, "on": [2, 5], "reward": {"gold": 800}},
+			{"id": "bats_1", "mq": "MQ09", "text": "Người đếm dơi: cùng Hải khảo sát hang (từ Hạ 8), treo hộp dơi, trồng 3 cây ăn quả; đàn dơi lên cấp 1", "stat": "bat_level", "goal": 1, "on": [1, 15], "reward": {"gold": 300, "phan_doi": 5}},
+			{"id": "call_2", "mq": "MQ10", "text": "Câu hỏi của mẹ: nghe máy buổi tối từ Hạ 12", "stat": "memory_bat_cave_call", "goal": 1, "on": [1, 12], "reward": {"gold": 100}},
+			{"id": "cau_ngu", "mq": "MQ11", "text": "Mười hai năm: Lễ Cầu Ngư (Hạ 16), dâng một con cá ở đình, nghe Ông Từ Kha kể", "stat": "cau_ngu_offered", "goal": 1, "on": [1, 16], "reward": {"banh_chung": 1}},
+			{"id": "fish_15", "side": true, "text": "Câu được 15 loài cá (Bãi Nam, cửa lạch)", "stat": "fish_kinds", "goal": 15, "reward": {"fish_rice": 3}}],
 		"reward": {"gold": 1000, "fish_rice": 5}},
-	{"name": "Lửa lò rèn", "from": "chu_tu",
-		"letter": "Thu. Lò đỏ lửa cả ngày, ghe cũng cần sửa trước mùa bão. Dưới Hang Băng có con Thuồng Luồng, thợ mỏ xưa không ai qua được. Cháu cứ mang quặng lên, ông rèn đồ tốt cho mà xuống. Xuống thì nhớ: thấy mốc an toàn thì dừng.",
+	{"name": "Tấm ảnh", "from": "co_hanh",
+		"letter": "Bạn ơi, huyện gửi giấy rồi: điểm trường ít học trò quá, có thể sáp nhập. Mình muốn làm lại lớp cho tử tế: bàn ghế mới, một góc khoáng vật để các em học. Bạn góp giúp mình ở đình nhé. À, Ông Lực dặn: mưa Thu dột lắm, gác nhà ông Bảy để lâu rồi, có gì hỏng thì sang mượn thang.",
 		"tasks": [
-			{"id": "boss_50", "text": "Hạ Thuồng Luồng Băng ở tầng 50", "stat": "kills_thuong_luong", "goal": 1, "reward": {"iron_ore": 10}},
-			{"id": "iron_tool", "text": "Có một công cụ bậc sắt", "stat": "best_tool", "goal": 3, "reward": {"coal": 10}},
-			{"id": "skills_5", "text": "Đạt cấp 5 ở hai kỹ năng", "stat": "skills_5", "goal": 2, "reward": {"gold": 400}},
-			{"id": "trung_thu", "text": "Dự Tết Trung Thu (Thu 15)", "stat": "fest_trung_thu", "goal": 1, "on": [2, 15], "reward": {"banh_chung": 2}},
-			{"id": "barn_animal", "text": "Nuôi con bò hoặc dê đầu tiên (chuồng lớn ở xưởng mộc nhà Đạt)", "stat": "barn_animals", "goal": 1, "reward": {"gold": 400}}],
+			{"id": "diem_truong", "mq": "MQ12", "side": true, "text": "Điểm trường: góp ở đình 50 gỗ, 3 bộ bàn ghế, 8 loại khoáng vật (Cô Hạnh 3 tim)", "stat": "project_diem_truong", "goal": 1, "reward": {"gold": 600}},
+			{"id": "notebook_1", "mq": "MQ13", "side": true, "text": "Sổ tay thợ mỏ: tìm rương ở tầng 40, đưa Ông Lực xem", "stat": "memory_notebook_1", "goal": 1, "reward": {"gold": 300}},
+			{"id": "photo", "mq": "MQ14", "text": "Tấm ảnh trên gác: từ Thu 12, lên gác nhà chữa dột (thang Ông Lực gửi)", "stat": "memory_photo", "goal": 1, "on": [2, 12], "reward": {"gold": 200}},
+			{"id": "luc_story", "mq": "MQ15", "text": "Ba mươi năm im lặng: tối (từ 18:00) mang tấm ảnh tới gặp Ông Lực (Ông Lực 4 tim)", "stat": "luc_story", "goal": 1, "on": [2, 12], "reward": {"gold": 400}},
+			{"id": "trung_thu", "side": true, "text": "Dự Tết Trung Thu (Thu 15)", "stat": "fest_trung_thu", "goal": 1, "on": [2, 15], "reward": {"banh_chung": 2}}],
 		"reward": {"gold": 1500, "iron_ore": 10}},
-	{"name": "Mùa gió", "from": "ong_ba",
-		"letter": "Gió mùa về rồi cháu, biển động, ghe nằm bến cả tháng. Mùa này người Làng Gành ngồi lại với nhau. Đình mà khánh thành được trước Tết thì còn gì bằng. Hai mươi ba tháng Chạp nhớ ra làng tiễn Ông Táo, bà còn nói đôi câu về một năm của làng.",
+	{"name": "Mùa gió", "from": "chu_tu",
+		"letter": "Gió mùa về, biển động, ghe nằm bến. Mùa này thợ mỏ xưa xuống lò. Cháu xuống tới tầng 60, mang cho ông 15 quặng sắt, ông rèn lại cái cuốc cho. Ông Từ Kha nhắn: sau Đông 20, trời không mưa thì lên Lăng Ông, ban ngày. Tất niên thì Bà Thào lo. Lực.",
 		"tasks": [
-			{"id": "dinh", "text": "Trùng tu xong đình làng", "stat": "dinh_restored", "goal": 1, "reward": {"gold": 600}},
-			{"id": "earn_30k", "text": "Kiếm tổng cộng 30.000G từ thùng bán", "stat": "earned", "goal": 30000, "reward": {"gold": 500}},
-			{"id": "ong_tao", "text": "Dự Tiễn Ông Táo (Đông 23)", "stat": "fest_ong_tao", "goal": 1, "on": [3, 23], "reward": {"banh_chung": 2}},
-			{"id": "hens_4", "text": "Nuôi đủ 4 con gà", "stat": "hens", "goal": 4, "reward": {"gold": 300}},
-			{"id": "processed_10", "text": "Làm ra 10 món chế biến (chum mắm, vò rượu, nồi đường...)", "stat": "processed", "goal": 10, "reward": {"coal": 15}}],
+			{"id": "mine_60", "mq": "MQ16", "text": "Mùa xuống mỏ: xuống tới tầng 60", "stat": "mine_depth", "goal": 60, "reward": {"coal": 10}},
+			{"id": "give_iron", "mq": "MQ16", "text": "Mang 15 quặng sắt cho Ông Lực (nói chuyện với ông)", "give": ["iron_ore", 15], "to": "chu_tu", "reward": {"tool": 2, "gold": 300}},
+			{"id": "ca_ong", "mq": "MQ17", "text": "Bộ xương trong lăng: từ Đông 20, lên Lăng Ông lúc 10:00–16:00, trời không mưa", "stat": "ca_ong_seen", "goal": 1, "on": [3, 20], "reward": {"gold": 300}},
+			{"id": "ong_tao", "side": true, "text": "Dự Tiễn Ông Táo (Đông 23)", "stat": "fest_ong_tao", "goal": 1, "on": [3, 23], "reward": {"banh_chung": 2}},
+			{"id": "tat_nien", "mq": "MQ18", "text": "Tất niên đầu tiên: tối Đông 28, ăn tất niên ở một nhà trong làng (đi ngủ là tới bữa)", "stat": "tat_nien", "goal": 1, "on": [3, 28], "reward": {"gold": 500}}],
 		"reward": {"gold": 2000, "banh_chung": 3}},
 	{"name": "Chợ phiên", "from": "ba_sau",
 		"letter": "Năm mới cô mừng cho cháu! Năm nay làng tính mở lại phiên chợ như ngày xưa, ghe khách với người làng bên cũng sẽ tìm về. Thằng con cô bên Hàn gọi về hỏi làng có gì mới, cô kể chuyện cháu đấy. Cháu trồng thêm nhiều thứ, quen thêm nhiều người, cho làng mình đông vui lại.",
@@ -149,6 +154,11 @@ static func count() -> int:
 	return CHAPTERS.size()
 
 
+## The tasks chapter `n` needs done to end (its side tasks left out).
+static func main_tasks(n: int) -> Array:
+	return chapter(n).get("tasks", []).filter(func(t: Dictionary) -> bool: return not t.get("side", false))
+
+
 ## Chapter `n` (1-based).
 static func chapter(n: int) -> Dictionary:
 	return CHAPTERS[n - 1] if n >= 1 and n <= CHAPTERS.size() else {}
@@ -177,7 +187,7 @@ static func earliest_days() -> Array:
 		var open := maxi(season_start(n), prev_done)
 		var done := open
 		for t: Dictionary in CHAPTERS[n - 1].tasks:
-			if t.has("on"):
+			if t.has("on") and not t.get("side", false):
 				var date: int = t.on[0] * GameTime.DAYS_PER_SEASON + t.on[1]
 				done = maxi(done, date)
 		out.append([open, done])

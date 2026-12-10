@@ -551,10 +551,6 @@ func _run() -> void:
 	check(nc.swap_artifacts() == 0, "an artifact the đình lacks is not swapped")
 	pr.heritage[art] = 1
 	check(nc.swap_artifacts() == 1 and gs.count_of("binh_gom") == 1 and gs.count_of(art) == 0, "one it holds becomes pottery")
-	check(not nc.road_open(), "the mountain road is broken")
-	for t in NDB.ROAD_TASKS:
-		pr.chapter_given[t] = true
-	check(nc.road_open(), "the chapter 7 offerings mend it")
 	farm.go_to("mountain")
 	check(farm.zone == "mountain", "the path leads up to Lăng Ông")
 	nc.refresh(10.0)

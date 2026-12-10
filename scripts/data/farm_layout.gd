@@ -29,7 +29,7 @@ const MARKERS := {
 	"8080ff": "boat", "c05030": "barn",
 	# Làng Gành zones (LayoutZone): exits to the named zone, and points of interest.
 	"ff80ff": "exit_farm", "ff8080": "exit_town", "80c0ff": "exit_bai_da", "c080ff": "exit_bai_nam",
-	"e0a0ff": "exit_ferry", "a0ffa0": "spawn",
+	"e0a0ff": "exit_ferry", "a0c0ff": "exit_cua_lach", "a0ffa0": "spawn",
 	"202020": "bat_cave",
 }
 const FACE_ROWS := 2

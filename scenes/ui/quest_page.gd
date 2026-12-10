@@ -43,8 +43,14 @@ func open() -> void:
 		var opens := maxi(ProgressionDB.season_start(next), GameTime.day + 1)
 		_story.add_child(_label("Chương %d: %s" % [next, ProgressionDB.chapter(next).name], UiSkin.WOOD_DARK))
 		_story.add_child(_label("Mở vào sáng %s, có thư báo." % ProgressionDB.date_of(opens), DIM))
+	var left := Progress.side_tasks_left()
+	if not left.is_empty():
+		_story.add_child(_label("Việc còn dở từ chương trước:", UiSkin.WOOD_DARK))
+		for t: Dictionary in left:
+			_task(t)
 	_tracking()
 	_shared()
+	_story.add_child(_label("Đã chơi %d giờ %02d phút." % [int(Progress.playtime) / 3600, int(Progress.playtime) / 60 % 60], DIM))
 	_story.add_child(_label("Việc làm bất cứ lúc nào:", UiSkin.WOOD_DARK))
 	for g in ProgressionDB.SIDE_GOALS:
 		_story.add_child(_label("· " + g, DIM))
@@ -59,6 +65,13 @@ func open() -> void:
 ## Long threads running across the seasons (story TR1...).
 func _tracking() -> void:
 	_story.add_child(_label("Theo dõi:", UiSkin.WOOD_DARK))
+	_story.add_child(_label("Công trình của làng %d/%d · Đàn dơi cấp %d/%d" % [mini(Progress.projects.size(), ProjectDB.TOTAL),
+		ProjectDB.TOTAL, Progress.colony.level, ColonyDB.MAX_LEVEL], UiSkin.WOOD_DARK))
+	_story.add_child(_label("    " + ColonyDB.PERKS[Progress.colony.level], DIM))
+	if Progress.stat_value("luc_story") > 0:
+		_story.add_child(_label("Minh oan cho ông Bảy: tìm bằng chứng dưới mỏ.", UiSkin.WOOD_DARK))
+	if Progress.stat_value("ca_ong_seen") > 0:
+		_story.add_child(_label("Biển sống lại: rạn cá chết, Lăng Ông cũ, ???", UiSkin.WOOD_DARK))
 	_story.add_child(_label("Ký ức gia đình %d/%d" % [Progress.memories.size(), MemoryDB.count()], UiSkin.WOOD_DARK))
 	for m: Dictionary in MemoryDB.MEMORIES:
 		if Progress.memories.has(m.id):
@@ -106,18 +119,24 @@ func _chapter(n: int) -> void:
 	var c := ProgressionDB.chapter(n)
 	_story.add_child(_label("Chương %d: %s" % [n, c.name], UiSkin.WOOD_DARK))
 	for t: Dictionary in c.tasks:
-		var done := Progress.task_done(t)
-		var progress := ""
-		if not done and t.has("stat"):
-			progress = "  (%d/%d)" % [mini(Progress.stat_value(t.stat), t.goal), t.goal]
-		elif not done:
-			progress = "  (có %d)" % mini(GameState.count_of(t.give[0]), t.give[1])
-		_story.add_child(_label("%s %s%s" % ["●" if done else "○", t.text, progress],
-			UiSkin.WOOD_DARK if done else DIM))
-		if t.has("reward"):
-			_story.add_child(_label("    Quà: %s%s" % [Progress.reward_text(t.reward),
-				" (đã nhận)" if Progress.task_rewarded.has(t.id) else ""], DIM))
+		_task(t)
 	_story.add_child(_label("Quà cả chương: " + Progress.reward_text(c.reward), DIM))
+
+
+## One task: done or not, its progress, "(phụ)" for a side task, and its reward.
+func _task(t: Dictionary) -> void:
+	var done := Progress.task_done(t)
+	var progress := ""
+	if not done and t.has("stat"):
+		progress = "  (%d/%d)" % [mini(Progress.stat_value(t.stat), t.goal), t.goal]
+	elif not done:
+		progress = "  (có %d)" % mini(GameState.count_of(t.give[0]), t.give[1])
+	var tag := ("%s · " % t.mq) if t.has("mq") else ""
+	_story.add_child(_label("%s %s%s%s%s" % ["●" if done else "○", tag, t.text, progress, " (phụ)" if t.get("side", false) else ""],
+		UiSkin.WOOD_DARK if done else DIM))
+	if t.has("reward"):
+		_story.add_child(_label("    Quà: %s%s" % [Progress.reward_text(t.reward),
+			" (đã nhận)" if Progress.task_rewarded.has(t.id) else ""], DIM))
 
 
 func _column(parent: Control, title: String, width: float) -> VBoxContainer:

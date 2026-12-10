@@ -6,6 +6,7 @@ extends Node
 
 ## Off in tests: start straight on the farm.
 var show_title := true
+var _playing := false # a game is on (past the title): its real time is counted (Progress.playtime)
 var _sleeping := false
 const SETTINGS := "settings" # Backend slot: window preferences kept between runs
 
@@ -102,12 +103,15 @@ func _title() -> void:
 
 
 func _greet(resumed: bool) -> void:
+	_playing = true
 	var start := "Chơi tiếp" if resumed else "Bắt đầu"
 	hud.toast("%s: %s. Chúc một ngày làm nông vui vẻ! (K: sổ tay)" % [start, GameTime.date_text()])
 	_announce_day()
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	if _playing:
+		Progress.playtime += delta
 	_fit_view() # the window's size_changed misses fullscreen switches, so check every frame
 	hud.set_prompt("" if GameState.is_input_locked() else farm.prompt_text())
 	hud.show_health(farm.zone == "cave" or farm.zone == "mine" or GameState.health < GameState.max_health())
@@ -223,6 +227,24 @@ func _ask_sleep() -> void:
 	hud.confirm("Đi ngủ và kết thúc ngày hôm nay?", sleep.bind(false))
 
 
+## The last night of year 1 (story MQ18): before sleep, the year-end dinner at a household
+## the player picks (the six they are closest to): a heart with them, and Bà Thào's words.
+func _tat_nien() -> void:
+	if GameTime.day != StoryDB.TAT_NIEN_DAY or Progress.stat_value("tat_nien") > 0 or Visit.is_guest():
+		return
+	var people := Progress.friends_here()
+	people.sort_custom(func(a: String, b: String) -> bool: return Progress.friendship.get(a, 0) > Progress.friendship.get(b, 0))
+	var options := []
+	for v: String in people.slice(0, 6):
+		options.append([v, "Nhà %s" % TownDB.VILLAGERS[v].name, ""])
+	var who: String = await hud.ask("Tất niên", "Đêm cuối năm, nhà nào trong làng cũng mời. Cháu ăn tất niên ở đâu?", options)
+	if who == "":
+		who = people[0]
+	Progress.add_friendship(who, StoryDB.TAT_NIEN_POINTS)
+	Progress.add_stat("tat_nien")
+	await play_scene([["", "Bạn sang ăn tất niên ở nhà %s." % TownDB.VILLAGERS[who].name]] + StoryDB.TAT_NIEN)
+
+
 ## Ends the day: fade out, grow crops, pay for the shipping bin, start the next day.
 ## Energy comes back in full only after an early night (GameState.wake_energy); passing
 ## out also costs a fee, and being knocked out in the mine some items (GameState.lose_items).
@@ -230,6 +252,7 @@ func sleep(passed_out: bool) -> void:
 	if _sleeping:
 		return
 	_sleeping = true
+	await _tat_nien()
 	Visit.go_home("Bạn ngất ở làng bên, được đưa về nhà.") # a guest passes out at home (nothing when not visiting)
 	Visit.host_sleeping()
 	if farm.fishing.is_active():

@@ -137,7 +137,7 @@ func advance_day(tomorrow: String) -> void:
 		var o: Dictionary = objects[cell]
 		if o.kind == "tree":
 			o.age += 1
-			if OrchardDB.TREES[o.id].season != tomorrow:
+			if OrchardDB.TREES[o.id].season != tomorrow or Progress.colony.level < OrchardDB.TREES[o.id].get("bats", 0):
 				o.fruit = 0
 			elif o.age >= OrchardDB.GROW_DAYS:
 				o.fruit = mini(OrchardDB.MAX_FRUIT, o.fruit + 1)
@@ -178,9 +178,12 @@ func load_state(saved: Array) -> void:
 
 
 func _tree_text(o: Dictionary) -> String:
-	var name := ItemDB.get_item_name("cay_" + o.id).trim_suffix(" non")
+	var name := ItemDB.get_item_name(OrchardDB.sapling_of(o.id)).trim_suffix(" non")
 	if o.age < OrchardDB.GROW_DAYS:
 		return "%s: còn %d ngày nữa thì lớn." % [name, OrchardDB.GROW_DAYS - o.age]
+	var bats: int = OrchardDB.TREES[o.id].get("bats", 0)
+	if Progress.colony.level < bats:
+		return "%s nở hoa ban đêm, chưa có dơi thụ phấn (cần đàn dơi cấp %d)." % [name, bats]
 	return "%s ra quả vào mùa %s." % [name, GameTime.season_name(OrchardDB.TREES[o.id].season)]
 
 

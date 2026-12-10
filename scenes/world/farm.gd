@@ -233,6 +233,7 @@ func _ready() -> void:
 	sea_isle.boat.interacted.connect(func() -> void: travel_requested.emit("farm"))
 	town.ferry_reached.connect(func() -> void: if zone == "town": travel_requested.emit("ferry"))
 	town.shore_reached.connect(func() -> void: if zone == "town": travel_requested.emit("bai_da"))
+	ferry.beach_reached.connect(func() -> void: if zone == "ferry": _travel_if_open("bai_nam"))
 	services = TownServices.new(self)
 	for id: String in town.building_doors:
 		town.building_doors[id].interacted.connect(services.use.bind(id))
@@ -709,6 +710,8 @@ func go_to(target: String) -> void:
 		_set_zone("town", town.south_spot, Vector2i.UP)
 	elif target == "town" and zone == "bai_da":
 		_set_zone("town", town.shore_spot, Vector2i.RIGHT)
+	elif target == "ferry" and zone == "bai_nam":
+		_set_zone("ferry", ferry.east_spot, Vector2i.LEFT)
 	elif target == "house" and zone == "cellar":
 		_set_zone("house", interior.trapdoor_spot, Vector2i.DOWN)
 	elif target == "ferry" and zone == "islet":
@@ -724,6 +727,8 @@ func go_to(target: String) -> void:
 		_set_zone(target, z.spot_from(zone) if z is LayoutZone else z.entry_spot, facing)
 		if target == "bat_cave":
 			_enter_bat_cave()
+		elif target == "mountain":
+			_enter_shrine()
 
 
 ## The first time in (story MQ05 "Hang ma"): Bé Na comes along, scared, and asks the player
@@ -734,6 +739,63 @@ func _enter_bat_cave() -> void:
 		dialogue_requested.emit("Bé Na", "Bé Na nấp sau lưng bạn, níu áo: \"Hang ma đó... Ông Bảy hồi xưa hay vô đây. "
 			+ "Anh chị soi đèn lên trần đếm thử coi, có gì trên đó vậy?\"")
 	Progress.add_stat("bat_cave_visits", 1)
+	if GameTime.day >= ColonyDB.SURVEY_DAY and Progress.stat_value("bat_survey") == 0 and Progress.arrived("hai") \
+			and not Visit.is_guest():
+		Progress.add_stat("bat_survey")
+		scene_requested.emit([["", "Hải đã chờ sẵn ở cửa hang, tay cầm đèn đỏ và cuốn sổ ghi chép."]] + ColonyDB.SURVEY_LINES)
+
+
+## Leaves for `target` unless the way is not clear yet (WorldDB.ZONE_OPENS): then a word
+## about it and a step back.
+func _travel_if_open(target: String) -> void:
+	if WorldDB.zone_open(target, GameTime.day):
+		travel_requested.emit(target)
+		return
+	GameState.notify("Đường ra %s còn ngổn ngang đá lở, bà con đang dọn. Từ %s mới đi được." % [
+		WorldDB.zone_name(target), ProgressionDB.date_of(WorldDB.ZONE_OPENS[target])])
+	Sfx.play("error")
+	player.global_position -= player.velocity.normalized() * 12.0 if player.velocity != Vector2.ZERO else Vector2.ZERO
+
+
+## Lăng Ông from Đông 20 of year 1, by day and dry (story MQ17): Ông Từ Kha opens the shrine
+## and shows the whale's bones. Missed days carry over to the next dry one.
+func _enter_shrine() -> void:
+	var h := GameTime.get_day_hour()
+	if Visit.is_guest() or Progress.stat_value("ca_ong_seen") > 0 or GameTime.day < StoryDB.BONES_DAY \
+			or h < StoryDB.BONES_HOURS[0] or h >= StoryDB.BONES_HOURS[1] or GameTime.weather_for(GameTime.day) in ["rain", "snow"]:
+		return
+	Progress.add_stat("ca_ong_seen")
+	Progress.add_friendship("su_tinh", 100)
+	scene_requested.emit(StoryDB.BONES)
+
+
+## The roost: with a bat box in hand it goes up (MQ09); else the lamp counts the bats (MQ05;
+## the first count calms Bé Na down), the morning's guano is picked up, and from level 5 the
+## deep crack leads down to the mine.
+func roost_used() -> void:
+	if Visit.is_guest():
+		count_bats()
+		return
+	if GameState.selected_id() == "hop_doi" or (GameState.count_of("hop_doi") > 0 and Progress.colony.box == 0):
+		var why := Progress.hang_bat_box()
+		if why == "":
+			Sfx.play("plant")
+			dialogue_requested.emit("Hang dơi", "Bạn treo hộp dơi vào vách đá gần vòm hang. Trồng đủ %d cây ăn quả quanh trại, một tuần nữa dơi sẽ về ở." % ColonyDB.FIRST_TREES)
+		else:
+			GameState.notify(why)
+		return
+	count_bats()
+	var got := Progress.glean_roost()
+	for id: String in got:
+		drops.give(id, got[id], player.global_position)
+	if not got.is_empty():
+		GameState.notify("Nhặt dưới vòm hang: %s." % Progress.reward_text(got))
+	if Progress.colony.level >= ColonyDB.MAX_LEVEL:
+		choice_requested.emit("Hang dơi", "Theo lối dơi bay, có một ngách sâu dẫn xuống mỏ.",
+			[["go", "Xuống mỏ tầng %d" % ColonyDB.SHORTCUT_FLOOR, ""], ["", "Ở lại", ""]],
+			func(k: String) -> void:
+				if k == "go":
+					mine.go_to_level(ColonyDB.SHORTCUT_FLOOR))
 
 
 ## Shining a lamp on the roost (MQ05): counts the bats; the first count calms Bé Na down.
@@ -757,6 +819,22 @@ func refresh_house() -> void:
 	interior.set_level(lv)
 	interior.set_award(Progress.award)
 	(map.house.get_node("Sprite") as Sprite2D).texture = MapBuilder.HOUSE_TILE_TEX if lv >= 3 else MapBuilder.HOUSE_TEX
+	interior.set_attic(attic_leaks())
+
+
+## The attic leaks from Thu 12 of year 1 until it is fixed (story MQ14).
+func attic_leaks() -> bool:
+	return GameTime.day >= StoryDB.ATTIC_DAY and not Progress.memories.has("photo") and not Visit.is_guest()
+
+
+## Up the ladder Ông Lực lent (MQ14): the roof fixed, and the old photo in a tin box.
+func climb_attic() -> void:
+	if not attic_leaks():
+		return
+	drops.give("anh_cu", 1, player.global_position)
+	Progress.found_keepsake("anh_cu")
+	interior.set_attic(false)
+	scene_requested.emit(StoryDB.ATTIC)
 
 
 ## The altar: incense once a day brings a little luck until night.
@@ -990,7 +1068,7 @@ func _build_zones() -> void:
 		var lz := LayoutZone.new(id)
 		lz.travel_to.connect(func(target: String) -> void:
 			if zone == id:
-				travel_requested.emit(target))
+				_travel_if_open(target))
 		rooms.append(lz)
 	for z: Zone in [interior, cellar, greenhouse, coop, barn, cave, bat_cave, mine_floor, forest, town, ferry, islet, sea_isle, mountain] + rooms:
 		zones[z.zone_id] = z
@@ -1003,7 +1081,8 @@ func _build_zones() -> void:
 	interior.stove.interacted.connect(func() -> void: menu_requested.emit("craft"))
 	interior.altar.interacted.connect(light_incense)
 	interior.trapdoor.interacted.connect(func() -> void: travel_requested.emit("cellar"))
-	bat_cave.roost.interacted.connect(count_bats)
+	interior.attic.interacted.connect(climb_attic)
+	bat_cave.roost.interacted.connect(roost_used)
 	forest.build(map, ground)
 	town.build(map, ground)
 	ferry.build(map, ground)
@@ -1041,7 +1120,7 @@ func prompt_text() -> String:
 		return "[C] " + orchard.prompt(cell)
 	if digs.has_spot(cell):
 		return "Ô đất xáo — dùng Cuốc"
-	var hints: Array = map.hints + [forest.exit_hint, forest.falls_hint, town.exit_hint, town.south_hint, town.shore_hint, ferry.exit_hint,
+	var hints: Array = map.hints + [forest.exit_hint, forest.falls_hint, town.exit_hint, town.south_hint, town.shore_hint, ferry.exit_hint, ferry.east_hint,
 		mountain.exit_hint]
 	for h in hints:
 		if player.global_position.distance_to(h[0]) < 40.0:

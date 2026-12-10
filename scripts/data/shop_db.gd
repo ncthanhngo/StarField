@@ -13,13 +13,13 @@ const SEEDS := ["turnip_seed", "potato_seed", "strawberry_seed", "tomato_seed", 
 const SHOPS := {
 	"seeds": {"name": "Quầy hạt giống", "stock": SEEDS},
 	"general": {"name": "Tạp hóa Cô Mai", "hours": [9, 17], "stock": ["backpack"] + SEEDS + ["phi_lao_seed", "bread", "ginger_tea", "com_nam"]
-		+ OrchardDB.SAPLINGS},
+		+ OrchardDB.SAPLINGS + ["hom_thanh_long"]},
 	"blacksmith": {"name": "Lò rèn Ông Lực", "hours": [9, 16],
 		"stock": ["upgrade_axe", "upgrade_axe_iron", "upgrade_axe_gold", "upgrade_pickaxe", "upgrade_pickaxe_iron",
 			"upgrade_pickaxe_gold", "upgrade_hoe", "upgrade_hoe_iron", "upgrade_hoe_gold", "upgrade_can",
 			"upgrade_can_iron", "upgrade_can_gold", "upgrade_sword", "upgrade_sword_iron", "upgrade_sword_gold",
 			"upgrade_axe_tinh_kim", "upgrade_pickaxe_tinh_kim", "upgrade_hoe_tinh_kim", "upgrade_can_tinh_kim",
-			"upgrade_sword_tinh_kim", "kiem_thep", "kiem_lam", "kiem_hac_thiet", "ao_da", "dao_gam_dong", "bua_go_lim", "forge_giap_tinh_kim", "coal", "copper_ore"]},
+			"upgrade_sword_tinh_kim", "kiem_thep", "kiem_lam", "kiem_hac_thiet", "ao_da", "dao_gam_dong", "bua_go_lim", "forge_giap_tinh_kim", "coal", "copper_ore", "hop_doi", "den_dat_2", "bo_ban_ghe"]},
 	"herbal": {"name": "Quầy thuốc Lan Anh", "hours": [8, 18], "stock": ["thuoc_bo", "dau_gio", "cao_sam"]},
 	"carpenter": {"name": "Xưởng mộc nhà Đạt", "hours": [9, 17], "stock": ["wood", "stone", "sap", "go_lim", "fix_greenhouse", "upgrade_coop", "build_barn",
 		"house1", "house2", "house3"]},
@@ -31,7 +31,7 @@ const SHOPS := {
 ## Items the smith only sells once the mine is reached this deep (Progress.stats.mine_depth),
 ## and only one of each ever (Progress.stats "bought_<id>").
 const GATED := {"ao_da": 10, "dao_gam_dong": 30, "bua_go_lim": 30, "kiem_thep": 0, "kiem_lam": 40,
-	"kiem_hac_thiet": 70}
+	"kiem_hac_thiet": 70, "den_dat_2": 0}
 const BUILD_DAYS := 3 # a building ordered from the carpenter stands this many days later
 const TINH_KIM := {"price": 10000, "ore": 5, "ore_item": "tinh_kim_ore", "power": 5}
 
@@ -129,13 +129,19 @@ static func stock_for(id: String, season: String) -> Array:
 			return GameTime.day >= TownDB.festival_day("ra_khoi")
 		if item == "go_lim":
 			return Progress.chapter_done.has(4)
+		if item == "hop_doi": # after Hải's survey (story MQ09), one is enough
+			return Progress.stat_value("bat_survey") > 0 and Progress.colony.box == 0 and GameState.count_of("hop_doi") == 0
+		if item == "den_dat_2": # once the fish market stands (MQ08)
+			return Progress.projects.has("cho_ca") and Progress.stats.get("bought_den_dat_2", 0) == 0
+		if item == "bo_ban_ghe": # while the school needs them
+			return GameTime.day >= ProjectDB.project("diem_truong").open_day and not Progress.projects.has("diem_truong")
 		if ItemDB.is_rod(item): # better rods wait for the Fishing level
 			return Progress.level("fishing") >= ItemDB.RODS[item].level
 		if GATED.has(item):
 			return Progress.stats.get("mine_depth", 0) >= GATED[item] and Progress.stats.get("bought_" + item, 0) == 0
 		var data := ItemDB.get_item(item)
-		if data.get("type", "") == ItemDB.TYPE_SAPLING:
-			return Progress.chapter_done.has(OrchardDB.OPEN_CHAPTER)
+		if data.get("type", "") == ItemDB.TYPE_SAPLING: # from Hải's survey of the bat cave (MQ09)
+			return Progress.stat_value("bat_survey") > 0 or Progress.chapter_done.has(OrchardDB.OPEN_CHAPTER)
 		return data.get("type", "") != ItemDB.TYPE_SEED or ItemDB.in_season(data.crop, season))
 
 

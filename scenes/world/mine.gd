@@ -129,6 +129,10 @@ func _load(n: int) -> void:
 func descend() -> void:
 	if level() >= MineDB.FLOORS:
 		return
+	if not MineDB.can_reach(level() + 1):
+		GameState.notify("Lò phía dưới tối om, khí lạnh bốc lên. Cần đèn đất cấp 2 của Ông Lực (bán khi chợ cá họp lại).")
+		Sfx.play("error")
+		return
 	Sfx.play("door")
 	go_to_level(level() + 1)
 

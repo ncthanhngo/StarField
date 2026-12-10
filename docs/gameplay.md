@@ -633,6 +633,13 @@ Số liệu nằm ở `scripts/data/item_db.gd`.
 - **Cuộc gọi của mẹ** (`scripts/data/call_db.gd`, `Progress.calls_heard`): đổ chuông khi đi ngủ từ 20:00 vào hoặc sau ngày của nó; ngủ sớm hơn thì cuộc gọi dời sang tối sau. Tối ngày 1; Hạ 12 (hỏi hang dơi, ký ức #2); sau khi có tấm ảnh.
 - **Bãi Đá Phía Bắc**: vùng biển đá ở lối Tây của làng (dựng từ ảnh bố cục `assets/maps/bai_da_*.png`), câu cá biển.
 - **Công trình 1: hàng phi lao chắn cát** (`scripts/data/project_db.gd`, `scenes/world/windbreak.gd`, `Progress.projects`): Xuân 10 Ông Lực gửi thư kèm 30 hạt phi lao (gieo như hạt giống, 5 ngày thành cây phi lao con; thiếu thì Cô Mai bán thêm 20G). Tấm biển ở mép trên bãi cát nông trại ghi việc còn thiếu. Đủ 30 cây con, 2.000G và Ông Lực 2 tim thì chọn "Góp và trồng": cả làng trồng hàng phi lao (cảnh ngắn), cây hiện dọc mép bãi cát, hết gió cát, 40 ô cát dưới hàng cây thành đất trồng.
+- **Năm 1 (chương 2–4, MQ08–MQ18)**: việc ghi "(phụ)" không chặn chương và còn hiện tới khi xong; việc trao tận tay (nộp quặng sắt cho Ông Lực) làm bằng cách cầm đồ nói chuyện với người đó.
+  - **Công trình 2: chợ cá** (Cô Mai 3 tim, 5.000G): 3 loại rau Xuân, 3 Hạ, 3 Thu và 6 loại cá, mỗi loại một con, góp dần ở đình (Công trình chung) từ Xuân 20. Xong thì chợ phiên họp mỗi Chủ nhật.
+  - **Công trình 3: điểm trường** (từ Thu 1, Cô Hạnh 3 tim): 50 gỗ, 3 bộ bàn ghế (lò rèn bán 300G), 8 loại khoáng. Xong thì tủ trưng bày ở lớp học tặng quà theo phần sưu tập.
+  - **Đàn dơi**: Hải khảo sát hang dơi Hạ 8. Sau đó lò rèn bán hộp dơi, Cô Mai bán cây ăn trái và hom thanh long. Treo hộp trong hang, có 3 cây ăn trái thì sau 7 ngày lên cấp 1. Mỗi cấp sau cần thêm 2 cây và lên vào sáng đầu mùa. Từ cấp 1 hang cho phân dơi mỗi sáng (bón: cây lớn ngay một/hai ngày). Thanh long ra quả từ cấp 2. Cấp 5 có khe xuống thẳng tầng 40.
+  - **Mỏ**: từ tầng 41 cần đèn đất 2 (lò rèn bán khi có chợ cá).
+  - **Truyện**: Lễ Cầu Ngư (Hạ 16, cúng một con cá ở đình); gác mái dột từ Thu 12 (thang Ông Lực gửi; tấm ảnh); chuyện Ông Lực (cầm tấm ảnh, 4 tim, sau 18:00); xương Cá Ông ở Lăng Ông (từ Đông 20, ngày khô, 10:00–16:00); tất niên Đông 28 (khi đi ngủ chọn nhà ăn cùng, +1 tim).
+- **Bãi Nam** (lối Đông của bến ghe) và **cửa lạch** (lối Đông của Bãi Đá) mở từ Hạ 1: cá sóng bãi và cá nước lợ, có huyền thoại Cá Chình Bông (Hạ, ban đêm). Sổ nhiệm vụ ghi giờ chơi thật.
 - Chương 1 "Về Làng": thu hoạch, chào làng, mẻ cá đầu tiên, góp công trình chung, hang ma (đếm dơi), chữ B.T. (ký ức đầu tiên); mỗi việc có quà riêng.
 
 ## Sang thăm nhau (chơi mạng)

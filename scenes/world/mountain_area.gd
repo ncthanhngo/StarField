@@ -1,7 +1,7 @@
 class_name MountainArea
 extends Zone
-## Lăng Ông: the pagoda up the mountain path from the west end of the forest trail, open once
-## the village has mended the road (NewcomerDB.ROAD_TASKS). A stone path climbs from the
+## Lăng Ông: the shrine up the mountain path from the west end of the forest trail, open from
+## the start (Làng Gành's story needs it in year 1). A stone path climbs from the
 ## bottom to the pagoda; a cold stream runs down the west side (its own fish, ItemDB
 ## "mountain"); tea bushes and mountain herbs turn up on the grass (Forage region "mountain").
 ## Sư Tịnh keeps the pagoda; its offerings table trades (NewcomerDB.ALTAR_TRADES).

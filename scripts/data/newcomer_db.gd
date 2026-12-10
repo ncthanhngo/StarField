@@ -18,9 +18,6 @@ const ALTAR_TRADES := [
 	[{"gold_ore": 10}, ["cao_sam", 3]],
 	[{"che_shan": 10}, ["hoa_mai", 3]],
 ]
-## The road up to the pagoda is mended once chapter 7's three offerings of wood, stone and
-## ore are given at the đình.
-const ROAD_TASKS: Array[String] = ["give_wood", "give_stone", "give_tinh_kim"]
 
 
 static func trade_text(i: int) -> String:

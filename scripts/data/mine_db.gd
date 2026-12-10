@@ -9,6 +9,10 @@ extends RefCounted
 const FLOORS := 100
 const LIFT_STEP := 5 # the lift stops at every 5th floor reached
 const BOSS_FLOORS := [25, 50, 75, 100]
+## The dark galleries from this floor (story 1.3): only with the miner's lamp of the forge
+## (item den_dat_2, sold once the fish market stands).
+const DARK_FROM := 41
+const LAMP := "den_dat_2"
 
 ## Difficulty within a region grows with k = floor - region first floor.
 const HP_GROWTH := 0.045 # creature health: base x (1 + HP_GROWTH x k)
@@ -146,6 +150,11 @@ const CHEST_GIFTS := {
 	80: ["giap_nham", "tim_da"], 90: ["tim_da"],
 }
 const SPRING_HEAL := 25 # the spring on a rest floor, once a day per floor
+
+
+## Whether the player may go down to floor `floor_n` (the dark galleries need the lamp).
+static func can_reach(floor_n: int) -> bool:
+	return floor_n < DARK_FROM or Progress.stats.get("bought_" + LAMP, 0) > 0
 
 
 static func region_index(floor_n: int) -> int:

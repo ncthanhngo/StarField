@@ -13,6 +13,7 @@ const TYPE_MATERIAL := "material"
 const TYPE_FOOD := "food" # eaten from the hotbar: restores `energy`
 const TYPE_FORAGE := "forage" # picked up off the ground; edible ones also have `energy`
 const TYPE_SAPLING := "sapling" # planted on the farm as a fruit tree (OrchardDB)
+const TYPE_FERTILIZER := "fertilizer" # put on a growing crop: it grows ColonyDB.growth_days at once
 ## Keepsakes of the family story (MemoryDB): shown to someone who knows them, never sold or given.
 const TYPE_KEEPSAKE := "keepsake"
 const TYPE_ARTIFACT := "artifact" # old things for the Nhà truyền thống (HeritageDB); "info" is its story
@@ -311,6 +312,31 @@ const ITEMS := {
 		"info": "Gieo ở ruộng như hạt giống, tưới đều: năm ngày thành cây phi lao con."},
 	"cay_phi_lao": {"name": "Cây phi lao con", "type": TYPE_MATERIAL, "icon": 310, "sell": 10,
 		"info": "Góp đủ 30 cây ở tấm biển trên bãi cát nông trại để trồng hàng phi lao chắn gió."},
+	# Year 1 of Làng Gành: the bat colony, the shared works, the mine's dark floors.
+	"hop_doi": {"name": "Hộp dơi", "type": TYPE_MATERIAL, "icon": 311, "sell": 0, "price": 500,
+		"info": "Hộp gỗ Ông Lực đóng cho dơi ở. Cầm vào hang dơi, treo lên vòm hang."},
+	"phan_doi": {"name": "Phân dơi", "type": TYPE_FERTILIZER, "icon": 312, "sell": 10,
+		"info": "Bón vào cây đang lớn: cây lớn thêm một ngày."},
+	"phan_doi_tot": {"name": "Phân dơi tốt", "type": TYPE_FERTILIZER, "icon": 313, "sell": 30,
+		"info": "Bón vào cây đang lớn: cây lớn thêm hai ngày."},
+	"den_dat_2": {"name": "Đèn đất cấp 2", "type": TYPE_MATERIAL, "icon": 314, "sell": 0, "price": 2500,
+		"info": "Đèn đất đất đèn của thợ mỏ, sáng và bền. Có đèn này mới xuống được lò tối từ tầng 41."},
+	"bo_ban_ghe": {"name": "Bộ bàn ghế học trò", "type": TYPE_MATERIAL, "icon": 315, "sell": 0, "price": 300,
+		"info": "Khung sắt, mặt gỗ. Góp cho điểm trường ở đình."},
+	"hom_thanh_long": {"name": "Hom thanh long", "type": TYPE_SAPLING, "icon": 316, "price": 1500, "sell": 600, "tree": "thanh_long"},
+	"thanh_long": {"name": "Thanh long", "type": TYPE_CROP, "icon": 317, "sell": 110},
+	# Fish of Bãi Nam ("surf") and the river mouth ("estuary"), from Hạ 1 of year 1.
+	"fish_duc": {"name": "Cá đục", "type": TYPE_FISH, "icon": 318, "sell": 45},
+	"fish_nuc": {"name": "Cá nục", "type": TYPE_FISH, "icon": 319, "sell": 40},
+	"fish_song": {"name": "Cá sòng", "type": TYPE_FISH, "icon": 320, "sell": 55},
+	"fish_be": {"name": "Cá bè", "type": TYPE_FISH, "icon": 321, "sell": 120},
+	"fish_mo": {"name": "Cá mó", "type": TYPE_FISH, "icon": 322, "sell": 140},
+	"fish_bop": {"name": "Cá bớp", "type": TYPE_FISH, "icon": 323, "sell": 260},
+	"fish_dua": {"name": "Cá dứa", "type": TYPE_FISH, "icon": 324, "sell": 60},
+	"fish_kinh": {"name": "Cá kình", "type": TYPE_FISH, "icon": 325, "sell": 35},
+	"fish_bong_cat": {"name": "Cá bống cát", "type": TYPE_FISH, "icon": 326, "sell": 30},
+	"fish_chem": {"name": "Cá chẽm", "type": TYPE_FISH, "icon": 327, "sell": 180},
+	"fish_chinh_bong": {"name": "Cá Chình Bông", "type": TYPE_FISH, "icon": 328, "sell": 1500},
 	"dieu_giay": {"name": "Diều giấy", "type": TYPE_MATERIAL, "icon": 308, "sell": 1,
 		"info": "Giải Hội Diều Bãi Nam. Đặt ở nông trại làm đồ trang trí."},
 	"ban_ve_mo": {"name": "Bản vẽ mỏ gốc", "type": TYPE_KEEPSAKE, "icon": 306, "sell": 0,
@@ -601,10 +627,24 @@ const FISH := [
 	{"id": "fish_dia", "weight": 30, "difficulty": 0.4, "motion": "smooth", "size": [12, 30], "rarity": 0, "where": ["bay"], "seasons": ["spring"]},
 	{"id": "fish_doi", "weight": 30, "difficulty": 0.45, "motion": "dart", "size": [20, 50], "rarity": 0, "where": ["bay"], "seasons": ["summer"]},
 	{"id": "fish_bon", "weight": 14, "difficulty": 0.6, "motion": "sinker", "size": [20, 50], "rarity": 1, "where": ["bay"], "seasons": ["fall", "winter"]},
+	# Bãi Nam's surf and the river mouth (cửa lạch). Cá Chình Bông is the river mouth's legend
+	# (story 6.4): summer nights only.
+	{"id": "fish_duc", "weight": 40, "difficulty": 0.3, "motion": "dart", "size": [12, 30], "rarity": 0, "where": ["surf"]},
+	{"id": "fish_nuc", "weight": 40, "difficulty": 0.35, "motion": "smooth", "size": [12, 28], "rarity": 0, "where": ["surf"], "seasons": ["summer", "fall"]},
+	{"id": "fish_song", "weight": 28, "difficulty": 0.45, "motion": "smooth", "size": [18, 40], "rarity": 0, "where": ["surf"], "seasons": ["summer"]},
+	{"id": "fish_be", "weight": 14, "difficulty": 0.65, "motion": "dart", "size": [30, 80], "rarity": 1, "where": ["surf"], "seasons": ["fall", "winter"]},
+	{"id": "fish_mo", "weight": 10, "difficulty": 0.7, "motion": "sinker", "size": [25, 60], "rarity": 1, "where": ["surf"], "hours": [6, 12]},
+	{"id": "fish_bop", "weight": 5, "difficulty": 0.85, "motion": "dart", "size": [60, 150], "rarity": 2, "where": ["surf"], "weather": "rain"},
+	{"id": "fish_dua", "weight": 35, "difficulty": 0.4, "motion": "sinker", "size": [25, 60], "rarity": 0, "where": ["estuary"], "hours": [16, 26]},
+	{"id": "fish_kinh", "weight": 40, "difficulty": 0.3, "motion": "smooth", "size": [8, 20], "rarity": 0, "where": ["estuary"], "seasons": ["spring", "summer"]},
+	{"id": "fish_bong_cat", "weight": 40, "difficulty": 0.25, "motion": "smooth", "size": [6, 16], "rarity": 0, "where": ["estuary", "surf"]},
+	{"id": "fish_chem", "weight": 12, "difficulty": 0.7, "motion": "dart", "size": [40, 120], "rarity": 1, "where": ["estuary"], "seasons": ["summer", "fall", "winter"]},
+	{"id": "fish_chinh_bong", "weight": 2, "difficulty": 0.97, "motion": "sinker", "size": [120, 200], "rarity": 2, "where": ["estuary"], "seasons": ["summer"], "hours": [20, 26], "legend": true},
 ]
 ## "where": the waters a fish lives in: "river" (farm and ferry), "pond" (village pond),
-## "falls" (the pool under the forest waterfall), "sea" (round Hòn Nghê), "islet" (round the islet; every river fish
-## lives there too). Default: river and pond.
+## "falls" (the pool under the forest waterfall), "sea" (round Hòn Nghê, Bãi Đá), "islet" (round the islet; every river fish
+## lives there too), "surf" (Bãi Nam), "estuary" (the river mouth). Default: river and pond.
+## "legend": one of the six legendary fish (story 6.4).
 ## The sword by tier (GameState.tool_power("kiem")): name, icon, damage per hit on the
 ## mine's creatures.
 const SWORD_TIERS := [["Kiếm rỉ", 74, 3], ["Kiếm đồng", 75, 5], ["Kiếm sắt", 76, 8], ["Kiếm vàng", 78, 12],

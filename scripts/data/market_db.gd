@@ -1,6 +1,7 @@
 class_name MarketDB
 extends RefCounted
-## The Sunday market on the village square, from the spring after story chapter OPEN_CHAPTER.
+## The Sunday market on the village square, once the fish market (ProjectDB "cho_ca", story
+## MQ08) is rebuilt; older saves: once story chapter OPEN_CHAPTER is done.
 ## The player's stall takes up to STALL_SLOTS stacks; every SALE_MINUTES between HOURS a
 ## villager buys one thing, paying MARKET_MULT of its price, LIKE_MULT if it is something
 ## they like or love. Two travelling merchants each bring one rare thing a week.
@@ -15,7 +16,7 @@ const MERCHANTS: Array[String] = ["Lái buôn phương Nam", "Bà hàng xén là
 
 
 static func is_market_day(day: int) -> bool:
-	return OrderDB.weekday(day) == 6 and Progress.chapter_done.has(OPEN_CHAPTER)
+	return OrderDB.weekday(day) == 6 and (Progress.projects.has("cho_ca") or Progress.chapter_done.has(OPEN_CHAPTER))
 
 
 static func is_open(day: int, hour: float) -> bool:

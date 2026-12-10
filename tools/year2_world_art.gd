@@ -16,8 +16,9 @@ extends RefCounted
 const P := preload("res://tools/art_palette.gd")
 ## Fruit colour per tree, in OrchardDB.TREES order (vải, nhãn, xoài, bưởi, hồng, quất), and
 ## the leaf colour (quất and bưởi darker, xoài long leaves).
-const FRUIT := ["d83a48", "c8a868", "f2c230", "a8d050", "f08030", "f8a020"]
-const LEAVES := ["4aa83a", "3f8f2f", "4aa83a", "2f7a2a", "5cb83a", "2f6a2a"]
+const FRUIT := ["d83a48", "c8a868", "f2c230", "a8d050", "f08030", "f8a020", "e04a8a"]
+const LEAVES := ["4aa83a", "3f8f2f", "4aa83a", "2f7a2a", "5cb83a", "2f6a2a", "4aa850"]
+const DRAGON_ROW := 6 # thanh long climbs a post instead of growing a crown
 const FRAME := Color("4a3020")
 const LEAF_MID := Color("3f8f2f")
 
@@ -55,8 +56,11 @@ func _fruit_trees() -> Image:
 		for stage in 4:
 			var ox := stage * 32
 			var oy := k * 48
-			rng.seed = 300 + k # the same crown in every stage of a tree
-			_tree(img, ox, oy, stage, Color(LEAVES[k]), Color(FRUIT[k]))
+			if k == DRAGON_ROW: # drawn without the random crown (leaves rng as the art after it expects)
+				_dragon(img, ox, oy, stage, Color(LEAVES[k]), Color(FRUIT[k]))
+			else:
+				rng.seed = 300 + k # the same crown in every stage of a tree
+				_tree(img, ox, oy, stage, Color(LEAVES[k]), Color(FRUIT[k]))
 			var area := Rect2i(ox, oy, 32, 48)
 			w.shade_volume(img, area)
 			w.outline(img, area)
@@ -96,6 +100,32 @@ func _tree(img: Image, ox: int, oy: int, stage: int, leaf: Color, fruit: Color) 
 			var fy := int(cy + rng.randf_range(-r * 0.5, r * 0.8) * 0.85)
 			g._rect(img, fx, fy, 2, 2, fruit)
 			g._px(img, fx, fy, fruit.lightened(0.4))
+
+
+## Dragon fruit: a concrete post, the three-winged stems climbing it and arching over the top
+## (stages as _tree), pink fruit hanging from the arches at stage 3.
+func _dragon(img: Image, ox: int, oy: int, stage: int, leaf: Color, fruit: Color) -> void:
+	var base := oy + 46
+	var cx := ox + 16
+	var post_h: int = [12, 22, 28, 28][stage]
+	g._rect(img, cx - 1, base - post_h, 3, post_h, P.STONE)
+	g._rect(img, cx - 1, base - post_h, 1, post_h, P.STONE_HI)
+	var dark := leaf.darkened(0.3)
+	var climb: int = [6, 16, 24, 24][stage]
+	for k in climb:
+		g._px(img, cx - 2 + (k / 3) % 2 * 5, base - k - 1, leaf if k % 2 else dark)
+	if stage < 2:
+		return
+	var top := base - post_h
+	for side in [-1, 1]:
+		for t in 10:
+			var x: int = cx + side * t
+			var y: int = top - 3 + int(pow(t - 4.0, 2) * 0.35)
+			g._rect(img, x, y, 2, 2, leaf if t % 2 else dark)
+	if stage == 3:
+		for p: Vector2i in [Vector2i(-8, 4), Vector2i(7, 3), Vector2i(-4, 0), Vector2i(9, 7)]:
+			g._ellipse(img, cx + p.x, top + p.y, 1.5, 2, fruit)
+			g._px(img, cx + p.x, top + p.y - 2, leaf)
 
 
 # --- the big barn (outside: tools/farm_building_art.gd) -------------------------------

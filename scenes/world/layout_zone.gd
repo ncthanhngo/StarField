@@ -43,6 +43,7 @@ func build(map: MapBuilder, ground: TileMapLayer) -> void:
 		add_ground_art(ground, load(art))
 	add_water(map, water, _fishable(water, origin), not ResourceLoader.exists(art))
 	_add_solids()
+	_add_woods(map)
 	add_edges(size)
 	for id: String in layout.markers:
 		if id.begins_with(EXIT_PREFIX):
@@ -80,6 +81,22 @@ func _add_solids() -> void:
 		for x in size.x:
 			if layout.kind(Vector2i(x, y)) in [FarmLayout.ROCK, FarmLayout.FACE, FarmLayout.FOREST]:
 				add_rect_shape(body, Rect2(Vector2(x, y) * TILE, Vector2(TILE, TILE)))
+
+
+## Trees on the woods cells (solid already), so no wall stands where nothing shows: about
+## every other cell, the same ones on every run.
+func _add_woods(map: MapBuilder) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(zone_id)
+	for y in size.y:
+		for x in size.x:
+			if layout.kind(Vector2i(x, y)) != FarmLayout.FOREST or (x + y) % 2 == 1 or rng.randf() > 0.8:
+				continue
+			var spec := DecorCatalog.pick_tree(rng)
+			var tex := DecorCatalog.tex(spec[0])
+			var foot := position + Vector2(x * TILE + 8 + rng.randi_range(-3, 3), y * TILE + 14)
+			var tree := map.add_prop("Tree", tex, foot, Rect2(), Rect2(), tex.get_width() * 0.62)
+			(tree.get_node("Sprite") as Sprite2D).material = map.sway(1.2)
 
 
 ## An exit on the map edge nearest `cell`: walking onto it travels to `target`.

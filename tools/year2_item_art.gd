@@ -115,6 +115,24 @@ const ICONS := [
 	["kite", "e04a3a", "f2c230"], # dieu_giay
 	["seedbag", "c8a868", "6e4526"], # phi_lao_seed
 	["sapling", "2f6a2a", "8a5a34"], # cay_phi_lao
+	["batbox", "8a5a34", "3a2a20"], # hop_doi
+	["guano", "6a5a48", "4a3e30"], # phan_doi
+	["guano", "4a4a30", "c8a040"], # phan_doi_tot
+	["lamp", "c8a040", "f8e070"], # den_dat_2
+	["desk", "8a5a34", "6a6a78"], # bo_ban_ghe
+	["cutting", "4aa850", "e04a8a"], # hom_thanh_long
+	["dragonfruit", "e04a8a", "6ac050"], # thanh_long
+	["fish", "c8c0a8", "f2eee0", {"rx": 4.5, "ry": 1.8}], # fish_duc
+	["fish", "4a7a9a", "d8e4ea", {"rx": 4.5, "ry": 2.2, "marks": ["stripes"]}], # fish_nuc
+	["fish", "5a8a7a", "d0e0d8", {"rx": 5.0, "ry": 2.4, "marks": ["dorsal"]}], # fish_song
+	["fish", "8a9aa0", "e8ecee", {"rx": 6.0, "ry": 3.4, "marks": ["dorsal"]}], # fish_be
+	["fish", "3ab0a0", "f0a0b8", {"rx": 5.0, "ry": 3.2, "marks": ["spots"]}], # fish_mo
+	["fish", "3a3e48", "b0b4bc", {"rx": 6.8, "ry": 2.8, "marks": ["stripes"]}], # fish_bop
+	["fish", "9aa0a8", "e8eaee", {"rx": 6.0, "ry": 2.4, "marks": ["whiskers"]}], # fish_dua
+	["fish", "b0a060", "e8e0b8", {"rx": 3.8, "ry": 2.4, "marks": ["spots"]}], # fish_kinh
+	["fish", "d8c890", "f4ecd0", {"rx": 3.5, "ry": 1.6}], # fish_bong_cat
+	["fish", "6a7a70", "d8e0d8", {"rx": 6.2, "ry": 3.0, "marks": ["dorsal"]}], # fish_chem
+	["fish", "4a5a2a", "e8d870", {"shape": "eel", "len": 14}], # fish_chinh_bong
 ]
 
 var g # the generator (tools/generate_art.gd)
@@ -206,6 +224,44 @@ func draw(c: Image, i: int) -> void:
 			g._line(c, 5, 6, 11, 6, b)
 			for p: Vector2i in [Vector2i(6, 10), Vector2i(9, 9), Vector2i(10, 12), Vector2i(7, 12)]:
 				g._px(c, p.x, p.y, b)
+		"batbox": # a wooden bat box: a pitched roof, planks, the slot underneath
+			g._rect(c, 4, 4, 8, 10, a)
+			g._line(c, 3, 5, 8, 1, d)
+			g._line(c, 13, 5, 8, 1, d)
+			g._line(c, 4, 8, 11, 8, d)
+			g._line(c, 4, 11, 11, 11, d)
+			g._rect(c, 5, 13, 6, 1, b)
+			g._px(c, 6, 6, a.lightened(0.3))
+		"guano": # a paper sack of bat guano, a dark heap spilling out
+			g._rect(c, 3, 5, 10, 10, Color("c8b08a"))
+			g._line(c, 3, 5, 12, 5, Color("a08a68"))
+			g._ellipse(c, 8, 5, 4, 2, a)
+			g._px(c, 7, 4, b)
+			g._px(c, 9, 5, b.lightened(0.3))
+			g._ellipse(c, 8, 11, 2, 1.5, a)
+		"lamp": # a miner's carbide lamp with a bright flame
+			g._rect(c, 6, 7, 5, 7, a)
+			g._rect(c, 5, 13, 7, 2, d)
+			g._line(c, 11, 8, 13, 6, d)
+			g._disc(c, 13, 4, 2, b)
+			g._px(c, 13, 3, Color.WHITE)
+			g._line(c, 8, 7, 8, 4, d)
+		"desk": # a school desk and bench: wooden top on iron legs
+			g._rect(c, 2, 5, 12, 2, a)
+			g._line(c, 3, 7, 3, 13, b)
+			g._line(c, 12, 7, 12, 13, b)
+			g._rect(c, 4, 10, 8, 1, a.darkened(0.15))
+			g._px(c, 4, 5, a.lightened(0.3))
+		"cutting": # a dragon fruit cutting: a three-winged green stem, a pink bud
+			g._rect(c, 7, 4, 3, 11, a)
+			g._line(c, 6, 5, 6, 14, a.darkened(0.25))
+			g._line(c, 10, 5, 10, 14, a.lightened(0.2))
+			g._ellipse(c, 8, 3, 2, 2, b)
+		"dragonfruit": # a pink dragon fruit with green-tipped scales
+			g._ellipse(c, 8, 9, 5, 5.5, a)
+			for p: Vector2i in [Vector2i(4, 6), Vector2i(12, 7), Vector2i(6, 13), Vector2i(11, 12), Vector2i(8, 4)]:
+				g._px(c, p.x, p.y, b)
+			g._px(c, 6, 7, a.lightened(0.35))
 		"sapling": # a casuarina seedling: a thin stem and drooping needle sprays
 			g._line(c, 8, 15, 8, 3, b)
 			for k in 4:

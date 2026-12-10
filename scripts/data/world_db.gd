@@ -103,20 +103,31 @@ const ZONE_ORIGINS := {
 	"mountain": Vector2(5760, 1100),
 	"bai_da": Vector2(1600, 2000),
 	"bat_cave": Vector2(2600, 2000),
+	"bai_nam": Vector2(3200, 2000),
+	"cua_lach": Vector2(4300, 2000),
 }
 ## Outdoor zones built from their layout pictures (LayoutZone, assets/maps/<id>_kind.png).
-const LAYOUT_ZONES: Array[String] = ["bai_da"]
+const LAYOUT_ZONES: Array[String] = ["bai_da", "bai_nam", "cua_lach"]
+## Zones the village opens later (story: Bãi Nam and the river mouth from Hạ 1 of year 1):
+## zone -> first absolute day the way there is clear.
+const ZONE_OPENS := {"bai_nam": 29, "cua_lach": 29}
 const ZONE_NAMES := {
 	"farm": "Nông trại", "house": "Nhà", "greenhouse": "Nhà kính", "coop": "Chuồng gà",
 	"cave": "Hang đá", "mine": "Mỏ Gành", "forest": "Rừng Thông", "town": "Làng Gành", "ferry": "Bến Ghe", "islet": "Cồn Giữa Sông", "sea_isle": "Hòn Nghê",
 	"shop_general": "Tạp hóa Cô Mai", "shop_blacksmith": "Lò rèn Ông Lực", "shop_carpenter": "Xưởng mộc nhà Đạt",
 	"shop_ranch": "Trại gà Bà Thào", "shop_diner": "Quán Tùng", "barn": "Chuồng lớn",
 	"cellar": "Hầm nhà", "mountain": "Lăng Ông", "bai_da": "Bãi Đá Phía Bắc", "bat_cave": "Hang dơi",
+	"bai_nam": "Bãi Nam", "cua_lach": "Cửa lạch",
 }
 
 
 static func resource(kind: String) -> Dictionary:
 	return RESOURCES.get(kind, {})
+
+
+## Whether zone `id` can be entered on absolute day `day` (ZONE_OPENS).
+static func zone_open(id: String, day: int) -> bool:
+	return day >= ZONE_OPENS.get(id, 0)
 
 
 static func zone_name(id: String) -> String:

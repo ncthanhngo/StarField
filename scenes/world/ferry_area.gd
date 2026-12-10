@@ -6,6 +6,8 @@ extends Zone
 ## fishable); shells and clams wash up on the sand each morning (Forage.shore_cells).
 ## The ferryman rows over to the islet (IsletArea) by day for a fare, the way back included.
 
+signal beach_reached # walked off the east end of the sand: on to Bãi Nam
+
 const SIZE := Vector2i(40, 24)
 const BOAT_TEX: Texture2D = preload("res://assets/sprites/ferry_boat.png")
 const HUT_TEX: Texture2D = preload("res://assets/sprites/tea_hut.png")
@@ -32,6 +34,8 @@ var mill: Interactable
 var boat: Interactable
 ## Where the ride back from the islet puts the player down: the end of the pier.
 var pier_spot := Vector2.ZERO
+var east_spot := Vector2.ZERO # where the player comes back from Bãi Nam
+var east_hint: Array = []
 var _taken: Dictionary = {}
 var _rng := RandomNumberGenerator.new()
 
@@ -47,7 +51,7 @@ func _init() -> void:
 func build(map: MapBuilder, ground: TileMapLayer) -> void:
 	var origin := Vector2i(position / TILE)
 	var paths: Dictionary = {}
-	for r in [Rect2i(LANE_COL - 1, 0, 2, SAND.position.y), SAND]:
+	for r in [Rect2i(LANE_COL - 1, 0, 2, SAND.position.y), SAND, Rect2i(SAND.end.x, SAND.position.y, SIZE.x - SAND.end.x, SAND.size.y)]:
 		for y in range(r.position.y, r.end.y):
 			for x in range(r.position.x, r.end.x):
 				paths[origin + Vector2i(x, y)] = true
@@ -68,6 +72,15 @@ func build(map: MapBuilder, ground: TileMapLayer) -> void:
 	boat = map._add_interactable(hull, "Đi đò sang Cồn Giữa Sông (%dG)" % FARE, Vector2(-30, 4), Vector2(28, 24))
 	boat.needs_interact = true
 	pier_spot = _world(Vector2i(PIER.end.x - 1, PIER.end.y - 1)) + Vector2(8, 12)
+	var east := Area2D.new()
+	east.name = "EastExit"
+	east.collision_layer = 0
+	east.collision_mask = 2
+	add_rect_shape(east, Rect2(SIZE.x * TILE - 8, SAND.position.y * TILE, 8, SAND.size.y * TILE))
+	east.body_entered.connect(func(_b: Node2D) -> void: beach_reached.emit())
+	add_child(east)
+	east_spot = position + Vector2(SIZE.x * TILE - 28, (SAND.position.y + 1) * TILE + 8)
+	east_hint = [position + Vector2(SIZE.x * TILE - 16, SAND.position.y * TILE), "Lối ra → Bãi Nam (đi tiếp về phía Đông)"]
 	var hut := map.add_prop("TeaHut", HUT_TEX, _world(HUT_CELL) + Vector2(8, 15), Rect2(-26, -20, 52, 18), Rect2(), 56.0)
 	tea = map._add_interactable(hut, "Quán nước: trà đá %dG (+%d thể lực)" % [TEA_PRICE, TEA_ENERGY], Vector2(0, -4), Vector2(48, 12))
 	tea.needs_interact = true

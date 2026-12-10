@@ -62,6 +62,8 @@ func use(id: String, cell: Vector2i) -> void:
 			_use_seed(id, cell)
 		ItemDB.TYPE_SAPLING:
 			farm.orchard.plant_selected(cell)
+		ItemDB.TYPE_FERTILIZER:
+			_use_fertilizer(id, cell)
 		ItemDB.TYPE_FOOD:
 			eat_selected()
 		ItemDB.TYPE_KEEPSAKE:
@@ -280,6 +282,17 @@ func _refill_can(cell: Vector2i) -> void:
 	GameState.can_water = GameState.can_capacity()
 	GameState.inventory_changed.emit()
 	GameState.notify("Đã múc đầy bình tưới (%d lần tưới)." % GameState.can_capacity())
+
+
+## Bat guano on a growing crop: it grows ColonyDB.growth_days at once.
+func _use_fertilizer(id: String, cell: Vector2i) -> void:
+	if not WorldCommand.apply(farm, {"op": "fertilize", "cell": cell, "days": ColonyDB.growth_days(id)}):
+		GameState.notify("Bón phân dơi vào gốc cây đang lớn.")
+		Sfx.play("error")
+		return
+	GameState.remove_at(GameState.selected, 1)
+	Sfx.play("plant")
+	farm.fx.float_text(farm.cell_center(cell) + Vector2(0, -10), "+%d ngày" % ColonyDB.growth_days(id), Color("8ac850"))
 
 
 func _use_seed(seed_id: String, cell: Vector2i) -> void:

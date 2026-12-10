@@ -2738,7 +2738,7 @@ func _test_quality(gs) -> void:
 
 func _test_fish_kinds(farm) -> void:
 	print("[fish kinds]")
-	check(DB.FISH.size() == 46, "46 kinds of fish (%d)" % DB.FISH.size())
+	check(DB.FISH.size() == 57, "57 kinds of fish (%d)" % DB.FISH.size())
 	var sheet: Texture2D = load("res://assets/sprites/items.png")
 	var ok := true
 	for f: Dictionary in DB.FISH:
@@ -2746,7 +2746,7 @@ func _test_fish_kinds(farm) -> void:
 		ok = ok and it.get("type", "") == "fish" and (it.icon + 1) <= (sheet.get_width() / 16) * (sheet.get_height() / 16)
 	check(ok, "every fish is an item with an icon in the sheet")
 	var empty: Array[String] = []
-	for place in ["river", "pond", "falls", "islet", "sea", "bay"]:
+	for place in ["river", "pond", "falls", "islet", "sea", "bay", "surf", "estuary"]:
 		for season in ["spring", "summer", "fall", "winter"]:
 			for weather in ["sunny", "rain"]:
 				for hour in [6.5, 12.0, 20.0, 25.0]:

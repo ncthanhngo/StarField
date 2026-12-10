@@ -18,11 +18,21 @@ const TREES := {
 	"buoi": {"fruit": "buoi", "season": "fall", "row": 3},
 	"hong": {"fruit": "hong", "season": "fall", "row": 4},
 	"quat": {"fruit": "quat", "season": "winter", "row": 5},
+	# Dragon fruit climbs a post and flowers at night: it bears only once the bats pollinate it.
+	"thanh_long": {"fruit": "thanh_long", "season": "summer", "row": 6, "bats": ColonyDB.DRAGON_FRUIT_LEVEL},
 }
 const SAPLINGS := ["cay_vai", "cay_nhan", "cay_xoai", "cay_buoi", "cay_hong", "cay_quat"]
 const HIVE_DAYS := 4
 const HIVE_RANGE := 4 # cells: grown fruit trees this near add honey
 const HIVE_MAX_BONUS := 2
+
+
+## The sapling item that grows into `tree`.
+static func sapling_of(tree: String) -> String:
+	for id: String in SAPLINGS + ["hom_thanh_long"]:
+		if ItemDB.get_item(id).get("tree", "") == tree:
+			return id
+	return ""
 
 
 static func tree_of(sapling: String) -> String:
