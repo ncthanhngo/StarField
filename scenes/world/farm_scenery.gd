@@ -1,6 +1,6 @@
 class_name FarmScenery
 extends RefCounted
-## What the landmarks around the farm do: the boat at the farm's dock rows out to Hòn Đảo Xa
+## What the landmarks around the farm do: the boat at the farm's dock rows out to Hòn Nghê
 ## (SeaIsleArea) for some energy; the lighthouse keeper out there tells tomorrow's weather;
 ## the water mill at the ferry (FerryArea) grinds corn into corn flour overnight (one batch
 ## at a time, collected the next morning).
@@ -24,11 +24,11 @@ func connect_landmarks() -> void:
 
 
 func ask_boat() -> void:
-	farm.choice_requested.emit("Thuyền nhà", "Chèo ra Hòn Đảo Xa câu cá biển? (%d thể lực)" % ROW_ENERGY,
+	farm.choice_requested.emit("Thuyền nhà", "Chèo ra Hòn Nghê câu cá biển? (%d thể lực)" % ROW_ENERGY,
 		[["go", "Chèo đi", ""], ["", "Thôi", ""]],
 		func(k: String) -> void:
 			if k == "go" and GameState.use_energy(ROW_ENERGY):
-				farm.travel_requested.emit("sea_isle", false))
+				farm.travel_requested.emit("sea_isle"))
 
 
 func forecast() -> void:

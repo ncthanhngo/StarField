@@ -21,7 +21,7 @@ const ROOMS := {
 		"info": "Người rừng chỉ chỗ: mỗi sáng đồ hái lượm trên trang trại sáng lên cả ngày."},
 	"lo_ren": {"name": "Gian Lò Rèn", "unlock": "smith_discount",
 		"bundles": ["ores", "gems", "mine_loot"],
-		"info": "Chú Tư rèn công cụ và kiếm rẻ hơn 25% (quặng giữ nguyên)."},
+		"info": "Ông Lực rèn công cụ và kiếm rẻ hơn 25% (quặng giữ nguyên)."},
 	"quy_lang": {"name": "Gian Quỹ Làng", "unlock": "big_bag",
 		"bundles": ["fund_1", "fund_2", "fund_3"],
 		"info": "Túi đồ rộng ra 36 ô."},

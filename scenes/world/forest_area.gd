@@ -21,7 +21,7 @@ var exit_hint: Array = [] # [world pos, text]
 var free_cells: Array[Vector2i] = [] # open ground off the trail, for forage
 var falls_hint: Array = []
 var falls: Sprite2D
-## The old path up to Chùa Núi at the trail's west end (MountainArea; mended in chapter 7).
+## The old path up to Lăng Ông at the trail's west end (MountainArea; mended in chapter 7).
 var mountain_path: Interactable
 var mountain_spot := Vector2.ZERO # where the player comes back down from the mountain
 var _rng := RandomNumberGenerator.new()
@@ -56,7 +56,7 @@ func build(map: MapBuilder, ground: TileMapLayer) -> void:
 	var post := map.add_prop("MountainSign", SIGN_TEX, position + Vector2(15 * TILE + 8, (TRAIL_ROW - 1) * TILE + 15),
 		Rect2(-3, -4, 6, 4), Rect2(), 8.0)
 	_taken[origin + Vector2i(15, TRAIL_ROW - 1)] = true
-	mountain_path = map._add_interactable(post, "Lối mòn lên Chùa Núi", Vector2(-16, 12), Vector2(16, 32))
+	mountain_path = map._add_interactable(post, "Lối mòn lên Lăng Ông", Vector2(-16, 12), Vector2(16, 32))
 	mountain_path.needs_interact = true
 	mountain_spot = position + Vector2(15 * TILE + 8, TRAIL_ROW * TILE + 14)
 	_plant_trees(map, origin)

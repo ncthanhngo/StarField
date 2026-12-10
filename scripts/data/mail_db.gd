@@ -1,37 +1,43 @@
 class_name MailDB
 extends RefCounted
 ## Letters that arrive in the farm mailbox: fixed ones on a given day (year 1), and a
-## reminder from Ông Ba on the eve of each festival. Progress tracks delivered / unread.
+## reminder from Bà Thào (ong_ba) on the eve of each festival. Progress tracks delivered / unread.
 
 ## id -> {"day": absolute day it arrives, "from": villager id, "text", "items": {id: count}}
 const LETTERS := {
 	"welcome": {"day": 1, "from": "ong_ba",
-		"text": "Chào cháu về xóm Trăng Non! Mảnh đất của ông bà cháu bỏ hoang lâu rồi, cỏ dại, đá với cành khô đầy cả. Ông gửi ít hạt củ cải để cháu gieo vụ đầu. Có gì cứ ra làng tìm ông.",
+		"text": "Chào cháu về Làng Gành! Đất nhà ông Bảy bỏ hoang hai năm rồi, cỏ dại, đá với cành khô đầy cả, gió cát còn thổi vào tận ruộng. Bà gửi ít hạt củ cải để cháu gieo vụ đầu. Có gì cứ xuống làng tìm bà, hỏi trưởng thôn Thào là ai cũng biết.",
 		"items": {"turnip_seed": 10}},
 	"chest_tip": {"day": 2, "from": "anh_bay",
-		"text": "Chào bạn, mình là Bảy thợ mộc. Đồ đạc nhiều thì đóng cái rương gỗ mà cất: 50 gỗ là đủ, mở menu (E) vào trang Chế tạo. Gỗ thì cây với cành khô quanh trại không thiếu đâu!",
+		"text": "Chào anh chị, em là Đạt, sinh viên mỏ, về làng phụ xưởng mộc nhà. Đồ đạc nhiều thì đóng cái rương gỗ mà cất: 50 gỗ là đủ, mở menu (E) vào trang Chế tạo. Gỗ thì cây với cành khô quanh trại không thiếu đâu! Em gửi trước ít gỗ.",
 		"items": {"wood": 20}},
 	"shop_hours": {"day": 3, "from": "ba_sau",
-		"text": "Tiệm tạp hoá của bà mở từ 9 giờ sáng tới 5 giờ chiều. Hạt giống đổi theo mùa, con nhớ ghé xem nhé.",
+		"text": "Tạp hóa của cô mở từ 9 giờ sáng tới 5 giờ chiều. Hạt giống đổi theo mùa, đất cát trên đồi thì củ cải, khoai lên tốt lắm. Cháu nhớ ghé xem nhé.",
 		"items": {}},
 	"dinh_intro": {"day": 4, "from": "ong_ba",
-		"text": "Cháu à, đình làng mình xuống cấp lắm rồi: mái dột, cột mọt. Làng đang góp công đức để trùng tu. Cháu ghé đình mở sổ công đức xem, góp được gì thì góp. Mỗi gian xong, làng sẽ có thêm cái hay cho cháu đấy!",
+		"text": "Cháu à, hôm nay gió cát lại thổi, cây non ngoài ruộng héo cả. Làng mình việc chung bỏ dở nhiều quá: đình dột, cột mọt, người trẻ đi hết. Bà con đang góp công ở đình để làm lại từng việc. Cháu ghé đình mở sổ công đức xem, góp được gì thì góp. Mỗi gian xong, làng sẽ có thêm cái hay cho cháu đấy!",
 		"items": {}},
 	# Sent the morning after the inauguration (Progress.deliver_mail), never by date.
 	"dinh_thanks": {"day": 1 << 30, "from": "ong_ba",
-		"text": "Cháu à, cả làng cảm ơn cháu. Đình làng mình giờ đẹp như hồi ông còn nhỏ. Có chút quà của bà con gửi cháu, đừng từ chối nhé. Mỗi lần đi ngang đình, cả làng lại nhắc tên cháu đấy.",
+		"text": "Cháu à, cả Làng Gành cảm ơn cháu. Đình làng mình giờ đẹp như hồi bà còn con gái. Có chút quà của bà con gửi cháu, đừng từ chối nhé. Mỗi lần đi ngang đình, cả làng lại nhắc tên cháu đấy.",
 		"items": {"gold": 5000, "banh_chung": 5}},
-	"fishing": {"day": 5, "from": "ong_nam",
-		"text": "Ông gửi cháu cái cần câu cũ của ông, còn tốt lắm. Cá sông với cá ao làng khác nhau đấy, rảnh thì thử cả hai. Kèm mấy nắm cơm mang theo mà ăn.",
-		"items": {"fishing_rod": 1, "fish_rice": 2}},
+	"fishing": {"day": 2, "from": "ong_nam",
+		"text": "Chào cháu, ông là Năm, ngư dân già của làng. Ghe ông nằm bến lâu rồi, giờ sáng nào ông cũng bày sạp cá ngoài bến (từ làng theo đường xuống phía Nam). Cháu ra đó gặp ông trước trưa nhé, ông có món quà cho người mới về.",
+		"items": {}},
+	"hai_arrives": {"day": 12, "from": "ong_ba",
+		"text": "Cháu à, hôm nay làng có thêm người: cậu Hải, tình nguyện viên khôi phục san hô, về ở dưới bến ghe. Sáng nay cậu ấy lặn ra Bãi Nam rồi lên báo rạn san hô gần như chết hết. Cậu ấy ít nói nhưng hiểu biển lắm, cháu xuống bến chào cậu ấy một tiếng.",
+		"items": {}},
+	"phi_lao_seeds": {"day": 10, "from": "chu_tu",
+		"text": "Bà Thào kể chuyện gió cát rồi. Gửi cháu 30 hạt phi lao. Gieo ở ruộng, tưới đều, năm ngày thành cây con. Đủ 30 cây thì ra tấm biển trên bãi cát, làng góp tay trồng một hàng. Ông Bảy ngày trước cũng trồng chỗ ấy. Lực.",
+		"items": {"phi_lao_seed": 30}},
 	"tools": {"day": 9, "from": "chu_tu",
-		"text": "Gốc cây lớn với tảng đá to thì rìu cuốc thường chịu thua. Gom quặng đồng trong hang rồi mang ra lò rèn, chú nâng cấp cho.",
+		"text": "Gốc lớn, đá to thì rìu cuốc thường chịu thua. Gom quặng đồng dưới mỏ, mang ra lò. Ông nâng cấp cho. Đừng xuống sâu quá. Lực.",
 		"items": {}},
 	"thanks_y3": {"day": ProgressionDB.ENDING_DAY, "from": "ong_ba",
-		"text": "Cháu à, ông viết mấy dòng này thay lời cả làng. Hai năm qua, nhờ có cháu mà đình được trùng tu, chợ phiên lại họp, đường lên chùa đã thông. Ông bà cháu nơi chín suối chắc vui lắm. Chúc cháu năm mới mạnh khỏe, mùa nào cũng được mùa.",
+		"text": "Cháu à, bà viết mấy dòng này thay lời cả Làng Gành. Hai năm qua, nhờ có cháu mà đình được trùng tu, chợ phiên lại họp, đường lên Lăng Ông đã thông. Ông Bảy nơi chín suối chắc vui lắm khi thấy đất nhà mình xanh lại. Chúc cháu năm mới mạnh khỏe, mùa nào cũng được mùa.",
 		"items": {"gold": 10000, "banh_chung": 3}},
 	"school": {"day": 12, "from": "co_hanh",
-		"text": "Chào bạn! Mình dạy ở lớp học làng. Bọn nhỏ hay hỏi về trang trại bên sông lắm. Hôm nào rảnh ghé chơi nhé.",
+		"text": "Chào bạn! Mình là Hạnh, dạy ở điểm trường của làng. Lớp chỉ còn mười mấy đứa, mà đứa nào cũng hỏi về người mới trên đồi. Hôm nào rảnh ghé chơi nhé.",
 		"items": {}},
 }
 

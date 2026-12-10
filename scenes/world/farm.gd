@@ -11,8 +11,8 @@ extends Node2D
 
 signal sleep_requested
 ## The player opened a door or walked into an exit: go to zone `target` ("farm" = back
-## outside). `ask`: confirm first (map exits, the cave).
-signal travel_requested(target: String, ask: bool)
+## outside).
+signal travel_requested(target: String)
 ## The player came near a newcomer (Resident) and one of their heart scenes is waiting.
 signal neighbour_scene_ready(who: String)
 ## A villager says something (talking, a gift, a festival prize).
@@ -29,6 +29,10 @@ signal lift_requested
 signal shop_requested(shop_id: String)
 ## The game menu on a tab (the kitchen stove opens the dishes).
 signal menu_requested(tab: String)
+## A change to the soil went through WorldCommand (for mirroring the world over the network).
+signal world_command(cmd: Dictionary)
+## A short scene of several lines: [speaker villager id ("" = narration), text].
+signal scene_requested(lines: Array)
 
 const TILE := MapBuilder.TILE
 const CROPS_TEX: Texture2D = preload("res://assets/sprites/crops.png")
@@ -57,6 +61,7 @@ var incense_day := 0 # day incense was last lit at the house altar
 var greenhouse: GreenhouseInterior
 var coop: CoopInterior
 var cave: CaveInterior
+var bat_cave: BatCaveInterior
 var _mask: Node2D # OutsideMask (_mask_outside)
 var mine_floor: MineFloor
 var forest: ForestArea
@@ -67,6 +72,7 @@ var ferry: FerryArea
 var islet: IsletArea
 var mountain: MountainArea
 var newcomers: NewcomerServices
+var fish_shop := FishShop.new()
 var sea_isle: SeaIsleArea
 var zones: Dictionary = {} # zone id -> Zone
 var zone := "farm"
@@ -81,6 +87,7 @@ var machines: Machines
 var market: Market
 var digs: DigSpots
 var orchard: Orchard
+var windbreak: Windbreak
 var barn: BarnInterior
 var barn_herd: BarnHerd
 var services: TownServices
@@ -164,7 +171,7 @@ func _ready() -> void:
 	for id in map.exits:
 		map.exits[id].body_entered.connect(func(_body: Node2D) -> void:
 			if zone == "farm":
-				travel_requested.emit(id, true))
+				travel_requested.emit(id))
 	for id in town.doors:
 		town.doors[id].interacted.connect(_enter_shop.bind(id))
 		var room: ShopInterior = town.shop_rooms[id]
@@ -197,6 +204,11 @@ func _ready() -> void:
 	orchard.name = "Orchard"
 	add_child(orchard)
 	orchard.setup(self)
+	windbreak = Windbreak.new()
+	windbreak.name = "Windbreak"
+	add_child(windbreak)
+	windbreak.setup(self)
+	GameTime.day_started.connect(func(_d: int) -> void: windbreak.refresh())
 	digs = DigSpots.new()
 	digs.name = "DigSpots"
 	add_child(digs)
@@ -215,10 +227,11 @@ func _ready() -> void:
 	map.mailbox.interacted.connect(_read_mail)
 	ferry.tea.interacted.connect(ferry.buy_tea)
 	ferry.boat.interacted.connect(_ask_ferry)
-	islet.boat.interacted.connect(func() -> void: travel_requested.emit("ferry", true))
+	islet.boat.interacted.connect(func() -> void: travel_requested.emit("ferry"))
 	islet.shrine.interacted.connect(islet.light_incense)
-	sea_isle.boat.interacted.connect(func() -> void: travel_requested.emit("farm", true))
-	town.ferry_reached.connect(func() -> void: if zone == "town": travel_requested.emit("ferry", true))
+	sea_isle.boat.interacted.connect(func() -> void: travel_requested.emit("farm"))
+	town.ferry_reached.connect(func() -> void: if zone == "town": travel_requested.emit("ferry"))
+	town.shore_reached.connect(func() -> void: if zone == "town": travel_requested.emit("bai_da"))
 	services = TownServices.new(self)
 	for id: String in town.building_doors:
 		town.building_doors[id].interacted.connect(services.use.bind(id))
@@ -229,6 +242,7 @@ func _ready() -> void:
 	newcomers.name = "Newcomers"
 	add_child(newcomers)
 	newcomers.setup(self)
+	fish_shop.setup(self)
 	_build_bounds()
 	_fit_camera()
 	player.action_pressed.connect(_on_player_action)
@@ -240,8 +254,9 @@ func _process(delta: float) -> void:
 	var cell := player.get_target_cell()
 	if not _charge.is_empty():
 		_update_charge(delta)
+	# The target square shows only while charging a tool or holding something to place.
 	var show := (not GameState.is_input_locked() or GameState.charging) and _in_zone(cell) \
-			and (not zone in ["house", "cellar"] or CraftDB.PLACEABLE.has(GameState.selected_id()))
+			and (GameState.charging or CraftDB.PLACEABLE.has(GameState.selected_id()))
 	if show:
 		cursor.visible = true
 		cursor.aim(cell, _cursor_hint(cell))
@@ -250,6 +265,7 @@ func _process(delta: float) -> void:
 	_ambient_effects(delta)
 	town.refresh(GameTime.day, GameTime.get_day_hour(), zone == "town")
 	newcomers.refresh(GameTime.get_day_hour())
+	fish_shop.refresh(GameTime.get_day_hour())
 	if _mail_day != GameTime.day:
 		_mail_day = GameTime.day
 		Progress.deliver_mail(GameTime.day)
@@ -347,7 +363,7 @@ func _on_player_action(interact: bool) -> void:
 	if forage.collect(cell):
 		return
 	if plots.has(cell) and is_ripe(cell):
-		harvest(cell)
+		WorldCommand.apply(self, {"op": "harvest", "cell": cell})
 		return
 	var held := GameState.selected_id()
 	if ItemDB.is_weapon(held) and not tools.swing_ready(held):
@@ -483,13 +499,15 @@ func harvest(cell: Vector2i) -> void:
 	_refresh_plot(cell)
 
 
-## Watered crops grow one day; watering resets for the new day. Empty soil that was
-## left alone greens over and finally returns to grass; weeds spread over free grass.
+## Watered crops grow one day (not in the open fields on a gió cát day, ProjectDB); watering
+## resets for the new day. Empty soil that was left alone greens over and finally returns to
+## grass; weeds spread over free grass.
 func advance_day() -> void:
 	var reverted: Array[Vector2i] = []
+	var gusty := Progress.sand_wind_today()
 	for cell in plots:
 		var p: Dictionary = plots[cell]
-		if p.crop != "" and p.watered and not is_ripe(cell):
+		if p.crop != "" and p.watered and not is_ripe(cell) and not (gusty and not greenhouse_beds.has(cell)):
 			p.growth += 1
 		if p.crop != "" or p.watered or greenhouse_beds.has(cell):
 			p.idle = 0
@@ -643,6 +661,8 @@ func go_to(target: String) -> void:
 		_set_zone("town", town.door_spot(zone.trim_prefix("shop_")), Vector2i.DOWN)
 	elif target == "town" and zone == "ferry":
 		_set_zone("town", town.south_spot, Vector2i.UP)
+	elif target == "town" and zone == "bai_da":
+		_set_zone("town", town.shore_spot, Vector2i.RIGHT)
 	elif target == "house" and zone == "cellar":
 		_set_zone("house", interior.trapdoor_spot, Vector2i.DOWN)
 	elif target == "ferry" and zone == "islet":
@@ -655,7 +675,33 @@ func go_to(target: String) -> void:
 			mine.welcome()
 		var z: Zone = zones[target]
 		var facing: Vector2i = {"forest": Vector2i.RIGHT, "town": Vector2i.DOWN}.get(target, Vector2i.UP)
-		_set_zone(target, z.entry_spot, facing)
+		_set_zone(target, z.spot_from(zone) if z is LayoutZone else z.entry_spot, facing)
+		if target == "bat_cave":
+			_enter_bat_cave()
+
+
+## The first time in (story MQ05 "Hang ma"): Bé Na comes along, scared, and asks the player
+## to count what lives in the roost.
+func _enter_bat_cave() -> void:
+	bat_cave.refresh()
+	if Progress.stat_value("bat_cave_visits") == 0:
+		dialogue_requested.emit("Bé Na", "Bé Na nấp sau lưng bạn, níu áo: \"Hang ma đó... Ông Bảy hồi xưa hay vô đây. "
+			+ "Anh chị soi đèn lên trần đếm thử coi, có gì trên đó vậy?\"")
+	Progress.add_stat("bat_cave_visits", 1)
+
+
+## Shining a lamp on the roost (MQ05): counts the bats; the first count calms Bé Na down.
+func count_bats() -> void:
+	var n := BatCaveInterior.bat_count(Progress.stat_value("bat_level"))
+	var first := Progress.stat_value("bats_counted") == 0
+	Progress.stats["bats_counted"] = maxi(Progress.stat_value("bats_counted"), n)
+	Progress.check_achievements()
+	Sfx.play("select")
+	if first:
+		dialogue_requested.emit("Bé Na", "Bạn soi đèn: %d con dơi treo ngược ngủ say. Bé Na thở phào: " % n
+			+ "\"Dơi hả? Vậy đâu phải ma! Mà sao ít quá... Mai mốt em lên đếm tiếp nghen.\"")
+	else:
+		GameState.notify("Trên trần hang có %d con dơi." % n)
 
 
 ## The house's look follows its upgrades (Progress.house_level): the rooms they add and,
@@ -716,7 +762,7 @@ func _enter_shop(id: String) -> void:
 		Sfx.play("error")
 		return
 	Sfx.play("door")
-	travel_requested.emit("shop_" + id, false)
+	travel_requested.emit("shop_" + id)
 
 
 func _talk_at_counter(id: String) -> void:
@@ -732,7 +778,7 @@ func _open_door(id: String) -> void:
 		return
 	if id == "greenhouse" and not Progress.built("greenhouse"):
 		if Progress.buildings.has("greenhouse"):
-			GameState.notify("Anh Bảy đang sửa nhà kính, %d ngày nữa xong."
+			GameState.notify("Đạt đang sửa nhà kính, %d ngày nữa xong."
 				% (Progress.buildings.greenhouse + ShopDB.BUILD_DAYS - GameTime.day))
 		else:
 			dialogue_requested.emit("Nhà kính đổ nát", "Kính vỡ gần hết, khung gỗ mục, cửa bị đóng ván. "
@@ -741,8 +787,12 @@ func _open_door(id: String) -> void:
 	if id == "house":
 		_open_house_door()
 		return
+	if id == "bat_cave" and GameTime.day < BatCaveInterior.OPENS_DAY:
+		dialogue_requested.emit("Hang dơi", "Trong hang tối om, thoang thoảng tiếng sột soạt. "
+			+ "Bé Na bảo đó là \"hang ma\", đừng vào một mình. Để hôm nào hỏi Bé Na xem.")
+		return
 	Sfx.play("door")
-	travel_requested.emit(id, id == "cave")
+	travel_requested.emit(id)
 
 
 ## The door swings open (a dark doorway shows for a moment) before the screen fades.
@@ -756,7 +806,7 @@ func _open_house_door() -> void:
 	add_child(opening)
 	move_child(opening, entities.get_index() + 1)
 	after(0.9, opening.queue_free)
-	travel_requested.emit("house", false)
+	travel_requested.emit("house")
 
 
 ## The ferryman offers the ride to the islet; the fare is paid on yes.
@@ -765,7 +815,7 @@ func _ask_ferry() -> void:
 		[["go", "Đi (%dG)" % FerryArea.FARE, ""], ["", "Thôi", ""]],
 		func(k: String) -> void:
 			if k == "go" and ferry.pay_fare():
-				travel_requested.emit("islet", false))
+				travel_requested.emit("islet"))
 
 
 func _on_zone_exit(id: String) -> void:
@@ -775,7 +825,7 @@ func _on_zone_exit(id: String) -> void:
 	if not z.outdoor:
 		Sfx.play("door")
 	travel_requested.emit("town" if id.begins_with("shop_") or id == "ferry" else "house" if id == "cellar"
-		else "forest" if id == "mountain" else "farm", z.outdoor)
+		else "forest" if id == "mountain" else "farm")
 
 
 # --- map bounds & camera -----------------------------------------------------
@@ -877,6 +927,7 @@ func _build_zones() -> void:
 	coop = CoopInterior.new()
 	barn = BarnInterior.new()
 	cave = CaveInterior.new()
+	bat_cave = BatCaveInterior.new()
 	mine_floor = MineFloor.new()
 	forest = ForestArea.new()
 	town = TownArea.new()
@@ -889,7 +940,13 @@ func _build_zones() -> void:
 		var room := ShopInterior.new(id)
 		town.shop_rooms[id] = room
 		rooms.append(room)
-	for z: Zone in [interior, cellar, greenhouse, coop, barn, cave, mine_floor, forest, town, ferry, islet, sea_isle, mountain] + rooms:
+	for id: String in WorldDB.LAYOUT_ZONES:
+		var lz := LayoutZone.new(id)
+		lz.travel_to.connect(func(target: String) -> void:
+			if zone == id:
+				travel_requested.emit(target))
+		rooms.append(lz)
+	for z: Zone in [interior, cellar, greenhouse, coop, barn, cave, bat_cave, mine_floor, forest, town, ferry, islet, sea_isle, mountain] + rooms:
 		zones[z.zone_id] = z
 		add_child(z)
 		move_child(z, entities.get_index())
@@ -899,13 +956,16 @@ func _build_zones() -> void:
 	market.setup(self)
 	interior.stove.interacted.connect(func() -> void: menu_requested.emit("craft"))
 	interior.altar.interacted.connect(light_incense)
-	interior.trapdoor.interacted.connect(func() -> void: travel_requested.emit("cellar", false))
+	interior.trapdoor.interacted.connect(func() -> void: travel_requested.emit("cellar"))
+	bat_cave.roost.interacted.connect(count_bats)
 	forest.build(map, ground)
 	town.build(map, ground)
 	ferry.build(map, ground)
 	islet.build(map, ground)
 	sea_isle.build(map, ground)
 	mountain.build(map, ground)
+	for id: String in WorldDB.LAYOUT_ZONES:
+		zones[id].build(map, ground)
 
 
 ## What to tell the player about the spot in front of them (HUD prompt), or "".
@@ -935,7 +995,7 @@ func prompt_text() -> String:
 		return "[C] " + orchard.prompt(cell)
 	if digs.has_spot(cell):
 		return "Ô đất xáo — dùng Cuốc"
-	var hints: Array = map.hints + [forest.exit_hint, forest.falls_hint, town.exit_hint, town.south_hint, ferry.exit_hint,
+	var hints: Array = map.hints + [forest.exit_hint, forest.falls_hint, town.exit_hint, town.south_hint, town.shore_hint, ferry.exit_hint,
 		mountain.exit_hint]
 	for h in hints:
 		if player.global_position.distance_to(h[0]) < 40.0:
@@ -1035,7 +1095,7 @@ func _cursor_hint(cell: Vector2i) -> TileCursor.Hint:
 					if plots.has(cell):
 						return TileCursor.Hint.NEUTRAL if plots[cell].watered else TileCursor.Hint.VALID
 					return TileCursor.Hint.INVALID
-				"fishing_rod":
+				"fishing_rod", "rod_training", "rod_fiberglass", "rod_tinh_kim":
 					return TileCursor.Hint.VALID if fishing.can_cast() else TileCursor.Hint.NEUTRAL
 				"axe", "scythe":
 					return TileCursor.Hint.VALID if weeds.has(cell) else TileCursor.Hint.NEUTRAL

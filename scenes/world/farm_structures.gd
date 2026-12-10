@@ -36,6 +36,7 @@ func _init(builder: MapBuilder) -> void:
 
 func build() -> void:
 	_make_cave()
+	_make_bat_cave()
 	_make_greenhouse()
 	_make_coop()
 	_make_barn_lot()
@@ -54,6 +55,19 @@ func _make_cave() -> void:
 	door.needs_interact = true
 	_register("cave", door, door_pos + Vector2(0, 12), "Hang đá")
 	b.glows.append([door_pos + Vector2(9, -36), 30.0])
+
+
+## The bat cave: a smaller mouth in the same rock face ("bat_cave" marker), west of the mine.
+func _make_bat_cave() -> void:
+	var cell := b.marker("bat_cave")
+	if cell == Vector2i(-1, -1):
+		return
+	var door_pos := Vector2(cell * TILE)
+	var mouth := b.add_prop("BatCaveMouth", CAVE_TEX, door_pos, Rect2(), Rect2(), 0.0)
+	mouth.scale = Vector2(0.8, 0.8)
+	var door := b._add_interactable(mouth, "Hang dơi: Vào xem", Vector2(0, -8), Vector2(16, 12))
+	door.needs_interact = true
+	_register("bat_cave", door, door_pos + Vector2(0, 12), "Hang dơi")
 
 
 ## The greenhouse stands broken (GREENHOUSE_RUIN_TEX) until Progress.built("greenhouse");
@@ -120,7 +134,7 @@ func _make_barn_lot() -> void:
 
 ## Walk-in exits on the map edge where the "exit_*" markers sit, with a signpost.
 func _make_exits() -> void:
-	_exit("town", "Lối ra → Xóm Trăng Non (đi tiếp về phía Đông)")
+	_exit("town", "Lối ra → Làng Gành (đi tiếp về phía Đông)")
 	_exit("forest", "Lối ra → Rừng Thông (đi tiếp về phía Tây)")
 
 
@@ -173,11 +187,11 @@ func _make_large_stumps() -> void:
 		b._mark(r, b._blocked)
 
 
-## The farm's rowing boat at the dock (the "boat" marker): rows out to Hòn Đảo Xa (FarmScenery).
+## The farm's rowing boat at the dock (the "boat" marker): rows out to Hòn Nghê (FarmScenery).
 func _make_boat() -> void:
 	for cell: Vector2i in b.layout.markers.get("boat", []):
 		var prop := b.add_prop("Boat", BOAT_TEX, Vector2(cell * TILE) + Vector2(8, 16), Rect2(), Rect2(), 0.0)
-		var area := b._add_interactable(prop, "Thuyền: chèo ra Hòn Đảo Xa", Vector2(0, -8), Vector2(40, 20))
+		var area := b._add_interactable(prop, "Thuyền: chèo ra Hòn Nghê", Vector2(0, -8), Vector2(40, 20))
 		area.needs_interact = true
 		b.landmarks["boat"] = area
 		b.return_spots["sea_isle"] = Vector2((cell + Vector2i.LEFT) * TILE) + Vector2(8, 8) # on the dock

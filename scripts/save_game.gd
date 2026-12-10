@@ -7,27 +7,70 @@ extends RefCounted
 ## The state goes in as one var_to_str string so Vector2 / Vector2i values survive JSON.
 
 const SLOT := "farm"
-const VERSION := 2
+## 3: kept as two parts, the player (what travels with them on a visit) and their world.
+## 2: one state string; still read.
+const VERSION := 3
+## What of Progress belongs to the player rather than to their world: skills, professions,
+## their own counters and finds. Friendship, story, buildings stay with the world.
+const PLAYER_PROGRESS: Array[String] = ["xp", "professions", "pending", "stats", "crop_kinds", "unlocked",
+	"fish_log", "found"]
 ## Bumped when the farm map is laid out anew: an older save keeps everything but what lay on
 ## the farm map itself (plots, weeds, trees and rocks, forage, placed objects), which starts fresh.
-const LAYOUT := 8
+const LAYOUT := 10
 const OLD_MAP_SIZE := Vector2i(96, 56) # the largest farm map a save may come from
 const RELAYOUT_PARCEL := "parcel:relayout" # what stood on an older farm map, sent back by post
 
 
 static func save(farm: Farm) -> void:
 	if Backend.enabled:
-		Backend.save_data(SLOT, {"version": VERSION, "state": var_to_str(capture(farm))})
+		var parts := split(capture(farm))
+		Backend.save_data(SLOT, {"version": VERSION, "player": var_to_str(parts.player),
+			"world": var_to_str(parts.world)})
+
+
+## The whole state as two parts: "player" (GameState and the player's share of Progress) and
+## "world" (everything else, with the rest of Progress).
+static func split(state: Dictionary) -> Dictionary:
+	var world := state.duplicate()
+	var progress: Dictionary = state.get("progress", {}).duplicate()
+	var mine := {}
+	for k in PLAYER_PROGRESS:
+		if progress.has(k):
+			mine[k] = progress[k]
+			progress.erase(k)
+	world.progress = progress
+	world.erase("player")
+	return {"player": {"base": state.player, "progress": mine}, "world": world}
+
+
+static func join(parts: Dictionary) -> Dictionary:
+	var state: Dictionary = parts.world.duplicate()
+	state.player = parts.player.base
+	state.progress = state.get("progress", {}).duplicate()
+	state.progress.merge(parts.player.progress, true)
+	return state
+
+
+## The saved state as one dictionary, from either save version (null when none or unreadable).
+static func _read() -> Variant:
+	if not Backend.enabled or not Backend.has_save(SLOT):
+		return null
+	var raw := Backend.load_data(SLOT)
+	match int(raw.get("version", 0)):
+		2:
+			var state: Variant = str_to_var(str(raw.get("state", "")))
+			return state if state is Dictionary else null
+		3:
+			var player: Variant = str_to_var(str(raw.get("player", "")))
+			var world: Variant = str_to_var(str(raw.get("world", "")))
+			if player is Dictionary and world is Dictionary:
+				return join({"player": player, "world": world})
+	return null
 
 
 ## Loads the saved game into `farm`. Returns false when there is none (new game).
 static func load_into(farm: Farm) -> bool:
-	if not Backend.enabled or not Backend.has_save(SLOT):
-		return false
-	var raw := Backend.load_data(SLOT)
-	if raw.get("version", 0) != VERSION:
-		return false
-	var state: Variant = str_to_var(str(raw.get("state", "")))
+	var state: Variant = _read()
 	if not state is Dictionary:
 		return false
 	apply(farm, state)
@@ -36,12 +79,7 @@ static func load_into(farm: Farm) -> bool:
 
 ## One line about the saved game for the title screen ("" when there is none).
 static func summary() -> String:
-	if not Backend.enabled or not Backend.has_save(SLOT):
-		return ""
-	var raw := Backend.load_data(SLOT)
-	if raw.get("version", 0) != VERSION:
-		return ""
-	var state: Variant = str_to_var(str(raw.get("state", "")))
+	var state: Variant = _read()
 	if not state is Dictionary:
 		return ""
 	var day: int = state.day
@@ -104,6 +142,7 @@ static func apply(farm: Farm, state: Dictionary) -> void:
 	farm.drops.load_state(state.get("ground", []))
 	farm.refresh_house()
 	farm.refresh_greenhouse()
+	farm.windbreak.refresh()
 
 
 ## The state without what lay on the farm map (an older layout): zones (house, greenhouse,

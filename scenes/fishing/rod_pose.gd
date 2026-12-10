@@ -1,18 +1,23 @@
 class_name RodPose
 extends Node2D
 ## The fishing rod held in both hands, drawn as a child of the player (local space, origin at
-## the feet). The grip sits at the waist on the facing side and the rod points forward and up;
-## facing away from the camera the rod goes behind the body. `wind` tilts the rod back while
-## charging a cast (1 = fully back, negative = flicked forward); `pull` bends the tip toward
-## `toward` (direction to the bobber) while a fish fights.
+## the feet; the sprite's shoulders are at SHOULDER_Y). `wind` is the cast: 0 the waiting pose
+## (hands at the chest, rod forward and up), 1 wound up (hands by the shoulder, the rod slung
+## back over it), below 0 the follow-through after the flick (rod low and far forward).
+## `pull` bends the tip toward `toward` (direction to the bobber) while a fish fights.
+## Facing away from the camera the rod is drawn behind the body.
 
 const ROD_DARK := Color("3b2614")
 const ROD_LIGHT := Color("a8753d")
-## Colours sampled from the farmer sprite so the drawn arms match its bare arms.
-const SKIN := Color("ffb893")
-const SKIN_SHADE := Color("f69784")
 const SKIN_OUTLINE := Color("46465e")
-const LENGTH := 26.0
+const LENGTH := 24.0
+const SHOULDER_Y := -6.0
+const HAND_GAP := 4.0 # px between the two hands on the handle
+## Rod angle in the side view (0 = straight ahead, PI/2 = straight up): waiting, wound back
+## over the shoulder, and how much further down the flick goes per unit of negative wind.
+const REST := 0.5
+const WOUND := 2.65
+const FLICK := 1.6
 
 var facing := Vector2i.DOWN
 var wind := 0.0
@@ -32,65 +37,79 @@ func set_facing(dir: Vector2i) -> void:
 	queue_redraw()
 
 
-## Front hand on the handle (local space; the sprite's feet are at the origin).
-func grip() -> Vector2:
+## Side-view rod angle for the current wind.
+func _theta() -> float:
+	return lerpf(REST, WOUND, wind) if wind >= 0.0 else REST + wind * FLICK
+
+
+## Where the upper hand sits in the side view: (forward, up) from the shoulder. In front of
+## the chest when waiting, up by the shoulder when wound, reaching out on the flick.
+func _hand_side() -> Vector2:
+	if wind >= 0.0:
+		return Vector2(3, -2).lerp(Vector2(1, 3), wind)
+	return Vector2(3, -2).lerp(Vector2(6, -1), minf(-wind / 0.3, 1.0))
+
+
+## The upper hand on screen. Sideways the side view is the screen plane. Toward or away
+## from the camera the hands rise from the middle of the chest to the rod arm's shoulder.
+func _anchor(hand: Vector2) -> Vector2:
 	match facing:
-		Vector2i.UP:
-			return Vector2(1, -8)
-		Vector2i.LEFT:
-			return Vector2(-5, -8)
 		Vector2i.RIGHT:
-			return Vector2(5, -8)
-	return Vector2(1, -1)
-
-
-## Where each arm starts: the sprite's own hands hang here (left, right).
-func _shoulders() -> Array[Vector2]:
-	match facing:
+			return Vector2(hand.x, SHOULDER_Y - hand.y)
 		Vector2i.LEFT:
-			return [Vector2(1, -8), Vector2(-2, -8)]
-		Vector2i.RIGHT:
-			return [Vector2(-2, -8), Vector2(1, -8)]
-	return [Vector2(-6, -6), Vector2(5, -6)]
+			return Vector2(-hand.x, SHOULDER_Y - hand.y)
+	return Vector2(1.0 + maxf(hand.y + 2.0, 0.0) * 0.8, SHOULDER_Y - hand.y + hand.x * 0.2)
 
 
-## Rod angle before winding: forward and raised.
-func _base_angle() -> float:
+## A side-view direction (forward, up) on screen. Toward the camera forward is down the
+## screen and up is up (seen from above, so shortened); away from it forward is up. The rod
+## leans out to the side so it never hides behind the head.
+func _project_dir(d: Vector2) -> Vector2:
 	match facing:
-		Vector2i.UP:
-			return -PI * 0.5 + 0.25
+		Vector2i.RIGHT:
+			return Vector2(d.x, -d.y)
 		Vector2i.LEFT:
-			return PI + 0.75
-		Vector2i.RIGHT:
-			return -0.75
-	return PI * 0.5 - 0.45
-
-
-## Winding swings the tip back over the shoulder.
-func _angle() -> float:
-	var side := -1.0 if facing == Vector2i.LEFT else 1.0
-	var back := -1.6 # sideways: tip goes up and over the shoulder
-	match facing:
+			return Vector2(-d.x, -d.y)
 		Vector2i.DOWN:
-			back = -2.0 # from down-right up past the right shoulder
-		Vector2i.UP:
-			back = 1.9 # from up-right down toward the camera
-	return _base_angle() + side * back * wind
+			return Vector2(0.3, d.x - d.y * 0.6)
+	return Vector2(0.3, -d.x * 0.9 - d.y * 0.6)
+
+
+## The point `along` px from the upper hand along the rod (negative: toward the butt).
+func _on_rod(along: float) -> Vector2:
+	return _anchor(_hand_side()) + _project_dir(_dir_side()) * along
+
+
+func _dir_side() -> Vector2:
+	return Vector2.RIGHT.rotated(-_theta()) * Vector2(1, -1) # (forward, up)
+
+
+## Front hand on the handle (local space).
+func grip() -> Vector2:
+	return _on_rod(0.0)
 
 
 func tip_local() -> Vector2:
-	var tip := grip() + Vector2.RIGHT.rotated(_angle()) * LENGTH
-	return tip + toward * pull * 0.6
+	return _on_rod(LENGTH) + toward * pull * 0.6
 
 
 func tip_global() -> Vector2:
 	return to_global(tip_local())
 
 
+func _shoulders() -> Array[Vector2]:
+	match facing:
+		Vector2i.RIGHT:
+			return [Vector2(1, SHOULDER_Y), Vector2(-1, SHOULDER_Y)]
+		Vector2i.LEFT:
+			return [Vector2(-1, SHOULDER_Y), Vector2(1, SHOULDER_Y)]
+	return [Vector2(5, SHOULDER_Y), Vector2(-5, SHOULDER_Y)]
+
+
 func _draw() -> void:
-	var g := grip()
-	var dir := Vector2.RIGHT.rotated(_angle())
-	var butt := g - dir * 7.0
+	var g := _on_rod(0.0)
+	var low := _on_rod(-HAND_GAP)
+	var butt := _on_rod(-7.0)
 	var tip := tip_local()
 	var mid := g.lerp(tip, 0.55) + toward * pull * 0.5
 	var pts := PackedVector2Array()
@@ -101,21 +120,21 @@ func _draw() -> void:
 		pts.append(a.lerp(b, t))
 	draw_polyline(pts, ROD_DARK, 2.5)
 	draw_polyline(pts, ROD_LIGHT, 1.2)
-	# Reel just above the grip.
-	draw_rect(Rect2(g - dir * 2.5 - Vector2(1.5, 1.5), Vector2(3, 3)), Color("5c6670"))
-	# Both arms reach in from the sides of the body: one hand at the butt of the handle,
-	# the other further up. Hidden behind the body when facing away.
+	# Reel between the hands.
+	var reel := g.lerp(low, 0.5)
+	draw_rect(Rect2(reel - Vector2(1.5, 1.5), Vector2(3, 3)), Color("5c6670"))
 	if facing == Vector2i.UP:
-		return
-	var hands: Array[Vector2] = [(g - dir * 5.0).round(), g.round()]
+		return # the body hides the arms
+	# Both arms from the shoulders: the near one to the upper hand, the other to the lower.
+	var hands: Array[Vector2] = [g.round(), low.round()]
 	var shoulders := _shoulders()
-	# The hand nearer each shoulder takes that arm, so the arms do not cross.
-	if shoulders[0].distance_to(hands[1]) < shoulders[0].distance_to(hands[0]):
+	var skin := PlayerLook.skin_color(GameState.look) # the drawn arms match the sprite's bare arms
+	if shoulders[0].distance_to(hands[1]) < shoulders[0].distance_to(hands[0]) and facing == Vector2i.DOWN:
 		hands.reverse()
 	for i in 2:
 		draw_line(shoulders[i], hands[i], SKIN_OUTLINE, 3.0)
 	for i in 2:
-		draw_line(shoulders[i], hands[i], SKIN, 1.0)
-		draw_rect(Rect2(hands[i] - Vector2(2, 2), Vector2(4, 4)), SKIN_OUTLINE)
-		draw_rect(Rect2(hands[i] - Vector2(1, 1), Vector2(2, 2)), SKIN)
-		draw_rect(Rect2(hands[i] + Vector2(0, 0), Vector2(1, 1)), SKIN_SHADE)
+		draw_line(shoulders[i], hands[i], skin, 1.0)
+	for i in 2:
+		draw_rect(Rect2(hands[i] - Vector2(1, 1), Vector2(3, 3)), SKIN_OUTLINE) # small fists to suit the chibi body
+		draw_rect(Rect2(hands[i], Vector2(1, 1)), skin)

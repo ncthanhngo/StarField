@@ -283,8 +283,8 @@ Khung gỗ `#6b3d1a/#a8682f/#d08a45`, ruột giấy da `#f6e3b4`, viền `#2a1a0
 
 Dự án **chưa có font pixel**, đang dùng font mặc định của Godot (vector, khử răng cưa) ở cỡ 7–11 px trong viewport 640×360. Khi phóng to bằng số nguyên, chữ sẽ nhòe và lệch phong cách pixel.
 
-- **Đã áp dụng:** font **Tiny5** (OFL, đủ dấu tiếng Việt), file `assets/fonts/tiny5.ttf`, đặt cho toàn game ở `project.godot` (`gui/theme/custom_font`). Khi import đã tắt khử răng cưa, hinting và subpixel.
-- **Chỉ 2 cỡ chữ.** Tiny5 vẽ trên lưới 8 px/em (đo bằng fontTools), nên chỉ nét ở cỡ 8 và 16. Phương án 4 cỡ ban đầu không dùng được với font pixel. Muốn phân cấp thì dùng màu, viền hoặc chữ đậm thay cho cỡ chữ:
+- **Đã áp dụng:** font chữ thường **Be Vietnam Pro Medium** (OFL, thiết kế cho dấu tiếng Việt), file `assets/fonts/be_vietnam_pro_medium.ttf`, đặt cho toàn game ở `project.godot` (`gui/theme/custom_font`) cho dễ đọc. Stretch mode `canvas_items` để chữ vẽ ở độ phân giải cửa sổ; pixel art vẫn phóng nguyên lần, filter Nearest. (Trước đây dùng font pixel Tiny5.)
+- **Chỉ 2 cỡ chữ.** Giữ 2 cỡ (8 và 16, đơn vị 640×360) từ thời font pixel cho bố cục UI nhất quán. Muốn phân cấp thì dùng màu, viền hoặc chữ đậm thay cho cỡ chữ:
 
 | Hằng | Cỡ | Dùng cho |
 |---|---|---|
@@ -327,7 +327,7 @@ Mỗi asset mới hoặc mỗi lần rà soát một khu vực đều chạy h�
 - [ ] Ảnh xám: vật tương tác tách khỏi nền ≥ 2 bậc sáng
 - [ ] Ban đêm (23:00) vẫn đọc được; công trình có cửa sổ/đèn sáng
 - [ ] Hạt hiệu ứng lấy màu từ dải vật liệu nguồn
-- [ ] Chữ dùng font Tiny5, cỡ `UiSkin.FONT` hoặc `FONT_BIG`
+- [ ] Chữ dùng font Be Vietnam Pro, cỡ `UiSkin.FONT` hoặc `FONT_BIG`
 - [ ] Không scale sprite (trừ tween tạm); không `z_index` ngoài bảng 1.4
 
 ### Danh sách sửa theo ưu tiên (từ đo đạc trên)
@@ -335,7 +335,7 @@ Mỗi asset mới hoặc mỗi lần rà soát một khu vực đều chạy h�
 | # | Việc | File | Công sức |
 |---|---|---|---|
 | ✅ P1 | Đổi `OUTLINE` art tự sinh sang `#3a3a50` | `tools/world_art.gd`, `tools/generate_art.gd` | xong |
-| ✅ P1 | Font pixel Tiny5 + 2 cỡ chữ | `project.godot`, `scenes/ui/ui_skin.gd`, code UI | xong |
+| ✅ P1 | Font Be Vietnam Pro (trước là Tiny5) + 2 cỡ chữ | `project.godot`, `scenes/ui/ui_skin.gd`, code UI | xong |
 | ✅ P1 | Màu bóng `FxTextures.shadow` → `#3a3a50` | `scenes/fx/fx_textures.gd` | xong |
 | ✅ P2 | Đá/gỗ tự vẽ → dải ấm lệch sắc độ; cỏ vách đá → cỏ nền; tô khối; color grade | `tools/art_palette.gd`, `world_art.gd`, `color_grade.gdshader` | xong |
 | ✅ P2 | Palette hạt `fx.gd` (nước, đá, gỗ) khớp vật liệu | `scenes/fx/fx.gd` | xong |

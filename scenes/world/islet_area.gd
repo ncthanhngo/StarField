@@ -61,7 +61,7 @@ func build(map: MapBuilder, ground: TileMapLayer) -> void:
 	hull.position = position + Vector2(LANDING.x * TILE + 8, (LANDING.y - 1) * TILE + 2)
 	hull.material = map.sway(0.3)
 	map._entities.add_child(hull)
-	boat = map._add_interactable(hull, "Lên đò về Bến Đò", Vector2(0, 12), Vector2(48, 20))
+	boat = map._add_interactable(hull, "Lên đò về Bến Ghe", Vector2(0, 12), Vector2(48, 20))
 	boat.needs_interact = true
 	var temple := map.add_prop("Shrine", SHRINE_TEX, position + Vector2(SHRINE_CELL * TILE) + Vector2(8, 15),
 		Rect2(-12, -10, 24, 9), Rect2(), 26.0)

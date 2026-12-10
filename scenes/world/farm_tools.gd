@@ -43,7 +43,7 @@ func use(id: String, cell: Vector2i) -> void:
 						farm.start_charge(id, cell)
 					else:
 						use_charged(id, cell, 1)
-				"fishing_rod":
+				"fishing_rod", "rod_training", "rod_fiberglass", "rod_tinh_kim":
 					farm.fishing.start_charge()
 				"axe", "pickaxe":
 					_use_breaker(id, cell)
@@ -60,6 +60,8 @@ func use(id: String, cell: Vector2i) -> void:
 			farm.orchard.plant_selected(cell)
 		ItemDB.TYPE_FOOD:
 			eat_selected()
+		ItemDB.TYPE_KEEPSAKE:
+			GameState.notify("%s. Kỷ vật: đem cho người trong làng xem." % ItemDB.get_item(id).info)
 		ItemDB.TYPE_ARTIFACT:
 			GameState.notify("Cổ vật: mang tới đình góp cho Nhà truyền thống, hoặc bán ở thùng gỗ.")
 		ItemDB.TYPE_CROP, ItemDB.TYPE_FISH, ItemDB.TYPE_MATERIAL:
@@ -93,7 +95,7 @@ func _use_hoe(cell: Vector2i, level := 1) -> void:
 		if not GameState.use_energy(Progress.energy_cost("hoe", ENERGY_WEED)):
 			return
 		farm.player.play_tool("hoe")
-		farm.cut_weed(cell)
+		WorldCommand.apply(farm, {"op": "cut_weed", "cell": cell})
 		return
 	var cells := line_cells(cell, level).filter(farm.can_till)
 	if cells.is_empty():
@@ -105,7 +107,7 @@ func _use_hoe(cell: Vector2i, level := 1) -> void:
 		return
 	farm.player.play_tool("hoe")
 	for c: Vector2i in cells:
-		farm.till(c)
+		WorldCommand.apply(farm, {"op": "till", "cell": c})
 		farm.after(0.14, farm.hoe_impact.bind(c))
 
 
@@ -198,7 +200,7 @@ func _use_breaker(tool: String, cell: Vector2i) -> void:
 	if tool == "axe" and farm.weeds.has(cell):
 		if GameState.use_energy(Progress.energy_cost(tool, ENERGY_WEED)):
 			farm.player.play_tool(tool)
-			farm.cut_weed(cell)
+			WorldCommand.apply(farm, {"op": "cut_weed", "cell": cell})
 		return
 	farm.player.play_tool(tool) # a swing at nothing costs no energy
 
@@ -210,7 +212,7 @@ func _use_scythe(cell: Vector2i) -> void:
 	var side := Vector2i(farm.player.facing.y, farm.player.facing.x)
 	for c in [cell, cell + side, cell - side]:
 		if farm.weeds.has(c):
-			farm.cut_weed(c)
+			WorldCommand.apply(farm, {"op": "cut_weed", "cell": c})
 
 
 ## Waters tilled soil (one can-load per cell) or, facing water, fills the can up.
@@ -241,7 +243,7 @@ func _use_watering_can(cell: Vector2i, level := 1) -> void:
 	Sfx.play("water")
 	for c: Vector2i in dry.slice(0, GameState.can_water):
 		GameState.can_water -= 1
-		farm.water_cell(c)
+		WorldCommand.apply(farm, {"op": "water", "cell": c})
 		farm.wet_fade(c)
 		farm.fx.water_drops(farm.cell_center(c))
 		Fx.bounce(farm.plots[c].sprite, 0.15)
@@ -291,9 +293,8 @@ func _use_seed(seed_id: String, cell: Vector2i) -> void:
 			ItemDB.get_item_name(seed_id), ItemDB.season_names(crop)])
 		Sfx.play("error")
 		return
-	farm.plant(cell, crop)
+	WorldCommand.apply(farm, {"op": "plant", "cell": cell, "crop": crop})
 	Progress.note_planted(crop)
-	farm.plots[cell].idle = 0
 	GameState.remove_at(GameState.selected, 1)
 	farm.player.play_tool(seed_id)
 	Sfx.play("plant")

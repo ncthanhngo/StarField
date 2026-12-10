@@ -84,7 +84,7 @@ func give_artifacts() -> void:
 	var have := "Tủ trưng bày có %d/%d cổ vật." % [Progress.heritage.size(), HeritageDB.count()]
 	var text: String
 	if given.is_empty():
-		text = "Cụ Từ giữ nhà truyền thống lật từng món trong túi bạn: \"Chưa có món nào mới. Đào ô đất xáo, câu cá, mở rương ở mỏ là gặp thôi.\"\n" + have
+		text = "Cụ giữ nhà truyền thống lật từng món trong túi bạn: \"Chưa có món nào mới. Đào ô đất xáo, câu cá, mở rương ở mỏ là gặp thôi.\"\n" + have
 	else:
 		var names: Array = given.map(func(id: String) -> String: return ItemDB.get_item_name(id))
 		text = "Đã góp: %s.\n%s\n(Chuyện của từng món xem ở menu, Bộ sưu tập, trang Cổ vật.)" % [", ".join(names), have]

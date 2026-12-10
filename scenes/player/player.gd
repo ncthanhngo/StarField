@@ -10,8 +10,6 @@ signal stepped(feet: Vector2)
 ## LimeZu character sheet: row 1 = idle, row 2 = walk; 6 frames per direction
 ## in the order right, up, left, down.
 const SHEET: Texture2D = preload("res://assets/limezu/farmer.png")
-## The player's own look, same layout as SHEET (villagers keep recolouring SHEET).
-const PLAYER_SHEET: Texture2D = preload("res://assets/sprites/player_girl.png")
 const FRAME_SIZE := Vector2i(16, 32)
 const FRAMES_PER_DIR := 6
 const ANIM_ROWS := {"idle": 1, "walk": 2}
@@ -36,8 +34,8 @@ var _tool: ToolSwing
 
 
 func _ready() -> void:
-	sprite.sprite_frames = build_frames(PLAYER_SHEET)
-	_play_anim(false)
+	_apply_look()
+	GameState.look_changed.connect(_apply_look)
 	FxTextures.add_shadow(self, 14.0)
 	_tool = ToolSwing.new()
 	add_child(_tool)
@@ -124,6 +122,18 @@ func _to_cardinal(v: Vector2) -> Vector2i:
 
 ## Idle and walk animations ("idle_0".."walk_3", by DIR_INDEX) from a character sheet laid
 ## out like SHEET. Villagers use it with recoloured copies of the sheet.
+## Rebuilds the sprite from GameState.look (PlayerLook), keeping the current animation.
+func _apply_look() -> void:
+	var anim := sprite.animation
+	var frame := sprite.frame
+	sprite.sprite_frames = build_frames(PlayerLook.sheet(GameState.look))
+	if sprite.sprite_frames.has_animation(anim):
+		sprite.play(anim)
+		sprite.frame = frame
+	else:
+		_play_anim(false)
+
+
 static func build_frames(sheet: Texture2D) -> SpriteFrames:
 	var frames := SpriteFrames.new()
 	frames.remove_animation("default")

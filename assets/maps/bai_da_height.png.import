@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://drd57ont8di6k"
-path="res://.godot/imported/player_girl.png-7acd8c3a8565c66a9adcd234908cd20e.ctex"
+uid="uid://dbi3ajfxk1vs4"
+path="res://.godot/imported/bai_da_height.png-85c937097bbee67656dcd1375ffe7144.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/player_girl.png"
-dest_files=["res://.godot/imported/player_girl.png-7acd8c3a8565c66a9adcd234908cd20e.ctex"]
+source_file="res://assets/maps/bai_da_height.png"
+dest_files=["res://.godot/imported/bai_da_height.png-85c937097bbee67656dcd1375ffe7144.ctex"]
 
 [params]
 

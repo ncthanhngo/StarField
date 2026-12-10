@@ -5,6 +5,9 @@ extends PanelContainer
 
 const TABS := [["bag", "Túi đồ"], ["gear", "Trang bị"], ["craft", "Chế tạo"], ["skills", "Kỹ năng"], ["social", "Dân làng"],
 	["collection", "Bộ sưu tập"], ["quests", "Nhiệm vụ"]]
+## One size for every tab, so switching tabs never resizes the menu (fits the widest page and
+## the 640x360 screen above the hotbar; taller pages scroll).
+const SIZE := Vector2(552, 290)
 
 var pages: Dictionary = {} # tab id -> Control
 var current := ""
@@ -12,6 +15,7 @@ var _buttons: Dictionary = {}
 
 
 func _ready() -> void:
+	custom_minimum_size = SIZE
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 4)
 	add_child(box)
@@ -32,6 +36,7 @@ func _ready() -> void:
 		var page: Control = pages[t[0]]
 		page.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 		page.hide()
+		page.size_flags_vertical = Control.SIZE_EXPAND_FILL # keeps the hint at the bottom
 		box.add_child(page)
 	var hint := Label.new()
 	hint.text = "E / Esc để đóng · click tên trang để đổi"

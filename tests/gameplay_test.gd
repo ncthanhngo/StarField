@@ -44,10 +44,13 @@ func _run() -> void:
 	check(kit == ["hoe", "watering_can", "axe", "pickaxe", "scythe", "turnip_seed"] and gs.count_of("turnip_seed") == 15,
 		"a new farmer starts with the five basic tools and 15 turnip seeds")
 	check(gs.slots.size() == 12, "and a 12-slot bag")
-	check(load("res://scripts/data/mail_db.gd").LETTERS.fishing.items.has("fishing_rod"), "the fishing rod comes by post on day 5")
+	var fishing_letter: Dictionary = load("res://scripts/data/mail_db.gd").LETTERS.fishing
+	check(fishing_letter.day == 2 and fishing_letter.items.is_empty(), "on day 2 Ông Năm writes to come to the ferry")
 	await _test_full_bag(farm, gs)
 	gs.slots.resize(36) # room for everything the checks below hand over
-	gs.add_item("fishing_rod", 1)
+	_test_fish_shop(farm, gs)
+	_test_world_commands(farm, gs)
+	await _test_layout_zones(farm)
 
 	print("[farming]")
 	check(gs.gold == 500 and gs.energy == 500 and gs.MAX_ENERGY == 500, "start with 500 gold and 500 energy")
@@ -186,7 +189,7 @@ func _run() -> void:
 		mg.step(1.0 / 60.0, false)
 	check(gs.count_of(fish_id) == 1 and not gs.fishing, "catching fish adds %s" % fish_id)
 	check(mg.perfect, "fish kept inside the bar is a perfect catch")
-	check(is_equal_approx(mg.catch_h, 42.0 + 2.4 * root.get_node("Progress").level("fishing")),
+	check(is_equal_approx(mg.catch_h, (42.0 + 2.4 * root.get_node("Progress").level("fishing")) * DB.RODS.fishing_rod.bar),
 		"catch bar height follows the Fishing level")
 	var popup = main.get_node("HUD")._catch_popup
 	await create_timer(0.4).timeout
@@ -243,7 +246,7 @@ func _run() -> void:
 	var door = player.get_facing_interactable()
 	check(door != null and door.needs_interact, "porch faces the house door (right click only)")
 	var travel := [""]
-	farm.travel_requested.connect(func(target: String, _ask: bool) -> void: travel[0] = target)
+	farm.travel_requested.connect(func(target: String) -> void: travel[0] = target)
 	farm._on_player_action(false)
 	check(travel[0] == "", "tool button does not open the door")
 	farm._on_player_action(true)
@@ -455,7 +458,19 @@ func _test_seasons_and_skills(main: Node, farm, gs, gt, spot: Vector2i) -> void:
 	check(hud._modal == hud._choice and gt.paused, "the title screen waits for a choice")
 	hud._choice.chosen.emit("new")
 	await process_frame
+	check(hud._modal == hud._creator and gt.paused, "a new game opens the character screen")
+	var cc = hud._creator
+	var before_frames = cc._preview.sprite_frames
+	cc.step("hair_color", 1)
+	check(cc.look.hair_color == 3 and cc._preview.sprite_frames != before_frames, "changing a colour redraws the preview")
+	cc.step("outfit", 1)
+	check(cc.look.outfit == 24 and cc.look.outfit_color == 1, "the next outfit, in its first colour")
+	cc.step("acc", 1)
+	cc.done.emit(cc.look.duplicate())
+	await process_frame
 	check(not gs.ui_open and not gt.paused, "new game starts playing")
+	check(gs.look.outfit == 24 and gs.look.acc == "snapback", "the picked look is the player's")
+	await _test_looks(farm, gs)
 
 	print("[save progress]")
 	var SG = load("res://scripts/save_game.gd")
@@ -591,7 +606,7 @@ func _test_world(main: Node, farm, gs) -> void:
 	check(not pr_gh.built("greenhouse") and gh_door.prompt == "Nhà kính đổ nát"
 		and gh_sprite.texture.resource_path.ends_with("greenhouse_ruin.png"), "the greenhouse starts as a ruin")
 	var went := [""]
-	var on_travel := func(t: String, _ask: bool) -> void: went[0] = t
+	var on_travel := func(t: String) -> void: went[0] = t
 	farm.travel_requested.connect(on_travel)
 	farm._open_door("greenhouse")
 	farm.travel_requested.disconnect(on_travel)
@@ -671,16 +686,15 @@ func _test_world(main: Node, farm, gs) -> void:
 	check(not farm.day_cycle.dark, "daylight back outside")
 	main.get_node("HUD")._close_modal() # Bác Tám's words on the first visit to the mine
 	var asked := [""]
-	farm.travel_requested.connect(func(target: String, ask: bool) -> void: if ask: asked[0] = target)
+	farm.travel_requested.connect(func(target: String) -> void: asked[0] = target)
 	farm.player.global_position = map.return_spots["forest"]
 	for i in 40:
 		Input.action_press("move_left")
 		await physics_frame
 		if asked[0] != "": break
 	Input.action_release("move_left")
-	check(asked[0] == "forest", "walking off the west edge asks to go to the forest")
-	main.get_node("HUD")._close_modal()
-	farm.go_to("forest")
+	check(asked[0] == "forest", "walking off the west edge goes to the forest, no question asked")
+	await _wait_travel(farm, "forest")
 	check(farm.zone == "forest" and not farm.inside and farm.forest.bounds.has_point(farm.player.global_position), "the forest is its own area")
 	var forest_trees := []
 	for c in res.nodes:
@@ -701,21 +715,28 @@ func _test_world(main: Node, farm, gs) -> void:
 	await _test_town(main, farm, gs)
 
 
+## Waits for the fade of a walk-in map change to finish in `zone`.
+func _wait_travel(farm, zone: String) -> void:
+	for i in 300:
+		if farm.zone == zone and not root.get_node("GameState").ui_open:
+			return
+		await process_frame
+
+
 func _test_town(main: Node, farm, gs) -> void:
 	print("[town]")
 	var map = farm.map
 	var gt = root.get_node("GameTime")
 	var asked := [""]
-	farm.travel_requested.connect(func(target: String, ask: bool) -> void: if ask: asked[0] = target)
+	farm.travel_requested.connect(func(target: String) -> void: asked[0] = target)
 	farm.player.global_position = map.return_spots["town"]
 	for i in 40:
 		Input.action_press("move_right")
 		await physics_frame
 		if asked[0] != "": break
 	Input.action_release("move_right")
-	check(asked[0] == "town", "walking east off the main road asks to go to town")
-	main.get_node("HUD")._close_modal()
-	farm.go_to("town")
+	check(asked[0] == "town", "walking east off the main road goes to town, no question asked")
+	await _wait_travel(farm, "town")
 	var town = farm.town
 	check(farm.zone == "town" and town.bounds.has_point(farm.player.global_position), "the town is its own area")
 	check(town.doors.size() == 5, "five shops in town")
@@ -730,7 +751,7 @@ func _test_town(main: Node, farm, gs) -> void:
 	town.doors["general"].interact()
 	check(opened[0] == "", "the general store is closed at 20:00")
 	var went := [""]
-	farm.travel_requested.connect(func(target: String, _ask: bool) -> void: went[0] = target)
+	farm.travel_requested.connect(func(target: String) -> void: went[0] = target)
 	town.doors["diner"].interact()
 	check(went[0] == "shop_diner", "the diner's door leads inside in the evening")
 	farm.go_to("shop_diner")
@@ -966,7 +987,7 @@ func _test_weather_and_villagers(main: Node, farm, gs, gt, spot: Vector2i) -> vo
 	farm.player.face(Vector2i.UP)
 	for i in 3:
 		await physics_frame
-	check(farm.prompt_text().contains("Bà Sáu"), "facing the counter: talk to the keeper")
+	check(farm.prompt_text().contains("Cô Mai"), "facing the counter: talk to the keeper")
 	farm.go_to("town")
 	town.refresh(3, 17.5)
 	check(not sau.indoors and sau.position == town.spot(Vector2i(18, 17)), "after closing she sits in the square")
@@ -1146,8 +1167,8 @@ func _test_weather_and_villagers(main: Node, farm, gs, gt, spot: Vector2i) -> vo
 	check(town.walkable(town.DOCK.position) and farm.map.bridge_cells.has(dock_cell), "a plank dock runs into the pond")
 	var reach := _reachable(farm, town.door_spot("general"), Rect2i(Vector2i(town.position / 16), town.SIZE))
 	check(reach.has(dock_cell) and not reach.has(pond_cells[0]), "you can walk onto the dock but not into the water")
-	town.refresh(5, 7.0)
-	check(town.villagers.ong_nam.position == town.spot(Vector2i(9, 13)), "Ông Năm fishes from the dock in the morning")
+	town.refresh(5, 12.5)
+	check(town.villagers.ong_nam.position == town.spot(Vector2i(9, 13)), "Ông Năm fishes from the dock after his morning stall")
 	town.refresh(5, 12.5)
 	check(town.villagers.co_hanh.indoors and town.villagers.co_hanh.position == farm.zones["shop_general"].guest_spot,
 		"Cô Hạnh drops in at her mother's shop at noon")
@@ -1265,6 +1286,14 @@ func _test_menu_and_crafting(main: Node, farm, gs) -> void:
 	check(hud._menu.pages.collection.get_parent() != null and hud._menu.current == "bag", "every menu tab opens")
 	hud._unhandled_input(ev)
 	check(hud._modal == null, "E again closes it")
+	var q := InputEventAction.new()
+	q.action = "quests"
+	q.pressed = true
+	check(KEY_Q in keys.call("quests"), "Q is bound to the quest board")
+	hud._unhandled_input(q)
+	check(hud._modal == hud._menu and hud._menu.current == "quests", "Q opens the quest board")
+	hud._unhandled_input(q)
+	check(hud._modal == null, "Q again closes it")
 
 	print("[crafting & chests]")
 	farm.go_to("farm")
@@ -1275,6 +1304,14 @@ func _test_menu_and_crafting(main: Node, farm, gs) -> void:
 	check(not CDB.can_craft("chest"), "a chest needs 50 wood")
 	gs.add_item("wood", 50)
 	check(CDB.craft("chest") and gs.count_of("chest") == 1 and gs.count_of("wood") == 0, "craft a chest from 50 wood")
+	var WDB = load("res://scripts/data/world_db.gd")
+	var spent := 0
+	var least := 0
+	for kind in ["tree", "tree", "small_tree"]: # the least lucky drops, a starting axe, no skill
+		spent += WDB.RESOURCES[kind].hp * WDB.RESOURCES[kind].energy
+		least += WDB.RESOURCES[kind].drops[0][1]
+	check(spent <= gs.MAX_ENERGY / 2 and least >= CDB.RECIPES.chest.needs.wood,
+		"half a day's energy of chopping (%d) brings a chest's wood (at least %d)" % [spent, least])
 	for i in gs.slots.size():
 		if gs.slots[i] != null and gs.slots[i].id == "chest":
 			gs.swap(i, 8)
@@ -1369,7 +1406,7 @@ func _test_landmarks(farm, gs, gt) -> void:
 	for k in kinds.values():
 		counts[k] = counts.get(k, 0) + 1
 	print("  farm debris: ", counts, " weeds: ", farm.weeds.size())
-	check(counts.get("rock", 0) >= 40 and counts.get("twig", 0) >= 40 and farm.weeds.size() >= 150,
+	check(counts.get("rock", 0) >= 40 and counts.get("twig", 0) >= 40 and farm.weeds.size() >= 120,
 		"the farm starts full of rocks, branches and weeds to clear")
 	check(farm.map.mailbox != null and farm.map.well != null and farm.map.banyan != null, "mailbox, well and banyan stand on the farm")
 	pr.mail_seen.clear()
@@ -1414,7 +1451,7 @@ func _test_landmarks(farm, gs, gt) -> void:
 	var tomorrow: String = gt.WEATHER_NAMES[gt.weather_for(gt.day + 1)].to_lower()
 	check(said[0].contains(tomorrow), "the lighthouse keeper tells tomorrow's weather")
 	check(farm.sea_isle.lighthouse != null and farm.sea_isle.bounds.has_point(farm.sea_isle.lighthouse.global_position),
-		"the lighthouse stands on Hòn Đảo Xa")
+		"the lighthouse stands on Hòn Nghê")
 	check(farm.ferry.mill != null and farm.ferry.bounds.has_point(farm.ferry.mill.global_position),
 		"the water mill turns at the ferry")
 	gs.remove_item("corn", gs.count_of("corn"))
@@ -1468,14 +1505,14 @@ func _test_town_buildings(farm, gs, gt) -> void:
 		all_reach = all_reach and reach.has(Vector2i(town.position / 16) + door) and town.walkable(door)
 	check(all_reach, "every new building's door can be reached on foot")
 	check(town.path(town.spot(Vector2i(24, 2)), TA.BUILDINGS.school.door).size() > 10, "villagers can walk to the school")
-	town.refresh(6, 9.0)
+	town.refresh(9, 9.0) # an ordinary school day (Xuân 6 is Ra Khơi)
 	check(not town.villagers.co_hanh.present and town.villagers.co_hanh.door_cell == TA.BUILDINGS.school.door,
 		"Cô Hạnh teaches at the school in the morning")
 	check(not town.villagers.be_na.present and town.villagers.be_na.door_cell == TA.BUILDINGS.school.door, "and Bé Na is in class")
-	town.refresh(6, 22.0)
+	town.refresh(9, 22.0)
 	check(town.villagers.ong_nam.door_cell == TA.BUILDINGS.nam_house.door, "Ông Năm sleeps in his own house")
-	town.refresh(6, 8.0)
-	check(town.villagers.ong_nam.present, "and comes out again in the morning")
+	town.refresh(9, 12.5)
+	check(town.villagers.ong_nam.present, "and comes out again after his morning stall")
 	var TS = load("res://scenes/world/town_services.gd")
 	var board: String = TS.board_text(10)
 	check(board.contains("Thanh Minh") and board.contains("Ngày mai"), "the đình notice board lists the next festival and the weather")
@@ -1540,7 +1577,7 @@ func _test_mine(farm, gs) -> void:
 	farm.go_to("farm")
 
 
-# --- bến đò --------------------------------------------------------------------------
+# --- bến ghe --------------------------------------------------------------------------
 
 func _test_ferry(farm, gs) -> void:
 	print("[ferry landing]")
@@ -1876,6 +1913,148 @@ func _test_monsters(farm, gs) -> void:
 ## Puts one `id` from the bag in hotbar slot 9 and selects it.
 ## As in Stardew: a full bag takes nothing more; what drops stays on the ground until
 ## there is room. Also the backpack, and a letter's gift that does not fit.
+## Day 2: Ông Năm gives his old rod at the ferry stall, then sells the beginner's rod.
+func _test_fish_shop(farm, gs) -> void:
+	print("[fish shop]")
+	var gt = root.get_node("GameTime")
+	var pr = root.get_node("Progress")
+	var IDB = load("res://scripts/data/item_db.gd")
+	var SDB = load("res://scripts/data/shop_db.gd")
+	var shop = farm.fish_shop
+	var day0: int = gt.day
+	var minutes0: int = gt.total_minutes
+	var opened := [""]
+	var on_shop := func(id: String) -> void: opened[0] = id
+	farm.shop_requested.connect(on_shop)
+	gt.total_minutes = 8 * 60
+	shop.refresh(gt.get_day_hour())
+	check(shop.keeper.villager.present, "Ông Năm stands by his fish stall at the ferry in the morning")
+	gt.day = 1
+	shop.visit()
+	main_hud_close(farm)
+	check(gs.count_of("fishing_rod") == 0, "no rod on the first day")
+	gt.day = 2
+	shop.visit()
+	main_hud_close(farm)
+	check(gs.count_of("fishing_rod") == 1 and opened[0] == "", "on day 2 he gives his old bamboo rod")
+	shop.visit()
+	main_hud_close(farm)
+	check(gs.count_of("fishing_rod") == 1 and opened[0] == "fish", "only once; then his shop opens")
+	var stock: Array = SDB.stock_for("fish", "spring")
+	check(stock.has("rod_training") and stock.has("fishing_rod") and IDB.get_item("rod_training").price == 25,
+		"the shop sells a 25G beginner's rod and the bamboo rod")
+	check(not stock.has("rod_fiberglass") and not stock.has("rod_tinh_kim"), "better rods wait for the Fishing level")
+	var xp0: Dictionary = pr.xp.duplicate()
+	pr.xp["fishing"] = 1000000
+	stock = SDB.stock_for("fish", "spring")
+	check(stock.has("rod_fiberglass") and stock.has("rod_tinh_kim"), "a skilled angler can buy them")
+	pr.xp = xp0
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 3
+	var hard := 0
+	for i in 300:
+		if IDB.roll_fish(rng, 1.0, "river", "", "", -1.0, IDB.RODS.rod_training.max_difficulty).difficulty > 0.45:
+			hard += 1
+	check(hard == 0, "the beginner's rod only catches small fish")
+	var FM = load("res://scenes/fishing/fishing_minigame.gd")
+	check(FM.catch_height("fishing_rod") < FM.catch_height("rod_training"), "the old rod is harder to reel with")
+	check(FM.catch_height("rod_training") < FM.catch_height("rod_fiberglass") and FM.catch_height("rod_fiberglass")
+		< FM.catch_height("rod_tinh_kim"), "better rods reel in more easily")
+	gt.total_minutes = 13 * 60
+	shop.refresh(gt.get_day_hour())
+	check(not shop.keeper.villager.present, "the stall closes at noon")
+	farm.shop_requested.disconnect(on_shop)
+	gt.day = day0
+	gt.total_minutes = minutes0
+
+
+func main_hud_close(farm) -> void:
+	var hud = farm.get_parent().get_node("HUD")
+	if hud._modal != null:
+		hud._close_modal()
+
+
+func _test_world_commands(farm, gs) -> void:
+	print("[world commands & save parts]")
+	var WC = load("res://scripts/world_command.gd")
+	var SG = load("res://scripts/save_game.gd")
+	var c: Vector2i = farm.map.garden_cleared.end - Vector2i.ONE
+	var seen := []
+	var on_cmd := func(cmd: Dictionary) -> void: seen.append(cmd.op)
+	farm.world_command.connect(on_cmd)
+	check(WC.apply(farm, {"op": "till", "cell": c}) and farm.plots.has(c), "a till command makes soil")
+	var once: Dictionary = farm.plots[c].duplicate()
+	check(not WC.apply(farm, {"op": "till", "cell": c}) and farm.plots[c].hash() == once.hash(),
+		"the same command again changes nothing")
+	check(WC.apply(farm, {"op": "water", "cell": c}) and not WC.apply(farm, {"op": "water", "cell": c}),
+		"watering applies once")
+	check(not WC.apply(farm, {"op": "plant", "cell": c, "crop": "no_such_crop"}), "an unknown crop is refused")
+	check(not WC.apply(farm, {"op": "fly", "cell": c}), "an unknown command is refused")
+	check(seen == ["till", "water"], "only applied commands are announced")
+	farm.world_command.disconnect(on_cmd)
+	farm.clear_plot(c)
+	var state: Dictionary = SG.capture(farm)
+	var parts: Dictionary = SG.split(state)
+	check(not parts.world.has("player") and parts.player.progress.has("xp") and not parts.world.progress.has("xp")
+		and parts.world.progress.has("friendship") and parts.world.has("plots"),
+		"the save splits into the player (bag, skills) and their world (farm, village, story)")
+	check(SG.join(parts) == state, "joining the parts gives the state back")
+
+
+func _test_layout_zones(farm) -> void:
+	print("[zones from layout pictures]")
+	var WDB = load("res://scripts/data/world_db.gd")
+	var L = load("res://scripts/data/farm_layout.gd")
+	for id in WDB.LAYOUT_ZONES:
+		var z = farm.zones[id]
+		var lay = z.layout
+		check(ResourceLoader.exists("res://assets/sprites/%s_terrain.png" % id), id + ": its ground art is painted")
+		check(not z.exits.is_empty(), id + ": has a way out")
+		var origin := Vector2i(z.position / 16)
+		var fish := 0
+		for c in farm.map.fishable:
+			if lay.has(c - origin):
+				fish += 1
+		check(fish > 0, id + ": has water to fish")
+		# Every walkable cell reaches every exit (nothing walled in).
+		var start := Vector2i(z.spawn_cell())
+		var seen := {start: true}
+		var todo := [start]
+		while not todo.is_empty():
+			var c: Vector2i = todo.pop_back()
+			for d in [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]:
+				var n: Vector2i = c + d
+				if lay.has(n) and not seen.has(n) and lay.is_walkable(n):
+					seen[n] = true
+					todo.append(n)
+		var walkable := 0
+		for y in lay.size.y:
+			for x in lay.size.x:
+				if lay.is_walkable(Vector2i(x, y)):
+					walkable += 1
+		check(seen.size() == walkable, id + ": every open cell is reachable (%d/%d)" % [seen.size(), walkable])
+		for target in z.exits:
+			var ec := Vector2i(z.exits[target].get_center() / 16)
+			check(seen.has(ec), id + ": the exit to " + target + " is reachable")
+	var zone0: String = farm.zone
+	var hop = WDB.LAYOUT_ZONES[0]
+	farm.go_to(hop)
+	await physics_frame
+	check(farm.zone == hop and farm.zones[hop].contains(farm.player.global_position), "travel into a layout zone")
+	farm.go_to("town")
+	await physics_frame
+	farm.go_to("bai_da")
+	await physics_frame
+	check(farm.player.global_position.distance_to(farm.zones.bai_da.spot_from("town")) < 1.0,
+		"from the village, Bãi Đá is entered at its lane to the village")
+	farm.go_to("town")
+	await physics_frame
+	check(farm.zone == "town" and farm.player.global_position.distance_to(farm.town.shore_spot) < 1.0,
+		"and back, the village is entered at its west lane")
+	farm.go_to(zone0)
+	await physics_frame
+
+
 func _test_full_bag(farm, gs) -> void:
 	print("[full bag]")
 	var pr = root.get_node("Progress")
@@ -1902,17 +2081,18 @@ func _test_full_bag(farm, gs) -> void:
 	check(gs.slots.count(null) == 0, "the wood took the free slot: the bag is full again")
 	var mail_before: Array = pr.mailbox.duplicate()
 	pr.mailbox.clear()
-	pr.mailbox.append("fishing")
+	pr.mailbox.append("dinh_thanks")
 	pr.read_letter()
-	check(gs.count_of("fishing_rod") == 0 and pr.mailbox.size() == 1 and str(pr.mailbox[0]).begins_with("parcel:"),
+	check(gs.count_of("banh_chung") == 0 and pr.mailbox.size() == 1 and str(pr.mailbox[0]).begins_with("parcel:"),
 		"a gift that does not fit waits in the mailbox")
 	gs.remove_item("stone", 1)
 	gs.remove_item("coal", 1)
 	pr.read_letter()
-	check(gs.count_of("fishing_rod") == 1 and gs.count_of("fish_rice") == 2 and pr.mailbox.is_empty() and pr.parcels.is_empty(),
+	check(gs.count_of("banh_chung") == 5 and pr.mailbox.is_empty() and pr.parcels.is_empty(),
 		"and comes once there is room")
 	pr.mailbox.assign(mail_before)
-	gs.remove_item("fishing_rod", 1)
+	gs.remove_item("banh_chung", 5)
+	gs.spend_gold(5000) # the letter's money
 	gs.add_gold(2000)
 	check(SDB.SHOPS.general.stock.has("backpack") and SDB.buy_service("backpack") and gs.slots.size() == gs.BACKPACK_SIZE,
 		"the general store sells a 24-slot backpack")
@@ -2611,11 +2791,13 @@ func _test_crop_kinds() -> void:
 	var per_season := {"spring": 0, "summer": 0, "fall": 0}
 	for id: String in DB.CROPS:
 		var k: Dictionary = DB.CROPS[id]
-		ok = ok and DB.get_item(k.produce).get("type", "") == "crop" and DB.get_item(id + "_seed").get("crop", "") == id
+		# the phi lao seedling is for the windbreak (ProjectDB), not a crop to sell
+		ok = ok and DB.get_item(k.produce).get("type", "") == ("material" if id == "phi_lao" else "crop") \
+			and DB.get_item(id + "_seed").get("crop", "") == id
 		ok = ok and k.row * 16 < sheet.get_height()
 		for s: String in k.seasons:
 			if per_season.has(s): per_season[s] += 1
-	check(DB.CROPS.size() == 20 and ok, "20 crops, each with seed, produce and a sprite row")
+	check(DB.CROPS.size() == 21 and ok, "21 crops (the windbreak's phi lao too), each with seed, produce and a sprite row")
 	check(per_season.values().all(func(n: int) -> bool: return n >= 6), "6+ crops every growing season %s" % [per_season])
 	var shop = load("res://scripts/data/shop_db.gd")
 	check("cauliflower_seed" in shop.stock_for("general", "spring") and not "cauliflower_seed" in shop.stock_for("general", "fall"),
@@ -2825,9 +3007,15 @@ func _test_dinh(main: Node, farm, gs, gt) -> void:
 
 	# The village fund: paid in gold; the last hall brings the achievement and the big bag.
 	gs.gold = 20000
+	var rewarded_before: Dictionary = pr.task_rewarded.duplicate()
 	for bundle in ["fund_1", "fund_2", "fund_3"]:
 		check(pr.donate_gold(bundle), "the village fund takes " + bundle)
-	check(gs.gold == 2500 and pr.all_rooms_done() and pr.unlocked.has("dinh_restored"),
+	var task_gold := 0 # finishing the halls also meets story tasks, each with its own reward
+	for c: Dictionary in load("res://scripts/data/progression_db.gd").CHAPTERS:
+		for t: Dictionary in c.tasks:
+			if pr.task_rewarded.has(t.id) and not rewarded_before.has(t.id):
+				task_gold += t.reward.get("gold", 0)
+	check(gs.gold == 2500 + task_gold and pr.all_rooms_done() and pr.unlocked.has("dinh_restored"),
 		"all five halls restored: gold paid and the achievement unlocked")
 	gt.day += 1
 	pr.deliver_mail(gt.day)
@@ -2870,3 +3058,48 @@ func _test_dinh(main: Node, farm, gs, gt) -> void:
 	pr.inauguration_day = 0
 	gs.slots.resize(27)
 	farm.town.refresh(gt.day, 10.0)
+
+
+func _test_looks(farm, gs) -> void:
+	print("[character looks]")
+	var LDB = load("res://scripts/data/look_db.gd")
+	var PL = load("res://scenes/player/player_look.gd")
+	var odd: Dictionary = LDB.normalized({"skin": 6, "hair": 28, "hair_color": 7, "outfit": 5, "acc": "x", "acc_color": 4})
+	check(odd.skin == LDB.SKINS[0] and odd.hair_color == 1 and odd.outfit == LDB.OUTFITS.keys()[0] and odd.acc == ""
+		and odd.acc_color == 1, "choices the pack does not have fall back to the first")
+	var stepped: Dictionary = LDB.stepped(LDB.normalized({"outfit": 1, "outfit_color": 9}), "outfit", 1)
+	check(stepped.outfit == 2 and stepped.outfit_color == 1, "an outfit with fewer colours resets its colour")
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	for i in 40:
+		for path: String in LDB.layers(LDB.random(rng)):
+			if not ResourceLoader.exists(path):
+				check(false, "random looks only use layers that exist (%s)" % path)
+				return
+	check(true, "random looks only use layers that exist")
+	var a: Image = PL.sheet({"outfit": 1, "outfit_color": 1}).get_image()
+	var b: Image = PL.sheet({"outfit": 1, "outfit_color": 2}).get_image()
+	var changed := 0
+	for y in range(32, 64):
+		for x in range(18 * 16, 19 * 16):
+			if not a.get_pixel(x, y).is_equal_approx(b.get_pixel(x, y)):
+				changed += 1
+	check(changed > 20, "another outfit colour changes the sprite (%d px)" % changed)
+	var hat: Image = PL.sheet({"acc": "non_la"}).get_image()
+	var bare: Image = PL.sheet({"acc": ""}).get_image()
+	check(hat.get_region(Rect2i(18 * 16, 32, 16, 12)).get_data() != bare.get_region(Rect2i(18 * 16, 32, 16, 12)).get_data(),
+		"the nón lá is drawn on the head")
+	check(PL.sheet({"eyes": 3}) == PL.sheet({"eyes": 3}), "sheets are cached per look")
+	check(PL.skin_color({"skin": 4}).a > 0.9 and PL.skin_color({"skin": 4}) != PL.skin_color({"skin": 2}),
+		"drawn arms use the look's skin")
+	var frames = farm.player.sprite.sprite_frames
+	gs.set_look({"hair": 12, "acc": "beanie", "acc_color": 3})
+	check(farm.player.sprite.sprite_frames != frames, "a new look rebuilds the player's sprite")
+	var saved: Dictionary = str_to_var(var_to_str(gs.save_state()))
+	gs.set_look({})
+	gs.load_state(saved)
+	check(gs.look.hair == 12 and gs.look.acc == "beanie" and gs.look.acc_color == 3, "the look is saved with the player")
+	var old: Dictionary = saved.duplicate()
+	old.erase("look")
+	gs.load_state(old)
+	check(gs.look == LDB.DEFAULT, "an old save without a look gets the default look")

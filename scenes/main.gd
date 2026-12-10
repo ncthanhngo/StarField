@@ -20,6 +20,30 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
+## Like Stardew: a bigger window shows more of the world, not bigger pixels. The pixel
+## scale grows only about every VIEW_HEIGHT screen pixels of height (1280×720 → ×2 showing
+## 640×360, 1920×1080 → ×2 showing 960×540, 2560×1440 → ×3 showing 853×480), never so big
+## that less than the base 640×360 fits. Stretch mode viewport + aspect expand + integer
+## scale then fill the window exactly with that many art pixels.
+const VIEW_HEIGHT := 450
+const MIN_SCALE := 2
+var _fitted := Vector2i.ZERO # window size the view was last fitted to
+
+
+func _fit_view() -> void:
+	var win := get_window()
+	var base := Vector2i(640, 360)
+	var size := win.size
+	if size == _fitted or size.x <= 0 or size.y <= 0:
+		return
+	_fitted = size
+	var fits := mini(size.x / base.x, size.y / base.y) # largest scale still showing all of the base view
+	var scale := clampi(maxi(MIN_SCALE, size.y / VIEW_HEIGHT), 1, maxi(1, fits))
+	var view := Vector2i(maxi(base.x, size.x / scale), maxi(base.y, size.y / scale))
+	if win.content_scale_size != view:
+		win.content_scale_size = view
+
+
 func _is_fullscreen() -> bool:
 	var m := DisplayServer.window_get_mode()
 	return m == DisplayServer.WINDOW_MODE_FULLSCREEN or m == DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN
@@ -33,7 +57,9 @@ func _ready() -> void:
 	farm.sleep_requested.connect(_ask_sleep)
 	farm.travel_requested.connect(_travel)
 	farm.shop_requested.connect(hud.open_shop)
+	farm.menu_requested.connect(hud.open_menu)
 	farm.dialogue_requested.connect(hud.say)
+	farm.scene_requested.connect(play_scene)
 	farm.neighbour_scene_ready.connect(func(person: String) -> void: if not GameState.ui_open: play_heart_event(true, person))
 	farm.chest_requested.connect(func(cell: Vector2i) -> void: hud.open_chest(farm.placeables, cell))
 	farm.bundles_requested.connect(hud.open_bundles)
@@ -47,6 +73,7 @@ func _ready() -> void:
 	GameTime.day_ended.connect(func(_day: int) -> void: sleep(true))
 	GameState.collapsed.connect(sleep.bind(true))
 	farm.place_player_at_home()
+	_fit_view()
 	if Backend.load_data(SETTINGS).get("fullscreen", false):
 		_set_fullscreen(true)
 	if show_title:
@@ -57,10 +84,14 @@ func _ready() -> void:
 
 func _title() -> void:
 	GameTime.paused = true
-	farm.menu_requested.connect(hud.open_menu)
+	await Backend.sync_down(SaveGame.SLOT) # a newer save from another machine, if cloud sync is set up
 	var resume := await hud.show_title(SaveGame.summary())
 	if resume and SaveGame.load_into(farm):
 		farm.place_player_at_home()
+	else:
+		resume = false
+		GameState.set_look(await hud.create_character(GameState.look))
+		farm.leave_house() # a new game starts outside; the bed is where later days begin
 	GameTime.paused = false
 	_greet(resume)
 	if resume:
@@ -74,23 +105,15 @@ func _greet(resumed: bool) -> void:
 
 
 func _process(_delta: float) -> void:
+	_fit_view() # the window's size_changed misses fullscreen switches, so check every frame
 	hud.set_prompt("" if GameState.is_input_locked() else farm.prompt_text())
 	hud.show_health(farm.zone == "cave" or farm.zone == "mine" or GameState.health < GameState.max_health())
 
 
-## Door or map exit: ask first when needed, then fade out, move the player, fade back in.
-func _travel(target: String, ask: bool) -> void:
+## Door or map exit: no question asked, fade out, move the player, fade back in.
+func _travel(target: String) -> void:
 	if _sleeping or GameState.ui_open:
 		return
-	if ask:
-		var question := "Vào hang đá? Bên trong tối và nhiều đá để đập." if target == "cave" \
-			else "Đi tới %s?" % WorldDB.zone_name(target)
-		hud.confirm(question, _do_travel.bind(target))
-	else:
-		_do_travel(target)
-
-
-func _do_travel(target: String) -> void:
 	GameState.ui_open = true
 	var from: String = farm.zone
 	await hud.fade(true)
@@ -117,7 +140,7 @@ func play_inauguration() -> bool:
 		hud.say(who, line[1])
 		await hud.dialogue_closed
 	GameTime.paused = was_paused
-	GameState.notify("Đình làng đã trùng tu xong! Sáng mai có thư của Ông Ba.")
+	GameState.notify("Đình làng đã trùng tu xong! Sáng mai có thư của Bà Thào.")
 	return true
 
 
@@ -161,6 +184,13 @@ func play_new_year() -> bool:
 ## Plays the next unlocked heart scene (TownDB.HEART_EVENTS), line by line: the villagers'
 ## in town; with `near`, those of `person` (a newcomer) beside them. It counts
 ## as seen at once. Returns false when there is none.
+## Plays `lines` ([villager id or "" for narration, text]) one after another.
+func play_scene(lines: Array) -> void:
+	for line: Array in lines:
+		hud.say(TownDB.VILLAGERS[line[0]].name if line[0] != "" else "", line[1])
+		await hud.dialogue_closed
+
+
 func play_heart_event(near := false, person := "") -> bool:
 	var ev := Progress.next_heart_event(near, person)
 	if ev.is_empty():
@@ -179,6 +209,11 @@ func play_heart_event(near := false, person := "") -> bool:
 
 
 func _ask_sleep() -> void:
+	var call := Progress.take_call(GameTime.get_day_hour())
+	if not call.is_empty():
+		Sfx.play("select")
+		hud.say(CallDB.CALLER, call.text)
+		await hud.dialogue_closed
 	hud.confirm("Đi ngủ và kết thúc ngày hôm nay?", sleep.bind(false))
 
 
@@ -217,6 +252,7 @@ func sleep(passed_out: bool) -> void:
 		Progress.choose(p[0], p[1], await hud.choose_profession(p[0], p[1]))
 	await play_new_year()
 	SaveGame.save(farm)
+	Backend.sync_up(SaveGame.SLOT) # not awaited: the upload finishes in the background
 	GameState.ui_open = false
 	_sleeping = false
 	Sfx.play("new_day")
@@ -238,6 +274,8 @@ func _announce_day() -> void:
 		news.append("Trời mưa: cây ngoài trời đã được tưới.")
 	elif GameTime.weather == "snow":
 		news.append("Tuyết rơi.")
+	if Progress.sand_wind_today():
+		news.append("Gió cát thổi vào ruộng: đêm nay cây ngoài trời không lớn. Hàng phi lao mới chắn được gió.")
 	var fest := TownDB.festival(GameTime.day)
 	if not fest.is_empty():
 		news.append("Hôm nay có %s ở làng (%d:00–%d:00)!" % [fest.name, fest.hours[0], fest.hours[1]])

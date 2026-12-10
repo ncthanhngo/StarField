@@ -41,11 +41,11 @@ const T_BRIDGE: Array[Vector2i] = [Vector2i(3, 16), Vector2i(4, 16)]
 const MEADOW_WEEDS := 0.34 # share of free grass cells that start with weeds
 const PATH_WEEDS := 0.12 # share of free grass cells along the paths
 const WOOD_TREES := 0.6 # share of woods cells with a tree trunk
-const MEADOW_TREES := 0.08 # ... of open grass, choppable
+const MEADOW_TREES := 0.18 # ... of open grass, choppable
 ## Shares of open grass cells with a small rock, a fallen branch, a log stump to clear.
-const MEADOW_ROCKS := 0.09
+const MEADOW_ROCKS := 0.14
 const MEADOW_TWIGS := 0.10
-const MEADOW_LOGS := 0.015
+const MEADOW_LOGS := 0.03
 ## Farmhouse sprite (tools/farmhouse_art.gd, 104x104) standing on its bottom centre (the
 ## foot), 8 px below the bottom of its door (the "house" marker). Rects in px from the foot.
 const HOUSE_DOOR_TO_FOOT := 8.0
@@ -138,6 +138,8 @@ func build(ground: TileMapLayer, water: TileMapLayer, bridge: TileMapLayer,
 	var structures := FarmStructures.new(self)
 	structures.build()
 	FarmLandmarks.new(self).build()
+	for spot: Vector2 in return_spots.values(): # no tree or rock in front of a door or exit
+		_mark(Rect2i(Vector2i(spot / TILE) - Vector2i.ONE, Vector2i(3, 3)), _reserved)
 	_scatter_trees()
 	_scatter_small_decor()
 	_collect_tillable()
@@ -329,7 +331,7 @@ func _scatter_trees() -> void:
 		var woods := layout.kind(trunk) == FarmLayout.FOREST
 		if rng.randf() > (WOOD_TREES if woods else MEADOW_TREES):
 			continue
-		if not woods and (layout.kind(trunk) != FarmLayout.GRASS or not _in_map(trunk)):
+		if not woods and (layout.kind(trunk) not in [FarmLayout.GRASS, FarmLayout.RED_SOIL] or not _in_map(trunk)):
 			continue
 		var spec := DecorCatalog.pick_tree(rng)
 		var tex := DecorCatalog.tex(spec[0])
@@ -361,7 +363,7 @@ func _scatter_small_decor() -> void:
 	for y in SIZE.y:
 		for x in SIZE.x:
 			var cell := Vector2i(x, y)
-			if _blocked.has(cell) or _reserved.has(cell) or layout.kind(cell) != FarmLayout.GRASS:
+			if _blocked.has(cell) or _reserved.has(cell) or layout.kind(cell) not in [FarmLayout.GRASS, FarmLayout.RED_SOIL]:
 				continue
 			meadow.append(cell)
 			var pos := Vector2(cell * TILE) + Vector2(8 + rng.randi_range(-4, 4), 12 + rng.randi_range(-3, 3))
@@ -448,7 +450,7 @@ func release(cells: Array) -> void:
 
 ## Grass or garden soil on the map (not sand, path, water, rock or woods).
 func _farmland(cell: Vector2i) -> bool:
-	return _in_map(cell) and layout.kind(cell) in [FarmLayout.GRASS, FarmLayout.FIELD, FarmLayout.CLEARED]
+	return _in_map(cell) and layout.kind(cell) in [FarmLayout.GRASS, FarmLayout.FIELD, FarmLayout.CLEARED, FarmLayout.RED_SOIL]
 
 
 ## Free grass: not path, water, building, fence, tree trunk or solid decor.

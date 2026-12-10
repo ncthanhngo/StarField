@@ -120,7 +120,7 @@ func _outline(img: Image, ox: int, oy: int) -> void:
 
 const CROPS := ["turnip", "potato", "strawberry", "tomato", "corn", "melon", "pumpkin", "eggplant",
 	"green_bean", "bok_choy", "garlic", "cauliflower", "chili", "cucumber", "bitter_melon", "peanut",
-	"sweet_potato", "gourd", "sugarcane", "napa_cabbage"]
+	"sweet_potato", "gourd", "sugarcane", "napa_cabbage", "phi_lao"]
 
 
 func _make_crops() -> void:
@@ -151,6 +151,13 @@ func _draw_crop(c: Image, crop: String, stage: int) -> void:
 		_extra_art().draw_crop(c, crop, stage)
 		return
 	match crop:
+		"phi_lao": # a casuarina seedling: a thin stem with drooping sprays of needles
+			var tall := 5 if stage == 2 else 8
+			_line(c, 8, 14, 8, 14 - tall - 2, WOOD)
+			for k in tall / 2:
+				var y := 14 - tall + k * 2
+				_line(c, 8, y, 5 - k / 2, y + 3, LEAF_DARK)
+				_line(c, 8, y, 11 + k / 2, y + 3, LEAF)
 		"turnip":
 			_ellipse(c, 5, 7, 2, 4, LEAF_DARK)
 			_ellipse(c, 11, 7, 2, 4, LEAF_DARK)

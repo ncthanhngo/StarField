@@ -55,7 +55,7 @@ func can_enter() -> bool:
 	if Progress.built("barn"):
 		return true
 	if Progress.buildings.has("barn"):
-		GameState.notify("Anh Bảy đang dựng chuồng, %d ngày nữa xong." % (Progress.buildings.barn + ShopDB.BUILD_DAYS - GameTime.day))
+		GameState.notify("Đạt đang dựng chuồng, %d ngày nữa xong." % (Progress.buildings.barn + ShopDB.BUILD_DAYS - GameTime.day))
 	else:
 		GameState.notify("Bãi đất để xây chuồng lớn: đặt xây ở Xưởng Mộc Gió Tây trong làng.")
 	return false

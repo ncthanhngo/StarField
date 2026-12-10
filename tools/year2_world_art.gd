@@ -19,6 +19,7 @@ const P := preload("res://tools/art_palette.gd")
 const FRUIT := ["d83a48", "c8a868", "f2c230", "a8d050", "f08030", "f8a020"]
 const LEAVES := ["4aa83a", "3f8f2f", "4aa83a", "2f7a2a", "5cb83a", "2f6a2a"]
 const FRAME := Color("4a3020")
+const LEAF_MID := Color("3f8f2f")
 
 var w # world_art.gd; w.g is the generator with the shape helpers
 var g
@@ -43,6 +44,7 @@ func make_all() -> void:
 	w._save(_market_stall(), "market_stall.png")
 	w._save(_pagoda(), "chua_nui.png")
 	w._save(_kiln(), "lo_gom.png")
+	w._save(_phi_lao(), "phi_lao.png")
 
 
 # --- fruit trees ---------------------------------------------------------------
@@ -222,14 +224,14 @@ func _house_props() -> Image:
 
 
 func _market_stall() -> Image:
-	var img: Image = w._img(96, 32)
-	for f in 3:
+	var img: Image = w._img(128, 32)
+	for f in 4:
 		var ox := f * 32
-		var awning: Color = [Color("e8c860"), Color("4a8ad0"), Color("5cb83a")][f]
+		var awning: Color = [Color("e8c860"), Color("4a8ad0"), Color("5cb83a"), P.GLASS[1]][f]
 		for x in [ox + 3, ox + 27]:
 			g._rect(img, x, 6, 2, 24, P.WOOD_DARK)
 		for x in range(ox + 1, ox + 31, 4):
-			g._rect(img, x, 2, 4, 6, awning if (x / 4) % 2 == 0 else awning.lightened(0.35))
+			g._rect(img, x, 2, mini(4, ox + 31 - x), 6, awning if (x / 4) % 2 == 0 else awning.lightened(0.35))
 		g._rect(img, ox + 1, 8, 30, 1, awning.darkened(0.3))
 		g._rect(img, ox + 2, 18, 28, 8, P.WOOD)
 		g._rect(img, ox + 2, 18, 28, 2, P.WOOD.lightened(0.2))
@@ -238,6 +240,16 @@ func _market_stall() -> Image:
 				var bx := ox + 5 + k * 8
 				g._ellipse(img, bx + 3, 17, 4, 2.5, Color("c8a040"))
 				g._ellipse(img, bx + 3, 15, 3, 1.5, [Color("d83a48"), Color("8cc96a"), Color("f08030")][k])
+		elif f == 3: # Ông Năm's fish stall (FishShop): a net hung from the awning, fish in baskets
+			for k in 4:
+				g._line(img, ox + 6 + k * 3, 9, ox + 8 + k * 3, 16, P.TRIM)
+			g._line(img, ox + 6, 12, ox + 17, 12, P.TRIM)
+			for k in 2:
+				var bx := ox + 19 + k * 6
+				g._ellipse(img, bx, 17, 3.5, 2.5, Color("c8a040"))
+				g._ellipse(img, bx, 15, 2.5, 1.2, P.STONE_HI if k else P.GLASS[0])
+				g._px(img, bx + 2, 14, P.STONE_DARK)
+			g._rect(img, ox + 4, 22, 24, 1, P.GLASS[1]) # a blue cloth along the counter
 		elif f == 2: # bundles of herbs and medicine jars
 			for k in 2:
 				g._rect(img, ox + 5 + k * 6, 13, 4, 5, Color("3f8f2f"))
@@ -308,6 +320,28 @@ func _kiln() -> Image:
 	for p: Vector2i in [Vector2i(50, 46), Vector2i(57, 48), Vector2i(53, 40)]:
 		g._ellipse(img, p.x, p.y, 3.5, 4, Color("c8823a"))
 		g._rect(img, p.x - 2, p.y - 5, 4, 1, Color("8a5a34"))
+	w.outline(img)
+	w.bake_shadow(img, Vector2i(3, 2))
+	return img
+
+
+## A young casuarina (phi lao) of the windbreak, 24x40: a slim trunk and layered, drooping
+## sprays of needles, darker on the shaded right.
+func _phi_lao() -> Image:
+	var img: Image = w._img(24, 40)
+	g._rect(img, 11, 18, 2, 21, P.WOOD_DARK)
+	g._rect(img, 11, 18, 1, 21, P.WOOD)
+	for k in 6:
+		var y := 4 + k * 5
+		var half := 3 + k
+		for x in range(12 - half, 12 + half + 1):
+			var droop := absi(x - 12) / 3
+			var col := P.LEAF_DARK if x > 12 or (x + k) % 3 == 0 else LEAF_MID
+			g._px(img, x, y + droop, col)
+			g._px(img, x, y + droop + 1, col.darkened(0.15))
+			if (x + k) % 2 == 0:
+				g._px(img, x, y + droop + 2, P.LEAF_DARK)
+	g._rect(img, 11, 1, 2, 4, LEAF_MID)
 	w.outline(img)
 	w.bake_shadow(img, Vector2i(3, 2))
 	return img

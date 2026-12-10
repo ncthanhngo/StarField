@@ -91,6 +91,9 @@ func _describe(id: String) -> String:
 			return line + "\n%d ngày, %s · mùa %s" % [crop.days, regrow, ItemDB.season_names(data.crop)]
 		ItemDB.TYPE_FOOD:
 			return line + "\nĂn: +%d thể lực" % data.energy
+		ItemDB.TYPE_TOOL:
+			if ItemDB.is_rod(id):
+				return line + "\n" + ItemDB.RODS[id].info
 	return line + "\nBán lại: %dG" % data.sell
 
 

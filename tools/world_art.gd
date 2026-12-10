@@ -53,6 +53,8 @@ func make_all() -> void:
 	_save(_ice(), "ice.png")
 	_save(_large_stump(), "large_stump.png")
 	load("res://tools/farm_props_art.gd").new(self).make_all()
+	load("res://tools/house_room_art.gd").new(self).make_all()
+	load("res://tools/bat_cave_art.gd").new(self).make_all()
 	load("res://tools/mine_art.gd").new(self).make_all()
 	load("res://tools/town_buildings_art.gd").new(self).make_all()
 	load("res://tools/ferry_art.gd").new(self).make_all()

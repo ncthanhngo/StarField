@@ -13,6 +13,8 @@ enum State { IDLE, CASTING, WAITING, BITE, MINIGAME, CHARGING }
 const CAST_RANGE := 6 # cells in front of the player at full power
 const CHARGE_SPEED := 0.85 # power bar sweeps 0 -> 1 -> 0 this many times per second
 const ENERGY_CAST := 20
+const WIND_UP := 0.18 # s to bring the rod back over the shoulder once the button is held
+const FLICK_TIME := 0.12 # s for the rod to whip forward on release
 const BITE_WINDOW := 1.0
 const WAIT_RANGE := Vector2(1.5, 5.0)
 const ALERT_REGION := Rect2(32, 128, 16, 16) # "!" bubble in objects.png
@@ -37,6 +39,7 @@ var _reach := 0.0 # 0..1, how far out the bobber landed
 var _rod := RodPose.new()
 
 @onready var alert: Sprite2D = $Alert
+var _rod_id := "fishing_rod" # the rod this cast was made with (ItemDB.RODS)
 @onready var minigame: FishingMinigame = $MinigameLayer/Minigame
 
 
@@ -97,11 +100,17 @@ func try_cast(power := 1.0) -> void:
 	_reach = clampf((feet.distance_to(_cast_to) / 16.0 - 1.0) / (CAST_RANGE - 1.0), 0.0, 1.0)
 	if _tween:
 		_tween.kill()
+	# The flick: from over the shoulder the rod whips forward past the waiting pose, the line
+	# leaves the tip as it passes the front, then the rod settles back up to wait.
+	_rod.wind = maxf(_rod.wind, 0.6)
 	_tween = create_tween()
-	_tween.tween_property(_rod, "wind", -0.25, 0.1).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	_tween.tween_property(_rod, "wind", 0.0, 0.2)
-	_cast_from = _rod.tip_global()
+	_tween.tween_property(_rod, "wind", -0.3, FLICK_TIME).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	_tween.tween_property(_rod, "wind", 0.0, 0.25).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	var flight := create_tween()
+	# Until the line lets go, the bobber dangles from the moving tip.
+	flight.tween_method(func(_t: float) -> void: _bobber = _rod.tip_global() + Vector2(0, 7), 0.0, 1.0,
+		FLICK_TIME * 0.75)
+	flight.tween_callback(func() -> void: _cast_from = _bobber)
 	flight.tween_method(_set_cast_progress, 0.0, 1.0, 0.3 + 0.2 * _reach)
 	flight.tween_callback(_on_landed)
 
@@ -127,7 +136,7 @@ func on_action() -> void:
 			state = State.MINIGAME
 			Sfx.play("reel")
 			farm.fx.splash(_bobber, 8)
-			minigame.start(_fish)
+			minigame.start(_fish, _rod_id)
 
 
 ## Aborts fishing without a result (e.g. the day ends).
@@ -146,7 +155,9 @@ func _process(delta: float) -> void:
 		State.CHARGING:
 			_charge_t += delta
 			_power = 1.0 - absf(fmod(_charge_t * CHARGE_SPEED * 2.0, 2.0) - 1.0)
-			_rod.wind = _power
+			# Both hands bring the rod up and back over the shoulder, then hold it there while
+			# the power bar swings (a little sway with the power).
+			_rod.wind = minf(1.0, _charge_t / WIND_UP) * (0.92 + 0.08 * _power)
 			_rod.queue_redraw()
 			if not (Input.is_action_pressed("use_tool") or Input.is_action_pressed("interact")):
 				try_cast(_power)
@@ -187,8 +198,9 @@ func _set_cast_progress(t: float) -> void:
 func _on_landed() -> void:
 	state = State.WAITING
 	_timer = rng.randf_range(WAIT_RANGE.x, WAIT_RANGE.y)
+	_rod_id = GameState.selected_id() if ItemDB.is_rod(GameState.selected_id()) else "fishing_rod"
 	_fish = ItemDB.roll_fish(rng, _reach + Progress.rare_fish_bonus(), water_place(), GameTime.season(),
-		GameTime.weather, GameTime.get_day_hour())
+		GameTime.weather, GameTime.get_day_hour(), ItemDB.RODS[_rod_id].max_difficulty)
 	_ripple_timer = 0.4
 	Sfx.play("splash")
 	farm.fx.splash(_bobber)
@@ -200,7 +212,7 @@ func _on_landed() -> void:
 func water_place() -> String:
 	if farm.zone == "farm":
 		return "river" if farm.map.creek_cells.has(_target_cell) else "bay"
-	return {"town": "pond", "forest": "falls", "islet": "islet", "sea_isle": "sea", "mountain": "mountain"}.get(farm.zone, "river")
+	return {"town": "pond", "forest": "falls", "islet": "islet", "sea_isle": "sea", "mountain": "mountain", "bai_da": "sea"}.get(farm.zone, "river")
 
 
 func _start_bite() -> void:

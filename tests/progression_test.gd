@@ -84,14 +84,29 @@ func _run() -> void:
 	check(pr.next_chapter() == 2, "chapter 2 waits")
 	var gold0: int = gs.gold
 	pr.stats["harvested"] = 15
-	pr.stats["mine_depth"] = 5
+	pr.stats["mine_depth"] = 10
+	pr.stats["bats_counted"] = 4
+	pr.memories["helmet"] = 1
+	for f in ["fish_carp", "fish_perch", "fish_catfish"]:
+		pr.fish_log[f] = {"count": 1, "best": 10}
 	for v in TDB.VILLAGER_ORDER:
 		pr.talked[v] = 1
 	pr.check_achievements()
 	check(not pr.chapter_done.has(1), "not done while a task is left")
+	check(pr.task_rewarded.has("harvest_15") and pr.task_rewarded.has("meet_6")
+		and pr.task_rewarded.has("fish_3") and pr.task_rewarded.has("bats_4") and pr.task_rewarded.has("memory_1")
+		and not pr.task_rewarded.has("bundle_1") and gs.count_of("potato_seed") >= 5,
+		"each task met gives its own reward")
+	var gold_tasks: int = gs.gold
+	pr.check_achievements()
+	check(gs.gold == gold_tasks, "a task reward is given only once")
+	var task_gold := 0
+	for t: Dictionary in PDB.CHAPTERS[0].tasks:
+		check(t.has("reward") and not t.reward.is_empty(), "task %s has its own reward" % t.id)
+		task_gold += t.reward.get("gold", 0)
 	pr.bundle_given["produce"] = [0, 1]
 	pr.check_achievements()
-	check(pr.chapter_done.has(1) and gs.gold == gold0 + PDB.CHAPTERS[0].reward.gold
+	check(pr.chapter_done.has(1) and gs.gold == gold0 + PDB.CHAPTERS[0].reward.gold + task_gold
 		and gs.count_of("strawberry_seed") >= 10, "all tasks met: chapter done, reward handed over")
 	gt.day = 10
 	pr.deliver_mail(10)
@@ -127,10 +142,13 @@ func _run() -> void:
 	pr.reset()
 	pr.load_state(saved)
 	check(pr.current_chapter() == 7 and pr.chapter_given.has("give_wood") and pr.chapter_done.size() == 6, "chapters are saved")
+	check(pr.task_rewarded.has("give_wood"), "task rewards given are saved")
 	var old: Dictionary = saved.duplicate(true)
 	for k in ["chapter_open", "chapter_done", "chapter_given", "gift_week"]:
 		old.erase(k)
-	old.stats = {"harvested": 40, "mine_depth": 30, "earned": 5000}
+	old.stats = {"harvested": 40, "mine_depth": 30, "earned": 5000, "bats_counted": 4}
+	old.memories = {"helmet": 20}
+	old.fish_log = {"fish_carp": {"count": 2, "best": 20}, "fish_perch": {"count": 1, "best": 15}, "fish_catfish": {"count": 1, "best": 30}}
 	old.talked = {}
 	for v in TDB.VILLAGER_ORDER:
 		old.talked[v] = 3

@@ -32,6 +32,7 @@ var _shop: ShopPanel
 var _confirm: PanelContainer
 var _journal: JournalPanel
 var _choice: ChoicePanel
+var _creator: CharacterCreator
 var _dialogue: DialogueBox
 var _game_status: Label
 var _menu: GameMenu
@@ -83,11 +84,12 @@ func _process(_delta: float) -> void:
 	_dial.queue_redraw()
 
 func _unhandled_input(event: InputEvent) -> void:
-	if _modal == _choice:
+	if _modal == _choice or _modal == _creator:
 		return # must pick an option
 	if _modal != null:
 		if event.is_action_pressed("ui_cancel") or (_modal == _menu and event.is_action_pressed("inventory")) \
 				or (_modal == _menu and event.is_action_pressed("journal")) \
+				or (_modal == _menu and event.is_action_pressed("quests")) \
 				or (_modal == _chest and event.is_action_pressed("interact")):
 			_close_modal()
 			get_viewport().set_input_as_handled()
@@ -114,6 +116,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		open_menu("bag")
 	elif event.is_action_pressed("journal"):
 		open_journal()
+	elif event.is_action_pressed("quests"):
+		open_menu("quests")
 	else:
 		return
 	get_viewport().set_input_as_handled()
@@ -241,6 +245,15 @@ func show_title(save_info: String) -> bool:
 	var key: String = await _choice.chosen
 	_close_modal()
 	return key == "continue"
+
+
+## The character screen of a new game. Await: the picked look (LookDB).
+func create_character(start: Dictionary) -> Dictionary:
+	_creator.open(start)
+	_open_modal(_creator)
+	var picked: Dictionary = await _creator.done
+	_close_modal()
+	return picked
 
 
 ## Asks which profession to take at `level` of `skill`. Await: the profession id.
@@ -437,6 +450,7 @@ func _make_centered_label(y_from_bottom: float) -> Label:
 
 func _build_panels() -> void:
 	_choice = ChoicePanel.new()
+	_creator = CharacterCreator.new()
 	_dialogue = DialogueBox.new()
 	_menu = GameMenu.new()
 	_chest = ChestPanel.new()
@@ -464,7 +478,7 @@ func _build_panels() -> void:
 	no.pressed.connect(_close_modal)
 	buttons.add_child(no)
 
-	for panel: Control in [_menu, _shop, _confirm, _choice, _dialogue, _chest, _bundles, _lift]:
+	for panel: Control in [_menu, _shop, _confirm, _choice, _creator, _dialogue, _chest, _bundles, _lift]:
 		var center := CenterContainer.new()
 		center.set_anchors_preset(Control.PRESET_FULL_RECT)
 		center.mouse_filter = Control.MOUSE_FILTER_IGNORE

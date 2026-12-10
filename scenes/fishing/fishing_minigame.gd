@@ -51,10 +51,10 @@ func _ready() -> void:
 	_rng.randomize()
 
 
-func start(fish_data: Dictionary) -> void:
+func start(fish_data: Dictionary, rod := "fishing_rod") -> void:
 	fish = fish_data
 	_icon = ItemDB.get_icon(fish.id)
-	catch_h = catch_height()
+	catch_h = catch_height(rod)
 	perfect = true
 	catch_y = TRACK.y - catch_h
 	catch_vel = 0.0
@@ -67,9 +67,10 @@ func start(fish_data: Dictionary) -> void:
 	visible = true
 
 
-## Catch bar height for the player's Fishing level.
-static func catch_height() -> float:
-	var h := CATCH_H_BASE + CATCH_H_PER_LEVEL * Progress.level("fishing")
+## Catch bar height for the player's Fishing level and `rod` (ItemDB.RODS).
+static func catch_height(rod := "fishing_rod") -> float:
+	var bar: float = ItemDB.RODS.get(rod, {"bar": 1.0}).bar
+	var h := (CATCH_H_BASE + CATCH_H_PER_LEVEL * Progress.level("fishing")) * bar
 	return h * TIP_MULT if Progress.room_unlocked("song_nuoc") else h
 
 

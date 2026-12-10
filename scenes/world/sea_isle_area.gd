@@ -1,6 +1,6 @@
 class_name SeaIsleArea
 extends Zone
-## Hòn Đảo Xa, a rocky island out at sea, reached in the farm's own rowing boat from the
+## Hòn Nghê, a rocky island out at sea, reached in the farm's own rowing boat from the
 ## dock (Farm._ask_boat). Grass and rocks in the middle, a sand rim where shells wash up
 ## (Forage.shore_cells) and the sea all round, where the sea fish live (ItemDB "sea").
 ## The boat at the landing rows the player back to the farm dock.

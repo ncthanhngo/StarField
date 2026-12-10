@@ -1,9 +1,10 @@
 class_name NewcomerServices
 extends Node
-## The second-year newcomers' places (NewcomerDB): Thầy Lục's herb stall in town, Chị Thoa's
+## The second-year newcomers' places (NewcomerDB): Lan Anh's medicine stall in town, Khuê's
 ## kiln at the ferry, the offerings table at the mountain pagoda, and the forest path up the
 ## mountain. Also keeps the three newcomers (Resident) in their yards.
 
+const HAI_CELL := Vector2i(13, 13) # ferry-local cell where Hải keeps his diving gear, on the sand west of the pier
 const HERB_CELL := Vector2i(12, 32) # town-local cell of the herb stall, between the clinic and the school
 const STALL_TEX: Texture2D = preload("res://assets/sprites/market_stall.png")
 
@@ -20,7 +21,7 @@ func setup(farm: Farm) -> void:
 	var town := farm.town
 	var stall := map.add_prop("HerbStall", STALL_TEX, town.spot(HERB_CELL) + Vector2(0, 7), Rect2(-14, -6, 28, 6),
 		Rect2(64, 0, 32, 32), 30.0)
-	herb_stall = map._add_interactable(stall, "Sạp thuốc nam", Vector2(0, 2), Vector2(30, 10))
+	herb_stall = map._add_interactable(stall, "Quầy thuốc trạm y tế", Vector2(0, 2), Vector2(30, 10))
 	herb_stall.needs_interact = true
 	herb_stall.interacted.connect(herbal)
 	farm.ferry.kiln.interacted.connect(pottery)
@@ -33,6 +34,7 @@ func setup(farm: Farm) -> void:
 			{town_origin + HERB_CELL: true, town_origin + HERB_CELL + Vector2i(-1, 0): true}, map._entities),
 		Resident.new("chi_thoa", "ferry", ferry_origin + FerryArea.KILN_CELL + Vector2i(0, 1), Rect2i(-4, 0, 9, 3), {}, map._entities),
 		Resident.new("su_tinh", "mountain", farm.mountain.door_cell, MountainArea.YARD, {}, map._entities),
+		Resident.new("hai", "ferry", ferry_origin + HAI_CELL, Rect2i(-3, -1, 7, 3), {}, map._entities),
 	]
 	for r in residents:
 		r.villager.area.interacted.connect(farm.social.interact.bind(r.villager))
@@ -57,16 +59,16 @@ static func road_open() -> bool:
 
 func climb() -> void:
 	if road_open():
-		_farm.travel_requested.emit("mountain", true)
+		_farm.travel_requested.emit("mountain")
 	else:
-		GameState.notify("Đường lên Chùa Núi sạt lở từ trận lũ năm nào. Làng sẽ góp gỗ, đá sửa đường (chương 7).")
+		GameState.notify("Đường lên Lăng Ông sạt lở từ trận lũ năm nào. Làng sẽ góp gỗ, đá sửa đường (chương 7).")
 		Sfx.play("error")
 
 
-## Thầy Lục's stall: medicines, and this season's herb he asks for.
+## Lan Anh's stall: medicines, and this season's herb she asks for.
 func herbal() -> void:
 	if not Progress.arrived("thay_luc"):
-		_farm.dialogue_requested.emit("Sạp thuốc nam", "Sạp bỏ trống, phủ một lớp bụi. Bà con nói đầu năm sau có thầy thuốc về làng.")
+		_farm.dialogue_requested.emit("Quầy thuốc", "Quầy bỏ trống, phủ một lớp bụi. Bà con nói xã sắp cử bác sĩ về làng.")
 		return
 	if not ShopDB.is_open("herbal", GameTime.get_day_hour()):
 		GameState.notify("Sạp thuốc nam mở %s." % ShopDB.hours_text("herbal"))
@@ -75,16 +77,16 @@ func herbal() -> void:
 	var key := herb_key()
 	var options := [["buy", "Mua thuốc", ""]]
 	if not Progress.orders_done.has(key):
-		options.append(["herb", "Giao %d %s (Thầy Lục nhờ mùa này)" % [req[1], ItemDB.get_item_name(req[0])], ""])
+		options.append(["herb", "Giao %d %s (Lan Anh nhờ mùa này)" % [req[1], ItemDB.get_item_name(req[0])], ""])
 	options.append(["", "Thôi", ""])
-	_farm.choice_requested.emit("Sạp thuốc nam Thầy Lục", "Thuốc bổ, dầu gió, cao sâm. Mùa này ta cần %d %s." % [req[1],
+	_farm.choice_requested.emit(ShopDB.SHOPS.herbal.name, "Thuốc bổ, dầu gió, cao sâm. Mùa này trạm cần %d %s." % [req[1],
 		ItemDB.get_item_name(req[0]).to_lower()], options, func(k: String) -> void:
 			if k == "buy":
 				_farm.shop_requested.emit("herbal")
 			elif k == "herb":
 				var why := give_herb()
 				Sfx.play("coin" if why == "" else "error")
-				_farm.dialogue_requested.emit("Thầy Lục", "Tốt lắm, đúng thứ ta cần. Cháu cầm lấy chút quà." if why == "" else why))
+				_farm.dialogue_requested.emit(TownDB.VILLAGERS.thay_luc.name, "Đúng thứ trạm đang thiếu. Cảm ơn bạn, cầm lấy chút quà." if why == "" else why))
 
 
 static func herb_key() -> String:
@@ -95,25 +97,25 @@ static func herb_key() -> String:
 func give_herb() -> String:
 	var req: Array = NewcomerDB.HERB_REQUESTS[GameTime.season()]
 	if Progress.orders_done.has(herb_key()):
-		return "Mùa này ta đủ rồi, cảm ơn cháu."
+		return "Mùa này trạm đủ rồi, cảm ơn bạn."
 	if GameState.count_of(req[0]) < req[1]:
-		return "Ta cần %d %s, cháu mới có %d." % [req[1], ItemDB.get_item_name(req[0]).to_lower(), GameState.count_of(req[0])]
+		return "Tôi cần %d %s, bạn mới có %d." % [req[1], ItemDB.get_item_name(req[0]).to_lower(), GameState.count_of(req[0])]
 	GameState.remove_item(req[0], req[1])
 	Progress.orders_done[herb_key()] = true
-	Progress._give_reward(NewcomerDB.HERB_REWARD, "parcel:%d:herb" % GameTime.day, "Thầy Lục")
+	Progress._give_reward(NewcomerDB.HERB_REWARD, "parcel:%d:herb" % GameTime.day, TownDB.VILLAGERS.thay_luc.name)
 	Progress.add_friendship("thay_luc", NewcomerDB.HERB_FRIENDSHIP)
 	Progress.add_stat("herb_quests")
 	return ""
 
 
-## Chị Thoa's kiln: sells clay to her, swaps artifacts the đình already holds for pottery.
+## Khuê's kiln: sells clay to her, swaps artifacts the đình already holds for pottery.
 func pottery() -> void:
 	if not Progress.arrived("chi_thoa"):
-		_farm.dialogue_requested.emit("Lò gốm", "Lò gốm nguội lạnh, bỏ không đã lâu. Đất sét bờ sông vẫn còn tốt.")
+		_farm.dialogue_requested.emit("Lò gốm", "Lò gốm nguội lạnh, bỏ không đã lâu. Đất sét quanh bến vẫn còn tốt.")
 		return
 	var options := [["clay", "Bán đất sét (%dG một cục, có %d)" % [NewcomerDB.CLAY_PRICE, GameState.count_of("dat_set")], ""],
 		["swap", "Đổi cổ vật đình đã có lấy đồ gốm", ""], ["", "Thôi", ""]]
-	_farm.choice_requested.emit("Lò gốm Chị Thoa", "Đất sét chị mua hết. Cổ vật trùng thì chị đổi đồ gốm trang trí.", options,
+	_farm.choice_requested.emit("Lò gốm Khuê", "Đất sét mình mua hết. Cổ vật trùng thì mình đổi đồ gốm trang trí.", options,
 		func(k: String) -> void:
 			if k == "clay":
 				var gold := sell_clay()
@@ -156,12 +158,12 @@ func altar() -> void:
 	for i in NewcomerDB.ALTAR_TRADES.size():
 		options.append([str(i), NewcomerDB.trade_text(i), ""])
 	options.append(["", "Thôi", ""])
-	_farm.choice_requested.emit("Bàn thờ Chùa Núi", "Dâng lễ lên bàn thờ, nhà chùa gửi lại lộc.", options,
+	_farm.choice_requested.emit("Bàn thờ Lăng Ông", "Dâng lễ lên bàn thờ, ông Từ Kha gửi lại lộc.", options,
 		func(k: String) -> void:
 			if k != "":
 				var why := trade(int(k))
 				Sfx.play("coin" if why == "" else "error")
-				GameState.notify("Nhận lộc chùa." if why == "" else why))
+				GameState.notify("Nhận lộc Lăng Ông." if why == "" else why))
 
 
 ## Makes altar trade `i`. Returns "" or why not.

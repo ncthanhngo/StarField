@@ -1,5 +1,5 @@
 extends RefCounted
-## Landmarks for tools/generate_art.gd (through world_art.gd): the lighthouse on Hòn Đảo Xa
+## Landmarks for tools/generate_art.gd (through world_art.gd): the lighthouse on Hòn Nghê
 ## (SeaIsleArea), the water mill at the ferry (FerryArea) and the farm's rowing boat. Each
 ## stands on its bottom centre.
 

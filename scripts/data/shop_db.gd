@@ -12,19 +12,20 @@ const SEEDS := ["turnip_seed", "potato_seed", "strawberry_seed", "tomato_seed", 
 	"sugarcane_seed", "napa_cabbage_seed"]
 const SHOPS := {
 	"seeds": {"name": "Quầy hạt giống", "stock": SEEDS},
-	"general": {"name": "Tạp Hóa Bà Sáu", "hours": [9, 17], "stock": ["backpack"] + SEEDS + ["bread", "ginger_tea", "com_nam"]
+	"general": {"name": "Tạp hóa Cô Mai", "hours": [9, 17], "stock": ["backpack"] + SEEDS + ["phi_lao_seed", "bread", "ginger_tea", "com_nam"]
 		+ OrchardDB.SAPLINGS},
-	"blacksmith": {"name": "Lò Rèn Đá Đỏ", "hours": [9, 16],
+	"blacksmith": {"name": "Lò rèn Ông Lực", "hours": [9, 16],
 		"stock": ["upgrade_axe", "upgrade_axe_iron", "upgrade_axe_gold", "upgrade_pickaxe", "upgrade_pickaxe_iron",
 			"upgrade_pickaxe_gold", "upgrade_hoe", "upgrade_hoe_iron", "upgrade_hoe_gold", "upgrade_can",
 			"upgrade_can_iron", "upgrade_can_gold", "upgrade_sword", "upgrade_sword_iron", "upgrade_sword_gold",
 			"upgrade_axe_tinh_kim", "upgrade_pickaxe_tinh_kim", "upgrade_hoe_tinh_kim", "upgrade_can_tinh_kim",
 			"upgrade_sword_tinh_kim", "kiem_thep", "kiem_lam", "kiem_hac_thiet", "ao_da", "dao_gam_dong", "bua_go_lim", "forge_giap_tinh_kim", "coal", "copper_ore"]},
-	"herbal": {"name": "Sạp thuốc nam Thầy Lục", "hours": [8, 18], "stock": ["thuoc_bo", "dau_gio", "cao_sam"]},
-	"carpenter": {"name": "Xưởng Mộc Gió Tây", "hours": [9, 17], "stock": ["wood", "stone", "sap", "go_lim", "fix_greenhouse", "upgrade_coop", "build_barn",
+	"herbal": {"name": "Quầy thuốc Lan Anh", "hours": [8, 18], "stock": ["thuoc_bo", "dau_gio", "cao_sam"]},
+	"carpenter": {"name": "Xưởng mộc nhà Đạt", "hours": [9, 17], "stock": ["wood", "stone", "sap", "go_lim", "fix_greenhouse", "upgrade_coop", "build_barn",
 		"house1", "house2", "house3"]},
-	"ranch": {"name": "Trại Gà Đồi Cỏ", "hours": [9, 16], "stock": ["hen", "duck", "cow", "goat", "fiber"]},
-	"diner": {"name": "Quán Cơm Ven Sông", "hours": [10, 23], "stock": ["ginger_tea", "bread", "fish_rice"]},
+	"ranch": {"name": "Trại gà Bà Thào", "hours": [9, 16], "stock": ["hen", "duck", "cow", "goat", "fiber"]},
+	"fish": {"name": "Tiệm cá Ông Năm", "hours": [6, 12], "stock": ["rod_training", "fishing_rod", "rod_fiberglass", "rod_tinh_kim", "fish_rice", "moi_ra_khoi"]},
+	"diner": {"name": "Quán Tùng", "hours": [10, 23], "stock": ["ginger_tea", "bread", "fish_rice"]},
 }
 
 ## Items the smith only sells once the mine is reached this deep (Progress.stats.mine_depth),
@@ -122,8 +123,14 @@ static func stock_for(id: String, season: String) -> Array:
 			var s: Dictionary = SERVICES[item]
 			return (not s.has("chapter") or Progress.chapter_done.has(s.chapter)) and not Progress.buildings.has(s.building) \
 				and (not s.has("needs_building") or Progress.buildings.has(s.needs_building))
+		if item == "phi_lao_seed": # spare seeds for the windbreak, until it stands
+			return GameTime.day >= ProjectDB.project("phi_lao").open_day and not Progress.projects.has("phi_lao")
+		if item == "moi_ra_khoi":
+			return GameTime.day >= TownDB.festival_day("ra_khoi")
 		if item == "go_lim":
 			return Progress.chapter_done.has(4)
+		if ItemDB.is_rod(item): # better rods wait for the Fishing level
+			return Progress.level("fishing") >= ItemDB.RODS[item].level
 		if GATED.has(item):
 			return Progress.stats.get("mine_depth", 0) >= GATED[item] and Progress.stats.get("bought_" + item, 0) == 0
 		var data := ItemDB.get_item(item)
@@ -223,7 +230,7 @@ static func buy_service(id: String) -> bool:
 			GameState.notify("%s xong! Mỗi nhát giờ tính %d." % [s.name, s.power])
 	elif s.has("gives"):
 		GameState.add_item(s.gives, 1)
-		GameState.notify("Chú Tư rèn xong %s!" % ItemDB.get_item_name(s.gives))
+		GameState.notify("Ông Lực rèn xong %s!" % ItemDB.get_item_name(s.gives))
 	elif id == "backpack":
 		GameState.backpack = true
 		GameState.fit_bag()
@@ -238,5 +245,5 @@ static func buy_service(id: String) -> bool:
 		GameState.notify("%s đã về %s của bạn." % [s.name, "chuồng gà" if s.animal == "duck" else "chuồng lớn"])
 	elif s.has("building"):
 		Progress.buildings[s.building] = GameTime.day
-		GameState.notify("Anh Bảy nhận việc: %s xong sau %d ngày." % [s.name.to_lower(), BUILD_DAYS])
+		GameState.notify("Đạt nhận việc: %s xong sau %d ngày." % [s.name.to_lower(), BUILD_DAYS])
 	return true

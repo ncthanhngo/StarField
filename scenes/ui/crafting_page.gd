@@ -10,10 +10,15 @@ var _hint: Label
 func _ready() -> void:
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 3)
+	box.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	add_child(box)
+	var scroll := ScrollContainer.new() # many recipes: scroll inside the menu's fixed size
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	box.add_child(scroll)
 	_cols = HBoxContainer.new()
 	_cols.add_theme_constant_override("separation", 8)
-	box.add_child(_cols)
+	scroll.add_child(_cols)
 	_hint = Label.new()
 	_hint.text = "Đặt xuống: cầm trên tay rồi dùng (C) vào ô trước mặt. Món ăn: cầm rồi dùng (C) để ăn."
 	_hint.add_theme_font_size_override("font_size", UiSkin.FONT)

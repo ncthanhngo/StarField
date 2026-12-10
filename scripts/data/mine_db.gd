@@ -30,8 +30,9 @@ const BIG_VEIN_CHANCE := 0.3 # from the second region, one 2x1 big vein on a flo
 ## vein (ore_share). gems: [gem, weight, first floor] in a gem vein. ore_drop: ore per vein.
 ## feature: what marks the region's floors (MineGenerator).
 const REGIONS := [
-	{"id": "earth", "first": 1, "last": 25, "name": "Hang Đất", "row": 0, "tint": Color(1.0, 0.95, 0.88),
-		"deep_tint": Color(0.82, 0.74, 0.66), "rock_hp": 1.0, "boss": "chan_tinh", "feature": "",
+	# Đá Ong (Làng Gành map plan 3.6): red-orange laterite in warm yellow light.
+	{"id": "earth", "first": 1, "last": 25, "name": "Đá Ong", "row": 0, "tint": Color(1.0, 0.92, 0.8),
+		"deep_tint": Color(0.86, 0.66, 0.52), "rock_hp": 1.0, "boss": "chan_tinh", "feature": "",
 		"ores": [["copper_rock", 40, 1], ["coal_rock", 25, 1], ["quartz_rock", 14, 4], ["amethyst_rock", 7, 8],
 			["gem_rock", 6, 6]],
 		"gems": [["hoang_ngoc", 10, 1]], "ore_drop": [1, 2]},

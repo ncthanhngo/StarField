@@ -1,10 +1,11 @@
 class_name NewcomerDB
 extends RefCounted
-## What the second-year newcomers (TownDB.NEWCOMERS) do besides talk: Thầy Lục's herb stall
-## and his season's request for a rare herb, Chị Thoa's kiln (buys clay, swaps artifacts the
-## đình already holds for pottery) and the offerings table before the mountain pagoda.
+## What the second-year newcomers (TownDB.NEWCOMERS) do besides talk: Lan Anh's medicine stall
+## (thay_luc) and her season's request for a rare herb, Khuê's kiln (chi_thoa: buys clay, swaps
+## artifacts the đình already holds for pottery) and the offerings table before the mountain
+## pagoda, kept by Ông Từ Kha (su_tinh).
 
-## Thầy Lục asks for one herb each season: [item, count]; bringing it pays HERB_REWARD.
+## Lan Anh asks for one herb each season: [item, count]; bringing it pays HERB_REWARD.
 const HERB_REQUESTS := {"spring": ["rau_ma", 5], "summer": ["sim_rung", 4], "fall": ["nam_linh_chi", 2], "winter": ["sam_nui", 1]}
 const HERB_REWARD := {"gold": 1200, "cao_sam": 1}
 const HERB_FRIENDSHIP := 100

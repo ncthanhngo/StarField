@@ -31,6 +31,7 @@ var mail_seen: Dictionary = {} # letter id -> true, once delivered
 var mailbox: Array = [] # letter ids waiting in the mailbox, oldest first
 var bundle_given: Dictionary = {} # bundle id -> Array of item indexes given (gold bundles: [0])
 var rooms_done: Dictionary = {} # hall id -> day it was finished; its unlock works from the next day
+var projects: Dictionary = {} # shared work (ProjectDB) id -> day it was finished
 ## The mine: boss floor -> day of the first win (its rewards were handed over); rest floor
 ## chests whose gift was taken (floor -> true) and the day each chest / spring was last used.
 var bosses_beaten: Dictionary = {}
@@ -45,10 +46,16 @@ var parcels: Dictionary = {}
 var chapter_open: Dictionary = {}
 var chapter_done: Dictionary = {}
 var chapter_given: Dictionary = {}
+## Tasks whose own reward was handed over (task id -> day), so each is given once.
+var task_rewarded: Dictionary = {}
 ## Gifts this week (birthdays not counted): villager -> [week index, gifts].
 var gift_week: Dictionary = {}
 ## The Nhà truyền thống (HeritageDB): artifact id -> day it was given.
 var heritage: Dictionary = {}
+## "Ký ức gia đình" (MemoryDB): memory id -> day it was learnt.
+var memories: Dictionary = {}
+## The mother's calls heard (CallDB): call id -> day.
+var calls_heard: Dictionary = {}
 ## Farm buildings ordered from the carpenter (ShopDB.SERVICES "building"): id -> day ordered;
 ## each stands ShopDB.BUILD_DAYS later. Animals bought for them: "cow" / "goat" / "duck" -> count.
 var buildings: Dictionary = {}
@@ -88,6 +95,7 @@ func reset() -> void:
 	mailbox.clear()
 	bundle_given.clear()
 	rooms_done.clear()
+	projects.clear()
 	bosses_beaten.clear()
 	mine_chests.clear()
 	chest_days.clear()
@@ -96,8 +104,11 @@ func reset() -> void:
 	chapter_open.clear()
 	chapter_done.clear()
 	chapter_given.clear()
+	task_rewarded.clear()
 	gift_week.clear()
 	heritage.clear()
+	memories.clear()
+	calls_heard.clear()
 	buildings.clear()
 	animals.clear()
 	award = 0
@@ -187,10 +198,12 @@ func double_forage() -> bool:
 const SHRINE_LUCK := 0.3
 
 
-## Extra pull toward rare fish (ItemDB.roll_fish reach): Rare Hunter, the copper hook in the
-## bag, incense lit at the islet shrine today.
+## Extra pull toward rare fish (ItemDB.roll_fish reach): Rare Hunter, the copper hook or the
+## Ra Khơi shrimp bait in the bag, incense lit at the islet shrine today.
+const BAIT_LUCK := 0.15
 func rare_fish_bonus() -> float:
 	return (0.35 if has("rare_hunter") else 0.0) + (0.2 if GameState.count_of("luoi_cau_dong") > 0 else 0.0) \
+		+ (BAIT_LUCK if GameState.count_of("moi_ra_khoi") > 0 else 0.0) \
 		+ (SHRINE_LUCK if blessed_day == GameTime.day else 0.0)
 
 
@@ -257,9 +270,53 @@ func next_heart_event(near := false, who := "") -> Array:
 	return []
 
 
-## A second-year newcomer is here once their story chapter has opened (everyone else always).
+# --- shared works (ProjectDB) ---------------------------------------------------
+
+## Why shared work `id` cannot be finished now ("" when it can): not open yet, done, the
+## villager's hearts, the items or the gold missing.
+func project_block(id: String) -> String:
+	var p := ProjectDB.project(id)
+	if projects.has(id):
+		return "%s đã xong." % p.name
+	if GameTime.day < p.open_day:
+		return "Việc này bắt đầu từ ngày %d." % p.open_day
+	var npc: String = p.npc
+	if hearts(npc) < p.hearts:
+		return "Cần %s %d tim (đang %d)." % [TownDB.VILLAGERS[npc].name, p.hearts, hearts(npc)]
+	for item: String in p.items:
+		if GameState.count_of(item) < p.items[item]:
+			return "Cần %d %s (có %d)." % [p.items[item], ItemDB.get_item_name(item).to_lower(), GameState.count_of(item)]
+	if GameState.gold < p.gold:
+		return "Cần góp %dG." % p.gold
+	return ""
+
+
+## Hands over the items and gold of shared work `id` and records it done. Returns "" or why not.
+func finish_project(id: String) -> String:
+	var why := project_block(id)
+	if why != "":
+		return why
+	var p := ProjectDB.project(id)
+	for item: String in p.items:
+		GameState.remove_item(item, p.items[item])
+	GameState.spend_gold(p.gold)
+	projects[id] = GameTime.day
+	add_friendship(p.npc, 100)
+	add_stat("projects_done")
+	return ""
+
+
+func sand_wind_today() -> bool:
+	return ProjectDB.sand_wind(GameTime.day, projects.has("phi_lao"))
+
+
+## A newcomer is here once their story chapter has opened, or from their "arrive_day"
+## (everyone else always).
 func arrived(villager: String) -> bool:
-	var ch: int = TownDB.VILLAGERS[villager].get("arrive", 0)
+	var v: Dictionary = TownDB.VILLAGERS[villager]
+	if v.has("arrive_day"):
+		return GameTime.day >= v.arrive_day
+	var ch: int = v.get("arrive", 0)
 	return ch == 0 or chapter_open.has(ch) or chapter_done.has(ch)
 
 
@@ -476,7 +533,10 @@ func task_done(task: Dictionary) -> bool:
 ## full) and a note; the next chapter opens on a later morning.
 func _check_chapter() -> void:
 	var n := current_chapter()
-	if n == 0 or not ProgressionDB.chapter(n).tasks.all(task_done):
+	if n == 0:
+		return
+	_reward_tasks(n)
+	if not ProgressionDB.chapter(n).tasks.all(task_done):
 		return
 	chapter_done[n] = GameTime.day
 	var c := ProgressionDB.chapter(n)
@@ -484,6 +544,54 @@ func _check_chapter() -> void:
 	GameState.notify("Xong chương %d: %s! Quà: %s." % [n, c.name, reward_text(c.reward)])
 	Sfx.play("new_day")
 	chapter_completed.emit(n)
+	_check_achievements()
+
+
+## Each task met in chapter `n` gives its own reward once (by post when the bag is full).
+func _reward_tasks(n: int) -> void:
+	for t: Dictionary in ProgressionDB.chapter(n).tasks:
+		if task_rewarded.has(t.id) or not task_done(t):
+			continue
+		task_rewarded[t.id] = GameTime.day
+		var reward: Dictionary = t.get("reward", {})
+		_give_reward(reward, "parcel:%d:task_%s" % [GameTime.day, t.id], t.text)
+		GameState.notify("Xong việc: %s. Quà: %s." % [t.text, reward_text(reward)])
+
+
+## A keepsake came into the bag: one that needs no one to explain it is a memory at once.
+func found_keepsake(item: String) -> void:
+	var m := MemoryDB.by_item(item)
+	if not m.is_empty() and m.show_to == "":
+		learn_memory(m.id)
+
+
+## Showing the keepsakes in the bag to `villager`: the line of the first one they know
+## (the memory is learnt), or "".
+func show_keepsake(villager: String) -> String:
+	for m: Dictionary in MemoryDB.MEMORIES:
+		if m.show_to == villager and not memories.has(m.id) and GameState.count_of(m.item) > 0:
+			learn_memory(m.id)
+			return m.line
+	return ""
+
+
+## The call ringing tonight at `hour` (CallDB), marked heard, its memory learnt; {} if none.
+func take_call(hour: float) -> Dictionary:
+	var c := CallDB.due(GameTime.day, hour, calls_heard, memories)
+	if c.is_empty():
+		return c
+	calls_heard[c.id] = GameTime.day
+	if c.has("memory"):
+		learn_memory(c.memory)
+	return c
+
+
+func learn_memory(id: String) -> void:
+	if memories.has(id) or MemoryDB.get_memory(id).is_empty():
+		return
+	memories[id] = GameTime.day
+	GameState.notify("Ký ức gia đình %d/%d: %s." % [memories.size(), MemoryDB.count(), MemoryDB.get_memory(id).title])
+	Sfx.play("new_day")
 	_check_achievements()
 
 
@@ -646,6 +754,8 @@ func stat_value(stat: String) -> int:
 	match stat:
 		"crop_kinds":
 			return crop_kinds.size()
+		"memories":
+			return memories.size()
 		"hens":
 			return GameState.hens
 		"year":
@@ -733,8 +843,8 @@ func save_state() -> Dictionary:
 		"bosses_beaten": bosses_beaten.duplicate(), "mine_chests": mine_chests.duplicate(),
 		"chest_days": chest_days.duplicate(), "rest_springs_used": rest_springs_used.duplicate(),
 		"chapter_open": chapter_open.duplicate(), "chapter_done": chapter_done.duplicate(),
-		"chapter_given": chapter_given.duplicate(), "gift_week": gift_week.duplicate(true),
-		"heritage": heritage.duplicate(), "buildings": buildings.duplicate(), "animals": animals.duplicate(), "award": award,
+		"chapter_given": chapter_given.duplicate(), "task_rewarded": task_rewarded.duplicate(), "gift_week": gift_week.duplicate(true),
+		"heritage": heritage.duplicate(), "memories": memories.duplicate(), "calls_heard": calls_heard.duplicate(), "projects": projects.duplicate(), "buildings": buildings.duplicate(), "animals": animals.duplicate(), "award": award,
 		"award_year": award_year, "ending_day": ending_day,
 		"orders_done": orders_done.duplicate(), "market": market.duplicate(true)}
 
@@ -767,8 +877,12 @@ func load_state(s: Dictionary) -> void:
 	chapter_open = s.get("chapter_open", {}).duplicate()
 	chapter_done = s.get("chapter_done", {}).duplicate()
 	chapter_given = s.get("chapter_given", {}).duplicate()
+	task_rewarded = s.get("task_rewarded", {}).duplicate()
 	gift_week = s.get("gift_week", {}).duplicate(true)
 	heritage = s.get("heritage", {}).duplicate()
+	memories = s.get("memories", {}).duplicate()
+	calls_heard = s.get("calls_heard", {}).duplicate()
+	projects = s.get("projects", {}).duplicate()
 	buildings = s.get("buildings", {}).duplicate()
 	animals = s.get("animals", {}).duplicate()
 	award = s.get("award", 0)

@@ -132,7 +132,7 @@ cột 0      7   12   23   31   35  41  46 51   58     63
 | Cửa chuồng bò (hồi Tây, sau khi xây) | Trong chuồng | bấm X | chân `(7,12)` |
 | Cửa hang | Mỏ tầng 1 | bấm X | `(51,7)` |
 | Mép Tây | Rừng Thông | đi vào vùng | hàng 20–21 |
-| Mép Đông | Xóm Trăng Non | đi vào vùng | hàng 20–21 |
+| Mép Đông | Làng Gành | đi vào vùng | hàng 20–21 |
 | (Làng) lối Nam | Bến Đò → đò → Cồn | đi bộ, trả vàng | `ferry_area.gd` |
 
 Luật chuyển vùng:

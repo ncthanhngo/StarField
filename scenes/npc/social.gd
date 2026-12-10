@@ -1,7 +1,7 @@
 class_name Social
 extends RefCounted
 ## What happens when the player presses E at a villager: with an item in hand (not a
-## tool) it becomes a gift, otherwise they talk. During a festival the host (Ông Ba) hands
+## tool) it becomes a gift, otherwise they talk. During a festival the host (Bà Thào) hands
 ## out the festival's gift once a year and starts its timed game (FestivalGames); at Tết
 ## everyone gives lucky money the first time you greet them. Replies go out through
 ## Farm.dialogue_requested / choice_requested.
@@ -18,10 +18,27 @@ func _init(owner_farm: Farm) -> void:
 func interact(v: Villager) -> void:
 	v.look_at_point(farm.player.global_position)
 	var held := GameState.selected_id()
-	if held != "" and ItemDB.get_type(held) != ItemDB.TYPE_TOOL:
+	if held != "" and ItemDB.get_type(held) == ItemDB.TYPE_KEEPSAKE:
+		_show_keepsake(v, held)
+	elif held != "" and ItemDB.get_type(held) != ItemDB.TYPE_TOOL:
 		_gift(v, held)
 	else:
 		_talk(v)
+
+
+## A family keepsake in hand is shown, never given (MemoryDB): the one who knows it tells
+## its story and the memory is learnt; anyone else shakes their head.
+func _show_keepsake(v: Villager, item: String) -> void:
+	Progress.talk(v.id)
+	Sfx.play("talk")
+	var line := Progress.show_keepsake(v.id)
+	if line == "":
+		var m := MemoryDB.by_item(item)
+		line = "%s nhìn %s một lúc rồi lắc đầu: \"Cái này thì chịu. Hỏi người khác xem.\"" % [
+			v.data.name, ItemDB.get_item_name(item).to_lower()]
+		if not m.is_empty() and Progress.memories.has(m.id):
+			line = "\"Giữ cho kỹ nhé.\""
+	farm.dialogue_requested.emit(v.data.name, line)
 
 
 func _talk(v: Villager) -> void:
@@ -31,6 +48,11 @@ func _talk(v: Villager) -> void:
 	var fest := TownDB.festival(GameTime.day)
 	if v.id == HOST and at_fest:
 		text = _festival_prize()
+		var legend := _legend_now(fest)
+		if not legend.is_empty():
+			Sfx.play("talk")
+			farm.scene_requested.emit([[HOST, text]] + legend)
+			return
 		if farm.games.can_start():
 			Sfx.play("talk")
 			farm.choice_requested.emit(v.data.name, text, [["start", "Tham gia ngay", ""], ["", "Để sau", ""]],
@@ -77,6 +99,17 @@ func _line(id: String) -> String:
 			tier = maxi(tier, t)
 	var pool: Array = lines[tier]
 	return pool[(GameTime.day + id.length()) % pool.size()]
+
+
+## The legend part due at this festival (once a year, after its gift), or [].
+func _legend_now(fest: Dictionary) -> Array:
+	var key := "%s:legend:%d" % [fest.id, GameTime.year()]
+	if not fest.get("legend", false) or Progress.festival_prizes.has(key) \
+			or not Progress.festival_prizes.has("%s:%d" % [fest.id, GameTime.year()]):
+		return []
+	Progress.festival_prizes[key] = true
+	Progress.add_stat("legend_parts")
+	return TownDB.legend(GameTime.year())
 
 
 func _festival_prize() -> String:

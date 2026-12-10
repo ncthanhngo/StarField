@@ -1,6 +1,6 @@
 class_name QuestPage
 extends PanelContainer
-## Game menu "Nhiệm vụ" tab: the story chapter being played and its tasks on the left
+## Game menu "Nhiệm vụ" tab (also opened with Q): the story chapter being played and its tasks on the left
 ## (or when the next chapter opens), the chapters done and the goals open any time on the right.
 ## Rebuilt from Progress each time it opens.
 
@@ -42,6 +42,7 @@ func open() -> void:
 		var opens := maxi(ProgressionDB.season_start(next), GameTime.day + 1)
 		_story.add_child(_label("Chương %d: %s" % [next, ProgressionDB.chapter(next).name], UiSkin.WOOD_DARK))
 		_story.add_child(_label("Mở vào sáng %s, có thư báo." % ProgressionDB.date_of(opens), DIM))
+	_tracking()
 	_story.add_child(_label("Việc làm bất cứ lúc nào:", UiSkin.WOOD_DARK))
 	for g in ProgressionDB.SIDE_GOALS:
 		_story.add_child(_label("· " + g, DIM))
@@ -51,6 +52,17 @@ func open() -> void:
 			else "từ %s" % ProgressionDB.date_of(ProgressionDB.season_start(i)))
 		_side.add_child(_label("%s %d. %s (%s)" % ["●" if Progress.chapter_done.has(i) else "○", i, c.name, state],
 			UiSkin.WOOD_DARK if Progress.chapter_open.has(i) else DIM))
+
+
+## Long threads running across the seasons (story TR1...).
+func _tracking() -> void:
+	_story.add_child(_label("Theo dõi:", UiSkin.WOOD_DARK))
+	_story.add_child(_label("Ký ức gia đình %d/%d" % [Progress.memories.size(), MemoryDB.count()], UiSkin.WOOD_DARK))
+	for m: Dictionary in MemoryDB.MEMORIES:
+		if Progress.memories.has(m.id):
+			_story.add_child(_label("    ● " + m.title, DIM))
+		elif GameState.count_of(m.item) > 0 and m.item != "":
+			_story.add_child(_label("    ○ Có %s: đem cho người biết nó xem" % ItemDB.get_item_name(m.item), DIM))
 
 
 ## The certificate so far and how the farm would score in the year-end vote today.
@@ -77,7 +89,10 @@ func _chapter(n: int) -> void:
 			progress = "  (có %d)" % mini(GameState.count_of(t.give[0]), t.give[1])
 		_story.add_child(_label("%s %s%s" % ["●" if done else "○", t.text, progress],
 			UiSkin.WOOD_DARK if done else DIM))
-	_story.add_child(_label("Quà: " + Progress.reward_text(c.reward), DIM))
+		if t.has("reward"):
+			_story.add_child(_label("    Quà: %s%s" % [Progress.reward_text(t.reward),
+				" (đã nhận)" if Progress.task_rewarded.has(t.id) else ""], DIM))
+	_story.add_child(_label("Quà cả chương: " + Progress.reward_text(c.reward), DIM))
 
 
 func _column(parent: Control, title: String, width: float) -> VBoxContainer:

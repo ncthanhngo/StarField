@@ -173,7 +173,22 @@ func _ask_rope() -> void:
 ## little of the region's ore and a gem, once a day.
 func open_chest() -> void:
 	var n := level()
-	var gifts: Array = MineDB.CHEST_GIFTS.get(n, [])
+	var keepsake := MemoryDB.mine_keepsake(n)
+	var gifts: Array = MineDB.CHEST_GIFTS.get(n, []).duplicate()
+	var want_keepsake := keepsake != "" and GameState.count_of(keepsake) == 0 \
+		and not Progress.memories.has(MemoryDB.by_item(keepsake).id)
+	if want_keepsake and not Progress.mine_chests.has(n) and not gifts.is_empty():
+		gifts.append(keepsake) # the family keepsake lies under the chest's first gift
+	elif want_keepsake:
+		if not GameState.can_fit(keepsake):
+			GameState.notify("Túi đầy! Dưới đáy rương có gì đó, dọn một ô rồi mở lại.")
+			Sfx.play("error")
+			return
+		GameState.add_item(keepsake, 1)
+		Progress.found_keepsake(keepsake)
+		_chest_open_fx()
+		GameState.notify("Dưới đáy rương có %s. Ai trong làng biết nó của ai?" % ItemDB.get_item_name(keepsake))
+		return
 	if not gifts.is_empty() and not Progress.mine_chests.has(n):
 		if GameState.slots.count(null) < gifts.size():
 			GameState.notify("Túi cần %d ô trống để nhận đồ trong rương." % gifts.size())
@@ -182,6 +197,7 @@ func open_chest() -> void:
 		var names: Array[String] = []
 		for id: String in gifts:
 			GameState.add_item(id, 1)
+			Progress.found_keepsake(id)
 			names.append(ItemDB.get_item_name(id))
 		Progress.mine_chests[n] = true
 		Progress.chest_days[n] = GameTime.day

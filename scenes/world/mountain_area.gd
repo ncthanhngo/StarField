@@ -1,6 +1,6 @@
 class_name MountainArea
 extends Zone
-## Chùa Núi: the pagoda up the mountain path from the west end of the forest trail, open once
+## Lăng Ông: the pagoda up the mountain path from the west end of the forest trail, open once
 ## the village has mended the road (NewcomerDB.ROAD_TASKS). A stone path climbs from the
 ## bottom to the pagoda; a cold stream runs down the west side (its own fish, ItemDB
 ## "mountain"); tea bushes and mountain herbs turn up on the grass (Forage region "mountain").
@@ -52,7 +52,7 @@ func build(map: MapBuilder, ground: TileMapLayer) -> void:
 	add_water(map, water, fishable)
 	_mark(Rect2i(STREAM.position.x - 1, 0, STREAM.size.x + 2, SIZE.y))
 	var temple := map.add_prop("Pagoda", TEMPLE_TEX, _world(TEMPLE_CELL) + Vector2(0, 15), Rect2(-36, -14, 72, 13), Rect2(), 80.0)
-	altar = map._add_interactable(temple, "Bàn thờ trước chùa: dâng lễ, đổi đồ", Vector2(0, 4), Vector2(40, 10))
+	altar = map._add_interactable(temple, "Bàn thờ trước lăng: dâng lễ, đổi đồ", Vector2(0, 4), Vector2(40, 10))
 	altar.needs_interact = true
 	door_cell = origin + TEMPLE_CELL + Vector2i(0, 1)
 	_mark(Rect2i(TEMPLE_CELL.x - 6, 0, 12, TEMPLE_CELL.y + 1))
