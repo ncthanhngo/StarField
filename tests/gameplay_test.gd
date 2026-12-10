@@ -1298,6 +1298,13 @@ func _test_menu_and_crafting(main: Node, farm, gs) -> void:
 	var hud = main.get_node("HUD")
 	var pr = root.get_node("Progress")
 	print("[menu & keys]")
+	var clock: Rect2 = hud._clock_panel.get_global_rect()
+	for i in 10:
+		hud.see_through(Rect2(clock.get_center(), Vector2(16, 32)))
+	check(is_equal_approx(hud._clock_panel.modulate.a, hud.SEE_THROUGH), "the clock goes see-through over the player")
+	for i in 10:
+		hud.see_through(Rect2(clock.end + Vector2(40, 40), Vector2(16, 32)))
+	check(hud._clock_panel.modulate.a == 1.0, "and solid again once they walk on")
 	var keys := func(action: String) -> Array:
 		return InputMap.action_get_events(action).filter(func(e): return e is InputEventKey).map(
 			func(e): return e.physical_keycode)

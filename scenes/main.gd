@@ -114,6 +114,8 @@ func _process(delta: float) -> void:
 		Progress.playtime += delta
 	_fit_view() # the window's size_changed misses fullscreen switches, so check every frame
 	hud.set_prompt("" if GameState.is_input_locked() else farm.prompt_text())
+	var feet := farm.player.get_global_transform_with_canvas().origin
+	hud.see_through(Rect2(feet + Vector2(-8, -32), Vector2(16, 32)))
 	hud.show_health(farm.zone == "cave" or farm.zone == "mine" or GameState.health < GameState.max_health())
 
 
