@@ -20,6 +20,8 @@ const CHOP_ROW := 3
 const CHOP_FRAMES := [7, 8, 9, 10, 11]
 const CHOP_PER_DIR := 14
 const CHOP_FPS := 18.0
+## The watering can held out in both hands: the throw row's arms-forward frames.
+const POUR_FRAMES := [3, 4]
 const DIR_INDEX := {Vector2i.RIGHT: 0, Vector2i.UP: 1, Vector2i.LEFT: 2, Vector2i.DOWN: 3}
 const TILE := 16
 const STEP_DISTANCE := 15.0
@@ -184,11 +186,12 @@ func play_tool(id: String) -> float:
 	tw.parallel().tween_property(sprite, "scale", Vector2(1.12, 0.9), 0.08)
 	tw.tween_property(sprite, "position", Vector2.ZERO, 0.14)
 	tw.parallel().tween_property(sprite, "scale", Vector2.ONE, 0.14)
-	var chop := "chop_%d" % DIR_INDEX[facing]
-	if id in CHOP_TOOLS and sprite.sprite_frames.has_animation(chop):
-		sprite.play(chop)
-		_acting = CHOP_FRAMES.size() / CHOP_FPS
-	return _tool.play(id, facing)
+	var duration := _tool.play(id, facing)
+	var act := "chop" if id in CHOP_TOOLS else "pour" if id == "watering_can" else ""
+	if act != "" and sprite.sprite_frames.has_animation("%s_%d" % [act, DIR_INDEX[facing]]):
+		sprite.play("%s_%d" % [act, DIR_INDEX[facing]])
+		_acting = duration
+	return duration
 
 
 func _play_anim(moving: bool) -> void:
@@ -232,14 +235,15 @@ static func build_frames(sheet: Texture2D) -> SpriteFrames:
 				tex.region = Rect2(Vector2(col, ANIM_ROWS[kind]) * Vector2(FRAME_SIZE), FRAME_SIZE)
 				frames.add_frame(anim, tex)
 	if sheet.get_height() >= (CHOP_ROW + 1) * FRAME_SIZE.y: # look sheets; villagers have none
-		for dir in 4:
-			var anim := "chop_%d" % dir
-			frames.add_animation(anim)
-			frames.set_animation_speed(anim, CHOP_FPS)
-			frames.set_animation_loop(anim, false)
-			for i: int in CHOP_FRAMES:
-				var tex := AtlasTexture.new()
-				tex.atlas = sheet
-				tex.region = Rect2(Vector2(dir * CHOP_PER_DIR + i, CHOP_ROW) * Vector2(FRAME_SIZE), FRAME_SIZE)
-				frames.add_frame(anim, tex)
+		for act: String in ["chop", "pour"]:
+			for dir in 4:
+				var anim := "%s_%d" % [act, dir]
+				frames.add_animation(anim)
+				frames.set_animation_speed(anim, CHOP_FPS)
+				frames.set_animation_loop(anim, false)
+				for i: int in (CHOP_FRAMES if act == "chop" else POUR_FRAMES):
+					var tex := AtlasTexture.new()
+					tex.atlas = sheet
+					tex.region = Rect2(Vector2(dir * CHOP_PER_DIR + i, CHOP_ROW) * Vector2(FRAME_SIZE), FRAME_SIZE)
+					frames.add_frame(anim, tex)
 	return frames

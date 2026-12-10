@@ -41,6 +41,15 @@ const END_ON_ART := [
 	".OOOO..",
 ]
 
+## The watering can in both hands (Player's "pour" frames), from the feet, per facing, and
+## how far it tips: enough that the spout (drawn pointing up-right) points down at the soil.
+const POUR_HAND := {Vector2i.RIGHT: Vector2(8, -12), Vector2i.LEFT: Vector2(-8, -12),
+	Vector2i.DOWN: Vector2(0, -7), Vector2i.UP: Vector2(0, -13)}
+## The can's handle (the arch on top of its icon), from the icon's centre: the sprite is
+## offset so the hands hold it there and the can tips around it.
+const CAN_HANDLE := Vector2(-1, -5)
+const POUR_TILT := 0.8
+
 static var _end_on_cache: Dictionary = {}
 
 var _sprite := Sprite2D.new()
@@ -61,6 +70,7 @@ func play(id: String, facing: Vector2i) -> float:
 	_sprite.texture = ItemDB.get_icon(id)
 	_sprite.visible = true
 	_sprite.modulate.a = 1.0
+	_sprite.offset = Vector2.ZERO
 	# Behind the body when facing away from the camera: reorder among the player's children
 	# (a negative z_index would sink it under the ground layers).
 	get_parent().move_child(self, 0 if facing == Vector2i.UP else -1)
@@ -104,10 +114,14 @@ func play(id: String, facing: Vector2i) -> float:
 				.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 			duration = 0.2
 		"watering_can":
-			_sprite.position = HAND + dir * 9.0 + Vector2(0, 2)
+			# Held out in both hands, then tipped forward until the spout points down. Facing
+			# away it is lifted in front of the face (hidden behind the head) and not tipped.
+			_sprite.position = POUR_HAND[facing]
+			_sprite.offset = -CAN_HANDLE * Vector2(side, 1.0) # flip_h mirrors the icon on the left
 			_sprite.rotation = 0.0
-			_tween.tween_property(_sprite, "rotation", side * 0.6, 0.12)
-			_tween.tween_interval(0.32)
+			var tilt := 0.0 if facing == Vector2i.UP else side * POUR_TILT
+			_tween.tween_property(_sprite, "rotation", tilt, 0.14).set_trans(Tween.TRANS_SINE)
+			_tween.tween_interval(0.3)
 			_tween.tween_property(_sprite, "rotation", 0.0, 0.1)
 			duration = 0.54
 		"fishing_rod", "rod_training", "rod_fiberglass", "rod_tinh_kim":

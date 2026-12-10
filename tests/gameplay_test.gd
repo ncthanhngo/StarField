@@ -351,6 +351,12 @@ func _run() -> void:
 	farm.tools.use("watering_can", farm.map.fishable.keys()[0])
 	check(gs.can_water == gs.CAN_CAPACITY, "facing water fills the can")
 	farm.tools.use("watering_can", spot)
+	farm.tools.use("watering_can", spot)
+	check(farm.plots[spot].watered and gs.can_water == gs.CAN_CAPACITY - 2, "wet soil can be watered again")
+	check(farm.player.sprite.animation == "pour_%d" % farm.player.DIR_INDEX[farm.player.facing],
+		"both hands hold the can out to pour")
+	gs.can_water = gs.CAN_CAPACITY
+	farm.tools.use("watering_can", spot)
 	check(farm.plots[spot].watered, "watering works again after refilling")
 
 	print("[save]")
