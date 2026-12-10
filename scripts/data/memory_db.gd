@@ -7,7 +7,8 @@ extends RefCounted
 ##
 ## Memory: {"id", "title", "item" (keepsake, or "" for a call), "found" (where, for the quest
 ## page), "show_to" (villager id who explains it, or ""), "line" (what they say), "mine" (floor
-## whose chest holds the keepsake, 0 if not in the mine)}.
+## whose chest holds the keepsake, 0 if not in the mine), optional "after" (memory id: the chest
+## holds it only once that one is known)}.
 
 const MEMORIES := [
 	{"id": "helmet", "title": "Chữ B.T.", "item": "mu_tho_mo", "mine": 10, "found": "Rương tầng 10 của mỏ",
@@ -22,7 +23,7 @@ const MEMORIES := [
 		"show_to": "chu_tu", "line": "\"Chủ mỏ ép đào vượt mốc, ông Bảy không ký.\" Ông Lực đọc đi đọc lại một trang. \"Lời ông tự ghi thì chưa đủ, cháu ạ. Phải có giấy tờ có chữ ký.\""},
 	{"id": "letter", "title": "Lá thư không gửi", "item": "thu_ong_bay", "mine": 0, "found": "Hộp sắt trong hang dơi",
 		"show_to": "", "line": "\"Ba không cãi vì ba không có gì trong tay. Nhưng ba đã giấu bản vẽ gốc ở chỗ sâu nhất.\""},
-	{"id": "mine_map", "title": "Bản vẽ mỏ gốc", "item": "ban_ve_mo", "mine": 0, "found": "Tầng sâu nhất của mỏ",
+	{"id": "mine_map", "title": "Bản vẽ mỏ gốc", "item": "ban_ve_mo", "mine": 120, "after": "letter", "found": "Tầng sâu nhất của mỏ",
 		"show_to": "ong_ba", "line": "Bà Thào trải bản vẽ lên bàn, dò tới chữ ký ở góc. \"Lệnh đào vượt mốc. Chữ ký chủ mỏ.\" Bà ngẩng lên: \"Ba mươi năm rồi, cháu.\""},
 ]
 
@@ -49,6 +50,6 @@ static func by_item(item: String) -> Dictionary:
 ## The keepsake in the chest of mine floor `n`, or "".
 static func mine_keepsake(n: int) -> String:
 	for m: Dictionary in MEMORIES:
-		if m.mine == n:
+		if m.mine == n and (not m.has("after") or Progress.memories.has(m.after)):
 			return m.item
 	return ""

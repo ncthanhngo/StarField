@@ -6,19 +6,22 @@ extends RefCounted
 ## Floor 1 is the cave room (CaveInterior, the lobby with the lift); floors 2-100 are cave
 ## maps grown by MineGenerator inside the MineFloor zone.
 
-const FLOORS := 100
+const FLOORS := 120
 const LIFT_STEP := 5 # the lift stops at every 5th floor reached
 const BOSS_FLOORS := [25, 50, 75, 100]
 ## The dark galleries from this floor (story 1.3): only with the miner's lamp of the forge
 ## (item den_dat_2, sold once the fish market stands).
 const DARK_FROM := 41
 const LAMP := "den_dat_2"
+## Below floor 80 the galleries are flooded until the hand pump (story MQ21, Progress stat "pump").
+const FLOODED_FROM := 81
 
 ## Difficulty within a region grows with k = floor - region first floor.
 const HP_GROWTH := 0.045 # creature health: base x (1 + HP_GROWTH x k)
 const DAMAGE_GROWTH := 0.03 # creature damage: base x (1 + DAMAGE_GROWTH x k)
 const ORE_SHARE_TOP := 0.15 # share of ore and gem veins among a floor's rocks on floor 1 ...
-const ORE_SHARE_BOTTOM := 0.45 # ... and on floor 100 (linear between)
+const ORE_SHARE_BOTTOM := 0.45 # ... and on floor ORE_SHARE_FLOOR and below (linear between)
+const ORE_SHARE_FLOOR := 100
 const LUCK_ORE_BONUS := 0.08 # the luck buff (food) adds this to the ore share
 const ROCK_SHARE := 0.18 # rocks on a normal floor: this share of its free floor cells ...
 const ROCK_SHARE_REST := 0.08 # ... on a rest floor ...
@@ -57,9 +60,16 @@ const REGIONS := [
 			["gem_rock", 20, 76]],
 		"gems": [["kim_cuong", 4, 76], ["hong_ngoc", 5, 76], ["luc_bao", 5, 76], ["lam_ngoc", 4, 76],
 			["ngoc_thach", 4, 76], ["hoang_ngoc", 3, 76]], "ore_drop": [2, 4]},
+	# Lò Ngập: the old galleries the pump drained (story MQ21-MQ32), the ancient caves' stone
+	# washed blue-grey; their creatures come up from the Hang Cổ ("creatures_of").
+	{"id": "flooded", "first": 101, "last": 120, "name": "Lò Ngập", "row": 3, "tint": Color(0.78, 0.9, 1.0),
+		"deep_tint": Color(0.5, 0.64, 0.82), "rock_hp": 3.5, "boss": "", "feature": "ice", "creatures_of": 3,
+		"ores": [["tinh_kim_rock", 30, 101], ["gold_rock", 24, 101], ["iron_rock", 12, 101], ["gem_rock", 24, 101]],
+		"gems": [["kim_cuong", 6, 101], ["hong_ngoc", 5, 101], ["luc_bao", 5, 101], ["lam_ngoc", 5, 101]],
+		"ore_drop": [3, 4]},
 ]
 ## The 2x1 big vein of each region from the second (4-8 ore): kind by region index.
-const BIG_VEINS := ["", "big_iron_rock", "big_gold_rock", "big_tinh_kim_rock"]
+const BIG_VEINS := ["", "big_iron_rock", "big_gold_rock", "big_tinh_kim_rock", "big_tinh_kim_rock"]
 
 ## Creatures. region: index in REGIONS; from: first floor; ai: walk (wander, chase),
 ## fly (crosses rocks, swoops), hop (leaps, rests), charge (winds up, dashes, stunned on a
@@ -154,7 +164,17 @@ const SPRING_HEAL := 25 # the spring on a rest floor, once a day per floor
 
 ## Whether the player may go down to floor `floor_n` (the dark galleries need the lamp).
 static func can_reach(floor_n: int) -> bool:
-	return floor_n < DARK_FROM or Progress.stats.get("bought_" + LAMP, 0) > 0
+	return reach_block(floor_n) == ""
+
+
+## Why floor `floor_n` cannot be reached yet ("" if it can): the dark galleries need the lamp,
+## the flooded ones the pump.
+static func reach_block(floor_n: int) -> String:
+	if floor_n >= DARK_FROM and Progress.stats.get("bought_" + LAMP, 0) == 0:
+		return "Lò phía dưới tối om, khí lạnh bốc lên. Cần đèn đất cấp 2 của Ông Lực (bán khi chợ cá họp lại)."
+	if floor_n >= FLOODED_FROM and Progress.stats.get("pump", 0) == 0:
+		return "Lò phía dưới ngập nước tới ngực. Phải có máy bơm mới xuống được (Đạt và Ông Lực đang tính)."
+	return ""
 
 
 static func region_index(floor_n: int) -> int:
@@ -203,7 +223,7 @@ static func monster_count(floor_n: int) -> int:
 
 ## The creatures that may roam floor `floor_n`: its region's, once their first floor is reached.
 static func monster_kinds(floor_n: int) -> Array:
-	var r := region_index(floor_n)
+	var r: int = REGIONS[region_index(floor_n)].get("creatures_of", region_index(floor_n))
 	return MONSTERS.keys().filter(func(k: String) -> bool:
 		return not MONSTERS[k].has("boss") and MONSTERS[k].region == r and floor_n >= MONSTERS[k].from)
 
@@ -230,7 +250,7 @@ static func boss_on(floor_n: int) -> String:
 
 ## Share of a floor's rocks that are ore or gem veins: 15% on floor 1 up to 45% on floor 100.
 static func ore_share(floor_n: int, luck := false) -> float:
-	var t := clampf((floor_n - 1) / float(FLOORS - 1), 0.0, 1.0)
+	var t := clampf((floor_n - 1) / float(ORE_SHARE_FLOOR - 1), 0.0, 1.0)
 	return lerpf(ORE_SHARE_TOP, ORE_SHARE_BOTTOM, t) + (LUCK_ORE_BONUS if luck else 0.0)
 
 

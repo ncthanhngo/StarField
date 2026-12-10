@@ -9,7 +9,9 @@ extends RefCounted
 ## "npc": villager whose help it needs, "hearts", "info", "done": what finishing it brings,
 ## optional "kinds": [{"id", "text", "count", "of"}]: so many different things of a sort, given
 ## one of each at the đình as they come (Progress.project_kinds) from "gather_day" on.
-## "of": "crop:<season>" produce of a crop of that season, "fish", "mineral" (ItemDB.MINERALS ores and gems).}
+## "of": "crop:<season>" produce of a crop of that season, "fish", "mineral" (ItemDB.MINERALS ores and gems),
+## optional "after": [Progress stat, why] that must be above zero first, optional "helpers":
+## [count, hearts]: so many villagers at least at that many hearts come to lend a hand.}
 const PROJECTS := {
 	"phi_lao": {"name": "Hàng phi lao chắn cát", "open_day": 10, "items": {"cay_phi_lao": 30}, "gold": 2000,
 		"npc": "chu_tu", "hearts": 2,
@@ -28,6 +30,18 @@ const PROJECTS := {
 		"kinds": [{"id": "minerals", "text": "loại khoáng vật từ mỏ", "count": 8, "of": "mineral"}],
 		"info": "Huyện tính sáp nhập điểm trường. Cô Hạnh cần 50 gỗ, 3 bộ bàn ghế (phụ kiện bán ở lò rèn Ông Lực) và tám loại khoáng vật cho góc học tập.",
 		"done": "Điểm trường còn lại; tủ trưng bày khoáng vật và cá mở ở lớp học."},
+	"xuong_ghe": {"name": "Xưởng đóng ghe", "open_day": 122, "items": {"wood": 200, "copper_ore": 30, "iron_ore": 20},
+		"gold": 15000, "npc": "chu_tu", "hearts": 5,
+		"info": "Ông Lực muốn dựng lại xưởng đóng ghe ở bến: 200 gỗ, 30 quặng đồng, 20 quặng sắt và 15.000G.",
+		"done": "Xưởng ghe ở bến; ba ngày sau ghe riêng của bạn hạ thủy."},
+	"ran": {"name": "Rạn nhân tạo", "open_day": 141, "items": {"stone": 300, "iron_ore": 50}, "gold": 0,
+		"npc": "hai", "hearts": 4, "after": ["wreck_found", "Cần tìm xác ghe cũ ở Hòn Nghê trước."],
+		"info": "Hải muốn thả một rạn nhân tạo ngoài Bãi Nam: 300 đá, 50 quặng sắt và xác chiếc ghe cũ kéo về từ Hòn Nghê.",
+		"done": "Rạn cấp 1 ngoài Bãi Nam: cá quý ven biển dễ cắn câu hơn. Mỗi mùa thả thêm 50 đá + 10 quặng sắt ở biển Bãi Nam thì mùa sau rạn lên một cấp."},
+	"cau_tau": {"name": "Cầu tàu mới", "open_day": 173, "items": {"wood": 150, "stone": 100}, "gold": 0,
+		"npc": "ong_ba", "hearts": 3, "helpers": [6, 2],
+		"info": "Bão đánh sập cầu tàu cũ. Bà Thào cần 150 gỗ, 100 đá và sáu người trong làng (từ 2 tim) tới góp công.",
+		"done": "Cầu tàu mới ở bến; ghe khách ghé làng, hòm bán trả thêm 10% cho hải sản."},
 }
 ## The village's seven works over the three years (story 6.1, TR4 "Bảy công trình").
 const TOTAL := 7

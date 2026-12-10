@@ -22,7 +22,7 @@ func interact(v: Villager) -> void:
 		farm.dialogue_requested.emit(v.data.name, "Cháu là khách của %s hả? Cứ tự nhiên như ở nhà nhé." % Visit.host_name)
 		return
 	var held := GameState.selected_id()
-	if _story_beat(v, held):
+	if _story_beat(v, held) or farm.story.talked(v):
 		return
 	if held != "" and ItemDB.get_type(held) == ItemDB.TYPE_KEEPSAKE:
 		_show_keepsake(v, held)

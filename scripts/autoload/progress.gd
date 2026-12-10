@@ -36,6 +36,11 @@ var project_kinds: Dictionary = {} # shared work id -> {"kinds" entry id -> Arra
 ## The bat colony (story 6.2, TR5): "level" 0-5, "box": day the bat box went up (0: not yet),
 ## "up": day of the last level gained, "guano": last day the roost was gleaned.
 var colony: Dictionary = {"level": 0, "box": 0, "up": 0, "guano": 0}
+## Year 2 of the story (StoryDB, act 2): the boat's name and the day it is laid up until after
+## the storm, the reef's level and the season index of the last drop, produce given to the shared
+## kitchen, the storm (houses helped, roof tied, boat pulled up), the whale calf (villagers
+## called, waterings), the miners' choice, the day of the meeting at the đình.
+var story: Dictionary = {"boat_name": "", "boat_repair": 0, "reef": 0, "reef_season": -1, "kitchen": 0, "storm_helped": [], "roof_tied": false, "boat_pulled": false, "whale_called": [], "whale_wet": 0, "mine_choice": "", "meeting_day": 0}
 ## Real seconds played on this save (story 11.7: compare with the pacing table), and the
 ## playtime when each chapter ended (chapter -> seconds).
 var playtime := 0.0
@@ -108,6 +113,7 @@ func reset() -> void:
 	projects.clear()
 	project_kinds.clear()
 	colony = {"level": 0, "box": 0, "up": 0, "guano": 0}
+	story = {"boat_name": "", "boat_repair": 0, "reef": 0, "reef_season": -1, "kitchen": 0, "storm_helped": [], "roof_tied": false, "boat_pulled": false, "whale_called": [], "whale_wet": 0, "mine_choice": "", "meeting_day": 0}
 	showcase.clear()
 	playtime = 0.0
 	chapter_time.clear()
@@ -184,7 +190,7 @@ func sell_bonus(id: String) -> float:
 		ItemDB.TYPE_CROP:
 			m += (0.1 if has("gardener") else 0.0) + (0.15 if has("trader") else 0.0)
 		ItemDB.TYPE_FISH:
-			m += (0.25 if has("angler") else 0.0) + (0.25 if has("fishmonger") else 0.0)
+			m += (0.25 if has("angler") else 0.0) + (0.25 if has("fishmonger") else 0.0) + (0.1 if projects.has("cau_tau") else 0.0)
 	if id == "egg" and has("poultry"):
 		m += 0.2
 	if id in ["copper_ore", "iron_ore", "gold_ore", "coal"] and has("smelter"):
@@ -300,6 +306,12 @@ func project_block(id: String) -> String:
 		var have := kinds_given(id, k.id).size()
 		if have < k.count:
 			return "Cần góp thêm %d %s (đã góp %d/%d)." % [k.count - have, k.text, have, k.count]
+	if p.has("after") and stat_value(p.after[0]) == 0:
+		return p.after[1]
+	if p.has("helpers"):
+		var count := TownDB.VILLAGERS.keys().filter(func(v: String) -> bool: return hearts(v) >= p.helpers[1]).size()
+		if count < p.helpers[0]:
+			return "Cần %d người từ %d tim tới góp công (đang có %d)." % [p.helpers[0], p.helpers[1], count]
 	var npc: String = p.npc
 	if hearts(npc) < p.hearts:
 		return "Cần %s %d tim (đang %d)." % [TownDB.VILLAGERS[npc].name, p.hearts, hearts(npc)]
@@ -321,9 +333,129 @@ func finish_project(id: String) -> String:
 		GameState.remove_item(item, p.items[item])
 	GameState.spend_gold(p.gold)
 	projects[id] = GameTime.day
+	if id == "ran":
+		story.reef = 1
 	add_friendship(p.npc, 100)
 	add_stat("projects_done")
 	return ""
+
+
+# --- year 2 of the story (StoryDB) ---------------------------------------------------
+
+## The boat is in the water and not laid up (MQ23; after the storm, BOAT_REPAIR days if it was
+## left in the water).
+func boat_usable() -> bool:
+	return stats.get("boat_launched", 0) > 0 and GameTime.day >= story.boat_repair
+
+
+## The boat may be launched: BOAT_DAYS after the boatyard (MQ20).
+func boat_ready() -> bool:
+	return projects.has("xuong_ghe") and stats.get("boat_launched", 0) == 0 \
+		and GameTime.day >= projects.xuong_ghe + StoryDB.BOAT_DAYS
+
+
+func launch_boat(boat_name: String) -> void:
+	story.boat_name = boat_name
+	add_stat("boat_launched")
+
+
+## Drops this season's stone and iron at the reef (MQ24 onwards). Returns "" or why not.
+func drop_reef() -> String:
+	if not projects.has("ran"):
+		return "Chưa có rạn để thả."
+	if story.reef >= StoryDB.REEF_MAX:
+		return "Rạn đã lớn hết cỡ."
+	var season := (GameTime.day - 1) / GameTime.DAYS_PER_SEASON
+	if story.reef_season == season:
+		return "Mùa này đã thả rồi. Mùa sau rạn lên cấp."
+	for item: String in StoryDB.REEF_SEASON:
+		if GameState.count_of(item) < StoryDB.REEF_SEASON[item]:
+			return "Cần %d %s." % [StoryDB.REEF_SEASON[item], ItemDB.get_item_name(item).to_lower()]
+	for item: String in StoryDB.REEF_SEASON:
+		GameState.remove_item(item, StoryDB.REEF_SEASON[item])
+	story.reef_season = season
+	return ""
+
+
+## Produce for the shared kitchen (MQ25): up to `n` of the cheapest produce in the bag. Returns
+## how many were given.
+func give_kitchen(n: int) -> int:
+	var given := 0
+	while given < n:
+		var best := ""
+		for s: Variant in GameState.slots:
+			if s != null and ItemDB.get_type(s.id) == ItemDB.TYPE_CROP \
+					and (best == "" or ItemDB.sell_price(s.id) < ItemDB.sell_price(best)):
+				best = s.id
+		if best == "":
+			break
+		GameState.remove_item(best, 1)
+		given += 1
+	story.kitchen += given
+	return given
+
+
+func kitchen_open() -> bool:
+	return GameTime.day >= StoryDB.KITCHEN_FROM and GameTime.day <= StoryDB.KITCHEN_TO
+
+
+## Mornings of year 2: the reef grows with the season, the dry season ends, the storm passes,
+## the whale calf is saved whether the player came or not.
+func _story_morning(day: int) -> void:
+	var season := (day - 1) / GameTime.DAYS_PER_SEASON
+	if projects.has("ran") and (day - 1) % GameTime.DAYS_PER_SEASON == 0 and story.reef_season == season - 1 \
+			and story.reef < StoryDB.REEF_MAX:
+		story.reef += 1
+		GameState.notify("Rạn Bãi Nam lên cấp %d: cá quý ven biển dễ cắn hơn." % story.reef)
+	if day == StoryDB.KITCHEN_TO + 1 and stats.get("kitchen_over", 0) == 0:
+		add_stat("kitchen_over")
+		var shared: bool = story.kitchen >= StoryDB.KITCHEN_SHARED
+		if shared:
+			add_stat("shared_kitchen")
+			for v: String in friends_here():
+				add_friendship(v, StoryDB.KITCHEN_POINTS)
+		GameState.notify(StoryDB.KITCHEN_END_SHARED if shared else StoryDB.KITCHEN_END_SOLD)
+	if day == StoryDB.STORM_AFTER and stats.get("storm_passed", 0) == 0:
+		add_stat("storm_passed")
+		if stats.get("boat_launched", 0) > 0 and not story.boat_pulled:
+			story.boat_repair = day + StoryDB.BOAT_REPAIR
+			GameState.notify("Sóng đẩy ghe lên bãi. Ông Lực sửa giúp, %d ngày nữa xong." % StoryDB.BOAT_REPAIR)
+		GameState.notify(StoryDB.STORM_MORNING)
+	if day > StoryDB.WHALE_DAY and stats.get("whale_saved", 0) == 0:
+		add_stat("whale_saved")
+		GameState.notify("Hôm qua dân làng đã đưa cá voi con về biển. Ông Từ Kha nói: \"Con của Ông đã về.\"")
+
+
+## The storm is on today (MQ27).
+func storm_today() -> bool:
+	return GameTime.day in StoryDB.STORM_DAYS
+
+
+## Helping a house on the storm's last night (MQ27). Returns "" or why not.
+func help_in_storm(house: String) -> String:
+	if GameTime.day != StoryDB.STORM_DAYS[-1] or GameTime.get_day_hour() < StoryDB.STORM_NIGHT_HOUR:
+		return "no"
+	if house in story.storm_helped:
+		return "Nhà này đã chằng chống xong rồi."
+	story.storm_helped.append(house)
+	for v: String in TownDB.VILLAGERS:
+		if TownDB.VILLAGERS[v].get("house", "") == house:
+			add_friendship(v, StoryDB.STORM_POINTS)
+	add_stat("storm_helped")
+	return ""
+
+
+## The whale calf (MQ28): the villager is called to Bãi Nam. Returns whether they were just called.
+func call_for_whale(villager: String) -> bool:
+	if GameTime.day != StoryDB.WHALE_DAY or stats.get("whale_saved", 0) > 0 or villager in story.whale_called:
+		return false
+	story.whale_called.append(villager)
+	return true
+
+
+## The day of the meeting at the đình (MQ33), once the plan has been shown to Bà Thào.
+func meeting_day() -> int:
+	return story.meeting_day
 
 
 # --- the bat colony (ColonyDB) ------------------------------------------------------
@@ -455,6 +587,7 @@ func deliver_mail(day: int) -> void:
 		mail_seen["dinh_thanks"] = true
 		mailbox.append("dinh_thanks")
 	_grow_colony(day)
+	_story_morning(day)
 	_open_chapters(day)
 	_hold_vote(day)
 	for room: String in rooms_done:
@@ -689,6 +822,8 @@ func side_tasks_left() -> Array:
 ## A keepsake came into the bag: one that needs no one to explain it is a memory at once.
 func found_keepsake(item: String) -> void:
 	var m := MemoryDB.by_item(item)
+	if item == "ban_ve_mo":
+		add_stat("blueprint_found") # MQ32
 	if not m.is_empty() and m.show_to == "":
 		learn_memory(m.id)
 
@@ -711,6 +846,8 @@ func take_call(hour: float) -> Dictionary:
 	calls_heard[c.id] = GameTime.day
 	if c.has("memory"):
 		learn_memory(c.memory)
+	if c.has("stat"):
+		add_stat(c.stat)
 	return c
 
 
@@ -718,6 +855,8 @@ func learn_memory(id: String) -> void:
 	if memories.has(id) or MemoryDB.get_memory(id).is_empty():
 		return
 	memories[id] = GameTime.day
+	if id == "mine_map": # MQ33: the meeting at the đình
+		story.meeting_day = maxi(StoryDB.CLEAR_DAY, GameTime.day + StoryDB.CLEAR_WAIT)
 	GameState.notify("Ký ức gia đình %d/%d: %s." % [memories.size(), MemoryDB.count(), MemoryDB.get_memory(id).title])
 	Sfx.play("new_day")
 	_check_achievements()
@@ -964,6 +1103,12 @@ func stat_value(stat: String) -> int:
 		return friendship.keys().filter(func(v: String) -> bool: return hearts(v) >= h).size()
 	if stat == "bat_level":
 		return colony.level
+	if stat == "reef_level":
+		return story.reef
+	if stat == "tet_y2": # MQ19: Bé Na's lucky money and the mother's Tết call
+		return mini(stats.get("tet_lixi", 0), 1) + (1 if calls_heard.has("tet_2") else 0)
+	if stat.begins_with("caught_"):
+		return 1 if fish_log.has(stat.trim_prefix("caught_")) else 0
 	if stat.begins_with("project_"):
 		return 1 if projects.has(stat.trim_prefix("project_")) else 0
 	if stat.begins_with("memory_"):
@@ -1003,7 +1148,7 @@ func save_state() -> Dictionary:
 		"chest_days": chest_days.duplicate(), "rest_springs_used": rest_springs_used.duplicate(),
 		"chapter_open": chapter_open.duplicate(), "chapter_done": chapter_done.duplicate(),
 		"chapter_given": chapter_given.duplicate(), "task_rewarded": task_rewarded.duplicate(), "gift_week": gift_week.duplicate(true),
-		"heritage": heritage.duplicate(), "memories": memories.duplicate(), "calls_heard": calls_heard.duplicate(), "projects": projects.duplicate(), "project_kinds": project_kinds.duplicate(true), "colony": colony.duplicate(), "showcase": showcase.duplicate(), "playtime": playtime, "chapter_time": chapter_time.duplicate(), "buildings": buildings.duplicate(), "animals": animals.duplicate(), "award": award,
+		"heritage": heritage.duplicate(), "memories": memories.duplicate(), "calls_heard": calls_heard.duplicate(), "projects": projects.duplicate(), "project_kinds": project_kinds.duplicate(true), "colony": colony.duplicate(), "story": story.duplicate(true), "showcase": showcase.duplicate(), "playtime": playtime, "chapter_time": chapter_time.duplicate(), "buildings": buildings.duplicate(), "animals": animals.duplicate(), "award": award,
 		"award_year": award_year, "ending_day": ending_day,
 		"orders_done": orders_done.duplicate(), "market": market.duplicate(true), "net_perks": net_perks.duplicate()}
 
@@ -1045,6 +1190,7 @@ func load_state(s: Dictionary) -> void:
 	projects = s.get("projects", {}).duplicate()
 	project_kinds = s.get("project_kinds", {}).duplicate(true)
 	colony.merge(s.get("colony", {}), true)
+	story.merge(s.get("story", {}).duplicate(true), true)
 	if stats.has("bat_level"): # older saves counted the colony in stats
 		colony.level = maxi(colony.level, stats.bat_level)
 	showcase = s.get("showcase", {}).duplicate()

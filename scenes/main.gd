@@ -194,7 +194,7 @@ func play_new_year() -> bool:
 ## Plays `lines` ([villager id or "" for narration, text]) one after another.
 func play_scene(lines: Array) -> void:
 	for line: Array in lines:
-		hud.say(TownDB.VILLAGERS[line[0]].name if line[0] != "" else "", line[1])
+		hud.say(TownDB.VILLAGERS[line[0]].name if TownDB.VILLAGERS.has(line[0]) else line[0], line[1]) # or a name as is ("Mẹ")
 		await hud.dialogue_closed
 
 

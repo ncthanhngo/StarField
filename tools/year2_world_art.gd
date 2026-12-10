@@ -46,6 +46,7 @@ func make_all() -> void:
 	w._save(_pagoda(), "chua_nui.png")
 	w._save(_kiln(), "lo_gom.png")
 	w._save(_phi_lao(), "phi_lao.png")
+	w._save(_whale_calf(), "whale_calf.png")
 
 
 # --- fruit trees ---------------------------------------------------------------
@@ -357,6 +358,25 @@ func _kiln() -> Image:
 
 ## A young casuarina (phi lao) of the windbreak, 24x40: a slim trunk and layered, drooping
 ## sprays of needles, darker on the shaded right.
+## The stranded whale calf on Bãi Nam (story MQ28): a grey-blue body lying on the sand,
+## the pale belly, a flipper, the tail fluke raised, outlined.
+func _whale_calf() -> Image:
+	var img: Image = w._img(48, 24)
+	var body := P.SEA[1].lerp(Color("8a9aa8"), 0.45)
+	g._ellipse(img, 22, 14, 17, 7, P.OUTLINE)
+	g._ellipse(img, 22, 14, 16, 6, body)
+	g._ellipse(img, 22, 17, 13, 3, Color("d8dce0"))
+	g._ellipse(img, 18, 11, 10, 2, body.lightened(0.2))
+	for k in 7: # the tail, raised to the right
+		g._rect(img, 37 + k, 12 - k / 2, 2, 3, body)
+	g._ellipse(img, 44, 8, 3.5, 2.5, P.OUTLINE)
+	g._ellipse(img, 44, 8, 2.5, 1.5, body)
+	g._ellipse(img, 22, 19, 4, 1.5, body.darkened(0.25))
+	g._px(img, 9, 13, P.OUTLINE)
+	g._line(img, 6, 16, 11, 17, body.darkened(0.35))
+	return img
+
+
 func _phi_lao() -> Image:
 	var img: Image = w._img(24, 40)
 	g._rect(img, 11, 18, 2, 21, P.WOOD_DARK)

@@ -639,6 +639,19 @@ Số liệu nằm ở `scripts/data/item_db.gd`.
   - **Đàn dơi**: Hải khảo sát hang dơi Hạ 8. Sau đó lò rèn bán hộp dơi, Cô Mai bán cây ăn trái và hom thanh long. Treo hộp trong hang, có 3 cây ăn trái thì sau 7 ngày lên cấp 1. Mỗi cấp sau cần thêm 2 cây và lên vào sáng đầu mùa. Từ cấp 1 hang cho phân dơi mỗi sáng (bón: cây lớn ngay một/hai ngày). Thanh long ra quả từ cấp 2. Cấp 5 có khe xuống thẳng tầng 40.
   - **Mỏ**: từ tầng 41 cần đèn đất 2 (lò rèn bán khi có chợ cá).
   - **Truyện**: Lễ Cầu Ngư (Hạ 16, cúng một con cá ở đình); gác mái dột từ Thu 12 (thang Ông Lực gửi; tấm ảnh); chuyện Ông Lực (cầm tấm ảnh, 4 tim, sau 18:00); xương Cá Ông ở Lăng Ông (từ Đông 20, ngày khô, 10:00–16:00); tất niên Đông 28 (khi đi ngủ chọn nhà ăn cùng, +1 tim).
+- **Năm 2 (chương 5–8, MQ19–MQ33)**:
+  - **Tết**: lì xì Bé Na (50G) và nghe mẹ gọi chúc Tết.
+  - **Công trình 4: xưởng đóng ghe** (từ Xuân 10, Ông Lực 5 tim): 200 gỗ, 30 quặng đồng, 20 quặng sắt, 15.000G. Ba ngày sau, ra bến dự lễ hạ thủy và đặt tên ghe. Từ đó thuyền nhà mới chèo ra Hòn Nghê được; sau đảo có xác ghe cũ.
+  - **Hai người thợ mỏ** (từ Xuân 14, nói chuyện với Đạt): chọn ủng hộ Đạt, Ông Lực, hoặc mỏ nhỏ tự quản (Đạt 4 tim). Chọn gì thì máy bơm cũng được làm: mỏ mở tới tầng 120 (tầng 101–120 là Lò Ngập).
+  - **Công trình 5: rạn nhân tạo** (từ Hạ 1, Hải 4 tim, cần đã tìm xác ghe): 300 đá, 50 quặng sắt. Biển "Rạn nhân tạo" ở mép nước Bãi Nam: mỗi mùa thả 50 đá + 10 quặng sắt thì sáng đầu mùa sau rạn lên một cấp (tối đa 5); mỗi cấp làm cá quý ở Bãi Nam và biển Hòn Nghê dễ cắn hơn.
+  - **Mùa không cá** (Hạ 8–18): gõ cửa quán Tùng để góp nông sản vào bếp chung (10 món rẻ nhất mỗi lần). Góp từ 30 thì cả làng thêm thân.
+  - **Cá heo**: Lễ Cầu Ngư năm 2, có rạn, ra bến từ 17:00.
+  - **Bão** (Thu 1–3, mưa): từ Hạ 26 vào nhà để chằng mái (5 dây thừng, Cô Mai bán từ năm 2), bấm vào ghe để kéo lên bờ. Đêm Thu 3 từ 18:00, gõ cửa các tiệm để giúp 3 nhà (mỗi nhà thêm thân). Mái không chằng thì mất nửa cây ngoài ruộng; ghe để dưới nước thì nằm xưởng 3 ngày.
+  - **Công trình 6: cầu tàu** (từ Thu 5): 150 gỗ, 100 đá, sáu người từ 2 tim. Xong thì cá bán thêm 10%.
+  - **Cá voi con** (Thu 6, Bãi Nam): nói chuyện với 5 người để gọi họ tới, cầm bình tưới bấm vào cá voi 8 lần. Tới sau 14:00 thì làng đã tự cứu.
+  - **Mẹ về** (Trung Thu, vào làng từ 17:00, cần tấm ảnh và Ông Lực 6 tim; không đủ thì tối đó mẹ gọi). Từ hôm sau, vào hang dơi ban ngày (6:00–17:00) tìm hộp sắt: lá thư (ký ức 6).
+  - **Tầng 120**: có lá thư thì rương tầng 120 cất bản vẽ mỏ gốc; theo khe đá ra **Hang Ông** (sau đó vào từ đầu Đông Bãi Nam), có huyền thoại Cá Mặt Trăng (đêm Thu, Đông).
+  - **Minh oan**: đưa bản vẽ cho Bà Thào xem (ký ức 7). Ngày họp là Đông 20 (hoặc 3 ngày sau nếu muộn hơn), vào làng 9:00–13:00, Ông Lực 6 tim: cả làng thêm một tim.
 - **Bãi Nam** (lối Đông của bến ghe) và **cửa lạch** (lối Đông của Bãi Đá) mở từ Hạ 1: cá sóng bãi và cá nước lợ, có huyền thoại Cá Chình Bông (Hạ, ban đêm). Sổ nhiệm vụ ghi giờ chơi thật.
 - Chương 1 "Về Làng": thu hoạch, chào làng, mẻ cá đầu tiên, góp công trình chung, hang ma (đếm dơi), chữ B.T. (ký ức đầu tiên); mỗi việc có quà riêng.
 

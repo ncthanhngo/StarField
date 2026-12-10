@@ -24,6 +24,11 @@ func connect_landmarks() -> void:
 
 
 func ask_boat() -> void:
+	farm.story.boat_used(_row_out)
+
+
+## The boat once it is the player's own (Year2Story.boat_used).
+func _row_out() -> void:
 	farm.choice_requested.emit("Thuyền nhà", "Chèo ra Hòn Nghê câu cá biển? (%d thể lực)" % ROW_ENERGY,
 		[["go", "Chèo đi", ""], ["", "Thôi", ""]],
 		func(k: String) -> void:

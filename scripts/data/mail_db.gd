@@ -33,6 +33,9 @@ const LETTERS := {
 	"ladder": {"day": StoryDB.ATTIC_DAY, "from": "chu_tu",
 		"text": "Mưa đêm qua to. Gác nhà ông Bảy lâu không ai lên, thế nào cũng dột. Ông để cái thang ở hiên nhà cháu rồi, leo lên mà chữa, ngói ở góc gác. Lực.",
 		"items": {}},
+	"storm": {"day": 166, "from": "ong_ba", # StoryDB.STORM_DAYS[0] - 3, the storm of year 2
+		"text": "Đài báo bão về từ Thu 1 tới đêm Thu 3. Chằng mái nhà (5 dây thừng, tạp hóa Cô Mai có bán), kéo ghe lên bờ, thu hoạch được gì thì thu. Đêm Thu 3 nhà nào cần người thì chạy sang giúp. Bà Thào.",
+		"items": {}},
 	"cho_ca_soon": {"day": 20, "from": "ba_sau", # ProjectDB cho_ca gather_day
 		"text": "Cháu ơi, Hạ này làng tính họp lại chợ cá sáng. Rau củ mùa Xuân của cháu đừng bán hết, để dành mỗi thứ một ít (ba loại) góp ở đình nhé, hết mùa là không còn đâu.",
 		"items": {}},

@@ -2206,7 +2206,7 @@ func _test_deep_mine(main: Node, farm, gs, gt) -> void:
 	farm.go_to("cave")
 	farm.mine.lift.interact()
 	check(hud._modal == hud._lift and not hud._lift.buttons[35].disabled and hud._lift.buttons[45].disabled
-		and hud._lift.buttons.size() == 20, "the lift panel: 20 stops, those not reached yet are shut")
+		and hud._lift.buttons.size() == 24, "the lift panel: 24 stops, those not reached yet are shut")
 	var p: Vector2 = hud._lift.get_combined_minimum_size()
 	check(p.x <= 640 and p.y <= 360, "the lift panel fits the screen (%s)" % str(p))
 	hud._lift.chosen.emit(35)
@@ -2441,8 +2441,8 @@ func _test_mine_bosses(farm, gs) -> void:
 	check(mons.live.size() == n + 2 and boss.summoned, "below half health it calls two ghosts, once")
 	_make_room(gs, 3)
 	mons.hit_cells([Vector2i((boss.node.position / 16.0).floor())], 10000)
-	check(pr.boss_beaten(100) and gs.count_of("kiem_thach_sanh") == 1 and not farm.mine.ladder.visible,
-		"beaten: Thạch Sanh's sword; no floor below 100")
+	check(pr.boss_beaten(100) and gs.count_of("kiem_thach_sanh") == 1 and farm.mine.ladder.visible,
+		"beaten: Thạch Sanh's sword; the ladder down to the flooded galleries")
 	check(pr.unlocked.has("boss_100") and pr.unlocked.has("mine_100"), "the bottom-floor achievements")
 	check(MDB.BOSS_REWARDS.size() == 4 and mons.bolts.size() >= 0, "four bosses")
 	# Each quest sword beats the one before it; the last is Thạch Sanh's.
@@ -2738,7 +2738,7 @@ func _test_quality(gs) -> void:
 
 func _test_fish_kinds(farm) -> void:
 	print("[fish kinds]")
-	check(DB.FISH.size() == 57, "57 kinds of fish (%d)" % DB.FISH.size())
+	check(DB.FISH.size() == 58, "58 kinds of fish (%d)" % DB.FISH.size())
 	var sheet: Texture2D = load("res://assets/sprites/items.png")
 	var ok := true
 	for f: Dictionary in DB.FISH:
@@ -2746,7 +2746,7 @@ func _test_fish_kinds(farm) -> void:
 		ok = ok and it.get("type", "") == "fish" and (it.icon + 1) <= (sheet.get_width() / 16) * (sheet.get_height() / 16)
 	check(ok, "every fish is an item with an icon in the sheet")
 	var empty: Array[String] = []
-	for place in ["river", "pond", "falls", "islet", "sea", "bay", "surf", "estuary"]:
+	for place in ["river", "pond", "falls", "islet", "sea", "bay", "surf", "estuary", "whale_cave"]:
 		for season in ["spring", "summer", "fall", "winter"]:
 			for weather in ["sunny", "rain"]:
 				for hour in [6.5, 12.0, 20.0, 25.0]:

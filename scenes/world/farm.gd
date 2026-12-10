@@ -92,6 +92,7 @@ var barn: BarnInterior
 var barn_herd: BarnHerd
 var services: TownServices
 var scenery := FarmScenery.new(self)
+var story := Year2Story.new(self) # the main quests of year 2 where the player goes
 var mine: Mine
 var _mail_day := 0 # last day letters were delivered
 var _rested_day := 0 # last day the player rested under the banyan
@@ -550,6 +551,7 @@ func harvest(cell: Vector2i) -> void:
 ## resets for the new day. Empty soil that was left alone greens over and finally returns to
 ## grass; weeds spread over free grass.
 func advance_day() -> void:
+	story.night()
 	var reverted: Array[Vector2i] = []
 	var gusty := Progress.sand_wind_today()
 	for cell in plots:
@@ -729,6 +731,7 @@ func go_to(target: String) -> void:
 			_enter_bat_cave()
 		elif target == "mountain":
 			_enter_shrine()
+	story.entered(target)
 
 
 ## The first time in (story MQ05 "Hang ma"): Bé Na comes along, scared, and asks the player
@@ -748,6 +751,11 @@ func _enter_bat_cave() -> void:
 ## Leaves for `target` unless the way is not clear yet (WorldDB.ZONE_OPENS): then a word
 ## about it and a step back.
 func _travel_if_open(target: String) -> void:
+	if WorldDB.ZONE_NEEDS.has(target) and Progress.stat_value(WorldDB.ZONE_NEEDS[target][0]) == 0:
+		GameState.notify(WorldDB.ZONE_NEEDS[target][1])
+		Sfx.play("error")
+		player.global_position -= player.velocity.normalized() * 12.0 if player.velocity != Vector2.ZERO else Vector2.ZERO
+		return
 	if WorldDB.zone_open(target, GameTime.day):
 		travel_requested.emit(target)
 		return
@@ -879,8 +887,14 @@ func _open_shop(id: String) -> void:
 	shop_requested.emit(id)
 
 
-## Shop doors in town lead inside while the shop is open.
+## Shop doors in town lead inside while the shop is open (unless the story is at the door).
 func _enter_shop(id: String) -> void:
+	if story.knock(id):
+		return
+	enter_shop_now(id)
+
+
+func enter_shop_now(id: String) -> void:
 	if not ShopDB.is_open(id, GameTime.get_day_hour()):
 		GameState.notify("%s đã đóng cửa. Giờ mở cửa: %s." % [ShopDB.shop(id).name, ShopDB.hours_text(id)])
 		Sfx.play("error")
@@ -1091,6 +1105,7 @@ func _build_zones() -> void:
 	mountain.build(map, ground)
 	for id: String in WorldDB.LAYOUT_ZONES:
 		zones[id].build(map, ground)
+	story.build()
 
 
 ## What to tell the player about the spot in front of them (HUD prompt), or "".

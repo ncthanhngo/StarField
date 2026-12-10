@@ -9,7 +9,7 @@ signal chosen(floor_n: int)
 const COLS := 5
 const DIM := Color(1, 1, 1, 0.35)
 const BOSS_FRAME := Color("c83a2a")
-const REGION_COLORS := [Color("8a5a34"), Color("3f6fb0"), Color("b0402a"), Color("6a5a9a")]
+const REGION_COLORS := [Color("8a5a34"), Color("3f6fb0"), Color("b0402a"), Color("6a5a9a"), Color("3a7a8a")]
 
 var _title: Label
 var _grid: GridContainer

@@ -323,6 +323,8 @@ const ITEMS := {
 		"info": "Đèn đất đất đèn của thợ mỏ, sáng và bền. Có đèn này mới xuống được lò tối từ tầng 41."},
 	"bo_ban_ghe": {"name": "Bộ bàn ghế học trò", "type": TYPE_MATERIAL, "icon": 315, "sell": 0, "price": 300,
 		"info": "Khung sắt, mặt gỗ. Góp cho điểm trường ở đình."},
+	"day_thung": {"name": "Dây thừng", "type": TYPE_MATERIAL, "icon": 329, "price": 40, "sell": 10}, # MQ27: tie the roof down
+	"fish_mat_trang": {"name": "Cá Mặt Trăng", "type": TYPE_FISH, "icon": 330, "sell": 2500},
 	"hom_thanh_long": {"name": "Hom thanh long", "type": TYPE_SAPLING, "icon": 316, "price": 1500, "sell": 600, "tree": "thanh_long"},
 	"thanh_long": {"name": "Thanh long", "type": TYPE_CROP, "icon": 317, "sell": 110},
 	# Fish of Bãi Nam ("surf") and the river mouth ("estuary"), from Hạ 1 of year 1.
@@ -589,7 +591,7 @@ const FISH := [
 		"hours": [18, 26]},
 	{"id": "fish_bong_lau", "weight": 14, "difficulty": 0.7, "motion": "sinker", "size": [40, 110], "rarity": 1, "where": ["islet"]},
 	{"id": "fish_thu", "weight": 40, "difficulty": 0.45, "motion": "smooth", "size": [30, 70], "rarity": 0, "where": ["sea"]},
-	{"id": "fish_muc", "weight": 25, "difficulty": 0.6, "motion": "sinker", "size": [15, 40], "rarity": 1, "where": ["sea"]},
+	{"id": "fish_muc", "weight": 25, "difficulty": 0.6, "motion": "sinker", "size": [15, 40], "rarity": 1, "where": ["sea", "whale_cave"]},
 	{"id": "fish_mu", "weight": 8, "difficulty": 0.9, "motion": "dart", "size": [40, 120], "rarity": 2, "where": ["sea"]},
 	# River (farm streams and the big river): by season, rain and night.
 	{"id": "fish_lang", "weight": 12, "difficulty": 0.65, "motion": "sinker", "size": [40, 120], "rarity": 1, "where": ["river"], "seasons": ["spring", "fall"]},
@@ -621,8 +623,10 @@ const FISH := [
 	{"id": "fish_duoi", "weight": 12, "difficulty": 0.7, "motion": "sinker", "size": [40, 150], "rarity": 1, "where": ["sea"], "weather": "rain"},
 	{"id": "fish_hong", "weight": 14, "difficulty": 0.6, "motion": "smooth", "size": [25, 70], "rarity": 1, "where": ["sea"], "seasons": ["fall"]},
 	{"id": "fish_chim_den", "weight": 30, "difficulty": 0.5, "motion": "smooth", "size": [20, 50], "rarity": 0, "where": ["sea"], "seasons": ["winter"]},
-	{"id": "fish_nham", "weight": 12, "difficulty": 0.75, "motion": "dart", "size": [60, 160], "rarity": 1, "where": ["sea"], "hours": [18, 26]},
-	{"id": "fish_tom_hum", "weight": 4, "difficulty": 0.85, "motion": "sinker", "size": [20, 50], "rarity": 2, "where": ["sea"], "seasons": ["winter"], "hours": [18, 26]},
+	{"id": "fish_nham", "weight": 12, "difficulty": 0.75, "motion": "dart", "size": [60, 160], "rarity": 1, "where": ["sea", "whale_cave"], "hours": [18, 26]},
+	{"id": "fish_tom_hum", "weight": 4, "difficulty": 0.85, "motion": "sinker", "size": [20, 50], "rarity": 2, "where": ["sea", "whale_cave"], "seasons": ["winter"], "hours": [18, 26]},
+	# Hang Ông (story MQ32): the sea cave under the mine. Cá Mặt Trăng is its legend.
+	{"id": "fish_mat_trang", "weight": 2, "difficulty": 0.98, "motion": "smooth", "size": [80, 180], "rarity": 2, "where": ["whale_cave"], "seasons": ["fall", "winter"], "hours": [18, 26], "legend": true},
 	# The bay off the farm's shore (Đảo đá, the pier).
 	{"id": "fish_dia", "weight": 30, "difficulty": 0.4, "motion": "smooth", "size": [12, 30], "rarity": 0, "where": ["bay"], "seasons": ["spring"]},
 	{"id": "fish_doi", "weight": 30, "difficulty": 0.45, "motion": "dart", "size": [20, 50], "rarity": 0, "where": ["bay"], "seasons": ["summer"]},
@@ -643,7 +647,8 @@ const FISH := [
 ]
 ## "where": the waters a fish lives in: "river" (farm and ferry), "pond" (village pond),
 ## "falls" (the pool under the forest waterfall), "sea" (round Hòn Nghê, Bãi Đá), "islet" (round the islet; every river fish
-## lives there too), "surf" (Bãi Nam), "estuary" (the river mouth). Default: river and pond.
+## lives there too), "surf" (Bãi Nam), "estuary" (the river mouth), "whale_cave" (Hang Ông).
+## Default: river and pond.
 ## "legend": one of the six legendary fish (story 6.4).
 ## The sword by tier (GameState.tool_power("kiem")): name, icon, damage per hit on the
 ## mine's creatures.

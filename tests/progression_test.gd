@@ -127,27 +127,28 @@ func _run() -> void:
 	pr.festival_prizes["vu_lan:1"] = true
 	check(pr.stat_value("fest_vu_lan") == 1, "attending a festival counts for its task")
 
-	print("[giving at the đình]")
-	pr.chapter_open = {1: 1, 2: 29, 3: 57, 4: 85, 5: 113, 6: 141, 7: 169}
-	pr.chapter_done = {1: 1, 2: 30, 3: 60, 4: 90, 5: 120, 6: 150}
+	print("[giving by hand]")
+	pr.chapter_open = {1: 1, 2: 29, 3: 57, 4: 85}
+	pr.chapter_done = {1: 1, 2: 30, 3: 60}
+	gt.day = 90
+	check(pr.current_chapter() == 4 and pr.pending_gives().is_empty(), "chapter 4's iron is not asked for at the đình")
+	gs.add_item("iron_ore", 10)
+	check(pr.give_to("chu_tu").is_empty() and gs.count_of("iron_ore") == 10, "not enough: nothing is handed over")
+	gs.add_item("iron_ore", 5)
+	check(pr.give_to("ong_ba").is_empty(), "only to the one who asked")
+	var given: Array = pr.give_to("chu_tu")
+	check(given.size() == 1 and pr.chapter_given.has("give_iron") and gs.count_of("iron_ore") == 0, "fifteen ores to Ông Lực")
+	pr.chapter_open[7] = 169
+	pr.chapter_done.merge({4: 112, 5: 140, 6: 168})
 	gt.day = 170
-	check(pr.current_chapter() == 7 and pr.pending_gives().size() == 3, "chapter 7 asks for wood, stone and tinh kim")
-	gs.add_item("wood", 200)
-	gs.add_item("stone", 100)
-	var given: Array = pr.give_chapter_items()
-	check(given.size() == 1 and pr.chapter_given.has("give_wood") and gs.count_of("stone") >= 100,
-		"only what the bag holds enough of is handed over")
-	var said := [""]
-	farm.dialogue_requested.connect(func(_who: String, text: String) -> void: said[0] = text)
-	farm.services.give_chapter_items()
-	check(pr.pending_gives().size() == 2 and said[0].contains("Còn cần"), "at the đình: told what is still needed")
+	check(pr.current_chapter() == 7 and PDB.main_tasks(7).size() == 5, "chapter 7: the storm, the pier, the whale calf, mother, the iron box")
 
 	print("[save and old saves]")
 	var saved: Dictionary = pr.save_state()
 	pr.reset()
 	pr.load_state(saved)
-	check(pr.current_chapter() == 7 and pr.chapter_given.has("give_wood") and pr.chapter_done.size() == 6, "chapters are saved")
-	check(pr.task_rewarded.has("give_wood"), "task rewards given are saved")
+	check(pr.current_chapter() == 7 and pr.chapter_given.has("give_iron") and pr.chapter_done.size() == 6, "chapters are saved")
+	check(pr.task_rewarded.has("give_iron"), "task rewards given are saved")
 	var old: Dictionary = saved.duplicate(true)
 	for k in ["chapter_open", "chapter_done", "chapter_given", "gift_week"]:
 		old.erase(k)

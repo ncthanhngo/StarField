@@ -133,6 +133,8 @@ const ICONS := [
 	["fish", "d8c890", "f4ecd0", {"rx": 3.5, "ry": 1.6}], # fish_bong_cat
 	["fish", "6a7a70", "d8e0d8", {"rx": 6.2, "ry": 3.0, "marks": ["dorsal"]}], # fish_chem
 	["fish", "4a5a2a", "e8d870", {"shape": "eel", "len": 14}], # fish_chinh_bong
+	["rope", "c8a868", "8a6a44"], # day_thung
+	["fish", "c8ccd8", "f4f2e8", {"rx": 5.5, "ry": 5.0, "marks": ["dorsal"]}], # fish_mat_trang
 ]
 
 var g # the generator (tools/generate_art.gd)
@@ -268,6 +270,13 @@ func draw(c: Image, i: int) -> void:
 				var y := 3 + k * 3
 				g._line(c, 8, y, 4 - k / 2, y + 3, a)
 				g._line(c, 8, y, 12 + k / 2, y + 3, a.lightened(0.15))
+		"rope": # a coil of rope, its loose end hanging down
+			for r in [5.5, 4.0, 2.5]:
+				for k in 24:
+					var t := k * TAU / 24.0
+					g._px(c, roundi(8 + cos(t) * r), roundi(7 + sin(t) * r * 0.8), a if k % 3 else b)
+			g._line(c, 13, 8, 14, 14, a)
+			g._px(c, 14, 15, b)
 		"tea": # a sprig of downy tea leaves
 			g._line(c, 8, 14, 8, 3, P.WOOD_DARK)
 			for k in 4:

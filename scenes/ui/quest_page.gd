@@ -68,10 +68,25 @@ func _tracking() -> void:
 	_story.add_child(_label("Công trình của làng %d/%d · Đàn dơi cấp %d/%d" % [mini(Progress.projects.size(), ProjectDB.TOTAL),
 		ProjectDB.TOTAL, Progress.colony.level, ColonyDB.MAX_LEVEL], UiSkin.WOOD_DARK))
 	_story.add_child(_label("    " + ColonyDB.PERKS[Progress.colony.level], DIM))
-	if Progress.stat_value("luc_story") > 0:
-		_story.add_child(_label("Minh oan cho ông Bảy: tìm bằng chứng dưới mỏ.", UiSkin.WOOD_DARK))
+	if Progress.stat_value("grandfather_cleared") > 0:
+		_story.add_child(_label("Minh oan cho ông Bảy: xong. Cả làng đã thắp hương trên mộ ông.", UiSkin.WOOD_DARK))
+	elif Progress.stat_value("luc_story") > 0:
+		var clue := "tìm bằng chứng dưới mỏ"
+		if Progress.memories.has("notebook_2"):
+			clue = "lời ông tự ghi chưa đủ làm bằng chứng; cần giấy tờ có chữ ký"
+		if Progress.memories.has("letter"):
+			clue = "bản vẽ gốc ở chỗ sâu nhất (tầng 120)"
+		if Progress.stat_value("blueprint_found") > 0:
+			clue = "đưa bản vẽ cho Bà Thào"
+		_story.add_child(_label("Minh oan cho ông Bảy: " + clue + ".", UiSkin.WOOD_DARK))
 	if Progress.stat_value("ca_ong_seen") > 0:
-		_story.add_child(_label("Biển sống lại: rạn cá chết, Lăng Ông cũ, ???", UiSkin.WOOD_DARK))
+		_story.add_child(_label("Biển sống lại: rạn cấp %d/%d · %s cá heo · %s Con của Ông về biển" % [
+			Progress.story.reef, StoryDB.REEF_MAX, "●" if Progress.stat_value("dolphins_seen") > 0 else "○",
+			"●" if Progress.stat_value("whale_saved") > 0 else "○"], UiSkin.WOOD_DARK))
+		if Progress.projects.has("ran"):
+			var season := (GameTime.day - 1) / GameTime.DAYS_PER_SEASON
+			_story.add_child(_label("    Mùa này %s: 50 đá + 10 quặng sắt ở rạn Bãi Nam" % [
+				"đã thả" if Progress.story.reef_season == season else "chưa thả"], DIM))
 	_story.add_child(_label("Ký ức gia đình %d/%d" % [Progress.memories.size(), MemoryDB.count()], UiSkin.WOOD_DARK))
 	for m: Dictionary in MemoryDB.MEMORIES:
 		if Progress.memories.has(m.id):

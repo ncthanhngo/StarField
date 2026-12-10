@@ -11,7 +11,7 @@ extends PanelContainer
 
 const DIM := Color("8a7a66")
 const PLACES := {"river": "sông, suối", "pond": "ao làng", "falls": "thác Rừng Thông", "mountain": "suối Lăng Ông", "islet": "cồn giữa sông",
-	"sea": "biển Hòn Nghê, Bãi Đá", "bay": "vịnh trang trại", "surf": "Bãi Nam", "estuary": "cửa lạch"}
+	"sea": "biển Hòn Nghê, Bãi Đá", "bay": "vịnh trang trại", "surf": "Bãi Nam", "estuary": "cửa lạch", "whale_cave": "Hang Ông"}
 const LIST_HEIGHT := 190.0
 const SECTIONS := [["fish", "Cá"], ["forage", "Hái lượm"], ["minerals", "Khoáng & chiến lợi phẩm"], ["artifacts", "Cổ vật"]]
 const FORAGE_REGIONS := {"farm": "trang trại", "forest": "Rừng Thông", "shore": "bãi cát, bến ghe"}

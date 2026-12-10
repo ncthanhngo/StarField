@@ -13,7 +13,7 @@ const SEEDS := ["turnip_seed", "potato_seed", "strawberry_seed", "tomato_seed", 
 const SHOPS := {
 	"seeds": {"name": "Quầy hạt giống", "stock": SEEDS},
 	"general": {"name": "Tạp hóa Cô Mai", "hours": [9, 17], "stock": ["backpack"] + SEEDS + ["phi_lao_seed", "bread", "ginger_tea", "com_nam"]
-		+ OrchardDB.SAPLINGS + ["hom_thanh_long"]},
+		+ OrchardDB.SAPLINGS + ["hom_thanh_long", "day_thung"]},
 	"blacksmith": {"name": "Lò rèn Ông Lực", "hours": [9, 16],
 		"stock": ["upgrade_axe", "upgrade_axe_iron", "upgrade_axe_gold", "upgrade_pickaxe", "upgrade_pickaxe_iron",
 			"upgrade_pickaxe_gold", "upgrade_hoe", "upgrade_hoe_iron", "upgrade_hoe_gold", "upgrade_can",
@@ -127,6 +127,8 @@ static func stock_for(id: String, season: String) -> Array:
 			return GameTime.day >= ProjectDB.project("phi_lao").open_day and not Progress.projects.has("phi_lao")
 		if item == "moi_ra_khoi":
 			return GameTime.day >= TownDB.festival_day("ra_khoi")
+		if item == "day_thung": # year 2: for the storm (MQ27)
+			return GameTime.day >= StoryDB.TET_DAY
 		if item == "go_lim":
 			return Progress.chapter_done.has(4)
 		if item == "hop_doi": # after Hải's survey (story MQ09), one is enough

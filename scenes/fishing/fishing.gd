@@ -199,7 +199,8 @@ func _on_landed() -> void:
 	state = State.WAITING
 	_timer = rng.randf_range(WAIT_RANGE.x, WAIT_RANGE.y)
 	_rod_id = GameState.selected_id() if ItemDB.is_rod(GameState.selected_id()) else "fishing_rod"
-	_fish = ItemDB.roll_fish(rng, _reach + Progress.rare_fish_bonus(), water_place(), GameTime.season(),
+	var reef: float = StoryDB.REEF_REACH * Progress.story.reef if water_place() in ["surf", "sea"] else 0.0
+	_fish = ItemDB.roll_fish(rng, _reach + Progress.rare_fish_bonus() + reef, water_place(), GameTime.season(),
 		GameTime.weather, GameTime.get_day_hour(), ItemDB.RODS[_rod_id].max_difficulty)
 	_ripple_timer = 0.4
 	Sfx.play("splash")
@@ -212,7 +213,7 @@ func _on_landed() -> void:
 func water_place() -> String:
 	if farm.zone == "farm":
 		return "river" if farm.map.creek_cells.has(_target_cell) else "bay"
-	return {"town": "pond", "forest": "falls", "islet": "islet", "sea_isle": "sea", "mountain": "mountain", "bai_da": "sea", "bai_nam": "surf", "cua_lach": "estuary"}.get(farm.zone, "river")
+	return {"town": "pond", "forest": "falls", "islet": "islet", "sea_isle": "sea", "mountain": "mountain", "bai_da": "sea", "bai_nam": "surf", "cua_lach": "estuary", "hang_ong": "whale_cave"}.get(farm.zone, "river")
 
 
 func _start_bite() -> void:

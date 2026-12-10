@@ -130,7 +130,7 @@ func descend() -> void:
 	if level() >= MineDB.FLOORS:
 		return
 	if not MineDB.can_reach(level() + 1):
-		GameState.notify("Lò phía dưới tối om, khí lạnh bốc lên. Cần đèn đất cấp 2 của Ông Lực (bán khi chợ cá họp lại).")
+		GameState.notify(MineDB.reach_block(level() + 1))
 		Sfx.play("error")
 		return
 	Sfx.play("door")
@@ -192,6 +192,8 @@ func open_chest() -> void:
 		Progress.found_keepsake(keepsake)
 		_chest_open_fx()
 		GameState.notify("Dưới đáy rương có %s. Ai trong làng biết nó của ai?" % ItemDB.get_item_name(keepsake))
+		if keepsake == "ban_ve_mo":
+			_farm.story.plan_found()
 		return
 	if not gifts.is_empty() and not Progress.mine_chests.has(n):
 		if GameState.slots.count(null) < gifts.size():

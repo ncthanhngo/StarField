@@ -105,9 +105,12 @@ const ZONE_ORIGINS := {
 	"bat_cave": Vector2(2600, 2000),
 	"bai_nam": Vector2(3200, 2000),
 	"cua_lach": Vector2(4300, 2000),
+	"hang_ong": Vector2(5200, 2000),
 }
 ## Outdoor zones built from their layout pictures (LayoutZone, assets/maps/<id>_kind.png).
-const LAYOUT_ZONES: Array[String] = ["bai_da", "bai_nam", "cua_lach"]
+const LAYOUT_ZONES: Array[String] = ["bai_da", "bai_nam", "cua_lach", "hang_ong"]
+## Zones behind a story moment: zone -> [Progress stat that must be above zero, why not yet].
+const ZONE_NEEDS := {"hang_ong": ["blueprint_found", "Vách đá dựng đứng, sóng vỗ vào khe tối. Chưa có lối nào vào được."]}
 ## Zones the village opens later (story: Bãi Nam and the river mouth from Hạ 1 of year 1):
 ## zone -> first absolute day the way there is clear.
 const ZONE_OPENS := {"bai_nam": 29, "cua_lach": 29}
@@ -117,7 +120,7 @@ const ZONE_NAMES := {
 	"shop_general": "Tạp hóa Cô Mai", "shop_blacksmith": "Lò rèn Ông Lực", "shop_carpenter": "Xưởng mộc nhà Đạt",
 	"shop_ranch": "Trại gà Bà Thào", "shop_diner": "Quán Tùng", "barn": "Chuồng lớn",
 	"cellar": "Hầm nhà", "mountain": "Lăng Ông", "bai_da": "Bãi Đá Phía Bắc", "bat_cave": "Hang dơi",
-	"bai_nam": "Bãi Nam", "cua_lach": "Cửa lạch",
+	"bai_nam": "Bãi Nam", "cua_lach": "Cửa lạch", "hang_ong": "Hang Ông",
 }
 
 
