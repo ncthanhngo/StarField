@@ -93,6 +93,7 @@ var barn_herd: BarnHerd
 var services: TownServices
 var scenery := FarmScenery.new(self)
 var story := Year2Story.new(self) # the main quests of year 2 where the player goes
+var story3 := Year3Story.new(self) # ... of year 3 and after
 var mine: Mine
 var _mail_day := 0 # last day letters were delivered
 var _rested_day := 0 # last day the player rested under the banyan
@@ -732,6 +733,7 @@ func go_to(target: String) -> void:
 		elif target == "mountain":
 			_enter_shrine()
 	story.entered(target)
+	story3.entered(target)
 
 
 ## The first time in (story MQ05 "Hang ma"): Bé Na comes along, scared, and asks the player

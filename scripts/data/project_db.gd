@@ -10,6 +10,7 @@ extends RefCounted
 ## optional "kinds": [{"id", "text", "count", "of"}]: so many different things of a sort, given
 ## one of each at the đình as they come (Progress.project_kinds) from "gather_day" on.
 ## "of": "crop:<season>" produce of a crop of that season, "fish", "mineral" (ItemDB.MINERALS ores and gems),
+## "gem" (GEMS), "rare_fish" (the rarest fish, rarity 2: the legends and their like),
 ## optional "after": [Progress stat, why] that must be above zero first, optional "helpers":
 ## [count, hearts]: so many villagers at least at that many hearts come to lend a hand.}
 const PROJECTS := {
@@ -42,6 +43,12 @@ const PROJECTS := {
 		"npc": "ong_ba", "hearts": 3, "helpers": [6, 2],
 		"info": "Bão đánh sập cầu tàu cũ. Bà Thào cần 150 gỗ, 100 đá và sáu người trong làng (từ 2 tim) tới góp công.",
 		"done": "Cầu tàu mới ở bến; ghe khách ghé làng, hòm bán trả thêm 10% cho hải sản."},
+	"lang_ong": {"name": "Trùng tu Lăng Ông", "open_day": 229, "items": {"go_lim": 50}, "gold": 20000,
+		"npc": "su_tinh", "hearts": 4,
+		"kinds": [{"id": "gems", "text": "loại đá quý từ mỏ", "count": 4, "of": "gem"},
+			{"id": "rare", "text": "loài cá hiếm (huyền thoại hoặc cá quý nhất)", "count": 3, "of": "rare_fish"}],
+		"info": "Ông Từ Kha muốn trùng tu Lăng Ông trước Lễ Cầu Ngư: 50 gỗ lim, bốn loại đá quý, ba loài cá hiếm và 20.000G.",
+		"done": "Lăng Ông trùng tu xong: một trong ba điều kiện để Ông về."},
 }
 ## The village's seven works over the three years (story 6.1, TR4 "Bảy công trình").
 const TOTAL := 7
@@ -88,6 +95,10 @@ static func takes(of: String, item: String) -> bool:
 		return ItemDB.get_type(item) == ItemDB.TYPE_FISH
 	if of == "mineral":
 		return item in MINERALS
+	if of == "gem":
+		return item in GEMS
+	if of == "rare_fish":
+		return ItemDB.get_fish(item).get("rarity", 0) >= 2
 	if of.begins_with("crop:"):
 		var season := of.trim_prefix("crop:")
 		for c: String in ItemDB.CROPS:
@@ -99,6 +110,7 @@ static func takes(of: String, item: String) -> bool:
 ## Ores and gems of the collection page, not the creatures' loot.
 const MINERALS: Array[String] = ["copper_ore", "coal", "quartz", "iron_ore", "amethyst", "gold_ore", "tinh_kim_ore",
 	"hoang_ngoc", "ngoc_thach", "lam_ngoc", "luc_bao", "hong_ngoc", "kim_cuong"]
+const GEMS: Array[String] = ["hoang_ngoc", "ngoc_thach", "lam_ngoc", "luc_bao", "hong_ngoc", "kim_cuong"]
 
 
 ## The first day kinds can be given for `id` (its gather_day, else its open_day).

@@ -230,7 +230,12 @@ func _ask_sleep() -> void:
 ## The last night of year 1 (story MQ18): before sleep, the year-end dinner at a household
 ## the player picks (the six they are closest to): a heart with them, and Bà Thào's words.
 func _tat_nien() -> void:
-	if GameTime.day != StoryDB.TAT_NIEN_DAY or Progress.stat_value("tat_nien") > 0 or Visit.is_guest():
+	if Visit.is_guest():
+		return
+	if GameTime.day == StoryDB.TAT_NIEN_3_DAY and Progress.stat_value("tat_nien_3") == 0:
+		await _finale()
+		return
+	if GameTime.day != StoryDB.TAT_NIEN_DAY or Progress.stat_value("tat_nien") > 0:
 		return
 	var people := Progress.friends_here()
 	people.sort_custom(func(a: String, b: String) -> bool: return Progress.friendship.get(a, 0) > Progress.friendship.get(b, 0))
@@ -243,6 +248,25 @@ func _tat_nien() -> void:
 	Progress.add_friendship(who, StoryDB.TAT_NIEN_POINTS)
 	Progress.add_stat("tat_nien")
 	await play_scene([["", "Bạn sang ăn tất niên ở nhà %s." % TownDB.VILLAGERS[who].name]] + StoryDB.TAT_NIEN)
+
+
+## The last night of year 3 (story MQ41): the dinner (at home when mother has moved back, else
+## at the household the player is closest to), the fireworks, the close of the story by the
+## council's ending (held now if it was missed), the credits. Play goes on into the epilogue.
+func _finale() -> void:
+	if Progress.story.ending == "":
+		Progress.hold_council()
+	var lines: Array = []
+	if Progress.stat_value("mother_moves_back") > 0:
+		lines.append(["", "Tất niên năm nay ăn ở nhà mình. Mẹ nấu, căn nhà cũ của ông Bảy sáng đèn."])
+	else:
+		var people := Progress.friends_here()
+		people.sort_custom(func(a: String, b: String) -> bool: return Progress.friendship.get(a, 0) > Progress.friendship.get(b, 0))
+		var host: String = people[0] if not people.is_empty() else "ong_ba"
+		Progress.add_friendship(host, StoryDB.TAT_NIEN_POINTS)
+		lines.append(["", "Bạn sang ăn tất niên ở nhà %s, như ba năm trước." % TownDB.VILLAGERS[host].name])
+	Progress.add_stat("tat_nien_3")
+	await play_scene(lines + StoryDB.FINALE[Progress.story.ending] + StoryDB.FINALE_CREDITS)
 
 
 ## Ends the day: fade out, grow crops, pay for the shipping bin, start the next day.

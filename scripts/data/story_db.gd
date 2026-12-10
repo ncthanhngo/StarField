@@ -204,3 +204,140 @@ const CLEAR := [
 	["", "Không ai nói gì. Rồi từng người đứng dậy. Cả làng lên đồi, thắp hương trước mộ ông Bảy."],
 	["ong_ba", "Mũ thợ mỏ của ông, bà để ở tủ trưng bày điểm trường. Cho lũ nhỏ biết."],
 ]
+
+
+# --- year 3 (story act 3, chapters 9-12, MQ34-MQ41) and after -------------------------
+
+## MQ35 "Lời đề xuất của Biển Vàng": the proposal comes on PROPOSAL_DAY (letter); from then
+## until the meeting the player hears VIEWS (talking to each of them); the meeting at the đình
+## is on MEETING_DAY, MEETING_HOURS. Missed, the village picks A and Bà Thào tells of it.
+## Choice B needs Đạt at COOP_HEARTS and the "mỏ nhỏ tự quản" side taken in year 2.
+const PROPOSAL_DAY := 239 # Xuân 15, year 3
+const MEETING_DAY := 244 # Xuân 20
+const MEETING_HOURS := [9, 13]
+const COOP_HEARTS := 6
+const VIEWS := {
+	"anh_bay": "Biển Vàng trả lương cao, thanh niên khỏi phải đi Bình Dương. Nhưng mỏ mà làm ẩu thì em không ký đâu.",
+	"hai": "Hút cát titan là Bãi Nam mất. Rạn mình thả hai năm nay cũng mất theo. Anh chị nghĩ kỹ giùm em.",
+	"chu_tu": "Ông Quyền là con một thợ mỏ bị thương trong vụ sập năm đó. Ông ấy không xấu. Nhưng đào kiểu công ty thì ông sợ.",
+}
+const VIEWS_NEEDED := 3
+const MEETING := [
+	["", "Đình làng đông như ngày hội. Ông Quyền, giám đốc Biển Vàng, đứng cạnh tấm bản đồ khu mỏ."],
+	["Ông Quyền", "Tôi cũng là con thợ mỏ. Cha tôi bị thương trong vụ sập năm ấy. Tôi muốn mỏ này nuôi được người, không giết người nữa."],
+	["Ông Quyền", "Mở lại mỏ, hút cát titan ở Bãi Nam: tám mươi người có việc, làng có đường nhựa."],
+	["ong_ba", "Làng nghe rồi. Giờ làng muốn nghe cháu nói."],
+]
+const CHOICES := [["A", "Từ chối: giữ mỏ và Bãi Nam như cũ", ""],
+	["B", "Hợp tác có điều kiện: hợp tác xã giữ mỏ, không hút cát", "Đạt %d tim và đã chọn mỏ nhỏ tự quản" % COOP_HEARTS],
+	["C", "Đồng ý toàn bộ", ""]]
+const CHOICE_AFTER := {
+	"A": [["Ông Quyền", "Tôi hiểu. Làng có lý của làng."], ["", "Ông Quyền cúi chào cả đình rồi ra về, không ai nặng lời."]],
+	"B": [["Ông Quyền", "Mỏ di sản... không hút cát. Được. Tôi ở lại làm với làng."],
+		["anh_bay", "Em làm kỹ sư an toàn! Dẫn khách xuống mỏ kể chuyện ông Bảy luôn!"]],
+	"C": [["Ông Quyền", "Cảm ơn làng. Tôi giữ lời: tuyển người làng trước."],
+		["hai", "..."], ["", "Hải bỏ ra ngoài trước khi họp xong. Làng nhận một khoản tiền lớn."]],
+}
+const CHOICE_POINTS := {"A": 7, "B": 10, "C": 4}
+const CHOICE_C_GOLD := 30000
+const CHOICE_C_HAI := -500 # two hearts with Hải
+const MEETING_MISSED := "Bà Thào kể lại: hôm họp không thấy cháu, làng biểu quyết từ chối Biển Vàng. Ông Quyền ra về trong tôn trọng."
+
+## MQ36 "San hô non": with the reef at CORAL_REEF from CORAL_DAY, Hải takes the player diving.
+const CORAL_DAY := 252 # Xuân 28, year 3
+const CORAL_REEF := 3
+const CORAL := [["hai", "Đeo kính vô, hít sâu, theo em!"],
+	["", "Dưới làn nước xanh, trên những khối đá và mạn ghe cũ, từng cụm san hô non nhú lên như những ngón tay hồng."],
+	["", "Một đàn cá con lượn qua mặt bạn. Hải giơ ngón cái, cười trong làn bọt nước."],
+	["hai", "Ba năm. Em tưởng phải mười năm."]]
+
+## MQ37 "Chuẩn bị Lễ Cầu Ngư": from PREP_DAY, the offering at the đình: OFFER_CROPS produce of
+## gold quality (q 2 or better) and a fish of the rarer kinds (rarity 1 or 2).
+const PREP_DAY := 253 # Hạ 1, year 3
+const OFFER_CROPS := 5
+
+## MQ38 "Ông Về": at Lễ Cầu Ngư from year 3, with the offering made and the sea alive again
+## (reef at CORAL_REEF, Lăng Ông restored, the calf saved), the fish offered at the đình brings
+## the whales. Without it: "Năm sau." (every year after, until it happens).
+const ONG_VE := [
+	["", "Lễ vừa dâng xong thì ngoài bến có tiếng hô. Cả làng ùa ra cầu tàu."],
+	["", "Ngoài khơi, một cột nước phun lên trời. Rồi hai: một lớn, một nhỏ."],
+	["su_tinh", "Ông về... Ông về rồi!"],
+	["", "Cá voi mẹ bơi chậm dọc bờ, con nhỏ bám sát bên cạnh. Con nhỏ nhô đầu lên, như chào."],
+	["chi_thoa", "Để em vẽ. Em phải vẽ cảnh này."],
+	["su_tinh", "Mười lăm năm. Biển sống lại rồi, cháu à."],
+]
+const ONG_VE_LATER := "Ông Từ Kha nhìn ra biển rất lâu: \"Năm sau. Biển chưa đủ sống, Ông chưa về.\""
+
+## MQ39 "Nén hương cho ông": Trung Thu of year 3, coming into the village from MOM_HOUR. With
+## Ông Lực at STAY_HEARTS, mother stays (Progress stat "mother_moves_back").
+const MOM_Y3_DAY := 295 # Thu 15, year 3
+const STAY_HEARTS := 10
+const MOM_Y3 := [
+	["", "Mẹ về, lần này không xách túi vải mà kéo một chiếc vali."],
+	["", "Hai mẹ con lên mộ ông Bảy. Mẹ thắp ba nén hương, đặt chiếc mũ thợ mỏ cạnh bia."],
+	["", "Rồi lên Lăng Ông. Bức tranh của Khuê treo ở gian giữa: hai con cá voi giữa sóng."],
+	["", "Tối Trung Thu, mẹ ngồi cùng mâm với gia đình Ông Lực."],
+]
+const MOM_STAYS := [["Mẹ", "Chắc mẹ về đây ở hẳn. Căn nhà cũ của ông, mẹ dọn lại được."]]
+const MOM_GOES := [["Mẹ", "Mẹ còn công việc ngoài kia. Nhưng năm nào mẹ cũng về."]]
+
+## MQ40 "Hội đồng làng": COUNCIL_DAY at the đình, COUNCIL_HOURS. The villagers at SPEAK_HEARTS
+## say a word each (COUNCIL_WORDS), Bà Thào reads the three years, the Điểm Làng (village score)
+## picks the ending. A "gieo_hat" ending meets again every Đông 20 after.
+const COUNCIL_DAY := 328 # Đông 20, year 3
+const COUNCIL_HOURS := [9, 13]
+const SPEAK_HEARTS := 6
+const COUNCIL_WORDS := {
+	"ong_ba": "Bà làm trưởng thôn ba mươi năm, chưa thấy ai lì như cháu.",
+	"ba_sau": "Chợ cá họp lại được là nhờ cháu đó.",
+	"chu_tu": "Nó trả lại tên cho ông Bảy. Vậy là đủ.",
+	"co_lan": "Mùa không cá, bếp nhà tôi không tắt lửa ngày nào.",
+	"anh_bay": "Anh chị dạy em đào tới đâu chống tới đó.",
+	"be_na": "Anh chị trồng cây phi lao với em! Cây Cát giờ cao hơn em rồi!",
+	"ong_nam": "Ghe của nó chạy êm nhất bến.",
+	"co_hanh": "Tủ trưng bày của trường giờ đầy ắp, lũ nhỏ mê lắm.",
+	"thay_luc": "Mùa bão năm đó, nhà nào cũng có người tới giúp.",
+	"chi_thoa": "Ba năm em quay phim làng. Người xuất hiện nhiều nhất là anh chị.",
+	"su_tinh": "Ông về là nhờ có người làm, như ông nói.",
+	"hai": "Rạn sống rồi. Em ở lại làng luôn.",
+}
+## Điểm Làng (story 8.1): [part, points]. Each work 5 (7 of them), Ông Về 15, each of the 12
+## villagers at SPEAK_HEARTS 2, the year-end vote (ears of 4) up to 9, the Biển Vàng choice,
+## each family memory 1.
+const SCORE_WORK := 5
+const SCORE_ONG_VE := 15
+const SCORE_FRIEND := 2
+const SCORE_FAIR := 9
+const SCORE_MEMORY := 1
+## Endings by score: [least score, id, name, what Bà Thào announces].
+const ENDINGS := [
+	[75, "ben_re", "Bén rễ", "Đất nhà ông Bảy giao lại cho cháu, vĩnh viễn. Làng bầu cháu làm chủ nhiệm hợp tác xã nông ngư."],
+	[45, "dam_choi", "Đâm chồi", "Đất nhà ông Bảy giao lại cho cháu, vĩnh viễn. Cháu vào ban quản trị hợp tác xã."],
+	[0, "gieo_hat", "Gieo hạt", "Làng gia hạn khoán đất thêm ba năm. Biển không vội. Cháu cũng đừng vội."],
+]
+const COUNCIL_OPEN := [["", "Sân đình chật người. Bà Thào đặt lên bàn một xấp giấy dày: báo cáo ba năm."]]
+const COUNCIL_CLOSE := [["", "Cả đình đứng dậy vỗ tay. Ngoài kia biển vẫn vỗ vào gành như ba năm trước."]]
+
+## MQ41 "Tất niên năm thứ ba": the last night of year 3 (TAT_NIEN_3_DAY), the dinner (at home
+## when mother has moved back), the fireworks over the landing, and the story's close by ending.
+const TAT_NIEN_3_DAY := 336
+const FINALE := {
+	"ben_re": [["", "Pháo hoa nổ trên bến. Mẹ đứng cạnh bạn, tay cầm chén trà nóng."],
+		["", "Hoàng hôn hôm sau, đàn dơi bay ra khỏi hang, ngoài khơi có một cột nước phun lên."],
+		["", "Bạn đã bén rễ ở Làng Gành."]],
+	"dam_choi": [["", "Pháo hoa nổ trên bến. Điện thoại rung: mẹ gọi, hứa năm sau sẽ về hẳn."],
+		["", "Cây phi lao năm nào giờ đã cao quá đầu người. Làng Gành đang đâm chồi."]],
+	"gieo_hat": [["", "Pháo hoa nổ trên bến. Bà Thào vỗ vai bạn: \"Ba năm nữa. Làng chờ.\""],
+		["", "Hạt đã gieo. Mùa còn dài."]],
+}
+const FINALE_CREDITS := [["chi_thoa", "Ba năm, em quay được bốn trăm cuốn phim về làng. Anh chị coi thử nè."],
+	["", "Từng tấm ảnh hiện lên: bãi cát trống, hàng phi lao non, chợ cá, ghe hạ thủy, đêm bão, cá voi con, mẹ ở ngã ba, ngày Ông về."],
+	["", "Làng Gành. Hết mạch chính. Mùa vẫn tiếp tục."]]
+
+## After the story (story 6, from year 4): EP04 "Ông già đứng mũi ghe": with every fish caught,
+## a foggy morning at the landing (from FOG_HOURS).
+const FOG_HOURS := [6, 9]
+const OLD_MAN := [["", "Sáng sương mù dày đặc. Một chiếc ghe gỗ cũ lặng lẽ cập bến, mũi ghe khắc hai chữ B.T."],
+	["", "Một ông già đứng ở mũi ghe, tay cầm chiếc mũ thợ mỏ. Ông gật đầu với bạn."],
+	["", "Sương tan. Bến trống. Chỉ còn tiếng sóng."]]

@@ -38,6 +38,8 @@ func dinh() -> void:
 		options.append(["works", "Công trình chung", ""])
 	if TownDB.festival(GameTime.day).get("game", "") == "offer" and Progress.stat_value("cau_ngu_offered") < GameTime.year():
 		options.append(["offer", "Dâng cá cúng Ông", ""])
+	if farm.story3.offering_open():
+		options.append(["prep", "Góp lễ vật Cầu Ngư", ""])
 	if Progress.heritage_open():
 		options.append(["heritage", "Nhà truyền thống", ""])
 	if VillageNet.ready_to_use():
@@ -60,7 +62,9 @@ func dinh() -> void:
 			elif k == "works":
 				works()
 			elif k == "offer":
-				offer_fish())
+				offer_fish()
+			elif k == "prep":
+				farm.story3.give_offering())
 
 
 ## "Công trình chung" (ProjectDB): each open shared work, what it still needs; giving hands
@@ -116,7 +120,7 @@ func offer_fish() -> void:
 	Progress.add_friendship("su_tinh", 250)
 	Progress.check_achievements()
 	Sfx.play("splash")
-	farm.scene_requested.emit([["", "Bạn đặt %s lên mâm cúng trước sân đình." % ItemDB.get_item_name(fish).to_lower()]] + StoryDB.CAU_NGU)
+	farm.scene_requested.emit(farm.story3.after_offering(["", "Bạn đặt %s lên mâm cúng trước sân đình." % ItemDB.get_item_name(fish).to_lower()]))
 
 
 ## "Mạng lưới Về Làng" (NetworkDB): the group's weekly quest and shared projects, giving from the

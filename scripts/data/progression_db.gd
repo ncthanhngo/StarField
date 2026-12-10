@@ -1,10 +1,10 @@
 class_name ProgressionDB
 extends RefCounted
-## The story told over the first two years: eight chapters, one per season. Chapter N opens
+## The story told over the first three years: twelve chapters, one per season. Chapter N opens
 ## on the first morning of season N (counted from Xuân of year 1) once chapter N - 1 is done,
 ## with a letter (Bà Thào, trưởng thôn, writes most of them); it is done when all its tasks are met. State lives in Progress
 ## (chapter_open, chapter_done, chapter_given). Nothing here locks daily play: only the next
-## chapter waits for its season, so the last one cannot end before winter of year 2.
+## chapter waits for its season, so the last one cannot end before winter of year 3.
 ##
 ## Task: {"id", "text", and either "stat" + "goal" (Progress.stat_value) or "give": [item, count]
 ## (handed over at the đình, or to villager "to" when talking to them), "reward": its own gift,
@@ -14,7 +14,7 @@ extends RefCounted
 ## runs alongside (story: "không chặn mạch chính"): rewarded when met, but the chapter can end
 ## without it and it stays on the quest page until done.
 
-const FINALE_DAY := 224 # Đông 28, year 2: the last day of the eighth season
+const FINALE_DAY := 336 # Đông 28, year 3: the last day of the twelfth season (StoryDB.TAT_NIEN_3_DAY)
 
 const CHAPTERS := [
 	{"name": "Về Làng", "from": "ong_ba",
@@ -89,6 +89,32 @@ const CHAPTERS := [
 			{"id": "moon_fish", "side": true, "text": "Câu Cá Mặt Trăng ở Hang Ông (đêm Thu, Đông)", "stat": "caught_fish_mat_trang", "goal": 1, "reward": {"gold": 2000}},
 			{"id": "boss_100", "side": true, "text": "Hạ Hồ Tinh Chín Đuôi ở tầng 100", "stat": "kills_ho_tinh", "goal": 1, "reward": {"gold": 2000}}],
 		"reward": {"gold": 10000, "banh_chung": 5}},
+	{"name": "Lời đề xuất", "from": "su_tinh",
+		"letter": "Cháu à, ông già rồi, muốn thấy Lăng Ông sửa lại trước khi đi. Gỗ lim trên Hòn Nghê, đá quý dưới mỏ, cá hiếm ngoài biển: lăng của Ông thì phải có đủ của rừng, của đất, của biển. Còn nữa: nghe nói công ty Biển Vàng sắp gửi đề xuất cho làng.",
+		"tasks": [
+			{"id": "lang_ong", "mq": "MQ34", "text": "Lăng Ông: góp ở đình 50 gỗ lim, 4 loại đá quý, 3 loài cá hiếm, 20.000G (Ông Từ Kha 4 tim)", "stat": "project_lang_ong", "goal": 1, "on": [8, 5], "reward": {"gold": 2000}},
+			{"id": "bien_vang", "mq": "MQ35", "text": "Lời đề xuất của Biển Vàng: từ Xuân 15 nghe Đạt, Hải, Ông Lực; họp ở đình Xuân 20 (9:00–13:00)", "stat": "bien_vang", "goal": 1, "on": [8, 20], "reward": {"gold": 1000}},
+			{"id": "coral", "mq": "MQ36", "text": "San hô non: từ Xuân 28, rạn cấp 3, nói chuyện với Hải để lặn xem rạn", "stat": "coral_seen", "goal": 1, "on": [8, 28], "reward": {"gold": 1000}},
+			{"id": "reef_5", "side": true, "text": "Rạn Bãi Nam lên cấp 5", "stat": "reef_level", "goal": 5, "reward": {"gold": 3000}}],
+		"reward": {"gold": 10000, "ruou_nep": 5}},
+	{"name": "Ông về", "from": "su_tinh",
+		"letter": "Hạ này là Lễ Cầu Ngư thứ mười lăm từ ngày Ông không về. Cháu lo giùm ông mâm lễ: năm thứ nông sản tốt nhất, một con cá quý. Rạn sống, lăng sửa, con của Ông về biển rồi. Năm nay ông có linh cảm.",
+		"tasks": [
+			{"id": "offering", "mq": "MQ37", "text": "Chuẩn bị Lễ Cầu Ngư: từ Hạ 1 góp ở đình 5 nông sản chất lượng vàng và 1 con cá quý", "stat": "offering_ready", "goal": 1, "on": [9, 1], "reward": {"gold": 1000}},
+			{"id": "ong_ve", "mq": "MQ38", "text": "Ông Về: Lễ Cầu Ngư (Hạ 16), dâng cá ở đình (cần rạn cấp 3, Lăng Ông, cá voi con đã về biển)", "stat": "ong_ve", "goal": 1, "on": [9, 16], "reward": {"gold": 5000}}],
+		"reward": {"gold": 10000, "banh_chung": 5}},
+	{"name": "Nén hương cho ông", "from": "ong_ba",
+		"letter": "Cháu ơi, mẹ cháu gọi cho bà. Trung Thu này mẹ về, lần này ở lâu. Cháu dọn nhà cửa cho tươm tất, rủ mẹ lên thắp hương cho ông Bảy.",
+		"tasks": [
+			{"id": "mom_y3", "mq": "MQ39", "text": "Nén hương cho ông: Trung Thu (Thu 15), vào làng từ 17:00 đón mẹ", "stat": "mom_y3", "goal": 1, "on": [10, 15], "reward": {"banh_trung_thu": 3}},
+			{"id": "fish_all", "side": true, "text": "Câu đủ mọi loài cá trong Bộ sưu tập", "stat": "fish_kinds", "goal": 58, "reward": {"gold": 5000}}],
+		"reward": {"gold": 10000, "moc_nhi": 10}},
+	{"name": "Bén rễ", "from": "ong_ba",
+		"letter": "Cháu à, ba năm khoán đất sắp hết. Đông 20 làng họp ở đình, bàn chuyện đất nhà ông Bảy, chuyện của cháu. Cháu cứ làm những gì cháu muốn làm cho tới hôm đó. Bà Thào.",
+		"tasks": [
+			{"id": "council", "mq": "MQ40", "text": "Hội đồng làng: Đông 20, vào đình 9:00–13:00", "stat": "council", "goal": 1, "on": [11, 20], "reward": {"gold": 5000}},
+			{"id": "tat_nien_3", "mq": "MQ41", "text": "Tất niên năm thứ ba: tối Đông 28, đi ngủ là tới bữa", "stat": "tat_nien_3", "goal": 1, "on": [11, 28], "reward": {"gold": 5000}}],
+		"reward": {"gold": 20000, "banh_chung": 10}},
 ]
 
 ## Goals open whatever the chapter: what to do while the next chapter waits for its season.
@@ -124,7 +150,8 @@ const AWARD_LINES := [["", "Sân đình chật kín người. Bà Thào đứng 
 	["ong_ba", "Nông trại trên đồi được: %s!"], ["", "Cả làng vỗ tay. Giấy khen sẽ được treo trong nhà bạn."]]
 const AWARD_MORE := ["ong_ba", "Năm sau cố thêm, làng chờ bông lúa thứ tư của cháu đấy."]
 
-## The story's ending: the first morning of year 3 (Tết), the village comes to the farm.
+## Tết of year 3, two years on: the village comes to the farm (Progress.finish_story). The main
+## story goes on to the council and the last year-end dinner of year 3 (StoryDB, MQ40-MQ41).
 const ENDING_DAY := 2 * 4 * 28 + 1
 const ENDING_LINES := [["", "Sáng mùng Một Tết. Ngoài ngõ có tiếng pháo, tiếng cười."],
 	["ong_ba", "Cháu ơi, cả làng tới xông đất đây!"],

@@ -96,6 +96,7 @@ const ACHIEVEMENTS := [
 	{"id": "soulmates", "name": "Tri âm", "info": "Đạt 10 tim với 5 người.", "stat": "friends_10", "goal": 5},
 	{"id": "all_fish", "name": "Đủ mặt sông nước", "info": "Câu được đủ 58 loài cá.", "stat": "fish_kinds", "goal": 58},
 	{"id": "two_years", "name": "Hai năm ở Làng Gành", "info": "Đón Tết năm thứ ba cùng cả Làng Gành.", "stat": "ending", "goal": 1},
+	{"id": "finale", "name": "Bén rễ", "info": "Đi hết mạch chính: tất niên năm thứ ba ở Làng Gành.", "stat": "tat_nien_3", "goal": 1},
 	{"id": "model_farm", "name": "Nông hộ tiêu biểu", "info": "Được bằng khen bốn bông lúa.", "stat": "award", "goal": 4},
 	{"id": "newcomers", "name": "Người mới, bạn mới", "info": "Đạt 6 tim với cả ba người mới tới làng.", "stat": "newcomer_friends", "goal": 3},
 	{"id": "mountain_offerings", "name": "Lộc Lăng Ông", "info": "Dâng lễ ở Lăng Ông 10 lần.", "stat": "offerings", "goal": 10},

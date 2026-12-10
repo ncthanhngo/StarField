@@ -652,6 +652,15 @@ Số liệu nằm ở `scripts/data/item_db.gd`.
   - **Mẹ về** (Trung Thu, vào làng từ 17:00, cần tấm ảnh và Ông Lực 6 tim; không đủ thì tối đó mẹ gọi). Từ hôm sau, vào hang dơi ban ngày (6:00–17:00) tìm hộp sắt: lá thư (ký ức 6).
   - **Tầng 120**: có lá thư thì rương tầng 120 cất bản vẽ mỏ gốc; theo khe đá ra **Hang Ông** (sau đó vào từ đầu Đông Bãi Nam), có huyền thoại Cá Mặt Trăng (đêm Thu, Đông).
   - **Minh oan**: đưa bản vẽ cho Bà Thào xem (ký ức 7). Ngày họp là Đông 20 (hoặc 3 ngày sau nếu muộn hơn), vào làng 9:00–13:00, Ông Lực 6 tim: cả làng thêm một tim.
+- **Năm 3 (chương 9–12, MQ34–MQ41) và kết thúc**:
+  - **Công trình 7: Lăng Ông** (từ Xuân 5, Ông Từ Kha 4 tim): 50 gỗ lim, 4 loại đá quý, 3 loài cá hiếm nhất (huyền thoại và cá cùng độ hiếm), 20.000G.
+  - **Đề xuất Biển Vàng**: từ Xuân 15 nói chuyện với Đạt, Hải, Ông Lực để nghe ý kiến; Xuân 20 vào đình 9:00–13:00 họp và chọn: A từ chối (7 điểm), B hợp tác có điều kiện (cần Đạt 6 tim và đã chọn mỏ nhỏ tự quản năm 2; 10 điểm), C đồng ý toàn bộ (30.000G, Hải mất 2 tim; 4 điểm). Không đi họp thì làng chọn A.
+  - **San hô non**: từ Xuân 28, rạn cấp 3, nói chuyện với Hải.
+  - **Lễ Cầu Ngư năm 3**: từ Hạ 1 góp ở đình 5 nông sản chất lượng vàng và 1 con cá quý. Hạ 16 dâng cá: có rạn cấp 3, Lăng Ông và cá voi con đã về biển thì **Ông về**; thiếu thì "năm sau" (mỗi năm thử lại).
+  - **Mẹ về lần hai** (Trung Thu năm 3, vào làng từ 17:00): Ông Lực 10 tim thì mẹ ở lại.
+  - **Hội đồng làng** (Đông 20 năm 3, đình 9:00–13:00; lỡ thì Bà Thào gửi kết quả hôm sau): Điểm Làng gồm 5 điểm mỗi công trình (7), Ông về 15, 2 điểm mỗi người trong 12 người chính từ 6 tim, bình bầu nông hộ tới 9, đề xuất Biển Vàng, 1 điểm mỗi ký ức. Từ 75: **Bén rễ**; 45–74: **Đâm chồi**; dưới 45: **Gieo hạt** (họp lại mỗi Đông 20 sau).
+  - **Tất niên năm 3** (đi ngủ tối Đông 28): ăn ở nhà mình nếu mẹ đã về ở, không thì ở nhà người thân nhất; cảnh kết theo mức và credits. Game vẫn tiếp tục.
+  - **Hậu truyện**: câu đủ mọi loài cá rồi ra bến lúc 6:00–9:00 một sáng sau đó.
 - **Bãi Nam** (lối Đông của bến ghe) và **cửa lạch** (lối Đông của Bãi Đá) mở từ Hạ 1: cá sóng bãi và cá nước lợ, có huyền thoại Cá Chình Bông (Hạ, ban đêm). Sổ nhiệm vụ ghi giờ chơi thật.
 - Chương 1 "Về Làng": thu hoạch, chào làng, mẻ cá đầu tiên, góp công trình chung, hang ma (đếm dơi), chữ B.T. (ký ức đầu tiên); mỗi việc có quà riêng.
 

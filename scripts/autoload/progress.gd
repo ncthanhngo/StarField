@@ -39,8 +39,9 @@ var colony: Dictionary = {"level": 0, "box": 0, "up": 0, "guano": 0}
 ## Year 2 of the story (StoryDB, act 2): the boat's name and the day it is laid up until after
 ## the storm, the reef's level and the season index of the last drop, produce given to the shared
 ## kitchen, the storm (houses helped, roof tied, boat pulled up), the whale calf (villagers
-## called, waterings), the miners' choice, the day of the meeting at the đình.
-var story: Dictionary = {"boat_name": "", "boat_repair": 0, "reef": 0, "reef_season": -1, "kitchen": 0, "storm_helped": [], "roof_tied": false, "boat_pulled": false, "whale_called": [], "whale_wet": 0, "mine_choice": "", "meeting_day": 0}
+## called, waterings), the miners' choice, the day of the meeting at the đình; year 3: the
+## views heard on Biển Vàng and the choice made, the ending the council gave and its year.
+var story: Dictionary = {"boat_name": "", "boat_repair": 0, "reef": 0, "reef_season": -1, "kitchen": 0, "storm_helped": [], "roof_tied": false, "boat_pulled": false, "whale_called": [], "whale_wet": 0, "mine_choice": "", "meeting_day": 0, "views": [], "bien_vang": "", "ending": "", "council_year": 0}
 ## Real seconds played on this save (story 11.7: compare with the pacing table), and the
 ## playtime when each chapter ended (chapter -> seconds).
 var playtime := 0.0
@@ -113,7 +114,7 @@ func reset() -> void:
 	projects.clear()
 	project_kinds.clear()
 	colony = {"level": 0, "box": 0, "up": 0, "guano": 0}
-	story = {"boat_name": "", "boat_repair": 0, "reef": 0, "reef_season": -1, "kitchen": 0, "storm_helped": [], "roof_tied": false, "boat_pulled": false, "whale_called": [], "whale_wet": 0, "mine_choice": "", "meeting_day": 0}
+	story = {"boat_name": "", "boat_repair": 0, "reef": 0, "reef_season": -1, "kitchen": 0, "storm_helped": [], "roof_tied": false, "boat_pulled": false, "whale_called": [], "whale_wet": 0, "mine_choice": "", "meeting_day": 0, "views": [], "bien_vang": "", "ending": "", "council_year": 0}
 	showcase.clear()
 	playtime = 0.0
 	chapter_time.clear()
@@ -421,6 +422,12 @@ func _story_morning(day: int) -> void:
 			story.boat_repair = day + StoryDB.BOAT_REPAIR
 			GameState.notify("Sóng đẩy ghe lên bãi. Ông Lực sửa giúp, %d ngày nữa xong." % StoryDB.BOAT_REPAIR)
 		GameState.notify(StoryDB.STORM_MORNING)
+	if day == StoryDB.COUNCIL_DAY + 1 and story.ending == "":
+		var e := hold_council() # MQ40 missed: Bà Thào writes the result
+		GameState.notify("Bà Thào gửi kết quả hội đồng làng: %s. %s" % [e[2], e[3]])
+	if day > StoryDB.MEETING_DAY and story.bien_vang == "" and day < StoryDB.MEETING_DAY + GameTime.DAYS_PER_SEASON:
+		choose_bien_vang("A") # MQ35 missed: the village says no
+		GameState.notify(StoryDB.MEETING_MISSED)
 	if day > StoryDB.WHALE_DAY and stats.get("whale_saved", 0) == 0:
 		add_stat("whale_saved")
 		GameState.notify("Hôm qua dân làng đã đưa cá voi con về biển. Ông Từ Kha nói: \"Con của Ông đã về.\"")
@@ -456,6 +463,112 @@ func call_for_whale(villager: String) -> bool:
 ## The day of the meeting at the đình (MQ33), once the plan has been shown to Bà Thào.
 func meeting_day() -> int:
 	return story.meeting_day
+
+
+# --- year 3 of the story (StoryDB) ---------------------------------------------------
+
+## A view on Biển Vàng heard from `villager` between the proposal and the meeting (MQ35).
+## Returns whether it was new.
+func hear_view(villager: String) -> bool:
+	if not StoryDB.VIEWS.has(villager) or villager in story.views or story.bien_vang != "" \
+			or GameTime.day < StoryDB.PROPOSAL_DAY or GameTime.day > StoryDB.MEETING_DAY:
+		return false
+	story.views.append(villager)
+	return true
+
+
+## Choice B (MQ35) is open: Đạt at COOP_HEARTS and "mỏ nhỏ tự quản" picked in year 2.
+func coop_open() -> bool:
+	return hearts("anh_bay") >= StoryDB.COOP_HEARTS and stats.get("option_coop_mine", 0) > 0
+
+
+func choose_bien_vang(k: String) -> void:
+	story.bien_vang = k
+	add_stat("bien_vang")
+	if k == "C":
+		GameState.add_gold(StoryDB.CHOICE_C_GOLD)
+		add_friendship("hai", StoryDB.CHOICE_C_HAI)
+
+
+## MQ37: the offering for Lễ Cầu Ngư at the đình: OFFER_CROPS produce of gold quality and one
+## of the rarer fish. Returns "" or what is missing.
+func give_offering() -> String:
+	var crops: Array[Dictionary] = []
+	var fish := ""
+	for s: Variant in GameState.slots:
+		if s == null:
+			continue
+		if ItemDB.get_type(s.id) == ItemDB.TYPE_CROP and s.get("q", 0) >= 2:
+			crops.append(s)
+		elif fish == "" and ItemDB.get_fish(s.id).get("rarity", 0) >= 1:
+			fish = s.id
+	var count := 0
+	for s: Dictionary in crops:
+		count += s.count
+	if count < StoryDB.OFFER_CROPS:
+		return "Cần %d nông sản chất lượng vàng (có %d)." % [StoryDB.OFFER_CROPS, count]
+	if fish == "":
+		return "Cần một con cá quý (không phải cá thường)."
+	var left := StoryDB.OFFER_CROPS
+	for s: Dictionary in crops:
+		var n: int = mini(left, s.count)
+		GameState.remove_item(s.id, n, s.get("q", 0))
+		left -= n
+		if left == 0:
+			break
+	GameState.remove_item(fish, 1)
+	add_stat("offering_ready")
+	return ""
+
+
+## MQ38: the sea is alive again: reef, Lăng Ông, the calf, the offering.
+func ong_ve_ready() -> bool:
+	return story.reef >= StoryDB.CORAL_REEF and projects.has("lang_ong") and stats.get("whale_saved", 0) > 0 \
+		and stats.get("offering_ready", 0) > 0
+
+
+## Điểm Làng (story 8.1): [[part, points], ..., ["Tổng", total]].
+func village_score() -> Array:
+	var friends := StoryDB.COUNCIL_WORDS.keys().filter(func(v: String) -> bool: return hearts(v) >= StoryDB.SPEAK_HEARTS).size()
+	var out := [["Công trình chung (%d/%d)" % [mini(projects.size(), ProjectDB.TOTAL), ProjectDB.TOTAL],
+			StoryDB.SCORE_WORK * mini(projects.size(), ProjectDB.TOTAL)],
+		["Ông về", StoryDB.SCORE_ONG_VE if stats.get("ong_ve", 0) > 0 else 0],
+		["Bà con từ %d tim (%d)" % [StoryDB.SPEAK_HEARTS, friends], StoryDB.SCORE_FRIEND * friends],
+		["Bình bầu nông hộ", roundi(StoryDB.SCORE_FAIR * award / 4.0)],
+		["Đề xuất Biển Vàng", StoryDB.CHOICE_POINTS.get(story.bien_vang, StoryDB.CHOICE_POINTS.A)],
+		["Ký ức gia đình", StoryDB.SCORE_MEMORY * memories.size()]]
+	var total := 0
+	for p: Array in out:
+		total += p[1]
+	out.append(["Tổng", total])
+	return out
+
+
+## The ending a Điểm Làng gives: [least score, id, name, announcement] (StoryDB.ENDINGS).
+static func ending_for(score: int) -> Array:
+	for e: Array in StoryDB.ENDINGS:
+		if score >= e[0]:
+			return e
+	return StoryDB.ENDINGS[-1]
+
+
+## The council meets today (MQ40): Đông 20 of year 3, and every later Đông 20 while the
+## ending is "gieo_hat" (the extra meeting).
+func council_due() -> bool:
+	var year_day := (GameTime.day - 1) % (GameTime.DAYS_PER_SEASON * GameTime.SEASONS.size()) + 1
+	var council_year_day := (StoryDB.COUNCIL_DAY - 1) % (GameTime.DAYS_PER_SEASON * GameTime.SEASONS.size()) + 1
+	if GameTime.day < StoryDB.COUNCIL_DAY or year_day != council_year_day or story.council_year == GameTime.year():
+		return false
+	return story.ending == "" or story.ending == "gieo_hat"
+
+
+## Holds the council: the ending by Điểm Làng. Returns it (StoryDB.ENDINGS row).
+func hold_council() -> Array:
+	var e := ending_for(village_score()[-1][1])
+	story.ending = e[1]
+	story.council_year = GameTime.year()
+	add_stat("council")
+	return e
 
 
 # --- the bat colony (ColonyDB) ------------------------------------------------------
@@ -1105,6 +1218,8 @@ func stat_value(stat: String) -> int:
 		return colony.level
 	if stat == "reef_level":
 		return story.reef
+	if stat == "village_score":
+		return village_score()[-1][1]
 	if stat == "tet_y2": # MQ19: Bé Na's lucky money and the mother's Tết call
 		return mini(stats.get("tet_lixi", 0), 1) + (1 if calls_heard.has("tet_2") else 0)
 	if stat.begins_with("caught_"):

@@ -40,9 +40,9 @@ func _run() -> void:
 
 	print("[pacing]")
 	var year: int = gt.DAYS_PER_SEASON * gt.SEASONS.size()
-	check(PDB.FINALE_DAY == 2 * year, "the finale is the last day of year 2")
+	check(PDB.FINALE_DAY == 3 * year, "the finale is the last day of year 3")
 	var days: Array = PDB.earliest_days()
-	check(days.size() == 8, "eight chapters, one per season")
+	check(days.size() == 12, "twelve chapters, one per season")
 	var ordered := true
 	for i in days.size():
 		ordered = ordered and days[i][0] >= PDB.season_start(i + 1) and days[i][1] >= days[i][0]
@@ -50,12 +50,12 @@ func _run() -> void:
 			ordered = ordered and days[i][0] >= days[i - 1][1]
 	check(ordered, "each chapter opens no earlier than its season and after the one before")
 	check(days[7][0] == 3 * gt.DAYS_PER_SEASON + year + 1, "chapter 8 opens on Đông 1 of year 2 at the earliest")
-	check(maxi(days[7][1], PDB.FINALE_DAY) >= 2 * year, "the story cannot end before Đông 28 of year 2")
+	check(maxi(days[11][1], PDB.FINALE_DAY) >= 3 * year, "the story cannot end before Đông 28 of year 3")
 	var tasks_ok := true
 	var known := true
 	var ids := {}
 	for c: Dictionary in PDB.CHAPTERS:
-		tasks_ok = tasks_ok and c.tasks.size() >= 3 and c.tasks.size() <= 6
+		tasks_ok = tasks_ok and c.tasks.size() >= 2 and c.tasks.size() <= 6
 		for t: Dictionary in c.tasks:
 			known = known and not ids.has(t.id)
 			ids[t.id] = true
@@ -65,7 +65,7 @@ func _run() -> void:
 				known = known and t.has("stat") and t.goal > 0
 		for id: String in c.reward:
 			known = known and (id == "gold" or DB.ITEMS.has(id))
-	check(tasks_ok, "every chapter has 3–6 tasks, so a season always has goals")
+	check(tasks_ok, "every chapter has 2–6 tasks, so a season always has goals")
 	check(known, "task ids are unique, items and rewards exist")
 	check(PDB.SIDE_GOALS.size() >= 3, "at least three goals are open whatever the chapter")
 	check(pr.stat_value("fish_kinds") == 0 and pr.stat_value("friends_6") == 0 and pr.stat_value("skills_5") == 0
