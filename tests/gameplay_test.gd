@@ -199,12 +199,16 @@ func _run() -> void:
 	var mg = fishing.minigame
 	mg.set_process(false)
 	var fish_id: String = mg.fish.id
+	var xp_before: int = root.get_node("Progress").xp.get("fishing", 0)
 	for i in 600:
 		if not mg.active: break
 		mg.fish_y = mg.catch_y + mg.catch_h * 0.5
 		mg.step(1.0 / 60.0, false)
 	check(gs.count_of(fish_id) == 1 and not gs.fishing, "catching fish adds %s" % fish_id)
 	check(mg.perfect, "fish kept inside the bar is a perfect catch")
+	var plain_xp: int = fishing.catch_xp(mg.fish.difficulty, false)
+	check(root.get_node("Progress").xp.get("fishing", 0) - xp_before == roundi(plain_xp * fishing.PERFECT_XP),
+		"a perfect catch earns 2.4x the fishing XP")
 	check(is_equal_approx(mg.catch_h, (42.0 + 2.4 * root.get_node("Progress").level("fishing")) * DB.RODS.fishing_rod.bar),
 		"catch bar height follows the Fishing level")
 	var popup = main.get_node("HUD")._catch_popup

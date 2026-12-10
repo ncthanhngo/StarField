@@ -17,6 +17,8 @@ const WIND_UP := 0.3 # s to bring the rod back over the shoulder once the button
 const FLICK_TIME := 0.22 # s for the rod to whip forward on release
 const SETTLE_TIME := 0.4 # s for the rod to come back up to the waiting pose after the flick
 const BITE_WINDOW := 1.0
+## A perfect catch (the fish never left the bar) earns this many times the usual XP.
+const PERFECT_XP := 2.4
 const WAIT_RANGE := Vector2(1.5, 5.0)
 const ALERT_REGION := Rect2(32, 128, 16, 16) # "!" bubble in objects.png
 
@@ -238,7 +240,7 @@ func _on_minigame_finished(success: bool, perfect := false) -> void:
 			GameState.notify("Túi đầy! %s đã nhảy về sông." % ItemDB.get_item_name(id))
 		else:
 			GameState.notify("Bắt được %s! Giá bán: %d Gold" % [ItemDB.quality_name(id, q), ItemDB.sell_price(id, q)]
-				+ (" · Kéo hoàn hảo!" if perfect else ""))
+				+ (" · Kéo hoàn hảo! Kinh nghiệm x2,4" if perfect else ""))
 			farm.fx.splash(_bobber, 14)
 			farm.fx.fly_item(ItemDB.get_icon(id), _bobber, player)
 			Progress.note_fish(id, size_cm, q)
@@ -246,12 +248,18 @@ func _on_minigame_finished(success: bool, perfect := false) -> void:
 			Progress.add_stat("fish")
 			if id == "fish_golden":
 				Progress.add_stat("golden_fish")
-			Progress.add_xp("fishing", 10 + roundi(_fish.difficulty * 40.0))
+			Progress.add_xp("fishing", catch_xp(_fish.difficulty, perfect))
 		Sfx.play("catch")
 	else:
 		GameState.notify("Cá đã thoát mất!")
 		Sfx.play("escape")
 	_reset()
+
+
+## Fishing XP for a catch of `difficulty`: x PERFECT_XP when it was perfect.
+static func catch_xp(difficulty: float, perfect: bool) -> int:
+	var base := 10 + roundi(difficulty * 40.0)
+	return roundi(base * PERFECT_XP) if perfect else base
 
 
 func _finish(message: String) -> void:
