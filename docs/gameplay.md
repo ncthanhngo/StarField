@@ -220,7 +220,7 @@ Không có ruộng đất sẵn. Mọi ô cỏ trống đều cuốc được, �
 | Dọn cỏ dại | Cuốc hoặc rìu vào ô có cỏ dại (liềm: xem bên dưới). Mỗi bụi cho 1 xơ cỏ | 5 |
 | Cuốc | Ô cỏ trống đã dọn cỏ | 10 |
 | Gieo hạt | Ô đã cuốc còn trống, trừ 1 hạt | 0 |
-| Tưới | Ô đã cuốc; đất chuyển màu sẫm. Mỗi lần tưới tốn 1 nước trong bình (đầy 40) | 10 |
+| Tưới | Ô đã cuốc; đất chuyển màu sẫm. Mỗi lần tưới tốn 1 nước trong bình (đầy 40); ô đã ướt vẫn tưới lại được (vẫn tốn nước và thể lực) | 10 |
 | Múc nước | Cầm bình tưới, quay mặt vào sông hoặc suối (không phải cầu): bình đầy lại. Thanh xanh dưới ô bình tưới trên hotbar cho biết còn bao nhiêu nước | 0 |
 | Thu hoạch | Cây chín | 0 |
 
