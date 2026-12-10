@@ -1,19 +1,21 @@
 class_name FerryArea
-extends Zone
-## Bến đò, the old ferry landing south of the village: a lane down from the đình, a sandy
-## bank along a wide river, a plank pier with the ferry boat moored beside it, and a
-## thatched tea hut. Fishing works from the bank and the pier (its water joins map.river /
+extends LayoutZone
+## Bến đò, the old ferry landing south of the village, laid out like the farm
+## (assets/maps/ferry_kind.png + ferry_height.png, ground art ferry_terrain.png): the lane
+## comes over a wooded rise and down stone stairs, a road runs along the bank above the sand,
+## a creek off the rise passes under the road's plank bridge into the wide river, a plank
+## pier with the ferry boat moored beside it, a thatched tea hut by its vegetable garden. Fishing works from the bank and the pier (its water joins map.river /
 ## fishable); shells and clams wash up on the sand each morning (Forage.shore_cells).
 ## The ferryman rows over to the islet (IsletArea) by day for a fare, the way back included.
 
 signal beach_reached # walked off the east end of the sand: on to Bãi Nam
 
-const SIZE := Vector2i(40, 24)
+const SIZE := Vector2i(40, 24) # = the layout pictures' size
 const BOAT_TEX: Texture2D = preload("res://assets/sprites/ferry_boat.png")
 const HUT_TEX: Texture2D = preload("res://assets/sprites/tea_hut.png")
 const SIGN_TEX: Texture2D = preload("res://assets/sprites/signpost.png")
 const LANE_COL := 20 # the lane from the village runs in columns 19 and 20
-const SAND := Rect2i(2, 12, 36, 4)
+const SAND := Rect2i(2, 12, 38, 4) # the road (2 rows) and the sand below it
 const WATER_ROW := 16
 const PIER := Rect2i(19, 16, 2, 4)
 const HUT_CELL := Vector2i(9, 11) # bottom-centre of the hut
@@ -42,27 +44,24 @@ var _rng := RandomNumberGenerator.new()
 
 func _init() -> void:
 	super("ferry")
-	outdoor = true
-	bounds = Rect2(position, Vector2(SIZE * TILE))
+	garden_rows = [6, 7] # the garden by the tea hut
 	entry_spot = position + Vector2(LANE_COL * TILE, 28)
 	_rng.seed = 8383
 
 
 func build(map: MapBuilder, ground: TileMapLayer) -> void:
+	super(map, ground) # ground, art, river and creek, bridges, rock face, ledges, woods, edges
 	var origin := Vector2i(position / TILE)
-	var paths: Dictionary = {}
-	for r in [Rect2i(LANE_COL - 1, 0, 2, SAND.position.y), SAND, Rect2i(SAND.end.x, SAND.position.y, SIZE.x - SAND.end.x, SAND.size.y)]:
-		for y in range(r.position.y, r.end.y):
-			for x in range(r.position.x, r.end.x):
-				paths[origin + Vector2i(x, y)] = true
+	for y in SIZE.y:
+		for x in SIZE.x:
+			if layout.kind(Vector2i(x, y)) != FarmLayout.GRASS:
 				_taken[Vector2i(x, y)] = true
-	paint_ground(map, ground, SIZE, paths)
-	_make_river(map, origin)
 	var mill_yard := Rect2i(MILL_CELL.x - 3, MILL_CELL.y - 3, 7, 4)
-	for x in range(SAND.position.x, SAND.end.x):
-		for y in range(SAND.position.y + 1, SAND.end.y):
-			if absi(x - LANE_COL) > 2 and not mill_yard.has_point(Vector2i(x, y)):
-				shore_cells.append(origin + Vector2i(x, y))
+	for y in SIZE.y:
+		for x in SIZE.x:
+			var c := Vector2i(x, y)
+			if layout.kind(c) == FarmLayout.SAND and absi(x - LANE_COL) > 2 and not mill_yard.has_point(c):
+				shore_cells.append(origin + c)
 	# the boat beside the pier, the tea hut on the bank, a signpost by the lane
 	var hull := Sprite2D.new()
 	hull.texture = BOAT_TEX
@@ -94,15 +93,14 @@ func build(map: MapBuilder, ground: TileMapLayer) -> void:
 	mill.needs_interact = true
 	map.glows.append([_world(MILL_CELL) + Vector2(8, -20), 34.0])
 	_mark(mill_yard)
-	map.add_prop("Signpost", SIGN_TEX, _world(Vector2i(LANE_COL + 1, 2)) + Vector2(8, 15), Rect2(-3, -4, 6, 4), Rect2(), 8.0)
-	_mark(Rect2i(LANE_COL + 1, 2, 1, 1))
+	map.add_prop("Signpost", SIGN_TEX, _world(Vector2i(LANE_COL + 1, 5)) + Vector2(8, 15), Rect2(-3, -4, 6, 4), Rect2(), 8.0)
+	_mark(Rect2i(LANE_COL + 1, 5, 1, 1))
 	_plant_trees(map)
 	for i in 60:
 		var c := Vector2i(_rng.randi_range(1, SIZE.x - 2), _rng.randi_range(1, SAND.position.y - 1))
 		if not _taken.has(c):
 			map._ground_decal(DecorCatalog.pick(DecorCatalog.FLOWERS if i % 3 == 0 else DecorCatalog.TUFTS, _rng),
 				_world(c) + Vector2(8, 14))
-	add_edges(SIZE)
 	add_exit(Rect2((LANE_COL - 1) * TILE, 0, 32, 8))
 	exit_hint = [position + Vector2(LANE_COL * TILE, 16), "Lối về → Làng Gành (đi tiếp về phía Bắc)"]
 
@@ -135,36 +133,6 @@ func pay_fare() -> bool:
 		Sfx.play("error")
 		return false
 	return true
-
-
-## Wide river across the bottom (beyond the zone's sides too), pier planks into it.
-func _make_river(map: MapBuilder, origin: Vector2i) -> void:
-	var water: Dictionary = {}
-	for y in range(WATER_ROW, SIZE.y + 2):
-		for x in range(-2, SIZE.x + 2):
-			water[origin + Vector2i(x, y)] = true
-	var body := StaticBody2D.new()
-	body.name = "River"
-	add_child(body)
-	for c: Vector2i in water:
-		var local := c - origin
-		map.river[c] = true
-		if PIER.has_point(local):
-			map.bridge_cells[c] = true
-			map._bridge.set_cell(c, MapBuilder.SRC_CAMPING, MapBuilder.T_BRIDGE[local.x - PIER.position.x])
-			continue
-		var t := map._autotile(c, water)
-		map._water.set_cell(c, MapBuilder.SRC_WATER_CORNERS if t[0] else MapBuilder.SRC_WATER, t[1])
-		if local.x >= 0 and local.x < SIZE.x and local.y < SIZE.y:
-			add_rect_shape(body, Rect2(Vector2(local * TILE), Vector2(TILE, TILE)))
-		var open := true
-		for d in [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]:
-			open = open and water.has(c + d)
-		if open:
-			map.fishable[c] = true
-	for y in range(WATER_ROW, SIZE.y):
-		for x in range(SIZE.x):
-			_taken[Vector2i(x, y)] = true
 
 
 func _plant_trees(map: MapBuilder) -> void:

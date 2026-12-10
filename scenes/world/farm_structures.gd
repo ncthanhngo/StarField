@@ -1,7 +1,7 @@
 class_name FarmStructures
 extends RefCounted
 ## The farm's buildings beyond the farmhouse, placed at the layout's markers: the greenhouse
-## (a ruin until the carpenter repairs it), the cave mouth in the north-east cliff, the coop
+## (a ruin until the carpenter repairs it), the bat cave in the north-east cliff, the coop
 ## with its fenced pasture, the big barn's lot, the exits to the town (east) and the forest
 ## (west, behind a boulder between thickets), boulders, big stumps and the boat at the dock.
 ## The coop and the barn stand turned (tools/farm_building_art.gd): their marker is the
@@ -35,7 +35,6 @@ func _init(builder: MapBuilder) -> void:
 
 
 func build() -> void:
-	_make_cave()
 	_make_bat_cave()
 	_make_greenhouse()
 	_make_coop()
@@ -46,18 +45,8 @@ func build() -> void:
 	_make_boat()
 
 
-## The cave mouth sits in the rock face just above its door cell (the "cave" marker).
-func _make_cave() -> void:
-	var cell := b.marker("cave")
-	var door_pos := Vector2(cell * TILE)
-	var mouth := b.add_prop("CaveMouth", CAVE_TEX, door_pos, Rect2(), Rect2(), 0.0)
-	var door := b._add_interactable(mouth, "Hang đá: Vào khám phá", Vector2(0, -8), Vector2(16, 12))
-	door.needs_interact = true
-	_register("cave", door, door_pos + Vector2(0, 12), "Hang đá")
-	b.glows.append([door_pos + Vector2(9, -36), 30.0])
-
-
-## The bat cave: a smaller mouth in the same rock face ("bat_cave" marker), west of the mine.
+## The bat cave: a mouth in the north-east rock face ("bat_cave" marker). Mỏ Gành itself is
+## entered at Thác Gành, north of the village.
 func _make_bat_cave() -> void:
 	var cell := b.marker("bat_cave")
 	if cell == Vector2i(-1, -1):

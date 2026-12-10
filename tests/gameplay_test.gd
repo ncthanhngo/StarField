@@ -112,29 +112,45 @@ func _run() -> void:
 
 	print("[soil & weeds]")
 	var meadow_cell = null
+	var weedy := 0
+	var outside := 0
 	for cell in farm.map.tillable:
-		if not farm.map.garden.has(cell) and farm.can_till(cell):
-			meadow_cell = cell
-			break
-	check(meadow_cell != null, "free grass outside the garden is tillable")
+		if farm.map.garden.has(cell) or farm.map.garden_cleared.has_point(cell) or farm.map.house_yard.has_point(cell) or farm.plots.has(cell):
+			continue
+		outside += 1
+		if farm.weeds.has(cell):
+			weedy += 1
+			if meadow_cell == null:
+				meadow_cell = cell
+	check(weedy >= outside * 0.8, "the farm's grass starts under weeds (%d of %d cells)" % [weedy, outside])
+	check(meadow_cell != null and not farm.can_till(meadow_cell), "a weedy cell cannot be tilled")
 	check(not farm.can_till(farm.map.path_cells.keys()[0]), "dirt path is not tillable")
 	var idle_cell: Vector2i = meadow_cell
+	farm.cut_weed(idle_cell)
+	check(farm.can_till(idle_cell), "cleared of weeds, the cell can be tilled")
 	farm.till(idle_cell)
-	farm.advance_day()
-	farm.advance_day()
-	check(farm.plots.has(idle_cell) and farm.plots[idle_cell].idle == 2, "idle soil greens over day by day")
-	farm.advance_day()
-	check(not farm.plots.has(idle_cell) and not farm.soil_view.has_soil(idle_cell), "soil left idle 3 days returns to grass")
-	farm.till(idle_cell)
-	farm.advance_day()
 	farm.water_cell(idle_cell)
 	farm.advance_day()
+	check(farm.plots.has(idle_cell) and farm.plots[idle_cell].idle == 1, "unplanted soil greens over, watered or not")
 	farm.advance_day()
-	check(farm.plots.has(idle_cell), "watering keeps soil from reverting")
+	check(not farm.plots.has(idle_cell) and farm.weeds.has(idle_cell), "soil left unplanted 2 nights is weeds again")
+	farm.cut_weed(idle_cell)
+	farm.till(idle_cell)
+	farm.plant(idle_cell, "turnip")
+	farm.advance_day()
+	farm.advance_day()
+	farm.advance_day()
+	check(farm.plots.has(idle_cell), "planted soil stays soil")
+	farm.clear_plot(idle_cell)
+	var weedy_cells: Array = farm.weeds.keys()
+	for cell in weedy_cells:
+		farm.clear_weed(cell)
 	var before: int = farm.weeds.size()
 	for d in 5:
 		farm.advance_day()
 	check(farm.weeds.size() > before, "weeds spread over free grass")
+	for cell in weedy_cells.slice(0, 150): # half the weeds back: debris checks below, free strips for the hoe
+		farm.spawn_weed(cell)
 	var has_c := false
 	for ev in InputMap.action_get_events("use_tool"):
 		if ev is InputEventKey and ev.physical_keycode == KEY_C:
@@ -261,6 +277,17 @@ func _run() -> void:
 	check(travel[0] == "farm", "walking out the front doorway leaves the house")
 	await create_timer(1.6).timeout
 	check(not farm.inside and player.global_position.distance_to(farm.map.home_spot) < 1.0, "player comes out on the porch")
+	var house_door = farm.map.doors["house"]
+	player.global_position = farm.map.home_spot + Vector2(20, 6)
+	player.face(Vector2i.DOWN)
+	await physics_frame
+	await physics_frame
+	check(player.get_facing_interactable() == null and player.pointed_at(house_door.global_position + Vector2(0, -12)) == house_door,
+		"a right click on the door from beside it, facing away, still opens it")
+	player.global_position = farm.map.home_spot + Vector2(0, 120)
+	await physics_frame
+	check(player.pointed_at(house_door.global_position + Vector2(0, -12)) == null, "... but not from across the yard")
+	player.global_position = farm.map.home_spot
 
 	await _test_world(main, farm, gs)
 
@@ -301,6 +328,7 @@ func _run() -> void:
 			break
 	farm.tools.use("hoe", spot)
 	check(farm.plots.has(spot) and gs.energy == -5 and gs.is_exhausted(), "work goes on below 0 energy: exhausted")
+	farm.plant(spot, "turnip") # planted, so the soil keeps for the watering checks below
 	gs.energy = gs.EXHAUSTED_LIMIT + 5
 	var d_ex: int = gt.day
 	farm.tools.use("watering_can", spot)
@@ -528,8 +556,9 @@ func _test_world(main: Node, farm, gs) -> void:
 	check(not reach.has(forest_spot), "a boulder between thickets closes the way to the forest")
 	var gate := _forest_gate(map)
 	check(not map.tillable.has(gate + Vector2i.UP * 2), "thicket cells are not farmland")
-	var cave_spot := _cell_of(map.return_spots["cave"])
-	check(not reach.has(cave_spot), "boulder blocks the cave mouth")
+	check(not map.doors.has("cave") and map.doors.has("bat_cave"), "the farm's cliff holds the bat cave, not the mine")
+	var cave_spot: Vector2i = map.marker("cave") # the old mine mouth's ledge, still behind its boulder
+	check(not reach.has(cave_spot), "a boulder blocks the cliff ledge")
 
 	print("[resources]")
 	var stumps := 0
@@ -551,7 +580,7 @@ func _test_world(main: Node, farm, gs) -> void:
 	check(res.at(twig_cell) == null and gs.count_of("wood") > wood_twig, "one axe swing clears a twig for wood")
 	check(gs.count_of("axe") == 1 and gs.count_of("pickaxe") == 1 and gs.count_of("scythe") == 1, "starts with axe, pickaxe, scythe")
 	var boulder = res.at(cave_spot)
-	check(boulder != null and boulder.kind == "boulder", "boulder sits in front of the cave")
+	check(boulder != null and boulder.kind == "boulder", "boulder sits on the cliff ledge")
 	var stone0: int = gs.count_of("stone")
 	check(res.hit(cave_spot, "axe") and boulder.hp == boulder.max_hp, "the axe cannot break stone")
 	var e0: int = gs.energy
@@ -563,7 +592,7 @@ func _test_world(main: Node, farm, gs) -> void:
 	for i in 3:
 		await physics_frame
 	reach = _reachable(farm, map.home_spot)
-	check(reach.has(cave_spot), "cave mouth open after the boulder is gone")
+	check(reach.has(cave_spot), "the ledge is open after the boulder is gone")
 	check(res.at(gate) != null and res.at(gate).kind == "boulder", "the forest gate is a boulder")
 	gs.restore_energy()
 	for i in 8:
@@ -975,7 +1004,7 @@ func _test_weather_and_villagers(main: Node, farm, gs, gt, spot: Vector2i) -> vo
 	town.refresh(3, 7.0)
 	check(not sau.present, "before 8:00 Bà Sáu is still at home")
 	town.refresh(3, 8.5)
-	check(sau.present and sau.position == town.spot(Vector2i(13, 11)), "at 8:00 she stands outside her shop")
+	check(sau.present and sau.position == town.spot(Vector2i(7, 11)), "at 8:00 she stands outside her shop")
 	town.refresh(3, 10.0)
 	var room = farm.zones["shop_general"]
 	check(sau.indoors and sau.position == room.keeper_spot and town.keeper_in("general") == sau,
@@ -990,13 +1019,13 @@ func _test_weather_and_villagers(main: Node, farm, gs, gt, spot: Vector2i) -> vo
 	check(farm.prompt_text().contains("Cô Mai"), "facing the counter: talk to the keeper")
 	farm.go_to("town")
 	town.refresh(3, 17.5)
-	check(not sau.indoors and sau.position == town.spot(Vector2i(18, 17)), "after closing she sits in the square")
+	check(not sau.indoors and sau.position == town.spot(Vector2i(22, 18)), "after closing she sits in the square")
 	var route: Array = town.path(sau.position, town.door_of("ba_sau"))
 	var on_streets := route.size() > 5
 	for p in route:
 		on_streets = on_streets and town.walkable(Vector2i(((p - town.position) / 16.0).floor()))
 	check(on_streets, "the way home follows streets and the square (%d steps)" % route.size())
-	check(not town.walkable(Vector2i(23, 15)) and not town.walkable(Vector2i(19, 14)), "nobody walks through the fountain or benches")
+	check(not town.walkable(Vector2i(25, 17)) and not town.walkable(Vector2i(21, 16)), "nobody walks through the fountain or benches")
 	town.refresh(3, 19.2, true)
 	check(sau.present and sau.is_walking(), "at 19:00 she walks home")
 	for i in 400:
@@ -1168,7 +1197,7 @@ func _test_weather_and_villagers(main: Node, farm, gs, gt, spot: Vector2i) -> vo
 	var reach := _reachable(farm, town.door_spot("general"), Rect2i(Vector2i(town.position / 16), town.SIZE))
 	check(reach.has(dock_cell) and not reach.has(pond_cells[0]), "you can walk onto the dock but not into the water")
 	town.refresh(5, 12.5)
-	check(town.villagers.ong_nam.position == town.spot(Vector2i(9, 13)), "Ông Năm fishes from the dock after his morning stall")
+	check(town.villagers.ong_nam.position == town.spot(Vector2i(6, 15)), "Ông Năm fishes from the dock after his morning stall")
 	town.refresh(5, 12.5)
 	check(town.villagers.co_hanh.indoors and town.villagers.co_hanh.position == farm.zones["shop_general"].guest_spot,
 		"Cô Hạnh drops in at her mother's shop at noon")
@@ -1504,7 +1533,21 @@ func _test_town_buildings(farm, gs, gt) -> void:
 		var door: Vector2i = TA.BUILDINGS[id].door
 		all_reach = all_reach and reach.has(Vector2i(town.position / 16) + door) and town.walkable(door)
 	check(all_reach, "every new building's door can be reached on foot")
-	check(town.path(town.spot(Vector2i(24, 2)), TA.BUILDINGS.school.door).size() > 10, "villagers can walk to the school")
+	var TDB = load("res://scripts/data/town_db.gd")
+	var spots_ok := true
+	for v: String in TDB.VILLAGER_ORDER:
+		for step: Array in TDB.VILLAGERS[v].schedule:
+			if step[1] is Vector2i:
+				spots_ok = spots_ok and town.walkable(step[1]) and reach.has(Vector2i(town.position / 16) + step[1])
+	for c: Vector2i in TA.FESTIVAL_SPOTS:
+		spots_ok = spots_ok and town.walkable(c)
+	for id in TA.DOORS:
+		spots_ok = spots_ok and town.walkable(TA.DOORS[id]) and reach.has(Vector2i(town.position / 16) + TA.DOORS[id])
+	check(spots_ok, "on the new village map every shop door, schedule spot and festival spot is on the streets")
+	var lanes_ok: bool = reach.has(Vector2i(town.position / 16) + Vector2i(0, TA.STREETS[0])) and reach.has(Vector2i(town.position / 16) + Vector2i(24, town.SIZE.y - 1)) \
+		and reach.has(Vector2i(town.position / 16) + Vector2i(0, TA.STREETS[1]))
+	check(lanes_ok, "the lanes to the farm, the ferry and the shore are reachable")
+	check(town.path(town.spot(Vector2i(1, TA.STREETS[0])), TA.BUILDINGS.school.door).size() > 10, "villagers can walk to the school")
 	town.refresh(9, 9.0) # an ordinary school day (Xuân 6 is Ra Khơi)
 	check(not town.villagers.co_hanh.present and town.villagers.co_hanh.door_cell == TA.BUILDINGS.school.door,
 		"Cô Hạnh teaches at the school in the morning")
@@ -2051,6 +2094,25 @@ func _test_layout_zones(farm) -> void:
 	await physics_frame
 	check(farm.zone == "town" and farm.player.global_position.distance_to(farm.town.shore_spot) < 1.0,
 		"and back, the village is entered at its west lane")
+	farm.go_to("thac")
+	await physics_frame
+	check(farm.player.global_position.distance_to(farm.zones.thac.spot_from("town")) < 1.0 and farm.zones.thac.mine_door != null,
+		"north of the village, Thác Gành has the mouth of the mine")
+	var pr = root.get_node("Progress")
+	var sword: int = pr.stats.get("sword_given", 0)
+	pr.stats["sword_given"] = 1 # no welcome from Bác Tám here (later checks count on it)
+	farm.go_to("cave")
+	await physics_frame
+	check(farm.zone == "cave" and farm.mine.level() == 1, "the mouth leads into the mine")
+	check(farm.mine_from == "thac", "the mine remembers which mouth it was entered by")
+	farm.go_to(farm.mine_from)
+	await physics_frame
+	check(farm.zone == "thac" and farm.player.global_position.distance_to(farm.zones.thac.mine_spot) < 1.0, "out of the mine, back at Thác Gành")
+	if sword == 0:
+		pr.stats.erase("sword_given")
+	farm.go_to("town")
+	await physics_frame
+	check(farm.player.global_position.distance_to(farm.town.north_spot) < 1.0, "and down the ridge lane into the village")
 	farm.go_to(zone0)
 	await physics_frame
 

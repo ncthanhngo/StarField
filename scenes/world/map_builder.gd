@@ -38,8 +38,10 @@ const PATH_CORNERS := Vector2i(11, 30)
 const WATER_FRAMES := 8
 const T_BRIDGE: Array[Vector2i] = [Vector2i(3, 16), Vector2i(4, 16)]
 
-const MEADOW_WEEDS := 0.34 # share of free grass cells that start with weeds
-const PATH_WEEDS := 0.12 # share of free grass cells along the paths
+## Every free grass cell starts under weeds (clear it before tilling), but for the cleared
+## patch and the house yard; along the paths a few cells are trodden bare.
+const MEADOW_WEEDS := 1.0
+const PATH_WEEDS := 0.85
 const WOOD_TREES := 0.6 # share of woods cells with a tree trunk
 const MEADOW_TREES := 0.18 # ... of open grass, choppable
 ## Shares of open grass cells with a small rock, a fallen branch, a log stump to clear.

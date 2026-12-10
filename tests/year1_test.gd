@@ -183,7 +183,15 @@ func _run() -> void:
 	farm.roost_used()
 	check(gs.count_of("phan_doi") == 1, "the roost gives guano in the morning")
 	farm.roost_used()
-	check(gs.count_of("phan_doi") == 1, "once a day")
+	check(gs.count_of("phan_doi") == 1, "once a week")
+	gt.day += CDB.GUANO_DAYS - 1
+	farm.roost_used()
+	check(gs.count_of("phan_doi") == 1, "not again within the week")
+	gt.day += 1
+	farm.roost_used()
+	check(gs.count_of("phan_doi") == 2, "a week later there is more")
+	gs.remove_item("phan_doi", 1)
+	gt.day -= CDB.GUANO_DAYS
 	var cell: Vector2i = farm.map.tillable.keys()[0]
 	farm.weeds.erase(cell)
 	farm.till(cell)

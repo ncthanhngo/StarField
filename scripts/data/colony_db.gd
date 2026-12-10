@@ -15,13 +15,14 @@ const FIRST_TREES := 3
 const MAX_LEVEL := 5
 ## What each level brings (quest page, the roost).
 const PERKS := ["Còn vài con dơi.",
-	"Mỗi sáng có phân dơi dưới vòm hang (bón cho cây lớn thêm một ngày).",
+	"Mỗi tuần vào hang lấy phân dơi một lần (bón cho cây lớn thêm một ngày).",
 	"Dơi thụ phấn ban đêm: thanh long đậu trái.",
 	"Dơi mang hạt về: dưới hang có trái rừng; hoàng hôn đàn dơi bay ra.",
 	"Phân dơi tốt (cây lớn thêm hai ngày).",
 	"Dơi tìm ra ngách sâu nối hang với mỏ tầng 40."]
 const SHORTCUT_FLOOR := 40
 const DRAGON_FRUIT_LEVEL := 2
+const GUANO_DAYS := 7 # the roost is gleaned once a week
 
 ## Hải's survey (MQ09), told the first time the player comes in from SURVEY_DAY.
 const SURVEY_LINES := [
@@ -37,7 +38,7 @@ static func trees_for(level: int) -> int:
 	return FIRST_TREES + level * 2
 
 
-## Guano and wild fruit the roost gives one morning at `level`: {item: count}.
+## Guano and wild fruit the roost gives on a visit (once a week) at `level`: {item: count}.
 static func gleaning(level: int) -> Dictionary:
 	var out := {}
 	if level >= 4:

@@ -94,6 +94,9 @@ func _run() -> void:
 	pr.chapter_done[HDB.OPEN_CHAPTER] = 1
 	check(pr.heritage_open(), "it opens once chapter 5 is done")
 	var ids: Array = HDB.ids()
+	for i in gs.slots.size(): # whatever the dig turned up is not part of this count
+		if gs.slots[i] != null and HDB.ids().has(gs.slots[i].id):
+			gs.slots[i] = null
 	for i in 9:
 		gs.add_item(ids[i], 1)
 	gs.add_item(ids[0], 1) # a second one of the same kind stays in the bag

@@ -16,6 +16,10 @@ const ANIM_ROWS := {"idle": 1, "walk": 2}
 const DIR_INDEX := {Vector2i.RIGHT: 0, Vector2i.UP: 1, Vector2i.LEFT: 2, Vector2i.DOWN: 3}
 const TILE := 16
 const STEP_DISTANCE := 15.0
+## A right click on an interactable (door, bin, villager) within this many px of the player
+## uses it, wherever the player faces; the pointer may miss the small area by POINT_SLACK px.
+const POINT_REACH := 40.0
+const POINT_SLACK := 10.0
 ## On mine ice the player keeps sliding: velocity eases toward the input this fast (1/s).
 const ICE_GRIP := 3.0
 
@@ -27,6 +31,7 @@ var facing := Vector2i.DOWN
 var on_ice := false
 
 var _step_accum := 0.0
+var _pointed: Interactable = null # what the last right click pointed at (null: none, or a key)
 var _tool: ToolSwing
 
 @onready var sprite: AnimatedSprite2D = $AnimatedSprite2D
@@ -64,6 +69,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event.is_action_pressed("interact"):
 		get_viewport().set_input_as_handled()
+		_pointed = pointed_at(get_global_mouse_position()) if event is InputEventMouseButton else null
 		action_pressed.emit(true)
 	elif event.is_action_pressed("use_tool"):
 		get_viewport().set_input_as_handled()
@@ -77,10 +83,38 @@ func get_target_cell() -> Vector2i:
 
 
 func get_facing_interactable() -> Interactable:
+	if _pointed != null and is_instance_valid(_pointed):
+		var p := _pointed
+		_pointed = null
+		face(_to_cardinal(p.global_position - global_position))
+		return p
 	for area in interact_area.get_overlapping_areas():
 		if area is Interactable:
 			return area
 	return null
+
+
+## The interactable under world point `at` (with POINT_SLACK) nearest the player, if it is
+## within POINT_REACH of the player.
+func pointed_at(at: Vector2) -> Interactable:
+	var shape := CircleShape2D.new()
+	shape.radius = POINT_SLACK
+	var q := PhysicsShapeQueryParameters2D.new()
+	q.shape = shape
+	q.transform = Transform2D(0.0, at)
+	q.collide_with_areas = true
+	q.collide_with_bodies = false
+	q.collision_mask = 4 # "interactable"
+	var best: Interactable = null
+	var best_d := POINT_REACH
+	for hit: Dictionary in get_world_2d().direct_space_state.intersect_shape(q, 16):
+		var a = hit.collider
+		if a is Interactable and a.monitorable:
+			var d: float = global_position.distance_to(a.global_position)
+			if d <= best_d:
+				best = a
+				best_d = d
+	return best
 
 
 func face(dir: Vector2i) -> void:

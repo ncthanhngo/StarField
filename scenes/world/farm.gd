@@ -2,8 +2,8 @@ class_name Farm
 extends Node2D
 ## Farm map. Builds tiles and props in code, owns soil, weed and crop state,
 ## and routes the player's action button to objects, crops, tools or fishing.
-## Any free grass can be tilled once its weeds are cleared; soil left idle turns green
-## and returns to grass, and weeds keep spreading over empty grass day by day.
+## The farm's grass starts under weeds, branches and rocks: clear a cell, then till it. Soil
+## left unplanted grows over with weeds again, and weeds keep spreading over empty grass.
 ## Also routes travel between the farm and its zones (house, greenhouse, coop, cave,
 ## forest, town). Tool use on the field lives in FarmTools.
 ## Presentation (particles, lighting, water, wildlife, cursor) lives in scenes/fx and is
@@ -40,11 +40,10 @@ const WEEDS_TEX: Texture2D = preload("res://assets/sprites/weeds.png")
 const ICE_TEX: Texture2D = preload("res://assets/sprites/ice.png")
 const SNOW_SHADER: Shader = preload("res://scenes/fx/snow.gdshader")
 
-## Empty soil that is neither planted nor watered for this many days becomes grass again.
-const SOIL_REVERT_DAYS := 3
+## Tilled soil left unplanted this many nights grows over with weeds (watering does not help).
+const SOIL_REVERT_DAYS := 2
 const BANYAN_REST := 60 # energy back from resting under the banyan, once a day
 const CHARGE_STEP := 0.35 # seconds per charge level of an upgraded hoe or can
-const REVERTED_WEED_CHANCE := 0.5
 const WEED_SPREAD_MEADOW := 0.004 # daily chance per free grass cell
 const CHANNEL_REACH := 7 # cells: once the well's channels are dug, plots this close are watered each morning
 const MAGNET_REACH := 2 # cells round the player the magnet ring picks forage from
@@ -76,6 +75,8 @@ var fish_shop := FishShop.new()
 var sea_isle: SeaIsleArea
 var zones: Dictionary = {} # zone id -> Zone
 var zone := "farm"
+## The zone whose mouth the player went into the mine by (Thác Gành), where leaving it comes out.
+var mine_from := "thac"
 ## In a room (house, greenhouse, coop, cave); false on the farm and in the forest.
 var inside := false
 var resources: ResourceField
@@ -111,7 +112,7 @@ var _rng := RandomNumberGenerator.new()
 var _smoke_timer := 0.0
 var _glint_timer := 0.0
 ## Vector2i -> {"watered": bool, "crop": String, "growth": int, "idle": int, "sprite": Sprite2D}
-## idle: days the empty soil was left unplanted and unwatered.
+## idle: nights the soil was left unplanted.
 var plots: Dictionary = {}
 ## Vector2i -> Sprite2D
 var weeds: Dictionary = {}
@@ -235,6 +236,7 @@ func _ready() -> void:
 	sea_isle.boat.interacted.connect(func() -> void: travel_requested.emit("farm"))
 	town.ferry_reached.connect(func() -> void: if zone == "town": travel_requested.emit("ferry"))
 	town.shore_reached.connect(func() -> void: if zone == "town": travel_requested.emit("bai_da"))
+	town.falls_reached.connect(func() -> void: if zone == "town": travel_requested.emit("thac"))
 	ferry.beach_reached.connect(func() -> void: if zone == "ferry": _travel_if_open("bai_nam"))
 	services = TownServices.new(self)
 	for id: String in town.building_doors:
@@ -549,8 +551,8 @@ func harvest(cell: Vector2i) -> void:
 
 
 ## Watered crops grow one day (not in the open fields on a gió cát day, ProjectDB); watering
-## resets for the new day. Empty soil that was left alone greens over and finally returns to
-## grass; weeds spread over free grass.
+## resets for the new day. Soil left unplanted greens over and after SOIL_REVERT_DAYS nights
+## is weeds again; weeds spread over free grass.
 func advance_day() -> void:
 	story.night()
 	var reverted: Array[Vector2i] = []
@@ -559,7 +561,7 @@ func advance_day() -> void:
 		var p: Dictionary = plots[cell]
 		if p.crop != "" and p.watered and not is_ripe(cell) and not (gusty and not greenhouse_beds.has(cell)):
 			p.growth += 1
-		if p.crop != "" or p.watered or greenhouse_beds.has(cell):
+		if p.crop != "" or greenhouse_beds.has(cell):
 			p.idle = 0
 		else:
 			p.idle += 1
@@ -571,8 +573,7 @@ func advance_day() -> void:
 			_refresh_plot(cell)
 	for cell in reverted:
 		revert_to_grass(cell)
-		if _rng.randf() < REVERTED_WEED_CHANCE:
-			spawn_weed(cell)
+		spawn_weed(cell)
 	var tomorrow := GameTime.season(GameTime.day + 1)
 	var new_season := tomorrow != GameTime.season()
 	if new_season:
@@ -713,6 +714,10 @@ func go_to(target: String) -> void:
 		_set_zone("town", town.south_spot, Vector2i.UP)
 	elif target == "town" and zone == "bai_da":
 		_set_zone("town", town.shore_spot, Vector2i.RIGHT)
+	elif target == "town" and zone == "thac":
+		_set_zone("town", town.north_spot, Vector2i.DOWN)
+	elif zone == "cave" and target == mine_from and zones.get(target) is LayoutZone:
+		_set_zone(target, zones[target].mine_spot, Vector2i.DOWN)
 	elif target == "ferry" and zone == "bai_nam":
 		_set_zone("ferry", ferry.east_spot, Vector2i.LEFT)
 	elif target == "house" and zone == "cellar":
@@ -722,11 +727,12 @@ func go_to(target: String) -> void:
 	elif target == "forest" and zone == "mountain":
 		_set_zone("forest", forest.mountain_spot, Vector2i.DOWN)
 	else:
-		if target == "cave" and zone == "farm":
+		if target == "cave" and zone != "mine":
+			mine_from = zone
 			mine.reset()
 			mine.welcome()
 		var z: Zone = zones[target]
-		var facing: Vector2i = {"forest": Vector2i.RIGHT, "town": Vector2i.DOWN}.get(target, Vector2i.UP)
+		var facing: Vector2i = {"forest": Vector2i.RIGHT, "town": Vector2i.RIGHT}.get(target, Vector2i.UP)
 		_set_zone(target, z.spot_from(zone) if z is LayoutZone else z.entry_spot, facing)
 		if target == "bat_cave":
 			_enter_bat_cave()
@@ -964,7 +970,7 @@ func _on_zone_exit(id: String) -> void:
 	var z: Zone = zones[id]
 	if not z.outdoor:
 		Sfx.play("door")
-	travel_requested.emit("town" if id.begins_with("shop_") or id == "ferry" else "house" if id == "cellar"
+	travel_requested.emit(mine_from if id == "cave" else "town" if id.begins_with("shop_") or id == "ferry" else "house" if id == "cellar"
 		else "forest" if id == "mountain" else "farm")
 
 
@@ -1107,6 +1113,12 @@ func _build_zones() -> void:
 	mountain.build(map, ground)
 	for id: String in WorldDB.LAYOUT_ZONES:
 		zones[id].build(map, ground)
+		var lz: LayoutZone = zones[id]
+		if lz.mine_door != null:
+			lz.mine_door.interacted.connect(func() -> void:
+				if zone == id:
+					Sfx.play("door")
+					travel_requested.emit("cave"))
 	story.build()
 
 
@@ -1137,7 +1149,7 @@ func prompt_text() -> String:
 		return "[C] " + orchard.prompt(cell)
 	if digs.has_spot(cell):
 		return "Ô đất xáo — dùng Cuốc"
-	var hints: Array = map.hints + [forest.exit_hint, forest.falls_hint, town.exit_hint, town.south_hint, town.shore_hint, ferry.exit_hint, ferry.east_hint,
+	var hints: Array = map.hints + [forest.exit_hint, forest.falls_hint, town.exit_hint, town.south_hint, town.shore_hint, town.north_hint, ferry.exit_hint, ferry.east_hint,
 		mountain.exit_hint]
 	for h in hints:
 		if player.global_position.distance_to(h[0]) < 40.0:

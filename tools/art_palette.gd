@@ -51,3 +51,19 @@ const HEADLAND: Array[Color] = [Color("3e3e50"), Color("5a5a6c"), Color("767686"
 const SAND: Array[Color] = [Color("c8a868"), Color("d8b870"), Color("e8cf8a"), Color("f4e0a8")]
 const DIRT: Array[Color] = [Color("9a6038"), Color("b87a48"), Color("ca8854"), Color("dca068")]
 const GRASS_LIP := Color("8cc96a")
+
+## Village buildings (tools/village_art.gd): shingle roofs dark to light, thatch, plaster
+## walls, the shop signs' red lanterns and gilding.
+const ROOF_BLUE: Array[Color] = [Color("22305e"), Color("324a88"), Color("3f5fa8"), Color("6a8ac8")]
+const ROOF_GREEN: Array[Color] = [Color("1e4a34"), Color("2e6a44"), Color("3f8a52"), Color("62aa66")]
+const ROOF_BROWN: Array[Color] = [Color("3e2420"), Color("5e3a2c"), Color("7a4e36"), Color("9a6a48")]
+const ROOF_CLAY: Array[Color] = [Color("6a2a1c"), Color("9a4630"), Color("b85a3a"), Color("d8805a")]
+const THATCH: Array[Color] = [Color("7a5a24"), Color("b89040"), Color("c8a050"), Color("e0c070")]
+const PLASTER_CREAM := Color("f2e2b8")
+const PLASTER_WHITE := Color("f4f0e6")
+const PLASTER_YELLOW := Color("f0d070")
+const PLASTER_BLUE := Color("c8dce8")
+const BARN_RED := Color("a84432")
+const LANTERN_RED := Color("d83a2a")
+const GOLD := Color("e8c050")
+const HERB_GREEN := Color("2aa050")

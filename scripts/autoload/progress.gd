@@ -602,11 +602,11 @@ func _grow_colony(day: int) -> void:
 	_check_achievements()
 
 
-## The roost once a day from level 1: the guano (and wild fruit) lying under it today, marked
-## taken ({} when nothing). The caller hands it over.
+## The roost once a week (ColonyDB.GUANO_DAYS) from level 1: the guano (and wild fruit) piled
+## under it, marked taken ({} when nothing yet). The caller hands it over.
 func glean_roost() -> Dictionary:
 	var got := ColonyDB.gleaning(colony.level)
-	if got.is_empty() or colony.guano == GameTime.day:
+	if got.is_empty() or (colony.guano > 0 and GameTime.day - colony.guano < ColonyDB.GUANO_DAYS):
 		return {}
 	colony.guano = GameTime.day
 	return got

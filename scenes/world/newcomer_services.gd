@@ -5,7 +5,7 @@ extends Node
 ## mountain. Also keeps the three newcomers (Resident) in their yards.
 
 const HAI_CELL := Vector2i(13, 13) # ferry-local cell where Hải keeps his diving gear, on the sand west of the pier
-const HERB_CELL := Vector2i(12, 32) # town-local cell of the herb stall, between the clinic and the school
+const HERB_CELL := Vector2i(4, 34) # town-local cell of the herb stall, below the clinic
 const STALL_TEX: Texture2D = preload("res://assets/sprites/market_stall.png")
 
 var residents: Array[Resident] = []
