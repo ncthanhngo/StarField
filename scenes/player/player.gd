@@ -10,16 +10,19 @@ signal stepped(feet: Vector2)
 ## LimeZu character sheet: row 1 = idle, row 2 = walk; 6 frames per direction
 ## in the order right, up, left, down.
 const SHEET: Texture2D = preload("res://assets/limezu/farmer.png")
-## The player's own look, same layout as SHEET (villagers keep recolouring SHEET).
-const PLAYER_SHEET: Texture2D = preload("res://assets/sprites/player_girl.png")
 const FRAME_SIZE := Vector2i(16, 32)
 const FRAMES_PER_DIR := 6
 const ANIM_ROWS := {"idle": 1, "walk": 2}
 const DIR_INDEX := {Vector2i.RIGHT: 0, Vector2i.UP: 1, Vector2i.LEFT: 2, Vector2i.DOWN: 3}
 const TILE := 16
 const STEP_DISTANCE := 15.0
+## A right click on an interactable (door, bin, villager) within this many px of the player
+## uses it, wherever the player faces; the pointer may miss the small area by POINT_SLACK px.
+const POINT_REACH := 40.0
+const POINT_SLACK := 10.0
 ## On mine ice the player keeps sliding: velocity eases toward the input this fast (1/s).
 const ICE_GRIP := 3.0
+const NO_AIM := Vector2i(-99999, -99999)
 
 @export var speed := 80.0
 
@@ -29,6 +32,8 @@ var facing := Vector2i.DOWN
 var on_ice := false
 
 var _step_accum := 0.0
+var _pointed: Interactable = null # what the last right click pointed at (null: none, or a key)
+var _aim := NO_AIM # cell the last left click picked next to the player; NO_AIM: the one ahead
 var _tool: ToolSwing
 
 @onready var sprite: AnimatedSprite2D = $AnimatedSprite2D
@@ -36,8 +41,8 @@ var _tool: ToolSwing
 
 
 func _ready() -> void:
-	sprite.sprite_frames = build_frames(PLAYER_SHEET)
-	_play_anim(false)
+	_apply_look()
+	GameState.look_changed.connect(_apply_look)
 	FxTextures.add_shadow(self, 14.0)
 	_tool = ToolSwing.new()
 	add_child(_tool)
@@ -51,6 +56,7 @@ func _physics_process(delta: float) -> void:
 	velocity = velocity.lerp(want, clampf(ICE_GRIP * delta, 0.0, 1.0)) if on_ice else want
 	if input != Vector2.ZERO:
 		facing = _to_cardinal(input)
+		_aim = NO_AIM
 	_play_anim(input != Vector2.ZERO)
 	interact_area.position = Vector2(facing) * 10.0 + Vector2(0, -4)
 	var before := global_position
@@ -66,23 +72,83 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event.is_action_pressed("interact"):
 		get_viewport().set_input_as_handled()
+		_pointed = pointed_at(get_global_mouse_position()) if event is InputEventMouseButton else null
 		action_pressed.emit(true)
 	elif event.is_action_pressed("use_tool"):
 		get_viewport().set_input_as_handled()
+		if event is InputEventMouseButton:
+			aim_at(get_global_mouse_position())
+		else:
+			_aim = NO_AIM
 		action_pressed.emit(false)
 
 
-## Grid cell directly in front of the player's feet.
+## Grid cell the player acts on: the one a left click picked next to them, else the one
+## directly in front of their feet.
 func get_target_cell() -> Vector2i:
+	if _aim != NO_AIM:
+		if _next_to_feet(_aim):
+			return _aim
+		_aim = NO_AIM
 	var point := global_position + Vector2(facing) * 12.0 + Vector2(0, -2)
 	return Vector2i(floori(point.x / TILE), floori(point.y / TILE))
 
 
 func get_facing_interactable() -> Interactable:
+	if _pointed != null and is_instance_valid(_pointed):
+		var p := _pointed
+		_pointed = null
+		face(_to_cardinal(p.global_position - global_position))
+		return p
 	for area in interact_area.get_overlapping_areas():
 		if area is Interactable:
 			return area
 	return null
+
+
+## The interactable under world point `at` (with POINT_SLACK) nearest the player, if it is
+## within POINT_REACH of the player.
+func pointed_at(at: Vector2) -> Interactable:
+	var shape := CircleShape2D.new()
+	shape.radius = POINT_SLACK
+	var q := PhysicsShapeQueryParameters2D.new()
+	q.shape = shape
+	q.transform = Transform2D(0.0, at)
+	q.collide_with_areas = true
+	q.collide_with_bodies = false
+	q.collision_mask = 4 # "interactable"
+	var best: Interactable = null
+	var best_d := POINT_REACH
+	for hit: Dictionary in get_world_2d().direct_space_state.intersect_shape(q, 16):
+		var a = hit.collider
+		if a is Interactable and a.monitorable:
+			var d: float = global_position.distance_to(a.global_position)
+			if d <= best_d:
+				best = a
+				best_d = d
+	return best
+
+
+## A left click on world point `at`: if its cell touches the player's feet cell (sides or
+## corners), the player turns toward it and acts on that cell. Returns whether it did.
+func aim_at(at: Vector2) -> bool:
+	var cell := Vector2i(floori(at.x / TILE), floori(at.y / TILE))
+	if not _next_to_feet(cell):
+		_aim = NO_AIM
+		return false
+	_aim = cell
+	face(_to_cardinal(Vector2(cell - _feet_cell())))
+	return true
+
+
+func _feet_cell() -> Vector2i:
+	var p := global_position + Vector2(0, -2)
+	return Vector2i(floori(p.x / TILE), floori(p.y / TILE))
+
+
+func _next_to_feet(cell: Vector2i) -> bool:
+	var d := cell - _feet_cell()
+	return d != Vector2i.ZERO and absi(d.x) <= 1 and absi(d.y) <= 1
 
 
 func face(dir: Vector2i) -> void:
@@ -124,6 +190,18 @@ func _to_cardinal(v: Vector2) -> Vector2i:
 
 ## Idle and walk animations ("idle_0".."walk_3", by DIR_INDEX) from a character sheet laid
 ## out like SHEET. Villagers use it with recoloured copies of the sheet.
+## Rebuilds the sprite from GameState.look (PlayerLook), keeping the current animation.
+func _apply_look() -> void:
+	var anim := sprite.animation
+	var frame := sprite.frame
+	sprite.sprite_frames = build_frames(PlayerLook.sheet(GameState.look))
+	if sprite.sprite_frames.has_animation(anim):
+		sprite.play(anim)
+		sprite.frame = frame
+	else:
+		_play_anim(false)
+
+
 static func build_frames(sheet: Texture2D) -> SpriteFrames:
 	var frames := SpriteFrames.new()
 	frames.remove_animation("default")
