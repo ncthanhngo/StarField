@@ -53,7 +53,7 @@ func play(id: String, facing: Vector2i) -> float:
 			_tween.tween_interval(0.32)
 			_tween.tween_property(_sprite, "rotation", 0.0, 0.1)
 			duration = 0.54
-		"fishing_rod":
+		"fishing_rod", "rod_training", "rod_fiberglass", "rod_tinh_kim":
 			_set_arm(base - side * 0.4, side)
 			_tween.tween_method(_set_arm.bind(side), base - side * 0.4, base - side * 2.4, 0.12)
 			_tween.tween_method(_set_arm.bind(side), base - side * 2.4, base - side * 0.2, 0.12) \

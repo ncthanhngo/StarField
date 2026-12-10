@@ -32,8 +32,10 @@ var _shop: ShopPanel
 var _confirm: PanelContainer
 var _journal: JournalPanel
 var _choice: ChoicePanel
+var _creator: CharacterCreator
 var _dialogue: DialogueBox
 var _game_status: Label
+var _visit_banner: Label
 var _menu: GameMenu
 var _chest: ChestPanel
 var _bundles: BundlePanel
@@ -83,11 +85,12 @@ func _process(_delta: float) -> void:
 	_dial.queue_redraw()
 
 func _unhandled_input(event: InputEvent) -> void:
-	if _modal == _choice:
+	if _modal == _choice or _modal == _creator:
 		return # must pick an option
 	if _modal != null:
 		if event.is_action_pressed("ui_cancel") or (_modal == _menu and event.is_action_pressed("inventory")) \
 				or (_modal == _menu and event.is_action_pressed("journal")) \
+				or (_modal == _menu and event.is_action_pressed("quests")) \
 				or (_modal == _chest and event.is_action_pressed("interact")):
 			_close_modal()
 			get_viewport().set_input_as_handled()
@@ -114,6 +117,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		open_menu("bag")
 	elif event.is_action_pressed("journal"):
 		open_journal()
+	elif event.is_action_pressed("quests"):
+		open_menu("quests")
 	else:
 		return
 	get_viewport().set_input_as_handled()
@@ -160,6 +165,11 @@ func confirm(question: String, on_yes: Callable) -> void:
 ## Timer / score of a festival game ("" hides it).
 func set_game_status(text: String) -> void:
 	_game_status.text = text
+
+
+## "Làng Vĩnh Hy của <tên>" while visiting, the open door while hosting ("" hides it).
+func set_visit_banner(text: String) -> void:
+	_visit_banner.text = text
 
 
 ## A question with buttons (no backing out: give a "leave" option). Await: the key picked.
@@ -241,6 +251,15 @@ func show_title(save_info: String) -> bool:
 	var key: String = await _choice.chosen
 	_close_modal()
 	return key == "continue"
+
+
+## The character screen of a new game. Await: the picked look (LookDB).
+func create_character(start: Dictionary) -> Dictionary:
+	_creator.open(start)
+	_open_modal(_creator)
+	var picked: Dictionary = await _creator.done
+	_close_modal()
+	return picked
 
 
 ## Asks which profession to take at `level` of `skill`. Await: the profession id.
@@ -413,10 +432,21 @@ func _build_messages() -> void:
 	_game_status.offset_top = 8
 	_game_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_game_status.add_theme_font_size_override("font_size", UiSkin.FONT)
+	_visit_banner = Label.new()
+	_visit_banner.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	_visit_banner.offset_left = -150
+	_visit_banner.offset_right = 150
+	_visit_banner.offset_top = 22
+	_visit_banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_visit_banner.add_theme_font_size_override("font_size", UiSkin.FONT)
+	_visit_banner.add_theme_constant_override("outline_size", 3)
+	_visit_banner.add_theme_color_override("font_outline_color", Color("2a1a0e"))
+	_visit_banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_game_status.add_theme_color_override("font_color", Color("ffe38a"))
 	_game_status.add_theme_color_override("font_outline_color", Color("2a1a10"))
 	_game_status.add_theme_constant_override("outline_size", 4)
 	_root.add_child(_game_status)
+	_root.add_child(_visit_banner)
 
 	_catch_popup = HudWidgets.CatchPopup.new()
 	_root.add_child(_catch_popup)
@@ -437,8 +467,10 @@ func _make_centered_label(y_from_bottom: float) -> Label:
 
 func _build_panels() -> void:
 	_choice = ChoicePanel.new()
+	_creator = CharacterCreator.new()
 	_dialogue = DialogueBox.new()
 	_menu = GameMenu.new()
+	_menu.close_requested.connect(_close_modal)
 	_chest = ChestPanel.new()
 	_bundles = BundlePanel.new()
 	_lift = MineLiftPanel.new()
@@ -464,7 +496,7 @@ func _build_panels() -> void:
 	no.pressed.connect(_close_modal)
 	buttons.add_child(no)
 
-	for panel: Control in [_menu, _shop, _confirm, _choice, _dialogue, _chest, _bundles, _lift]:
+	for panel: Control in [_menu, _shop, _confirm, _choice, _creator, _dialogue, _chest, _bundles, _lift]:
 		var center := CenterContainer.new()
 		center.set_anchors_preset(Control.PRESET_FULL_RECT)
 		center.mouse_filter = Control.MOUSE_FILTER_IGNORE
