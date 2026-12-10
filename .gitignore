@@ -4,3 +4,9 @@
 
 # Licensed LimeZu pack: usable in the game, not redistributable (see docs/credits.md)
 assets/limezu/
+
+# Syncthing (the project is synced between machines) and macOS metadata
+.syncthing.*.tmp
+*.sync-conflict-*
+.stversions/
+.DS_Store
