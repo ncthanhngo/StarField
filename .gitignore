@@ -10,3 +10,6 @@ assets/limezu/
 *.sync-conflict-*
 .stversions/
 .DS_Store
+
+# Super Retro Ranch free tier: kept locally for reference, not used by the game, has its own license
+assets/SuperRetroRanch_FreeTier_v35/
