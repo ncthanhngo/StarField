@@ -4,8 +4,37 @@ extends Node
 
 const SAVE_DIR := "user://saves"
 
-## Off in tests, so they neither read nor overwrite the player's save.
+## Network (Nakama via NakamaClient): login, cloud save, friends, "Về Làng" groups. Offline play
+## never needs it: the user:// save stays the source of truth, the cloud copy is a sync target.
+
+signal online_changed(online: bool)
+
+const DEVICE_SLOT := "net_device"
+const DOOR_COLLECTION := "visits"
+const DOOR_KEY := "door"
+const BACKUP_DAYS := 7
+
+## Off in tests, so they neither read nor overwrite the player's save (and never go online).
 var enabled := true
+## True after a successful login; always false while `enabled` is off.
+var online: bool:
+	get:
+		return enabled and _online
+## Created on first use, so offline play never builds a client.
+var net: NakamaClient:
+	get:
+		if net == null:
+			net = NakamaClient.new()
+			add_child(net)
+		return net
+var user_id := ""
+var username := ""
+## The player's "Về Làng" group (the first one they are in), "" when none.
+var group_id := ""
+## Cloud sync in the game loop (sync_down before the title, sync_up after each night's save)
+## runs only when user://net.cfg names a server; without it play stays fully offline.
+var cloud_sync := FileAccess.file_exists(NakamaClient.CONFIG_PATH)
+var _online := false
 
 
 func save_data(slot: String, data: Dictionary) -> Error:
@@ -31,3 +60,224 @@ func has_save(slot: String) -> bool:
 
 func _slot_path(slot: String) -> String:
 	return "%s/%s.json" % [SAVE_DIR, slot]
+
+
+func login(device_id := "") -> Dictionary:
+	if not enabled:
+		return {"error": "disabled"}
+	var res: Dictionary
+	if device_id == "" and net.account != "":
+		res = await net.authenticate_custom(net.account) # one account on every machine (net.cfg)
+	else:
+		res = await net.authenticate_device(device_id if device_id != "" else _device_id())
+	if not res.has("error"):
+		res = await net.get_account()
+	if res.has("error"):
+		_set_online(false)
+		return res
+	var user: Dictionary = res.get("user", {})
+	user_id = str(user.get("id", ""))
+	username = str(user.get("username", ""))
+	_set_online(user_id != "")
+	if online:
+		await refresh_group()
+	return res if online else {"error": "no user id"}
+
+
+func refresh_group() -> void:
+	var res := await my_groups()
+	group_id = ""
+	for g: Dictionary in res.get("user_groups", []):
+		if int(g.get("state", 3)) <= 2:
+			group_id = str(g.get("group", {}).get("id", ""))
+			return
+
+
+## Calls a "Mạng lưới Về Làng" server function (server/modules/ve_lang.lua).
+func server(id: String, payload: Dictionary) -> Dictionary:
+	var guard := _guard()
+	return guard if not guard.is_empty() else await net.call_rpc(id, payload)
+
+
+## Uploads the local save file as-is with a version number and its save time. Refuses when the
+## cloud holds a newer copy from another machine (pull first).
+func push_save(slot: String) -> Dictionary:
+	var guard := _guard()
+	if not guard.is_empty():
+		return guard
+	if not has_save(slot):
+		return {"error": "no local save"}
+	var remote := await net.read_save(slot, user_id)
+	if remote.has("error"):
+		return remote
+	var meta := load_data(slot + ".sync")
+	var saved_at := _local_time(slot)
+	var version := int(meta.get("version", 0))
+	if remote.has("value"):
+		var r_version := int(remote.value.get("version", 0))
+		if r_version != version and int(remote.value.get("saved_at", 0)) > saved_at:
+			return {"error": "cloud save is newer, pull first"}
+		version = maxi(version, r_version)
+	version += 1
+	var res := await net.write_save(slot, {"version": version, "saved_at": saved_at, "data": _read_raw(slot)})
+	if res.has("error"):
+		return res
+	save_data(slot + ".sync", {"version": version, "synced_at": saved_at})
+	return {"version": version, "saved_at": saved_at}
+
+
+## Downloads the cloud copy. The newer save time wins; the older copy is kept as <slot>.bak.json
+## (pruned after BACKUP_DAYS). Returns {"winner": "remote" | "local" | "same"} or {"error"}.
+func pull_save(slot: String) -> Dictionary:
+	var guard := _guard()
+	if not guard.is_empty():
+		return guard
+	var res := await net.read_save(slot, user_id)
+	if res.has("error"):
+		return res
+	_prune_backups()
+	if not res.has("value"):
+		return {"winner": "local"}
+	var remote: Dictionary = res.value
+	var r_version := int(remote.get("version", 0))
+	var r_data := str(remote.get("data", ""))
+	if not has_save(slot):
+		return _take_remote(slot, r_version, r_data)
+	var meta := load_data(slot + ".sync")
+	var l_time := _local_time(slot)
+	if r_version == int(meta.get("version", -1)) and l_time <= int(meta.get("synced_at", 0)):
+		return {"winner": "same", "version": r_version}
+	if int(remote.get("saved_at", 0)) > l_time:
+		_write_raw(slot + ".bak", _read_raw(slot))
+		return _take_remote(slot, r_version, r_data)
+	_write_raw(slot + ".bak", r_data)
+	return {"winner": "local"}
+
+
+## Before the title: logs in (once) and takes the newer save from the cloud. Any failure just
+## leaves the local save as it is, so a missing network never stops play.
+func sync_down(slot: String) -> Dictionary:
+	if not (enabled and cloud_sync):
+		return {"error": "cloud sync off"}
+	if not online:
+		var res := await login()
+		if res.has("error"):
+			return res
+	return await pull_save(slot)
+
+
+## After the night's save: sends it up (logging in again if the session was lost).
+func sync_up(slot: String) -> Dictionary:
+	if not (enabled and cloud_sync):
+		return {"error": "cloud sync off"}
+	if not online:
+		var res := await login()
+		if res.has("error"):
+			return res
+	return await push_save(slot)
+
+
+## A new realtime relay on the logged-in session (Visit adds it to the tree), or null offline.
+func realtime() -> NetRelay:
+	return NakamaRelay.new(net) if online else null
+
+
+## Tells friends this world's door: `code` to join, "" when closed. Not awaited by callers.
+func publish_door(code: String, who: String) -> Dictionary:
+	var guard := _guard()
+	if not guard.is_empty():
+		return guard
+	return await net.write_object(DOOR_COLLECTION, DOOR_KEY, {"code": code, "name": who}, true)
+
+
+## Friends with their open door: [{"user_id", "name", "code"}] ("code" "" when closed).
+func friend_doors() -> Dictionary:
+	var res := await friends()
+	if res.has("error"):
+		return res
+	var list: Array = []
+	for f: Dictionary in res.get("friends", []):
+		var u: Dictionary = f.get("user", {})
+		list.append({"user_id": str(u.get("id", "")), "name": str(u.get("username", "")), "code": ""})
+	if list.is_empty():
+		return {"friends": list}
+	var doors := await net.read_objects(DOOR_COLLECTION, DOOR_KEY, list.map(func(f: Dictionary) -> String: return f.user_id))
+	for o: Dictionary in doors.get("objects", []):
+		for f: Dictionary in list:
+			if f.user_id == o.user_id:
+				f.code = str(o.value.get("code", ""))
+	return {"friends": list}
+
+
+func friends() -> Dictionary:
+	var guard := _guard()
+	return guard if not guard.is_empty() else await net.list_friends()
+
+
+func add_friend(name: String) -> Dictionary:
+	var guard := _guard()
+	return guard if not guard.is_empty() else await net.add_friend(name)
+
+
+func group_create(name: String) -> Dictionary:
+	var guard := _guard()
+	return guard if not guard.is_empty() else await net.create_group(name)
+
+
+func group_join(id: String) -> Dictionary:
+	var guard := _guard()
+	return guard if not guard.is_empty() else await net.join_group(id)
+
+
+func my_groups() -> Dictionary:
+	var guard := _guard()
+	return guard if not guard.is_empty() else await net.user_groups(user_id)
+
+
+func _guard() -> Dictionary:
+	if not enabled:
+		return {"error": "disabled"}
+	return {} if online else {"error": "offline"}
+
+
+func _set_online(on: bool) -> void:
+	if on != _online:
+		_online = on
+		online_changed.emit(on)
+
+
+func _take_remote(slot: String, version: int, data: String) -> Dictionary:
+	_write_raw(slot, data)
+	save_data(slot + ".sync", {"version": version, "synced_at": _local_time(slot)})
+	return {"winner": "remote", "version": version}
+
+
+func _device_id() -> String:
+	var id := str(load_data(DEVICE_SLOT).get("id", ""))
+	if id == "":
+		id = Crypto.new().generate_random_bytes(16).hex_encode()
+		save_data(DEVICE_SLOT, {"id": id})
+	return id
+
+
+func _local_time(slot: String) -> int:
+	return int(FileAccess.get_modified_time(_slot_path(slot)))
+
+
+func _read_raw(slot: String) -> String:
+	return FileAccess.get_file_as_string(_slot_path(slot))
+
+
+func _write_raw(slot: String, text: String) -> void:
+	DirAccess.make_dir_recursive_absolute(SAVE_DIR)
+	var file := FileAccess.open(_slot_path(slot), FileAccess.WRITE)
+	if file != null:
+		file.store_string(text)
+
+
+func _prune_backups() -> void:
+	var cutoff := int(Time.get_unix_time_from_system()) - BACKUP_DAYS * 86400
+	for f in DirAccess.get_files_at(SAVE_DIR):
+		var path := "%s/%s" % [SAVE_DIR, f]
+		if f.ends_with(".bak.json") and int(FileAccess.get_modified_time(path)) < cutoff:
+			DirAccess.remove_absolute(path)

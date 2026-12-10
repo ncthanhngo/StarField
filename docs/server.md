@@ -1,0 +1,41 @@
+# Máy chủ Nakama (chơi mạng)
+
+Game chơi một mình không cần máy chủ. Máy chủ chỉ để: đăng nhập, lưu mây, bạn bè, nhóm "Về Làng", sang thăm nhau (relay realtime) và "Mạng lưới Về Làng" (nhiệm vụ chung, công trình liên làng, quà, thi câu).
+
+## Chạy trên máy mình (phát triển, test)
+```
+docker compose -f server/docker-compose.yml up -d     # Nakama 3.25 + Postgres, cổng 127.0.0.1:7350 (API), :7351 (console)
+docker compose -f server/docker-compose.yml down      # tắt (thêm -v để xóa dữ liệu)
+```
+- Module `server/modules/ve_lang.lua` được nạp khi Nakama khởi động (sửa module thì khởi động lại container `nakama`).
+- Test với máy chủ thật: `$GODOT --headless --path . --script res://tests/nakama_live_test.gd` (không có máy chủ thì in SKIP và PASS).
+- Console: http://127.0.0.1:7351 (tài khoản mặc định của Nakama `admin` / `password`).
+
+## Nối game vào máy chủ
+Tạo `user://net.cfg` (trên macOS: `~/Library/Application Support/Godot/app_userdata/<tên project>/net.cfg`):
+```
+[nakama]
+host="127.0.0.1"
+port=7350
+scheme="http"
+server_key="defaultkey"
+account=""            ; optional: the same secret id on every machine = one account (6–128 characters)
+```
+Có file này thì game tự đăng nhập bằng mã thiết bị, đồng bộ save trước màn tiêu đề và sau mỗi đêm, mở trang Bạn bè.
+
+## Chạy thật cho người chơi
+Cấu hình trong `server/docker-compose.yml` dùng khóa mặc định công khai của Nakama: chỉ để chạy trên máy mình. Máy chủ thật cần ít nhất:
+- đổi `server_key`, mật khẩu console, khóa phiên (`--socket.server_key`, `--console.username/password`, `--session.encryption_key`, `--session.refresh_encryption_key`), cùng `server_key` trong `net.cfg` của người chơi;
+- HTTPS/WSS phía trước (đặt `scheme="https"`, game tự dùng `wss` cho relay);
+- Postgres có sao lưu.
+
+## Module `ve_lang.lua`
+| RPC | Làm gì | Giới hạn |
+|---|---|---|
+| `vl_board` | Tổng và phần góp từng người của các nhiệm vụ, các mốc người gọi đã nhận | Chỉ thành viên nhóm |
+| `vl_contribute` | Cộng phần góp (khóa `w<tuần>:<id>` hoặc `proj:<id>`) | Thành viên; tối đa 100 một lần, 300 một ngày mỗi người mỗi nhiệm vụ; chỉ tuần hiện tại |
+| `vl_claim` | Ghi nhận một mốc, `ok` chỉ lần đầu | 0–9 |
+| `vl_gift_send` / `vl_gift_take` | Gửi quà cho bạn / nhận quà đang chờ | Chỉ bạn hai chiều; 5 lần gửi một ngày, tối đa 99 món |
+| `vl_fish_report` / `vl_fish_board` | Cộng cân nặng cá ngày Thu 10 cho nhóm / bảng xếp hạng nhóm | Thành viên; một lần ≤ 50 kg |
+
+Tuần tính theo giờ thật, bắt đầu thứ Hai (máy chủ và `NetworkDB.week_now` tính giống nhau). Mục tiêu và phần thưởng nằm trong game (`scripts/data/network_db.gd`); máy chủ chỉ cộng, chặn và nhớ.
