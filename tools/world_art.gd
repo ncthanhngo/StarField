@@ -38,9 +38,9 @@ func make_all() -> void:
 	_save(_chicken(), "chicken.png")
 	_save(_greenhouse_inside(), "greenhouse_inside.png")
 	_save(_coop_inside(), "coop_inside.png")
-	_save(_shop_insides(), "shop_inside.png")
+	load("res://tools/shop_room_art.gd").new(self).make_all() # shop_inside.png
 	_save(_cave_inside(), "cave_inside.png")
-	_save(_town_shops(), "town_shops.png")
+	load("res://tools/village_art.gd").new(self).make_all() # town_shops.png, town_buildings.png
 	_save(_fountain(), "fountain.png")
 	_save(_bench(), "bench.png")
 	_save(_cobble(), "cobble.png")
@@ -53,9 +53,12 @@ func make_all() -> void:
 	_save(_ice(), "ice.png")
 	_save(_large_stump(), "large_stump.png")
 	load("res://tools/farm_props_art.gd").new(self).make_all()
+	load("res://tools/house_room_art.gd").new(self).make_all()
+	load("res://tools/bat_cave_art.gd").new(self).make_all()
 	load("res://tools/mine_art.gd").new(self).make_all()
 	load("res://tools/town_buildings_art.gd").new(self).make_all()
 	load("res://tools/ferry_art.gd").new(self).make_all()
+	load("res://tools/long_hai_art.gd").new(self).make_all()
 	load("res://tools/forest_art.gd").new(self).make_all()
 	load("res://tools/farmhouse_art.gd").new(self).make_all()
 	load("res://tools/landmark_art.gd").new(self).make_all()
@@ -545,79 +548,6 @@ func _coop_inside() -> Image:
 	return img
 
 
-## Five 192x144 shop rooms side by side (TownArea.SHOP_FRAMES order: general, blacksmith,
-## carpenter, ranch, diner): back wall with shelves, a counter across the middle
-## (Rect 48,64 96x16) with the keeper's side behind it, the door gap at the bottom.
-func _shop_insides() -> Image:
-	var img := _img(960, 144)
-	var themes := [
-		{"floor": Color("b08a5a"), "wall": Color("d8c49a"), "goods": [Color("e8c860"), Color("c84a3a"), Color("6ab83a")]},
-		{"floor": Color("6a6670"), "wall": Color("8a6a5a"), "goods": [Color("9aa4ae"), Color("c8d0d8"), Color("d87a3a")]},
-		{"floor": Color("c09a62"), "wall": Color("b8a07a"), "goods": [Color("8b5a2b"), Color("b67c42"), Color("6a4a2a")]},
-		{"floor": Color("a07848"), "wall": Color("c8b080"), "goods": [Color("e8c860"), Color("f4f0e6"), Color("c8a040")]},
-		{"floor": Color("9a5a3a"), "wall": Color("e0c8a0"), "goods": [Color("e85a3a"), Color("f4f0e6"), Color("4e9a48")]},
-	]
-	for i in 5:
-		var room := _img(192, 144)
-		_shop_room(room, i, themes[i])
-		img.blit_rect(room, Rect2i(0, 0, 192, 144), Vector2i(i * 192, 0))
-	return img
-
-
-func _shop_room(img: Image, kind: int, t: Dictionary) -> void:
-	img.fill(Color("1b1420"))
-	_planks(img, Rect2i(16, 32, 160, 96), t.floor, 8)
-	_planks(img, Rect2i(16, 0, 160, 32), t.wall, 8)
-	g._rect(img, 16, 30, 160, 2, t.wall.darkened(0.35))
-	_planks(img, Rect2i(0, 0, 16, 144), t.wall.darkened(0.4), 8)
-	_planks(img, Rect2i(176, 0, 16, 144), t.wall.darkened(0.4), 8)
-	_planks(img, Rect2i(16, 128, 160, 16), t.wall.darkened(0.4), 8)
-	g._rect(img, 80, 128, 32, 16, t.floor)
-	g._rect(img, 80, 140, 32, 4, Color("e8d8b0"))
-	# Shelves on the back wall with goods in the theme's colours.
-	for sx in [24, 128]:
-		g._rect(img, sx, 4, 40, 26, WOOD_DARK)
-		for row in 3:
-			var y := 6 + row * 8
-			g._rect(img, sx + 1, y + 6, 38, 2, WOOD)
-			for k in 5:
-				var col: Color = t.goods[(k + row + kind) % 3]
-				g._rect(img, sx + 3 + k * 7, y + 1, 5, 5, col)
-				g._px(img, sx + 3 + k * 7, y + 1, col.lightened(0.3))
-	# A window between the shelves.
-	g._rect(img, 80, 6, 32, 18, FRAME)
-	g._rect(img, 82, 8, 28, 14, Color("9fd8ec"))
-	g._rect(img, 95, 8, 2, 14, FRAME)
-	# Counter: wooden top, darker front; a cash box on the right half.
-	g._rect(img, 48, 64, 96, 16, WOOD_DARK)
-	g._rect(img, 49, 65, 94, 5, WOOD_HI)
-	_planks(img, Rect2i(49, 70, 94, 9), WOOD, 3)
-	g._rect(img, 116, 58, 14, 8, Color("5a3a20"))
-	g._rect(img, 118, 59, 10, 3, Color("e8c860"))
-	# A rug by the door and a theme prop in the front-right corner.
-	g._rect(img, 72, 104, 48, 18, Color("8a3a4a"))
-	g._rect(img, 74, 106, 44, 14, Color("b85a5a"))
-	match kind:
-		1: # blacksmith: anvil and a glowing forge
-			g._rect(img, 148, 92, 20, 8, Color("4a4a52"))
-			g._rect(img, 152, 100, 12, 10, Color("3a3a42"))
-			g._rect(img, 24, 36, 18, 16, Color("5a4a4a"))
-			g._rect(img, 27, 40, 12, 8, Color("f08a3a"))
-		3: # ranch: hay bales
-			for p in [Vector2i(146, 98), Vector2i(156, 108)]:
-				g._rect(img, p.x, p.y, 16, 12, Color("c8a040"))
-				g._rect(img, p.x, p.y, 16, 2, Color("e8c860"))
-		4: # diner: a little table with stools
-			g._rect(img, 140, 96, 24, 14, WOOD)
-			g._rect(img, 140, 96, 24, 3, WOOD_HI)
-			g._rect(img, 144, 112, 6, 6, WOOD_DARK)
-			g._rect(img, 156, 112, 6, 6, WOOD_DARK)
-		_: # crates
-			g._rect(img, 148, 96, 18, 16, WOOD)
-			g._rect(img, 148, 96, 18, 2, WOOD_HI)
-			g._line(img, 148, 96, 165, 111, WOOD_DARK)
-
-
 ## 256x192: rough rock walls, dark floor, timber supports, daylight at the exit.
 func _cave_inside() -> Image:
 	var img := _img(256, 192)
@@ -657,99 +587,6 @@ func _cave_inside() -> Image:
 # --- town -------------------------------------------------------------------
 
 ## Order of the frames in town_shops.png (scenes/world/town_area.gd uses the same ids).
-const SHOP_STYLES := [
-	# [wall, roof, sign icon, kind]
-	[Color("efe0bd"), Color("3c5d9c"), 3, "general"],
-	[Color("8d8a92"), Color("45434f"), 17, "blacksmith"],
-	[Color("9a6533"), Color("3f7a48"), 19, "carpenter"],
-	[Color("b0683a"), Color("6a4030"), 24, "ranch"],
-	[Color("f2d28a"), Color("b23a2e"), 29, "diner"],
-]
-
-
-## 400x80: five shop fronts (80x80 each), door at the bottom centre.
-func _town_shops() -> Image:
-	var img := _img(400, 80)
-	for f in SHOP_STYLES.size():
-		var shop := _img(80, 80)
-		_shop_front(shop, SHOP_STYLES[f])
-		img.blit_rect(shop, Rect2i(0, 0, 80, 80), Vector2i(f * 80, 0))
-	return img
-
-
-func _shop_front(img: Image, style: Array) -> void:
-	var wall: Color = style[0]
-	var roof: Color = style[1]
-	var kind: String = style[3]
-	match kind:
-		"blacksmith":
-			_rock_fill(img, Rect2i(6, 34, 68, 42), wall, 21)
-		"carpenter":
-			_planks(img, Rect2i(6, 34, 68, 42), wall, 5)
-		"ranch":
-			_planks(img, Rect2i(6, 34, 68, 42), wall, 4)
-			for x in range(6, 74, 6):
-				g._rect(img, x, 34, 1, 42, wall.darkened(0.25))
-		_:
-			g._rect(img, 6, 34, 68, 42, wall)
-			for y in range(36, 76, 8):
-				g._rect(img, 6, y, 68, 1, wall.darkened(0.08))
-	g._rect(img, 6, 34, 2, 42, FRAME)
-	g._rect(img, 72, 34, 2, 42, FRAME)
-	if kind == "blacksmith":
-		# Chimney with a glowing forge mouth beside the door.
-		g._rect(img, 58, 0, 10, 20, STONE_DARK)
-		g._rect(img, 59, 1, 8, 19, STONE)
-		g._rect(img, 56, 60, 12, 10, Color("2a1a14"))
-		g._rect(img, 58, 63, 8, 7, Color("ff9a30"))
-		g._rect(img, 60, 65, 4, 4, Color("ffe080"))
-	# Roof with rows of tiles getting wider toward the eaves.
-	for y in range(6, 36):
-		var half := 28 + int((y - 6) * 0.42)
-		for x in range(40 - half, 40 + half):
-			var row := (y - 6) / 5
-			var c := roof if row % 2 == 0 else roof.darkened(0.08)
-			if (y - 6) % 5 == 4 or (x + row * 4) % 9 == 0:
-				c = roof.darkened(0.35)
-			img.set_pixel(x, y, c)
-	g._rect(img, 14, 5, 52, 2, roof.lightened(0.2))
-	g._rect(img, 2, 35, 76, 2, roof.darkened(0.45))
-	# Windows.
-	for wx in [12, 54]:
-		if kind == "blacksmith" and wx == 54:
-			continue
-		g._rect(img, wx, 46, 14, 12, FRAME)
-		g._rect(img, wx + 2, 48, 10, 8, Color("2a3440"))
-		g._rect(img, wx + 6, 48, 1, 8, FRAME)
-		g._rect(img, wx + 2, 48, 3, 2, Color("6a8aa8"))
-	if kind == "diner":
-		# Striped awning over the windows.
-		for x in range(8, 72):
-			var c := Color("e8e0d0") if (x / 4) % 2 == 0 else Color("c83a2e")
-			g._rect(img, x, 40, 1, 5, c)
-		for x in range(8, 72, 4):
-			g._px(img, x + 1, 45, Color("c83a2e"))
-	# Door.
-	g._rect(img, 30, 50, 20, 26, FRAME)
-	g._rect(img, 32, 52, 16, 24, WOOD)
-	_planks(img, Rect2i(32, 52, 16, 24), WOOD, 6)
-	g._rect(img, 34, 55, 12, 7, Color("6a8aa8"))
-	g._px(img, 45, 65, Color("e0b040"))
-	# Sign board with the shop's emblem.
-	g._rect(img, 26, 26, 28, 20, WOOD_DARK)
-	g._rect(img, 27, 27, 26, 18, Color("d8b880"))
-	var icon := _img(16, 16)
-	if style[2] < 17:
-		g._draw_item(icon, style[2])
-	else:
-		draw_icon(icon, style[2])
-	img.blend_rect(icon, Rect2i(0, 0, 16, 16), Vector2i(32, 28))
-	# Step and stone footing.
-	g._rect(img, 4, 76, 72, 4, STONE_DARK)
-	g._rect(img, 28, 75, 24, 3, STONE_HI)
-	outline(img)
-
-
 ## 48x40 round stone fountain with a spout.
 func _fountain() -> Image:
 	var img := _img(48, 40)

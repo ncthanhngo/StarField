@@ -22,7 +22,7 @@ static func islet(local: Vector2i) -> int:
 	return _kind(islet_d(Vector2(local) + Vector2(0.5, 0.5)), ISLET_SAND)
 
 
-## Hòn Đảo Xa: a lumpy oval (the radius wobbles with the angle), sand round the outer 30%.
+## Hòn Nghê: a lumpy oval (the radius wobbles with the angle), sand round the outer 30%.
 static func sea_isle(local: Vector2i) -> int:
 	return _kind(sea_isle_d(Vector2(local) + Vector2(0.5, 0.5)), SEA_ISLE_SAND)
 

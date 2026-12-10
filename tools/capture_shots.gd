@@ -45,11 +45,12 @@ func _run() -> void:
 			await process_frame
 		var img := root.get_texture().get_image()
 		img.save_png(out.path_join(spot + ".png"))
-		var mid := img.get_region(Rect2i(160, 90, 320, 180))
+		var s := img.get_width() / 640 # the window renders at an integer multiple of 640x360
+		var mid := img.get_region(Rect2i(160 * s, 90 * s, 320 * s, 180 * s))
 		mid.resize(960, 540, Image.INTERPOLATE_NEAREST)
 		mid.save_png(out.path_join(spot + "_zoom.png"))
 		if spot == "hud_house":
-			var hud := img.get_region(Rect2i(400, 0, 240, 80))
+			var hud := img.get_region(Rect2i(400 * s, 0, 240 * s, 80 * s))
 			hud.resize(960, 320, Image.INTERPOLATE_NEAREST)
 			hud.save_png(out.path_join("hud_zoom.png"))
 	quit()
@@ -71,5 +72,6 @@ func _capture_map(main: Node, farm: Node, out: String) -> void:
 				await process_frame
 			var img := root.get_texture().get_image()
 			img.convert(Image.FORMAT_RGB8)
+			img.resize(view.x, view.y, Image.INTERPOLATE_NEAREST) # back to 1 px per game pixel
 			canvas.blit_rect(img, Rect2i(Vector2i.ZERO, view), Vector2i(cx, cy) - view / 2)
 	canvas.save_png(out.path_join("map.png"))

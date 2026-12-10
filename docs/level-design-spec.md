@@ -60,6 +60,7 @@ Bố cục nằm trong hai ảnh PNG 64×44, mỗi pixel một ô (`scripts/data
 
 - `farm_kind.png`: màu = loại ô. Cỏ `#50a050`, rừng (chặn, không chặt) `#1e5a28`, nước `#3070d0`, cát `#e8d088`, đường `#c08040`, bậc thang `#909090`, cầu `#8a5a2a`, đất đã dọn `#c8a070`, bãi gà `#b0d070`. Pixel màu đánh dấu (danh sách `FarmLayout.MARKERS`) là vị trí công trình; ô đó lấy loại của các ô xung quanh.
 - `farm_height.png`: đen / xám đậm / xám nhạt / trắng = bậc 0/1/2/3 (`FarmLayout.MAX_HEIGHT`). Dưới mỗi ô cao hơn có 2 hàng vách đá mỗi bậc (`FACE_ROWS`); dưới nước thì thành thác; bậc thang cắt qua vách. Hai ô đi được khác bậc thì ngăn bằng tường mỏng. Đường vách trong ảnh bố cục chạy liền một hàng (gờ đất nối dài, ảnh vách vẽ mép mềm và bo hai đầu); sông và kênh vẽ theo đường cong mượt (spline) nên uốn khúc, không đi theo hình chữ nhật.
+- Đường đất (mọi vùng dựng từ ảnh): rộng 2 ô và uốn lượn. Đổi hàng hoặc cột sau vài ô, bẻ góc bằng bậc chéo thay vì góc vuông, có nhánh ngắn rẽ lên từng cửa nhà. Chỉ đi thẳng ở cầu (cầu luôn vuông góc với dòng nước), ở bậc thang, và ở khe hẹp giữa hai nhà. Vách giữa hai bậc có thể gợn theo bậc 1 ô để đường bám theo.
 
 Sau khi sửa ảnh: `--import`, rồi `tools/generate_art.gd` (vẽ lại `farm_terrain.png`: bờ nước, vách, thác, cát, đường), rồi chạy test. Đổi bố cục thì tăng `SaveGame.LAYOUT`.
 
@@ -132,8 +133,9 @@ cột 0      7   12   23   31   35  41  46 51   58     63
 | Cửa chuồng bò (hồi Tây, sau khi xây) | Trong chuồng | bấm X | chân `(7,12)` |
 | Cửa hang | Mỏ tầng 1 | bấm X | `(51,7)` |
 | Mép Tây | Rừng Thông | đi vào vùng | hàng 20–21 |
-| Mép Đông | Xóm Trăng Non | đi vào vùng | hàng 20–21 |
+| Mép Đông | Làng Vĩnh Hy | đi vào vùng | hàng 20–21 |
 | (Làng) lối Nam | Bến Đò → đò → Cồn | đi bộ, trả vàng | `ferry_area.gd` |
+| (Làng) trạm xe buýt cổng Tây | Thị trấn Long Hải | bấm X, trả vàng, mờ màn hình | town `(4,9)`, xuống xe `(4,10)` |
 
 Luật chuyển vùng:
 - **Cửa công trình** = bấm X (`needs_interact`). **Lối ra bản đồ** = đi vào vùng. Không trộn hai kiểu.

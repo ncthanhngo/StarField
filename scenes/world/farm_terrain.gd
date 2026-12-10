@@ -24,18 +24,18 @@ func read() -> void:
 		for x in b.SIZE.x:
 			var cell := Vector2i(x, y)
 			match lay.kind(cell):
-				FarmLayout.WATER:
+				FarmLayout.WATER, FarmLayout.POOL, FarmLayout.SEA, FarmLayout.REEF:
 					b.river[cell] = true
 				FarmLayout.BRIDGE:
 					b.river[cell] = true
 					b.bridge_cells[cell] = true
 				FarmLayout.PATH, FarmLayout.STAIRS:
 					b._paths[cell] = true
-				FarmLayout.SAND:
+				FarmLayout.SAND, FarmLayout.WET_SAND:
 					b.sand[cell] = true
 				FarmLayout.FIELD, FarmLayout.CLEARED:
 					b.garden[cell] = true
-				FarmLayout.FACE, FarmLayout.FOREST:
+				FarmLayout.FACE, FarmLayout.FOREST, FarmLayout.ROCK:
 					b._blocked[cell] = true
 					b._no_till[cell] = true
 	for cell in b.river:
@@ -91,7 +91,7 @@ func _find_islands() -> void:
 
 
 func _land(cell: Vector2i) -> bool:
-	return lay.kind(cell) not in [FarmLayout.WATER, FarmLayout.BRIDGE, FarmLayout.FACE]
+	return not lay.is_wet(cell) and lay.kind(cell) not in [FarmLayout.BRIDGE, FarmLayout.FACE, FarmLayout.ROCK]
 
 
 ## Grass the painted water or a plateau edge reaches into stays unfarmed.
@@ -178,4 +178,4 @@ func _make_solid() -> void:
 
 func _solid(cell: Vector2i) -> bool:
 	var k := lay.kind(cell)
-	return k == FarmLayout.FACE or k == FarmLayout.FOREST or k == FarmLayout.WATER
+	return k in [FarmLayout.FACE, FarmLayout.FOREST, FarmLayout.ROCK] or lay.is_wet(cell)

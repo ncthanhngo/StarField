@@ -10,10 +10,13 @@ const P := preload("res://tools/art_palette.gd")
 const DF := preload("res://tools/distance_field.gd")
 const TILE := 16
 const OUT := "res://assets/sprites/farm_terrain.png"
-enum { CLEAR, WATER, SAND, PATH, ROCK, FALLS, STAIRS }
-const BANK := 10 # px of earth face under grass seen across water
-const SUNK := 8 # px of the bank's foot seen through the water under it
-const RIM := 5 # px of earth ledge round grass where it meets water at the sides or above
+enum { CLEAR, WATER, SAND, PATH, ROCK, FALLS, STAIRS, RED }
+## Zones laid out like the farm (assets/maps/<zone>_kind.png): each gets <zone>_terrain.png.
+const ZONES: Array[String] = ["farm", "town", "ferry", "forest", "mountain", "bai_da", "bai_nam", "cua_lach", "hang_ong", "thac", "long_hai"]
+const BANK := 6 # most px of the scalloped earth lip under grass seen across water
+const SUNK := 8 # most px of the submerged bank seen through the water under the lip
+const SIDE_SUNK := 5 # px of submerged stones beside a bank's east and west edges
+const RIM := 4 # px of earth ledge round grass where it meets water at the sides or above
 ## Boulder rows in a cliff and a bank (width, height), top first; the last row repeats.
 const CLIFF_ROWS: Array = [Vector2i(22, 12), Vector2i(13, 8), Vector2i(9, 6)]
 const BANK_ROWS: Array = [Vector2i(13, 6), Vector2i(8, 5)]
@@ -27,11 +30,18 @@ var px := PackedByteArray() # class of each pixel
 var img: Image
 var noise := FastNoiseLite.new()
 var rng := RandomNumberGenerator.new()
+var bank_top := PackedInt32Array() # per water pixel under an earth bank: y of the dry pixel above
 
 
 func make_all() -> void:
+	for zone in ZONES:
+		if zone == "farm" or ResourceLoader.exists("res://assets/maps/%s_kind.png" % zone):
+			make_zone(zone)
+
+
+func make_zone(zone: String) -> void:
 	L = load("res://scripts/data/farm_layout.gd")
-	lay = L.load_farm()
+	lay = L.load_zone(zone)
 	w = lay.size.x * TILE
 	h = lay.size.y * TILE
 	noise.seed = 11
@@ -39,6 +49,7 @@ func make_all() -> void:
 	rng.seed = 5
 	img = Image.create_empty(w, h, false, Image.FORMAT_RGBA8)
 	px.resize(w * h)
+	px.fill(CLEAR) # a previous zone may have left its classes here
 	_classify()
 	for y in h:
 		for x in w:
@@ -51,12 +62,15 @@ func make_all() -> void:
 					_sand(x, y)
 				PATH:
 					_path(x, y)
+				RED:
+					_red_soil(x, y)
 	_faces()
 	_water()
 	_shore_distance()
 	_rims()
 	_ledges()
-	img.save_png(OUT)
+	_coast_tint()
+	img.save_png(OUT if zone == "farm" else "res://assets/sprites/%s_terrain.png" % zone)
 
 
 # --- which pixel is what ----------------------------------------------------------
@@ -67,20 +81,21 @@ func make_all() -> void:
 func _classify() -> void:
 	var cw: int = lay.size.x
 	var ch: int = lay.size.y
-	var wet := _share(func(c: Vector2i) -> bool: return lay.kind(c) in [L.WATER, L.BRIDGE])
-	var sand := _share(func(c: Vector2i) -> bool: return lay.kind(c) == L.SAND)
+	var wet := _share(func(c: Vector2i) -> bool: return lay.is_wet(c) or lay.kind(c) == L.BRIDGE)
+	var sand := _share(func(c: Vector2i) -> bool: return lay.kind(c) in [L.SAND, L.WET_SAND])
+	var red := _share(func(c: Vector2i) -> bool: return lay.kind(c) == L.RED_SOIL)
 	var dirt := _share(func(c: Vector2i) -> bool: return lay.kind(c) in [L.PATH, L.STAIRS])
 	var rock := PackedFloat32Array()
 	for cy in ch:
 		for cx in cw:
 			var c := Vector2i(cx, cy)
-			rock.append(1.0 if lay.kind(c) == L.FACE and lay.kind(lay.face_source(c)) != L.WATER else 0.0)
+			rock.append(1.0 if lay.kind(c) == L.ROCK or (lay.kind(c) == L.FACE and not lay.is_wet(lay.face_source(c))) else 0.0)
 	for y in h:
 		for x in w:
 			var cell := Vector2i(x / TILE, y / TILE)
 			var k: int = lay.kind(cell)
 			var i := y * w + x
-			if k == L.FACE and lay.kind(lay.face_source(cell)) == L.WATER:
+			if k == L.FACE and lay.is_wet(lay.face_source(cell)):
 				px[i] = FALLS
 				continue
 			if k == L.STAIRS:
@@ -89,7 +104,7 @@ func _classify() -> void:
 			var fx := (x + 0.5) / TILE - 0.5
 			var fy := (y + 0.5) / TILE - 0.5
 			var n := noise.get_noise_2d(x, y) * 0.18
-			if k not in [L.WATER, L.BRIDGE] and _sample(rock, fx, fy, cw, ch) > 0.5 + n * 1.6:
+			if not lay.is_wet(cell) and k != L.BRIDGE and _sample(rock, fx, fy, cw, ch) > 0.5 + n * 1.6:
 				px[i] = ROCK
 			elif _sample(wet, fx, fy, cw, ch) > 0.5 + n:
 				px[i] = WATER
@@ -97,6 +112,8 @@ func _classify() -> void:
 				px[i] = PATH
 			elif _sample(sand, fx, fy, cw, ch) > 0.5 + n:
 				px[i] = SAND
+			elif _sample(red, fx, fy, cw, ch) > 0.5 + n:
+				px[i] = RED
 
 
 ## Per cell: 1.0 where `test` holds. A face counts as the ground at its foot (so water or
@@ -146,6 +163,49 @@ func _sand(x: int, y: int) -> void:
 	if rng.randf() < 0.012:
 		c = P.STONE_HI
 	img.set_pixel(x, y, c)
+
+
+## Red sandy soil of the hill farm: mottled, with pale grains blown in from the beach.
+func _red_soil(x: int, y: int) -> void:
+	var v := noise.get_noise_2d(x * 2.7 + 90.0, y * 2.7)
+	var c: Color = P.RED_SOIL[2]
+	if v > 0.4:
+		c = P.RED_SOIL[3]
+	elif v < -0.45:
+		c = P.RED_SOIL[1]
+	if rng.randf() < 0.015:
+		c = P.SAND[3]
+	img.set_pixel(x, y, c)
+
+
+## The open sea and the reef read darker than streams; the headland's rock is grey, not the
+## farm's brown earth. Shades map one to one, so the painted light and shadow stay.
+func _coast_tint() -> void:
+	for y in h:
+		for x in w:
+			var k: int = lay.kind(Vector2i(x / TILE, y / TILE))
+			var c := _cls(x, y)
+			if c == WATER and k in [L.SEA, L.REEF]:
+				var i := _nearest(P.WATER, img.get_pixel(x, y))
+				if i < 4: # keep the foam
+					var shade: int = i
+					if k == L.REEF and noise.get_noise_2d(x * 1.7, y * 1.7 + 300.0) > 0.25:
+						shade = maxi(i - 1, 0) # rock heads under the water
+					img.set_pixel(x, y, P.SEA[shade])
+			elif c == ROCK and k == L.ROCK:
+				img.set_pixel(x, y, P.HEADLAND[mini(_nearest(P.CLIFF, img.get_pixel(x, y)), 3)])
+
+
+func _nearest(colors: Array, c: Color) -> int:
+	var best := 0
+	var dist := 99.0
+	for i in colors.size():
+		var o: Color = colors[i]
+		var d := Vector3(o.r - c.r, o.g - c.g, o.b - c.b).length_squared()
+		if d < dist:
+			dist = d
+			best = i
+	return best
 
 
 func _path(x: int, y: int) -> void:
@@ -317,6 +377,14 @@ func _falls_run(x: int, top: int, bottom: int) -> void:
 func _water() -> void:
 	var below := PackedInt32Array()
 	below.resize(h)
+	var up_run := PackedInt32Array()
+	var down_run := PackedInt32Array()
+	var above_kind := PackedByteArray()
+	up_run.resize(w * h)
+	down_run.resize(w * h)
+	above_kind.resize(w * h)
+	bank_top.resize(w * h)
+	bank_top.fill(-1)
 	for x in w:
 		var next_dry := h + 200 # the sea runs on past the south edge
 		for y in range(h - 1, -1, -1):
@@ -334,36 +402,47 @@ func _water() -> void:
 				if lay.kind(Vector2i(x / TILE, y / TILE)) == L.SAND:
 					dry_kind = SAND # a beach: no earth bank even where grass pokes through
 				continue
-			_water_px(x, y, y - last_dry, below[y], dry_kind if last_dry >= 0 else WATER)
+			up_run[y * w + x] = y - last_dry
+			down_run[y * w + x] = below[y]
+			above_kind[y * w + x] = dry_kind if last_dry >= 0 else WATER
+			if (dry_kind == CLEAR or dry_kind == PATH) and last_dry >= 0 and y - last_dry <= BANK + SUNK:
+				bank_top[y * w + x] = last_dry
+	for y in h:
+		for x in w:
+			if px[y * w + x] == WATER:
+				_water_px(x, y, up_run[y * w + x], down_run[y * w + x], above_kind[y * w + x])
 
 
 func _water_px(x: int, y: int, up: int, down: int, above: int) -> void:
 	var earth := above == CLEAR or above == PATH
-	if earth and up <= BANK:
-		# The same earth blocks as the cliffs: a sunlit golden edge under the grass, darker
-		# toward the waterline.
-		var c: Color = P.CLIFF[4].lerp(P.RIM_LIGHT, 0.3)
-		if up > 1:
-			c = _rock_px(x, y, up - 2, BANK_ROWS).lerp(P.CLIFF[0], float(up) / BANK * 0.3)
-		img.set_pixel(x, y, c)
-		if up == 1 and y > 0:
-			img.set_pixel(x, y - 1, P.GRASS_LIP)
-		return
 	if earth and up <= BANK + SUNK:
-		# The bank's foot under the water: grey stone blocks seen through it, fading into the
-		# water with depth, under a pale waterline.
-		var sy := up - BANK
-		var c: Color = P.STONE_HI.lerp(P.WATER[4], 0.3)
-		if sy > 1:
-			var seam := _rock_px(x, y, BANK + sy - 2, BANK_ROWS) == P.CLIFF[0]
-			c = (P.STONE_DARK if seam else P.STONE).lerp(P.WATER[0], 0.25 + 0.07 * sy)
-		img.set_pixel(x, y, c)
-		return
+		# A light river bank: a thin lip of rounded earth lumps under the grass, then the
+		# bank's foot showing grey through the shallow water, fading out with depth.
+		# The bank changes slowly along its length: thick dark earth in places, a thin light
+		# lip in others, the stones under it wider or narrower.
+		var dd := maxi(1, _bank_depth(x, y))
+		var top := y - up + 1
+		var t := _tone(x, top, 0)
+		var lip := _lip(x, t)
+		if up <= lip:
+			img.set_pixel(x, y, _earth_px(up, lip, t))
+			if up == 1 and y > 0 and lip >= 5:
+				img.set_pixel(x, y - 1, _earth_px(1, lip, t)) # a thick lump bulges into the grass
+			return
+		var sy := up - lip
+		if sy <= 3 + roundi((t * 0.6 + _tone(x, top, 1) * 0.4) * 5.0):
+			img.set_pixel(x, y, _sunk_px(x, y, dd - 1, sy).lerp(P.WATER[2], (1.0 - t) * 0.35))
+			return
 	var shore := up - ((BANK + SUNK) if earth else 0)
+	var side_earth := mini(_side_earth(x, y, -1), _side_earth(x, y, 1))
+	if side_earth <= SIDE_SUNK and shore > 0:
+		# The same submerged stones along a bank's sides, lined up down the bank.
+		img.set_pixel(x, y, _sunk_px(y, x, side_earth + 1, side_earth + 1))
+		return
 	var side := mini(_side(x, y, -1), _side(x, y, 1))
 	var c: Color = P.WATER[2]
 	if shore == 1:
-		c = P.WATER[4] if (x + y) % 3 != 0 else P.WATER[3] # foam line
+		c = P.WATER[3] if earth or (x + y) % 3 == 0 else P.WATER[4] # foam line, none off a bank
 	elif down == 1 or side == 1:
 		c = P.WATER[4].lerp(P.WATER[3], 0.4)
 	elif down <= 3 or side <= 2 or shore <= 3:
@@ -375,6 +454,74 @@ func _water_px(x: int, y: int, up: int, down: int, above: int) -> void:
 	img.set_pixel(x, y, c)
 	if down == 1 and y + 1 < h and px[(y + 1) * w + x] == CLEAR:
 		img.set_pixel(x, y + 1, Color(P.OUTLINE, 0.45))
+
+
+## The bank's foot seen through shallow water: rounded grey stones (the boulder pattern,
+## `along` the bank and `depth` into it), a cool shadow right under the lip, fading into the
+## water `sy` px out.
+func _sunk_px(along: int, across: int, depth: int, sy: int) -> Color:
+	if sy <= 1:
+		return P.STONE_DARK.lerp(P.WATER[1], 0.35)
+	var seam := _rock_px(along, across, depth, BANK_ROWS) == P.CLIFF[0]
+	var lit := not seam and _rock_px(along, across, depth - 1, BANK_ROWS) == P.CLIFF[0]
+	var c: Color = P.STONE_DARK if seam else (P.STONE_HI if lit else P.STONE)
+	return c.lerp(P.WATER[2], 0.3 + 0.07 * sy)
+
+
+## Water px from (x, y) to the nearest grass or path in direction `dx`, up to SIDE_SUNK + 1.
+func _side_earth(x: int, y: int, dx: int) -> int:
+	for k in range(1, SIDE_SUNK + 1):
+		var c := _cls(x + dx * k, y)
+		if c == CLEAR or c == PATH:
+			return k
+		if c != WATER:
+			break
+	return SIDE_SUNK + 1
+
+
+## How thick and dark the bank is around (x, y), 0 (thin, light) to 1 (thick, dark): slow
+## noise along the bank; `salt` picks an independent field.
+func _tone(x: int, y: int, salt: int) -> float:
+	return clampf((noise.get_noise_2d(x * 0.25 + salt * 517, y * 0.25) * 2.6 + 1.0) / 2.0, 0.0, 1.0)
+
+
+## Height of the bank's lip at column x: rounded lumps 8 px wide, a few a little lower, all of
+## them taller where the bank is thick (`t`).
+func _lip(x: int, t: float) -> int:
+	var lump := (x + 3) / 8
+	var u := (x + 3) % 8
+	var hgt := float([3, 4, 5, 5, 5, 5, 4, 3][u] - (1 if _hash(lump, 3) % 3 == 0 else 0))
+	return maxi(2, roundi(hgt * (0.45 + 0.8 * t)))
+
+
+## Earth of a bank's lip, `d` px down a lip `lip` px tall: lit on top, shaded underneath;
+## browner and deeper where the bank is dark (`t`), paler where it is light.
+func _earth_px(d: int, lip: int, t: float) -> Color:
+	var c: Color = P.DIRT[2].lerp(P.EARTH[2], t * 0.8)
+	if d == lip:
+		c = P.DIRT[0].lerp(P.EARTH[1], 0.1 + 0.8 * t)
+	elif d == lip - 1:
+		c = P.DIRT[1].lerp(P.EARTH[1], t * 0.6)
+	elif d <= 2:
+		c = P.DIRT[3].lerp(P.EARTH[3], t * 0.6)
+	return c.lerp(P.SAND[3], (1.0 - t) * 0.35)
+
+
+## Depth of a bank pixel below the bank's top, measured from the top averaged over nearby
+## columns of the same bank, so boulder rows follow a slope instead of shearing at every step.
+func _bank_depth(x: int, y: int) -> int:
+	var own := bank_top[y * w + x]
+	var sum := 0
+	var n := 0
+	for k in range(-5, 6):
+		var xx := x + k
+		if xx < 0 or xx >= w:
+			continue
+		var t := bank_top[y * w + xx]
+		if t >= 0 and absi(t - own) <= 8:
+			sum += t
+			n += 1
+	return y - roundi(float(sum) / n)
 
 
 ## Water near a beach carries its distance from the sand in alpha, for the waves that roll
@@ -400,27 +547,26 @@ func _shore_distance() -> void:
 
 
 ## Grass meeting water on its sides or its north edge gets an earth rim, so every bank reads
-## as one raised ledge of earth joined to the faces under it: golden on top, dark at the water.
+## as one low ledge of earth like the lip under it: light on top, shaded at the water.
 func _rims() -> void:
 	for y in h:
 		for x in w:
 			var c := px[y * w + x]
 			if c != CLEAR and c != PATH:
 				continue
+			if _cls(x, y + 1) == WATER or _cls(x, y + 2) == WATER:
+				continue # the top of a bank: its lip is drawn with the water (_water_px)
 			var d := RIM + 1
-			var reach := RIM - 1 + int((noise.get_noise_2d(x * 2.0, y * 2.0) + 1.0) * 1.2) # ragged
+			var reach := RIM - 1 + int((noise.get_noise_2d(x * 0.4, y * 0.4) + 1.0) * 0.8) # gently wavy
 			for k in range(1, reach + 1):
 				if _cls(x - k, y) == WATER or _cls(x + k, y) == WATER or _cls(x, y - k) == WATER:
 					d = k
 					break
 			if d > reach:
 				continue
-			# Tops of the bank's boulders seen from above: lumpy, lit, grass at the inner edge.
-			var col: Color = _rock_px(x, y, y % 9 + 2).lerp(P.CLIFF[4], 0.35)
-			if d == 1:
-				col = P.CLIFF[1]
-			elif d == reach:
-				col = P.GRASS_LIP if (x + y) % 3 else col
+			# A thin earth edge like the lip under the grass: dark at the water, lit inside.
+			# The lip turned on its side: the water side is its underside.
+			var col := _earth_px(reach + 1 - d, reach, _tone(x, y, 0))
 			img.set_pixel(x, y, col)
 
 
@@ -439,7 +585,7 @@ func _ledges() -> void:
 	for cy in lay.size.y:
 		for cx in lay.size.x:
 			var cell := Vector2i(cx, cy)
-			if lay.kind(cell) in [L.FACE, L.STAIRS, L.WATER]:
+			if lay.kind(cell) in [L.FACE, L.STAIRS, L.ROCK] or lay.is_wet(cell):
 				continue
 			var hh: int = lay.height(cell)
 			var up := cell + Vector2i.UP

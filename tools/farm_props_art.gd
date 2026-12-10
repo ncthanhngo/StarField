@@ -134,38 +134,56 @@ func _ladder() -> Image:
 	return img
 
 
-## 112x112 old banyan: wide dark canopy, hanging aerial roots, buttressed trunk with red
-## prayer ribbons, a small stone altar with incense at the foot.
+## 112x112 old banyan (cây đa) drawn like the LimeZu trees around it: a wide canopy of round
+## leaf clusters lit from the upper left, aerial roots hanging under it (a few reach the ground
+## as pillars), a thick fluted trunk with roots spreading at the foot and a red cloth round it,
+## and a small stone altar with incense.
 func _banyan() -> Image:
 	var img: Image = w._img(112, 112)
 	var g = w.g
-	var bark := Color("6a5644")
-	var bark_hi := Color("8c7660")
-	# trunk + buttress roots
-	g._rect(img, 46, 54, 20, 50, bark)
-	g._ellipse(img, 56, 104, 22, 6, bark)
-	for x in [48, 53, 59, 63]:
-		g._rect(img, x, 56, 1, 46, bark_hi)
-	g._rect(img, 46, 76, 20, 3, Color("c02828"))
-	g._rect(img, 52, 79, 2, 6, Color("c02828"))
-	# canopy: layered blobs, dark below, light on top
-	var blobs := [[56, 40, 52, 30], [28, 46, 26, 18], [84, 46, 26, 18], [40, 26, 26, 20], [72, 26, 26, 20], [56, 16, 26, 16]]
-	for b in blobs:
-		g._ellipse(img, b[0], b[1], b[2], b[3], Color("2c5a24"))
-	for b in blobs:
-		g._ellipse(img, b[0], b[1] - 3, b[2] - 4, b[3] - 4, Color("3f7a30"))
-	for i in 90:
+	var bark: Array[Color] = P.TREE_BARK
+	# aerial roots first, so the canopy hides where they start
+	for i in 18:
 		var x := rng.randi_range(8, 104)
-		var y := rng.randi_range(4, 60)
-		if img.get_pixel(x, y).a > 0.0:
-			g._disc(img, x, y, rng.randf_range(1.5, 3.0), Color("5a9a3e") if y < 40 else Color("356a2a"))
-	# aerial roots hanging from the lower canopy
-	for i in 16:
-		var x := rng.randi_range(12, 100)
-		if x > 42 and x < 70:
+		if x > 40 and x < 72:
 			continue
-		var top := 50 + rng.randi_range(0, 10)
-		g._rect(img, x, top, 1, rng.randi_range(14, 40), Color("7a6650"))
+		var pillar := i % 6 == 0
+		var top := 54 + rng.randi_range(0, 8)
+		var bottom := 104 if pillar else top + rng.randi_range(10, 34)
+		var phase := rng.randf() * TAU
+		for y in range(top, bottom):
+			var xx := x + roundi(sin((y - top) * 0.22 + phase) * 0.8)
+			img.set_pixel(xx, y, bark[1])
+			if pillar:
+				img.set_pixel(xx - 1, y, bark[3])
+	# trunk: fluted, light on the left, spreading into roots at the foot
+	for y in range(50, 106):
+		var t := clampf(float(y - 82) / 24.0, 0.0, 1.0)
+		var half := 10.0 + t * t * 13.0
+		for x in range(int(56 - half), int(56 + half) + 1):
+			var u := (x - (56.0 - half)) / (2.0 * half)
+			var flute := sin(u * PI * 5.0)
+			if y >= 99 and sin(u * PI * 7.0) < -0.4:
+				continue # gaps between the spreading roots
+			var k := 2 if u < 0.35 else (1 if u < 0.75 else 0)
+			if flute < -0.6:
+				k = maxi(0, k - 1)
+			elif flute > 0.8 and u < 0.6:
+				k = mini(3, k + 1)
+			img.set_pixel(x, y, bark[k])
+	for x in range(46, 67):
+		var red: Color = P.ROOF[2] if x < 60 else P.ROOF[1]
+		for y in range(74, 77):
+			img.set_pixel(x, y, red if y > 74 else P.ROOF[3])
+	g._rect(img, 52, 77, 2, 6, P.ROOF[1]) # the cloth's knot
+	# canopy: rows of leaf clusters, top rows first so lower ones overlap them
+	var spans := [22, 34, 42, 44, 44, 40]
+	var counts := [3, 5, 6, 7, 7, 6]
+	for row in spans.size():
+		for i in counts[row]:
+			var cx: float = 56.0 - spans[row] + 2.0 * spans[row] * (i + 0.5) / counts[row] + rng.randf_range(-3.0, 3.0)
+			var cy := 12.0 + row * 9.0 + rng.randf_range(-2.0, 2.0)
+			_leaf_cluster(img, cx, cy, rng.randf_range(9.0, 12.0), row * 0.12)
 	w.outline(img)
 	# altar: grey stone block with a red incense pot and three sticks
 	g._rect(img, 72, 96, 14, 9, STONE)
@@ -175,3 +193,37 @@ func _banyan() -> Image:
 		g._rect(img, x, 86, 1, 6, Color("d8a050"))
 	w.outline(img, Rect2i(70, 84, 18, 24))
 	return img
+
+
+## One round, bumpy cluster of leaves: bright on its upper left, dark in the crease below and
+## along its lower rim, with a scatter of leaf flecks; `shade` darkens clusters low in the
+## canopy.
+func _leaf_cluster(img: Image, cx: float, cy: float, r: float, shade: float) -> void:
+	var leaf: Array[Color] = P.TREE_LEAF
+	for y in range(int(cy - r - 2), int(cy + r + 2)):
+		for x in range(int(cx - r - 2), int(cx + r + 2)):
+			if x < 1 or y < 1 or x > img.get_width() - 2 or y > img.get_height() - 2:
+				continue
+			var dx := (x - cx) / r
+			var dy := (y - cy) / r
+			var bump := 1.0 + 0.12 * sin(atan2(dy, dx) * 7.0 + cx)
+			var d := sqrt(dx * dx + dy * dy) / bump
+			if d > 1.0:
+				continue
+			var light := -dx * 0.55 - dy * 0.85 - shade
+			var k := 0
+			if d > 0.86 and light < 0.3:
+				k = 0
+			elif light > 0.8:
+				k = 5
+			elif light > 0.55:
+				k = 4
+			elif light > 0.25:
+				k = 3
+			elif light > -0.1:
+				k = 2
+			elif light > -0.5:
+				k = 1
+			if k > 0 and (x * 7 + y * 13) % 11 == 0:
+				k = clampi(k + (1 if light > 0.2 else -1), 1, 5) # leaf flecks
+			img.set_pixel(x, y, leaf[k])

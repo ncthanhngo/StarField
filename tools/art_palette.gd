@@ -29,17 +29,41 @@ const CLIFF: Array[Color] = [Color("2e1c06"), Color("5a4214"), Color("7f6420"), 
 const GRASS: Array[Color] = [Color("2d7256"), Color("37854e"), Color("479757"), Color("6cb15a")]
 const LEAF := Color("5cb83a")
 const LEAF_DARK := Color("2f7a2a")
+## Leaves and bark of the LimeZu trees (dark to light), for drawn trees that stand among them.
+const TREE_LEAF: Array[Color] = [Color("1a5249"), Color("17704b"), Color("268b49"), Color("21983d"), Color("2da233"), Color("49a92f")]
+const TREE_BARK: Array[Color] = [Color("573c2c"), Color("6b4b30"), Color("7b5b3a"), Color("887044")]
 
 ## Farmhouse: red shingle roof (dark to light), cream trim, night-blue window glass.
 const ROOF: Array[Color] = [Color("5e2430"), Color("9a3634"), Color("c44a3a"), Color("e0704c")]
 const ROOF_SLATE: Array[Color] = [Color("2e3048"), Color("44506e"), Color("5a6a8a"), Color("7a8aa8")] # the water mill at the ferry
 const TRIM := Color("f0e0c0")
+const ROOM_VOID := Color("1b1420") # around indoor rooms (Zone backdrop)
 const PRODUCE: Array[Color] = [Color("e07830"), Color("e04a3a"), Color("ffd84a"), Color("8cc96a")] # pumpkin, tomato, corn, cabbage
 const GLASS_DARK := Color("2a3a58")
 
 ## Ground art of the farm (tools/farm_terrain_art.gd), dark to light.
 const WATER: Array[Color] = [Color("2a7890"), Color("2f8798"), Color("3ca3b2"), Color("5cbcc4"), Color("bfe8e6")]
 const EARTH: Array[Color] = [Color("4a3040"), Color("6e4526"), Color("8a5a34"), Color("a8703f"), Color("c08a55")]
+## Làng Vĩnh Hy coast: red sandy soil, the open sea (deep to shallow), the headland's grey rock.
+const RED_SOIL: Array[Color] = [Color("8a4028"), Color("a85434"), Color("c06a40"), Color("d4885a")]
+const SEA: Array[Color] = [Color("1c4a72"), Color("235c86"), Color("2a6e98"), Color("3c88aa")]
+const HEADLAND: Array[Color] = [Color("3e3e50"), Color("5a5a6c"), Color("767686"), Color("9a98a4")]
 const SAND: Array[Color] = [Color("c8a868"), Color("d8b870"), Color("e8cf8a"), Color("f4e0a8")]
 const DIRT: Array[Color] = [Color("9a6038"), Color("b87a48"), Color("ca8854"), Color("dca068")]
 const GRASS_LIP := Color("8cc96a")
+
+## Village buildings (tools/village_art.gd): shingle roofs dark to light, thatch, plaster
+## walls, the shop signs' red lanterns and gilding.
+const ROOF_BLUE: Array[Color] = [Color("22305e"), Color("324a88"), Color("3f5fa8"), Color("6a8ac8")]
+const ROOF_GREEN: Array[Color] = [Color("1e4a34"), Color("2e6a44"), Color("3f8a52"), Color("62aa66")]
+const ROOF_BROWN: Array[Color] = [Color("3e2420"), Color("5e3a2c"), Color("7a4e36"), Color("9a6a48")]
+const ROOF_CLAY: Array[Color] = [Color("6a2a1c"), Color("9a4630"), Color("b85a3a"), Color("d8805a")]
+const THATCH: Array[Color] = [Color("7a5a24"), Color("b89040"), Color("c8a050"), Color("e0c070")]
+const PLASTER_CREAM := Color("f2e2b8")
+const PLASTER_WHITE := Color("f4f0e6")
+const PLASTER_YELLOW := Color("f0d070")
+const PLASTER_BLUE := Color("c8dce8")
+const BARN_RED := Color("a84432")
+const LANTERN_RED := Color("d83a2a")
+const GOLD := Color("e8c050")
+const HERB_GREEN := Color("2aa050")

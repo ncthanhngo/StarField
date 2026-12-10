@@ -19,68 +19,8 @@ func _init(world) -> void:
 
 
 func make_all() -> void:
-	var img: Image = w._img(320, 80)
-	var frames := [_clinic(), _school(), _cottage(Color("e8d8b0"), Color("a0442c")), _cottage(Color("c8dce8"), Color("4a5a7a"))]
-	for i in frames.size():
-		img.blit_rect(frames[i], Rect2i(0, 0, 80, 80), Vector2i(i * 80, 0))
-	w._save(img, "town_buildings.png")
 	w._save(_dinh(), "dinh.png")
 	w._save(_dinh(true), "dinh_restored.png")
-
-
-func _clinic() -> Image:
-	var img: Image = w._img(80, 80)
-	w._shop_front(img, [Color("f2f2ee"), Color("3a8a5a"), 55, "clinic"])
-	var g = w.g
-	g._rect(img, 27, 27, 26, 18, Color("f8f8f8"))
-	g._rect(img, 37, 29, 6, 14, Color("2aa050"))
-	g._rect(img, 33, 33, 14, 6, Color("2aa050"))
-	return img
-
-
-func _school() -> Image:
-	var img: Image = w._img(80, 80)
-	w._shop_front(img, [Color("f0d870"), Color("b04a30"), 55, "school"])
-	var g = w.g
-	# little bell under the eaves on the right
-	g._rect(img, 63, 37, 1, 3, WOOD_DARK)
-	g._ellipse(img, 63.5, 42, 3, 3, Color("d8a830"))
-	g._px(img, 63, 45, WOOD_DARK)
-	return img
-
-
-## Tiled-roof cottage: plain walls, a door, two windows with flower boxes.
-func _cottage(wall: Color, roof: Color) -> Image:
-	var img: Image = w._img(80, 80)
-	var g = w.g
-	g._rect(img, 10, 40, 60, 36, wall)
-	for y in range(42, 76, 6):
-		g._rect(img, 10, y, 60, 1, wall.darkened(0.07))
-	for y in range(14, 42):
-		var half := 22 + int((y - 14) * 0.6)
-		for x in range(40 - half, 40 + half):
-			var row := (y - 14) / 4
-			var c := roof if row % 2 == 0 else roof.darkened(0.1)
-			if (y - 14) % 4 == 3:
-				c = roof.darkened(0.35)
-			img.set_pixel(x, y, c)
-	g._rect(img, 18, 13, 44, 2, roof.lightened(0.2))
-	g._rect(img, 52, 4, 8, 12, STONE_DARK)
-	g._rect(img, 53, 5, 6, 11, STONE)
-	for wx in [16, 52]:
-		g._rect(img, wx, 48, 12, 11, FRAME)
-		g._rect(img, wx + 2, 50, 8, 7, Color("2a3440"))
-		g._rect(img, wx + 2, 50, 3, 2, Color("6a8aa8"))
-		g._rect(img, wx - 1, 59, 14, 3, WOOD)
-		for fx in [wx + 1, wx + 5, wx + 9]:
-			g._px(img, fx, 58, Color("e05a7a"))
-	g._rect(img, 32, 52, 16, 24, FRAME)
-	g._rect(img, 34, 54, 12, 22, WOOD)
-	g._px(img, 43, 65, Color("e0b040"))
-	g._rect(img, 8, 76, 64, 4, STONE_DARK)
-	g._rect(img, 30, 75, 20, 3, STONE_HI)
-	w.outline(img)
-	return img
 
 
 ## Communal hall: stone plinth, red columns, dark wooden walls, a heavy tiled roof with
@@ -90,53 +30,90 @@ func _cottage(wall: Color, roof: Color) -> Image:
 func _dinh(restored := false) -> Image:
 	var img: Image = w._img(128, 96)
 	var g = w.g
-	var roof := Color("9a4630") if restored else Color("7a3a28")
-	g._rect(img, 4, 82, 120, 14, STONE)
-	g._rect(img, 4, 82, 120, 2, STONE_HI)
-	g._rect(img, 48, 88, 32, 8, STONE_HI)
-	g._rect(img, 14, 46, 100, 36, Color("5a3a22"))
-	for x in range(14, 114, 5):
-		g._rect(img, x, 46, 1, 36, Color("4a2e1a"))
-	for x in [16, 40, 84, 108]:
-		g._rect(img, x, 44, 5, 38, Color("b02a20"))
-		g._rect(img, x, 44, 1, 38, Color("d04a3a"))
-	g._rect(img, 52, 54, 24, 28, Color("8a2a1a"))
-	g._rect(img, 63, 54, 2, 28, Color("5a1a10"))
-	for y in [60, 70]:
-		g._px(img, 61, y, Color("e0b040"))
-		g._px(img, 66, y, Color("e0b040"))
+	var roof: Array = P.ROOF_CLAY if restored else P.ROOF_BROWN
+	var red: Color = P.LANTERN_RED if restored else P.BARN_RED.darkened(0.15)
+	# Stone plinth with three steps up to the doors.
+	g._rect(img, 6, 78, 116, 12, P.STONE_DARK)
+	for x in range(7, 121, 7):
+		g._rect(img, x, 79, 6, 4, P.STONE.lightened(0.05 * ((x / 7) % 3)))
+		g._rect(img, x + 3, 84, 6, 4, P.STONE.darkened(0.06 * ((x / 7) % 2)))
+	for i in 3:
+		g._rect(img, 46 - i * 3, 84 + i * 3, 36 + i * 6, 3, P.STONE_HI if i % 2 == 0 else P.STONE)
+		g._rect(img, 46 - i * 3, 84 + i * 3, 36 + i * 6, 1, P.STONE_GLINT)
+	# Dark timber walls with lattice panels between the columns.
+	g._rect(img, 12, 50, 104, 28, P.WOOD_DARK)
+	for x in range(13, 115, 4):
+		g._rect(img, x, 50, 1, 28, P.WOOD_DARK.darkened(0.25))
+	for y in [56, 66]:
+		g._rect(img, 12, y, 104, 1, P.WOOD_DARK.lightened(0.18))
 	for wx in [26, 92]:
-		g._rect(img, wx, 56, 10, 12, Color("2a1a10"))
+		g._rect(img, wx - 1, 55, 12, 14, P.WOOD)
+		g._rect(img, wx, 56, 10, 12, P.WOOD_DARK.darkened(0.4))
 		for x in range(wx + 1, wx + 10, 3):
-			g._rect(img, x, 56, 1, 12, Color("c89850"))
-	# roof: lower eave band and the main roof, both curling up at the ends
-	for y in range(14, 46):
-		var t := (y - 14) / 32.0
-		var half := int(40 + t * 22)
-		for x in range(64 - half, 64 + half):
-			var c := roof if ((y - 14) / 4) % 2 == 0 else roof.darkened(0.12)
-			if (x + (y / 4) * 3) % 7 == 0:
-				c = roof.darkened(0.3)
-			img.set_pixel(x, y, c)
-	g._rect(img, 0, 42, 128, 4, roof.darkened(0.4))
+			g._rect(img, x, 56, 1, 12, P.THATCH[2])
+		g._rect(img, wx, 61, 10, 1, P.THATCH[2])
+	# Red lacquered double doors with gold studs.
+	g._rect(img, 50, 54, 28, 24, P.WOOD_DARK.darkened(0.3))
+	g._rect(img, 52, 56, 24, 22, red)
+	g._rect(img, 63, 56, 2, 22, red.darkened(0.35))
+	for y in range(59, 76, 5):
+		for x in [55, 59, 68, 72]:
+			g._px(img, x, y, P.GOLD)
+	# Columns: round red posts, lit on the left.
+	for x in [14, 38, 86, 110]:
+		g._rect(img, x, 46, 6, 33, red)
+		g._rect(img, x, 46, 2, 33, red.lightened(0.2))
+		g._rect(img, x + 5, 46, 1, 33, red.darkened(0.3))
+		g._rect(img, x - 1, 77, 8, 2, P.STONE_HI)
+	# Lower roof: a wide band all round, tiles in rows, curling up at the corners.
+	_dinh_roof(img, g, roof, 36, 50, 48, 64)
+	# The frieze between the tiers (cổ diêm): dark boards with little panels.
+	g._rect(img, 24, 29, 80, 8, P.WOOD_DARK)
+	for x in range(26, 102, 6):
+		g._rect(img, x, 31, 4, 4, red.darkened(0.2))
+	# Upper roof, its ridge with gilded ends and the pearl in the middle.
+	_dinh_roof(img, g, roof, 8, 30, 30, 46)
+	g._rect(img, 32, 5, 64, 4, roof[0])
+	g._rect(img, 32, 5, 64, 1, roof[3])
 	for side in [-1, 1]:
-		for i in 6:
-			var x: int = 64 + side * (60 + i / 2)
-			g._rect(img, clampi(x, 0, 127), 41 - i, 2, 2, Color("d8b048"))
-	g._rect(img, 20, 12, 88, 3, Color("d8b048"))
-	g._disc(img, 64, 8, 4, Color("e8c050"))
-	g._disc(img, 64, 8, 2, Color("c83a20"))
-	for side in [-1, 1]:
-		g._rect(img, 64 + side * 8 - 2, 8, 4, 4, Color("d8b048"))
+		for i in 6: # the dragon tails curling up off the ridge ends
+			g._rect(img, 64 + side * (32 + i) - 1, 6 - i / 2, 2, 2, P.GOLD)
+		for i in 5: # and off the eave corners
+			g._rect(img, 64 + side * (63 - i / 2) - 1, 47 - i, 2, 2, P.GOLD)
+			g._rect(img, 64 + side * (46 - i / 2) - 1, 27 - i, 2, 2, P.GOLD)
+	g._disc(img, 64, 4, 4, P.GOLD)
+	g._disc(img, 64, 4, 2, P.LANTERN_RED)
 	if restored:
 		_dinh_restoration(img)
+	w.shade_volume(img)
 	w.outline(img)
+	w.bake_shadow(img, Vector2i(4, 2))
 	return img
+
+
+## One tier of the đình's roof from `top` to `bottom`, `half0` wide at the top and `half1`
+## at the eave: tile rows, the left lit and the right shaded, a dark eave line.
+func _dinh_roof(img: Image, g, ramp: Array, top: int, bottom: int, half0: int, half1: int) -> void:
+	for y in range(top, bottom):
+		var t := (y - top) / float(bottom - top)
+		var half := int(lerpf(half0, half1, t))
+		var row := (y - top) / 3
+		for x in range(64 - half, 64 + half):
+			if x < 0 or x >= 128:
+				continue
+			var lit := x < 64 - (y - top) / 4
+			var c: Color = ramp[2] if lit else ramp[1]
+			if (y - top) % 3 == 2:
+				c = ramp[0]
+			elif (x + row * 2) % 5 == 0:
+				c = ramp[1] if lit else ramp[0]
+			img.set_pixel(x, y, c)
+	g._rect(img, 64 - half1, bottom - 2, half1 * 2, 2, ramp[0])
 
 
 func _dinh_restoration(img: Image) -> void:
 	var g = w.g
-	var gold := Color("e8c050")
+	var gold := P.GOLD
 	for x in [16, 40, 84, 108]: # couplet boards on the columns
 		g._rect(img, x, 50, 5, 26, Color("c8321f"))
 		g._rect(img, x + 1, 50, 1, 26, Color("e05a40"))
