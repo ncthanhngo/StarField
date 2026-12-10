@@ -11,7 +11,7 @@ const HAND := Vector2(0, -13)
 const CHOP_RAISED := {Vector2i.RIGHT: Vector2(-1, -16), Vector2i.LEFT: Vector2(1, -16),
 	Vector2i.DOWN: Vector2(0, -17), Vector2i.UP: Vector2(0, -17)}
 const CHOP_DOWN := {Vector2i.RIGHT: Vector2(2, -9), Vector2i.LEFT: Vector2(-2, -9),
-	Vector2i.DOWN: Vector2(0, -6), Vector2i.UP: Vector2(0, -13)}
+	Vector2i.DOWN: Vector2(0, -4), Vector2i.UP: Vector2(0, -16)}
 ## Hands up (2 frames), coming down, the bite, the recover: matches Player.CHOP_FPS.
 const CHOP_UP_TIME := 0.11
 const CHOP_DOWN_TIME := 0.06
@@ -49,9 +49,11 @@ func play(id: String, facing: Vector2i) -> float:
 		"hoe", "axe", "pickaxe":
 			# Held in both hands: raised behind the head, then brought down so the head
 			# bites the cell ahead. Sideways the tool turns through the arc; facing up or
-			# down it flips over the head (seen end-on, an arc would sweep sideways).
-			var lift := base - side * 2.5 if facing.x != 0 else base + PI
-			var hit := base + side * 0.5
+			# down it stands straight up over the head and comes straight down (or reaches
+			# straight up) onto the cell, never sweeping sideways.
+			var vertical := facing.x == 0
+			var lift := -PI * 0.5 if vertical else base - side * 2.5
+			var hit := base if vertical else base + side * 0.5
 			_chop(0.0, facing, lift, hit, side)
 			_tween.tween_method(_chop.bind(facing, lift, hit, side), -0.15, 0.0, CHOP_UP_TIME)
 			_tween.tween_method(_chop.bind(facing, lift, hit, side), 0.0, 1.0, CHOP_DOWN_TIME) \
@@ -103,14 +105,18 @@ func _chop(t: float, facing: Vector2i, lift: float, hit: float, side: float) -> 
 	# Raised, the tool is behind the head; brought down it is in front (facing up it stays
 	# behind the back).
 	get_parent().move_child(self, 0 if k < 0.5 or facing == Vector2i.UP else -1)
-	var angle := lerpf(lift, hit, k) if facing.x != 0 else (lift if k < 0.5 else hit)
-	_set_arm(angle - side * minf(t, 0.0), side)
+	if facing.x == 0:
+		# Facing up, the raised tool is foreshortened: only its head shows over the head.
+		var reach := lerpf(2.0, 9.0, k) if facing == Vector2i.UP else 9.0
+		_set_arm(lift if k < 0.5 else hit, side, reach)
+	else:
+		_set_arm(lerpf(lift, hit, k) - side * minf(t, 0.0), side)
 
 
 ## Places the tool on a circle around the hand, pointing outward.
-func _set_arm(angle: float, side: float) -> void:
+func _set_arm(angle: float, side: float, reach := 9.0) -> void:
 	_sprite.scale = Vector2.ONE
-	_sprite.position = _hand + Vector2.RIGHT.rotated(angle) * 9.0
+	_sprite.position = _hand + Vector2.RIGHT.rotated(angle) * reach
 	# Icons are drawn with the head toward the upper right (45 degrees), the flipped ones
 	# toward the upper left (135 degrees): turn so the head points along `angle`.
 	_sprite.rotation = angle + (PI * 0.75 if side < 0.0 else PI * 0.25)
