@@ -189,7 +189,7 @@ func _run() -> void:
 	check(s_far > s_near, "far casts hook bigger fish")
 	fishing.try_cast()
 	check(fishing.state == 1 and gs.fishing, "cast from bank toward river")
-	await create_timer(0.6).timeout
+	await create_timer(0.8).timeout # the flick, then the line flies out
 	check(fishing.state == 2, "bobber landed, waiting for bite")
 	fishing._timer = 0.0
 	await frames(2)
@@ -213,7 +213,7 @@ func _run() -> void:
 	check(popup.visible and not popup.get_global_rect().intersects(player_box), "catch popup stays clear of the player")
 
 	fishing.try_cast()
-	await create_timer(0.6).timeout
+	await create_timer(0.8).timeout # the flick, then the line flies out
 	fishing._timer = 0.0
 	await frames(2)
 	fishing.on_action()
@@ -224,7 +224,7 @@ func _run() -> void:
 	check(fishing.state == 0 and gs.count_of(fish_id) <= 1, "fish escapes when progress hits 0")
 
 	fishing.try_cast()
-	await create_timer(0.6).timeout
+	await create_timer(0.8).timeout # the flick, then the line flies out
 	fishing._timer = 0.0
 	await frames(2)
 	await create_timer(1.5).timeout

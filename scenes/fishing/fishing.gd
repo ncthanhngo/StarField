@@ -13,8 +13,9 @@ enum State { IDLE, CASTING, WAITING, BITE, MINIGAME, CHARGING }
 const CAST_RANGE := 6 # cells in front of the player at full power
 const CHARGE_SPEED := 0.85 # power bar sweeps 0 -> 1 -> 0 this many times per second
 const ENERGY_CAST := 20
-const WIND_UP := 0.18 # s to bring the rod back over the shoulder once the button is held
-const FLICK_TIME := 0.12 # s for the rod to whip forward on release
+const WIND_UP := 0.3 # s to bring the rod back over the shoulder once the button is held
+const FLICK_TIME := 0.22 # s for the rod to whip forward on release
+const SETTLE_TIME := 0.4 # s for the rod to come back up to the waiting pose after the flick
 const BITE_WINDOW := 1.0
 const WAIT_RANGE := Vector2(1.5, 5.0)
 const ALERT_REGION := Rect2(32, 128, 16, 16) # "!" bubble in objects.png
@@ -105,7 +106,7 @@ func try_cast(power := 1.0) -> void:
 	_rod.wind = maxf(_rod.wind, 0.6)
 	_tween = create_tween()
 	_tween.tween_property(_rod, "wind", -0.3, FLICK_TIME).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	_tween.tween_property(_rod, "wind", 0.0, 0.25).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	_tween.tween_property(_rod, "wind", 0.0, SETTLE_TIME).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	var flight := create_tween()
 	# Until the line lets go, the bobber dangles from the moving tip.
 	flight.tween_method(func(_t: float) -> void: _bobber = _rod.tip_global() + Vector2(0, 7), 0.0, 1.0,
