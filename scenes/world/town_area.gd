@@ -90,7 +90,7 @@ const DOORS := {
 const LANE_COL := 24 # the lane down to the ferry runs in columns 23 and 24
 const FALLS_COL := 45 # the lane up the ridge to Thác Gành runs in columns 44 and 45
 ## Rows of the north road (in from the farm at the west edge, the general store first, then
-## the ranch; the lane up the ridge to Thác Gành and the mine leaves from its east end), the road below the square (the west exit to Bãi Đá) and the terrace road (2 rows each); the roads bend up and down along the layout.
+## the ranch; the lane up the ridge to Thác Gành and the mine leaves from its east end), the road below the square (the west exit to Bãi Đá) and the terrace road (2 rows each), as they meet the west edge; inside the village they wind up and down along the layout.
 const STREETS: Array[int] = [10, 22, 33]
 const SQUARE := Rect2i(20, 15, 12, 7) # the lake to the north, a bridge at each north corner
 const LAMPS: Array[Vector2i] = [Vector2i(23, 9), Vector2i(27, 8), Vector2i(12, 20), Vector2i(34, 21),
