@@ -13,6 +13,13 @@ const SHEET: Texture2D = preload("res://assets/limezu/farmer.png")
 const FRAME_SIZE := Vector2i(16, 32)
 const FRAMES_PER_DIR := 6
 const ANIM_ROWS := {"idle": 1, "walk": 2}
+## Two-handed overhead swing for these tools, from the look sheet's throw row (PlayerLook):
+## frames of each direction's 14 (hands up, up, down in front, down, recover).
+const CHOP_TOOLS := ["hoe", "axe", "pickaxe"]
+const CHOP_ROW := 3
+const CHOP_FRAMES := [7, 8, 9, 10, 11]
+const CHOP_PER_DIR := 14
+const CHOP_FPS := 18.0
 const DIR_INDEX := {Vector2i.RIGHT: 0, Vector2i.UP: 1, Vector2i.LEFT: 2, Vector2i.DOWN: 3}
 const TILE := 16
 const STEP_DISTANCE := 15.0
@@ -35,6 +42,7 @@ var _step_accum := 0.0
 var _pointed: Interactable = null # what the last right click pointed at (null: none, or a key)
 var _aim := NO_AIM # cell the last left click picked next to the player; NO_AIM: the one ahead
 var _tool: ToolSwing
+var _acting := 0.0 # seconds the chop animation still owns the sprite
 
 @onready var sprite: AnimatedSprite2D = $AnimatedSprite2D
 @onready var interact_area: Area2D = $InteractArea
@@ -57,7 +65,10 @@ func _physics_process(delta: float) -> void:
 	if input != Vector2.ZERO:
 		facing = _to_cardinal(input)
 		_aim = NO_AIM
-	_play_anim(input != Vector2.ZERO)
+		_acting = 0.0
+	_acting = maxf(_acting - delta, 0.0)
+	if _acting <= 0.0:
+		_play_anim(input != Vector2.ZERO)
 	interact_area.position = Vector2(facing) * 10.0 + Vector2(0, -4)
 	var before := global_position
 	move_and_slide()
@@ -173,6 +184,10 @@ func play_tool(id: String) -> float:
 	tw.parallel().tween_property(sprite, "scale", Vector2(1.12, 0.9), 0.08)
 	tw.tween_property(sprite, "position", Vector2.ZERO, 0.14)
 	tw.parallel().tween_property(sprite, "scale", Vector2.ONE, 0.14)
+	var chop := "chop_%d" % DIR_INDEX[facing]
+	if id in CHOP_TOOLS and sprite.sprite_frames.has_animation(chop):
+		sprite.play(chop)
+		_acting = CHOP_FRAMES.size() / CHOP_FPS
 	return _tool.play(id, facing)
 
 
@@ -215,5 +230,16 @@ static func build_frames(sheet: Texture2D) -> SpriteFrames:
 				tex.atlas = sheet
 				var col: int = dir * FRAMES_PER_DIR + i
 				tex.region = Rect2(Vector2(col, ANIM_ROWS[kind]) * Vector2(FRAME_SIZE), FRAME_SIZE)
+				frames.add_frame(anim, tex)
+	if sheet.get_height() >= (CHOP_ROW + 1) * FRAME_SIZE.y: # look sheets; villagers have none
+		for dir in 4:
+			var anim := "chop_%d" % dir
+			frames.add_animation(anim)
+			frames.set_animation_speed(anim, CHOP_FPS)
+			frames.set_animation_loop(anim, false)
+			for i: int in CHOP_FRAMES:
+				var tex := AtlasTexture.new()
+				tex.atlas = sheet
+				tex.region = Rect2(Vector2(dir * CHOP_PER_DIR + i, CHOP_ROW) * Vector2(FRAME_SIZE), FRAME_SIZE)
 				frames.add_frame(anim, tex)
 	return frames

@@ -1659,6 +1659,8 @@ func _test_click_aim(farm, gs) -> void:
 	var hp: int = node.hp
 	farm._on_player_action(false)
 	check(farm.resources.at(rock) == null or node.hp < hp, "the click swings the pickaxe at that rock")
+	p.play_tool("pickaxe")
+	check(p.sprite.animation == "chop_%d" % p.DIR_INDEX[p.facing], "both hands bring the pickaxe down (chop frames)")
 
 
 # --- bến ghe --------------------------------------------------------------------------

@@ -6,8 +6,16 @@ extends Node2D
 ## Purely visual; the farm applies the actual effect.
 
 const HAND := Vector2(0, -13)
-## Digging tools are held lower so the head comes down onto the cell ahead.
-const DIG_HAND := Vector2(0, -10)
+## Two-handed chop (synced with Player's "chop" frames): where both hands are, from the
+## player's feet, while raised over the head and when brought down in front, per facing.
+const CHOP_RAISED := {Vector2i.RIGHT: Vector2(-1, -16), Vector2i.LEFT: Vector2(1, -16),
+	Vector2i.DOWN: Vector2(0, -17), Vector2i.UP: Vector2(0, -17)}
+const CHOP_DOWN := {Vector2i.RIGHT: Vector2(2, -9), Vector2i.LEFT: Vector2(-2, -9),
+	Vector2i.DOWN: Vector2(0, -6), Vector2i.UP: Vector2(0, -13)}
+## Hands up (2 frames), coming down, the bite, the recover: matches Player.CHOP_FPS.
+const CHOP_UP_TIME := 0.11
+const CHOP_DOWN_TIME := 0.06
+const CHOP_HOLD := 0.11
 
 var _sprite := Sprite2D.new()
 var _tween: Tween
@@ -35,21 +43,21 @@ func play(id: String, facing: Vector2i) -> float:
 	var side := -1.0 if facing == Vector2i.LEFT else 1.0
 	_sprite.flip_h = facing == Vector2i.LEFT
 	_tween = create_tween()
-	_hand = DIG_HAND if id in ["hoe", "axe", "pickaxe"] else HAND
+	_hand = HAND
 	var duration := 0.3
 	match id:
 		"hoe", "axe", "pickaxe":
-			# Raised behind the head, brought down until the leading point of the head
-			# bites the cell ahead: the handle stops slanting up-forward, so only that point
-			# (not the whole head) meets the ground. A tiny recoil sells the impact.
-			var lift := base - side * 2.5
-			var hit := base - side * 0.55
-			_set_arm(lift, side)
-			_tween.tween_method(_set_arm.bind(side), lift, hit, 0.15) \
+			# Held in both hands: raised behind the head, then brought down so the head
+			# bites the cell ahead. Sideways the tool turns through the arc; facing up or
+			# down it flips over the head (seen end-on, an arc would sweep sideways).
+			var lift := base - side * 2.5 if facing.x != 0 else base + PI
+			var hit := base + side * 0.5
+			_chop(0.0, facing, lift, hit, side)
+			_tween.tween_method(_chop.bind(facing, lift, hit, side), -0.15, 0.0, CHOP_UP_TIME)
+			_tween.tween_method(_chop.bind(facing, lift, hit, side), 0.0, 1.0, CHOP_DOWN_TIME) \
 				.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-			_tween.tween_method(_set_arm.bind(side), hit, hit - side * 0.12, 0.05)
-			_tween.tween_interval(0.08)
-			duration = 0.28
+			_tween.tween_interval(CHOP_HOLD)
+			duration = CHOP_UP_TIME + CHOP_DOWN_TIME + CHOP_HOLD
 		"kiem", "cung_vang":
 			_set_arm(base - side * 2.2, side)
 			_tween.tween_method(_set_arm.bind(side), base - side * 2.2, base + side * 0.15, 0.16) \
@@ -87,12 +95,25 @@ func play(id: String, facing: Vector2i) -> float:
 	return duration
 
 
+## The chop at progress `t` (0 raised .. 1 down; below 0 still lifting): the hands move
+## from CHOP_RAISED to CHOP_DOWN and the tool turns from `lift` to `hit` around them.
+func _chop(t: float, facing: Vector2i, lift: float, hit: float, side: float) -> void:
+	var k := clampf(t, 0.0, 1.0)
+	_hand = CHOP_RAISED[facing].lerp(CHOP_DOWN[facing], k)
+	# Raised, the tool is behind the head; brought down it is in front (facing up it stays
+	# behind the back).
+	get_parent().move_child(self, 0 if k < 0.5 or facing == Vector2i.UP else -1)
+	var angle := lerpf(lift, hit, k) if facing.x != 0 else (lift if k < 0.5 else hit)
+	_set_arm(angle - side * minf(t, 0.0), side)
+
+
 ## Places the tool on a circle around the hand, pointing outward.
 func _set_arm(angle: float, side: float) -> void:
 	_sprite.scale = Vector2.ONE
 	_sprite.position = _hand + Vector2.RIGHT.rotated(angle) * 9.0
-	# Icons are drawn with the head toward the upper right (45 degrees).
-	_sprite.rotation = angle + side * PI * 0.25
+	# Icons are drawn with the head toward the upper right (45 degrees), the flipped ones
+	# toward the upper left (135 degrees): turn so the head points along `angle`.
+	_sprite.rotation = angle + (PI * 0.75 if side < 0.0 else PI * 0.25)
 
 
 func _hide() -> void:
