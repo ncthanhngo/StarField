@@ -7,6 +7,7 @@ extends PanelContainer
 const DIM := Color("8a7a66")
 
 var _story: VBoxContainer
+var _asked := false # the group board was read once for this menu
 var _side: VBoxContainer
 
 
@@ -43,6 +44,7 @@ func open() -> void:
 		_story.add_child(_label("Chương %d: %s" % [next, ProgressionDB.chapter(next).name], UiSkin.WOOD_DARK))
 		_story.add_child(_label("Mở vào sáng %s, có thư báo." % ProgressionDB.date_of(opens), DIM))
 	_tracking()
+	_shared()
 	_story.add_child(_label("Việc làm bất cứ lúc nào:", UiSkin.WOOD_DARK))
 	for g in ProgressionDB.SIDE_GOALS:
 		_story.add_child(_label("· " + g, DIM))
@@ -63,6 +65,29 @@ func _tracking() -> void:
 			_story.add_child(_label("    ● " + m.title, DIM))
 		elif GameState.count_of(m.item) > 0 and m.item != "":
 			_story.add_child(_label("    ○ Có %s: đem cho người biết nó xem" % ItemDB.get_item_name(m.item), DIM))
+
+
+## "Nhiệm vụ chung" of the Về Làng group (from the last board read; read again in the background).
+func _shared() -> void:
+	if not VillageNet.ready_to_use():
+		return
+	if VillageNet.last.is_empty() and not _asked:
+		_asked = true
+		_read_board()
+	_story.add_child(_label("Nhiệm vụ chung (nhóm Về Làng):", UiSkin.WOOD_DARK))
+	var rows := VillageNet.entries()
+	if rows.is_empty():
+		_story.add_child(_label("    Xem ở bảng Mạng lưới Về Làng, đình làng.", DIM))
+	for e: Dictionary in rows:
+		if e.open:
+			_story.add_child(_label("    %s %s: %d/%d · bạn góp %d" % ["●" if e.total >= e.goal else "○", e.quest.name,
+				mini(e.total, e.goal), e.goal, e.mine], DIM))
+
+
+func _read_board() -> void:
+	await VillageNet.refresh()
+	if is_visible_in_tree():
+		open()
 
 
 ## The certificate so far and how the farm would score in the year-end vote today.

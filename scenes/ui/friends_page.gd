@@ -52,6 +52,7 @@ func _alone() -> void:
 	var friends := VBoxContainer.new()
 	_list.add_child(friends)
 	_load_friends(friends)
+	_group()
 	var who := _edit("Tên bạn")
 	_row([who, _button("Kết bạn", func() -> void:
 		var res := await Backend.add_friend(who.text.strip_edges())
@@ -67,10 +68,32 @@ func _load_friends(box: VBoxContainer) -> void:
 		_line("Chưa có bạn nào.", DIM, box)
 		return
 	for f: Dictionary in res.friends:
+		var gift := _button("Tặng món đang cầm", func() -> void:
+			GameState.notify(await VillageNet.send_gift(f.user_id, GameState.selected)))
 		if f.code != "":
-			_row([_label("%s · đang mở cửa" % f.name, UiSkin.WOOD_DARK), _button("Sang thăm", _go.bind(f.code))], box)
+			_row([_label("%s · đang mở cửa" % f.name, UiSkin.WOOD_DARK), _button("Sang thăm", _go.bind(f.code)), gift], box)
 		else:
-			_line("%s · đóng cửa" % f.name, DIM, box)
+			_row([_label("%s · đóng cửa" % f.name, DIM), gift], box)
+
+
+## The "Về Làng" group: its code to share, or making / joining one (Mạng lưới Về Làng at the đình).
+func _group() -> void:
+	_title("Nhóm Về Làng")
+	if Backend.group_id != "":
+		_line("Mã nhóm: %s (gửi cho bạn để vào nhóm). Bảng nhiệm vụ chung ở đình làng." % Backend.group_id, UiSkin.WOOD_DARK)
+		return
+	var gname := _edit("Tên nhóm mới")
+	_row([gname, _button("Lập nhóm", func() -> void:
+		var res := await Backend.group_create(gname.text.strip_edges())
+		await Backend.refresh_group()
+		GameState.notify("Đã lập nhóm." if not res.has("error") else "Chưa lập được: %s" % res.error)
+		open())])
+	var gid := _edit("Mã nhóm bạn gửi")
+	_row([gid, _button("Vào nhóm", func() -> void:
+		var res := await Backend.group_join(gid.text.strip_edges())
+		await Backend.refresh_group()
+		GameState.notify("Đã vào nhóm." if not res.has("error") and Backend.group_id != "" else "Chưa vào được nhóm.")
+		open())])
 
 
 func _hosting() -> void:

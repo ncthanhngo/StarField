@@ -29,6 +29,8 @@ var net: NakamaClient:
 		return net
 var user_id := ""
 var username := ""
+## The player's "Về Làng" group (the first one they are in), "" when none.
+var group_id := ""
 ## Cloud sync in the game loop (sync_down before the title, sync_up after each night's save)
 ## runs only when user://net.cfg names a server; without it play stays fully offline.
 var cloud_sync := FileAccess.file_exists(NakamaClient.CONFIG_PATH)
@@ -63,7 +65,11 @@ func _slot_path(slot: String) -> String:
 func login(device_id := "") -> Dictionary:
 	if not enabled:
 		return {"error": "disabled"}
-	var res := await net.authenticate_device(device_id if device_id != "" else _device_id())
+	var res: Dictionary
+	if device_id == "" and net.account != "":
+		res = await net.authenticate_custom(net.account) # one account on every machine (net.cfg)
+	else:
+		res = await net.authenticate_device(device_id if device_id != "" else _device_id())
 	if not res.has("error"):
 		res = await net.get_account()
 	if res.has("error"):
@@ -73,7 +79,24 @@ func login(device_id := "") -> Dictionary:
 	user_id = str(user.get("id", ""))
 	username = str(user.get("username", ""))
 	_set_online(user_id != "")
+	if online:
+		await refresh_group()
 	return res if online else {"error": "no user id"}
+
+
+func refresh_group() -> void:
+	var res := await my_groups()
+	group_id = ""
+	for g: Dictionary in res.get("user_groups", []):
+		if int(g.get("state", 3)) <= 2:
+			group_id = str(g.get("group", {}).get("id", ""))
+			return
+
+
+## Calls a "Mạng lưới Về Làng" server function (server/modules/ve_lang.lua).
+func server(id: String, payload: Dictionary) -> Dictionary:
+	var guard := _guard()
+	return guard if not guard.is_empty() else await net.call_rpc(id, payload)
 
 
 ## Uploads the local save file as-is with a version number and its save time. Refuses when the

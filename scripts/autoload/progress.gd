@@ -41,6 +41,7 @@ var rest_springs_used: Dictionary = {}
 var inauguration_day := 0 # day the inauguration was held (0: not yet); the thanks letter comes next morning
 ## Rewards that did not fit in the bag, sent by post: letter id "parcel:N" -> {item: count}.
 var parcels: Dictionary = {}
+var net_perks: Dictionary = {} # small helps from finished shared projects (NetworkDB perk -> true)
 ## The story chapters (ProgressionDB, 1-based): day each opened / was done, and the "give"
 ## tasks already handed over at the đình (task id -> true).
 var chapter_open: Dictionary = {}
@@ -117,6 +118,7 @@ func reset() -> void:
 	orders_done.clear()
 	market = {"stall": [], "bought": {}, "last_day": 0}
 	parcels.clear()
+	net_perks.clear()
 	blessed_day = 0
 	_rng.randomize()
 
@@ -363,6 +365,13 @@ func deliver_mail(day: int) -> void:
 			GameState.notify("%s đã xong: %s" % [BundleDB.ROOMS[room].name, BundleDB.ROOMS[room].info])
 
 
+## A parcel (gift from a friend, a reward that did not fit) waiting in the mailbox from now on.
+func mail_parcel(key: String, items: Dictionary) -> void:
+	parcels[key] = items
+	if not key in mailbox:
+		mailbox.append(key)
+
+
 ## Takes the oldest letter out and hands over what came with it. {} if none.
 func read_letter() -> Dictionary:
 	if mailbox.is_empty():
@@ -372,7 +381,7 @@ func read_letter() -> Dictionary:
 	if parcels.has(id):
 		l = {"from": "ong_ba", "items": parcels[id],
 			"text": "Bà con vừa giúp cháu dọn lại trang trại. Rương, máy móc, cây giống và đồ đạc cũ, ông gom lại gửi cháu đây. Túi đầy thì phần còn lại vẫn chờ trong hộp thư." if id == SaveGame.RELAYOUT_PARCEL
-				else "Quà hôm trước túi cháu đầy chưa nhận được, ông gửi theo thư đây."}
+				else _parcel_text(id)}
 		parcels.erase(id)
 	var left := {}
 	for item: String in l.items:
@@ -846,7 +855,7 @@ func save_state() -> Dictionary:
 		"chapter_given": chapter_given.duplicate(), "task_rewarded": task_rewarded.duplicate(), "gift_week": gift_week.duplicate(true),
 		"heritage": heritage.duplicate(), "memories": memories.duplicate(), "calls_heard": calls_heard.duplicate(), "projects": projects.duplicate(), "buildings": buildings.duplicate(), "animals": animals.duplicate(), "award": award,
 		"award_year": award_year, "ending_day": ending_day,
-		"orders_done": orders_done.duplicate(), "market": market.duplicate(true)}
+		"orders_done": orders_done.duplicate(), "market": market.duplicate(true), "net_perks": net_perks.duplicate()}
 
 
 func load_state(s: Dictionary) -> void:
@@ -870,6 +879,7 @@ func load_state(s: Dictionary) -> void:
 	rooms_done = s.get("rooms_done", {}).duplicate()
 	inauguration_day = s.get("inauguration_day", 0)
 	parcels = s.get("parcels", {}).duplicate(true)
+	net_perks = s.get("net_perks", {}).duplicate()
 	bosses_beaten = s.get("bosses_beaten", {}).duplicate()
 	mine_chests = s.get("mine_chests", {}).duplicate()
 	chest_days = s.get("chest_days", {}).duplicate()
@@ -894,3 +904,12 @@ func load_state(s: Dictionary) -> void:
 	# the floor-25 boss beaten.
 	if found.get("nanh_chan_tinh", 0) > 0 and not bosses_beaten.has(25):
 		bosses_beaten[25] = 1
+
+
+## What the postman says with parcel `id` (its key tells where it came from).
+func _parcel_text(id: String) -> String:
+	if id.begins_with("gift:"):
+		return "Quà của %s gửi từ làng bên qua Mạng lưới Về Làng." % id.get_slice(":", 3)
+	if id.begins_with("net:"):
+		return "Phần thưởng Mạng lưới Về Làng, túi cháu đầy nên gửi theo thư."
+	return "Quà hôm trước túi cháu đầy chưa nhận được, ông gửi theo thư đây."

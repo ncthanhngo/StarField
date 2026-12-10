@@ -426,7 +426,8 @@ func lose_items(rng: RandomNumberGenerator) -> Array:
 		if slots[i] != null and ItemDB.get_type(slots[i].id) != ItemDB.TYPE_TOOL:
 			stacks.append(i)
 	var lost: Array = []
-	for n in mini(KNOCKOUT_STACKS, stacks.size()):
+	var stacks_lost := 1 if Progress.net_perks.has("lifeboat") else KNOCKOUT_STACKS # the shared rescue boat
+	for n in mini(stacks_lost, stacks.size()):
 		var i: int = stacks.pop_at(rng.randi() % stacks.size())
 		var count := ceili(slots[i].count / 2.0)
 		lost.append([slots[i].id, count])
@@ -481,6 +482,8 @@ func set_energy(value: int) -> void:
 ## Fee charged when someone carries the passed-out player home. Returns the amount.
 func charge_pass_out_fee() -> int:
 	var fee := mini(roundi(gold * PASS_OUT_FEE), PASS_OUT_MAX_FEE)
+	if Progress.net_perks.has("rescue"): # the shared sea rescue station
+		fee /= 2
 	gold -= fee
 	gold_changed.emit(gold)
 	return fee

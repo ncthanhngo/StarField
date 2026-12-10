@@ -61,6 +61,7 @@ func _ready() -> void:
 	farm.dialogue_requested.connect(hud.say)
 	farm.scene_requested.connect(play_scene)
 	Visit.notice.connect(hud.toast)
+	farm.fishing.fish_caught.connect(func(_id: String, size_cm: int, _q: int) -> void: VillageNet.report_catch(size_cm))
 	Visit.changed.connect(func() -> void: hud.set_visit_banner(Visit.banner()))
 	farm.neighbour_scene_ready.connect(func(person: String) -> void: if not GameState.ui_open: play_heart_event(true, person))
 	farm.chest_requested.connect(func(cell: Vector2i) -> void: hud.open_chest(farm.placeables, cell))
@@ -258,10 +259,13 @@ func sleep(passed_out: bool) -> void:
 		var p: Array = Progress.pending[0]
 		Progress.choose(p[0], p[1], await hud.choose_profession(p[0], p[1]))
 	await play_new_year()
+	var gifts := await VillageNet.collect_gifts() # into the mailbox before the save
 	SaveGame.save(farm)
 	Backend.sync_up(SaveGame.SLOT) # not awaited: the upload finishes in the background
 	GameState.ui_open = false
 	_sleeping = false
+	if gifts > 0:
+		GameState.notify("Hộp thư có %d gói quà bạn bè gửi." % gifts)
 	Sfx.play("new_day")
 	var note := "Bạn ngất đi, được người qua đường đưa về nhà (tiền thuốc -%dG). " % fee if passed_out else ""
 	if not lost.is_empty():
@@ -281,6 +285,8 @@ func _announce_day() -> void:
 		news.append("Trời mưa: cây ngoài trời đã được tưới.")
 	elif GameTime.weather == "snow":
 		news.append("Tuyết rơi.")
+	if Progress.net_perks.has("storm_warning"):
+		news.append("Đài báo bão: ngày mai %s." % GameTime.WEATHER_NAMES[GameTime.weather_for(GameTime.day + 1)].to_lower())
 	if Progress.sand_wind_today():
 		news.append("Gió cát thổi vào ruộng: đêm nay cây ngoài trời không lớn. Hàng phi lao mới chắn được gió.")
 	var fest := TownDB.festival(GameTime.day)

@@ -16,6 +16,9 @@ var host := "127.0.0.1"
 var port := 7350
 var scheme := "http"
 var server_key := "defaultkey" ## Nakama's public default; real servers set it in net.cfg
+## The same account on several machines: net.cfg `account` (6–128 characters, kept secret);
+## "" logs in by this machine's id.
+var account := ""
 var token := ""
 var transport: Object
 
@@ -27,6 +30,7 @@ func _init() -> void:
 		port = int(cfg.get_value("nakama", "port", port))
 		scheme = str(cfg.get_value("nakama", "scheme", scheme))
 		server_key = str(cfg.get_value("nakama", "server_key", server_key))
+		account = str(cfg.get_value("nakama", "account", account))
 	transport = HttpTransport.new(self)
 
 
@@ -37,6 +41,16 @@ func base_url() -> String:
 func authenticate_device(device_id: String) -> Dictionary:
 	var basic := "Basic " + Marshalls.utf8_to_base64(server_key + ":")
 	var res := await _call("POST", "/v2/account/authenticate/device?create=true", {"id": device_id}, basic)
+	if res.has("error"):
+		return res
+	token = str(res.get("token", ""))
+	return res if token != "" else {"error": "no session token"}
+
+
+## Logs in with a custom id (the player's own `account`, the same on every machine).
+func authenticate_custom(custom_id: String) -> Dictionary:
+	var basic := "Basic " + Marshalls.utf8_to_base64(server_key + ":")
+	var res := await _call("POST", "/v2/account/authenticate/custom?create=true", {"id": custom_id}, basic)
 	if res.has("error"):
 		return res
 	token = str(res.get("token", ""))
@@ -87,6 +101,16 @@ func read_objects(collection: String, key: String, user_ids: Array) -> Dictionar
 		if value is Dictionary:
 			out.append({"user_id": str(o.get("user_id", "")), "value": value})
 	return {"objects": out}
+
+
+## Calls server function `id` (server/modules/ve_lang.lua) with a JSON payload; returns its
+## JSON reply as a Dictionary, or {"error", "code"}.
+func call_rpc(id: String, payload: Dictionary) -> Dictionary:
+	var res := await _call("POST", "/v2/rpc/" + id.uri_encode(), JSON.stringify(payload))
+	if res.has("error"):
+		return res
+	var out: Variant = JSON.parse_string(str(res.get("payload", "")))
+	return out if out is Dictionary else {}
 
 
 func list_friends() -> Dictionary:

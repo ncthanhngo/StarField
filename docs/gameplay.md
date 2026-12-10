@@ -651,3 +651,19 @@ Cần máy chủ Nakama (`user://net.cfg`) và đăng nhập. Không có mạng 
 - **Giờ giấc:** ở nhà chủ, khách theo đồng hồ của chủ; thế giới của khách dừng. Về nhà thì giờ ở nhà cộng thêm thời gian đã ở bên chủ (quá 2:00 thì ngất ở nhà như thường).
 - **Về nhà an toàn:** bấm "Về nhà"; chủ đi ngủ thì một phút sau khách tự về; mất mạng hay chủ thoát thì khách về ngay, đứng trước cửa nhà mình, không mất gì. Ngất ở làng chủ thì tỉnh ở nhà mình sáng hôm sau.
 - **Trên bản đồ:** tên người chơi trên đầu; vẫy tay, cười (trang Bạn bè). Dòng "Làng Gành của <tên>" ở đầu màn hình khi đang thăm.
+
+## Mạng lưới Về Làng (nhiệm vụ chung)
+Nhóm "Về Làng" (2–8 người) lập hoặc vào ở menu E, trang Bạn bè. Mỗi người chơi trong làng mình; phần góp dồn về máy chủ, không cần online cùng lúc. Bảng ở đình làng, mục "Mạng lưới Về Làng"; bảng Q có nhóm "Nhiệm vụ chung". Không việc nào của mạch truyện cần tới nhóm: chơi một mình offline vẫn xong mọi thứ.
+
+- **Nhiệm vụ tuần** (theo tuần thật, xoay vòng): Lễ Cầu Ngư (300 cá), Rạn đá (500 đá), Lán chợ chung (400 gỗ), Bếp ăn ngày hội (400 nông sản). Mốc 25% / 50% / 100% cho mỗi người đã góp: 200G / 400G / 600G và một diều giấy, mỗi người nhận một lần.
+- **Công trình liên làng** (lần lượt, cái sau mở khi cái trước xong; người đã góp nhận 1.000G và một tiện ích):
+
+| Công trình | Cần | Tiện ích |
+|---|---|---|
+| Đài báo bão | 600 quặng đồng | Mỗi sáng biết thời tiết ngày mai |
+| Trạm cứu hộ biển | 1.000 gỗ | Ngất chỉ mất nửa tiền thuốc |
+| Ghe cứu hộ | 400 quặng sắt | Ngất trong mỏ chỉ rơi một chồng đồ |
+
+- **Góp:** mỗi lần tối đa 100 món, mỗi ngày tối đa 300 món một nhiệm vụ (máy chủ chặn).
+- **Quà gửi nhau:** trang Bạn bè, "Tặng món đang cầm" (cả chồng, tối đa 99; 5 lần một ngày). Quà tới hộp thư sáng hôm sau.
+- **Hội Thi Câu Cá liên làng (Thu 10):** cá câu được hôm đó cộng cân nặng (khoảng 0,012 × dài³ gram) cho nhóm; bảng xếp hạng nhóm ở đình.

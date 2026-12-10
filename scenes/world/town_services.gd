@@ -36,6 +36,8 @@ func dinh() -> void:
 		options.append(["give", "Góp việc làng", ""])
 	if Progress.heritage_open():
 		options.append(["heritage", "Nhà truyền thống", ""])
+	if VillageNet.ready_to_use():
+		options.append(["net", "Mạng lưới Về Làng", ""])
 	options.append(["", "Thôi", ""])
 	farm.choice_requested.emit("Đình làng", "Đình đang góp công đức để trùng tu.", options,
 		func(k: String) -> void:
@@ -48,7 +50,48 @@ func dinh() -> void:
 			elif k == "heritage":
 				give_artifacts()
 			elif k == "orders":
-				order_board())
+				order_board()
+			elif k == "net":
+				network_board())
+
+
+## "Mạng lưới Về Làng" (NetworkDB): the group's weekly quest and shared projects, giving from the
+## bag, milestones to claim, the fishing contest board.
+func network_board() -> void:
+	var res := await VillageNet.refresh()
+	if res.has("error"):
+		farm.dialogue_requested.emit("Mạng lưới Về Làng", "Chưa đọc được bảng của nhóm (%s)." % res.error)
+		return
+	var lines: Array[String] = []
+	var options := []
+	for e: Dictionary in VillageNet.entries():
+		var q: Dictionary = e.quest
+		if not e.open:
+			continue
+		var state := "xong" if e.total >= e.goal else "%d/%d" % [e.total, e.goal]
+		lines.append("%s%s: %s (bạn góp %d)" % ["Công trình · " if e.project else "Tuần này · ", q.name, state, e.mine])
+		if e.total < e.goal and VillageNet.can_give(e) > 0:
+			options.append(["give:" + e.key, "Góp %s cho %s" % [NetworkDB.what(q), q.name], ""])
+	var due := VillageNet.claimable().size()
+	if due > 0:
+		options.append(["claim", "Nhận thưởng (%d mốc)" % due, ""])
+	options.append(["fish", "Bảng Hội Thi Câu Cá liên làng", ""])
+	options.append(["", "Thôi", ""])
+	farm.choice_requested.emit("Mạng lưới Về Làng", "\n".join(lines), options,
+		func(k: String) -> void:
+			if k.begins_with("give:"):
+				var said := await VillageNet.give(k.substr(5))
+				Sfx.play("coin")
+				farm.dialogue_requested.emit("Mạng lưới Về Làng", said)
+			elif k == "claim":
+				var said := await VillageNet.claim_all()
+				Sfx.play("coin" if not said.is_empty() else "error")
+				farm.dialogue_requested.emit("Mạng lưới Về Làng", " ".join(said) if not said.is_empty() else "Không còn mốc nào để nhận.")
+			elif k == "fish":
+				var groups := await VillageNet.contest_board()
+				var rows: Array = groups.map(func(g: Dictionary) -> String: return "%s: %.1f kg" % [g.name, int(g.grams) / 1000.0])
+				farm.dialogue_requested.emit("Hội Thi Câu Cá liên làng", "Ngày Thu 10, cá câu được trong làng mình tính cho cả nhóm.\n" +
+					("\n".join(rows) if not rows.is_empty() else "Chưa nhóm nào có cá.")))
 
 
 ## This week's orders: bring one in, or read who needs what.

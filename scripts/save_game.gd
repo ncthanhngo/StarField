@@ -13,7 +13,7 @@ const VERSION := 3
 ## What of Progress belongs to the player rather than to their world: skills, professions,
 ## their own counters and finds. Friendship, story, buildings stay with the world.
 const PLAYER_PROGRESS: Array[String] = ["xp", "professions", "pending", "stats", "crop_kinds", "unlocked",
-	"fish_log", "found"]
+	"fish_log", "found", "net_perks"]
 ## Bumped when the farm map is laid out anew: an older save keeps everything but what lay on
 ## the farm map itself (plots, weeds, trees and rocks, forage, placed objects), which starts fresh.
 const LAYOUT := 10
