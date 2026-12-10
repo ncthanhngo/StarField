@@ -6,9 +6,12 @@ extends Node2D
 ## Purely visual; the farm applies the actual effect.
 
 const HAND := Vector2(0, -13)
+## Digging tools are held lower so the head comes down onto the cell ahead.
+const DIG_HAND := Vector2(0, -10)
 
 var _sprite := Sprite2D.new()
 var _tween: Tween
+var _hand := HAND
 
 
 func _ready() -> void:
@@ -32,9 +35,22 @@ func play(id: String, facing: Vector2i) -> float:
 	var side := -1.0 if facing == Vector2i.LEFT else 1.0
 	_sprite.flip_h = facing == Vector2i.LEFT
 	_tween = create_tween()
+	_hand = DIG_HAND if id in ["hoe", "axe", "pickaxe"] else HAND
 	var duration := 0.3
 	match id:
-		"hoe", "axe", "pickaxe", "kiem", "cung_vang":
+		"hoe", "axe", "pickaxe":
+			# Raised behind the head, brought down until the leading point of the head
+			# bites the cell ahead: the handle stops slanting up-forward, so only that point
+			# (not the whole head) meets the ground. A tiny recoil sells the impact.
+			var lift := base - side * 2.5
+			var hit := base - side * 0.55
+			_set_arm(lift, side)
+			_tween.tween_method(_set_arm.bind(side), lift, hit, 0.15) \
+				.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+			_tween.tween_method(_set_arm.bind(side), hit, hit - side * 0.12, 0.05)
+			_tween.tween_interval(0.08)
+			duration = 0.28
+		"kiem", "cung_vang":
 			_set_arm(base - side * 2.2, side)
 			_tween.tween_method(_set_arm.bind(side), base - side * 2.2, base + side * 0.15, 0.16) \
 				.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
@@ -74,7 +90,7 @@ func play(id: String, facing: Vector2i) -> float:
 ## Places the tool on a circle around the hand, pointing outward.
 func _set_arm(angle: float, side: float) -> void:
 	_sprite.scale = Vector2.ONE
-	_sprite.position = HAND + Vector2.RIGHT.rotated(angle) * 9.0
+	_sprite.position = _hand + Vector2.RIGHT.rotated(angle) * 9.0
 	# Icons are drawn with the head toward the upper right (45 degrees).
 	_sprite.rotation = angle + side * PI * 0.25
 
