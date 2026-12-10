@@ -10,6 +10,8 @@ const SAVE_DIR := "user://saves"
 signal online_changed(online: bool)
 
 const DEVICE_SLOT := "net_device"
+const DOOR_COLLECTION := "visits"
+const DOOR_KEY := "door"
 const BACKUP_DAYS := 7
 
 ## Off in tests, so they neither read nor overwrite the player's save (and never go online).
@@ -150,6 +152,38 @@ func sync_up(slot: String) -> Dictionary:
 		if res.has("error"):
 			return res
 	return await push_save(slot)
+
+
+## A new realtime relay on the logged-in session (Visit adds it to the tree), or null offline.
+func realtime() -> NetRelay:
+	return NakamaRelay.new(net) if online else null
+
+
+## Tells friends this world's door: `code` to join, "" when closed. Not awaited by callers.
+func publish_door(code: String, who: String) -> Dictionary:
+	var guard := _guard()
+	if not guard.is_empty():
+		return guard
+	return await net.write_object(DOOR_COLLECTION, DOOR_KEY, {"code": code, "name": who}, true)
+
+
+## Friends with their open door: [{"user_id", "name", "code"}] ("code" "" when closed).
+func friend_doors() -> Dictionary:
+	var res := await friends()
+	if res.has("error"):
+		return res
+	var list: Array = []
+	for f: Dictionary in res.get("friends", []):
+		var u: Dictionary = f.get("user", {})
+		list.append({"user_id": str(u.get("id", "")), "name": str(u.get("username", "")), "code": ""})
+	if list.is_empty():
+		return {"friends": list}
+	var doors := await net.read_objects(DOOR_COLLECTION, DOOR_KEY, list.map(func(f: Dictionary) -> String: return f.user_id))
+	for o: Dictionary in doors.get("objects", []):
+		for f: Dictionary in list:
+			if f.user_id == o.user_id:
+				f.code = str(o.value.get("code", ""))
+	return {"friends": list}
 
 
 func friends() -> Dictionary:

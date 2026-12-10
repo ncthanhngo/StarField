@@ -634,3 +634,20 @@ Số liệu nằm ở `scripts/data/item_db.gd`.
 - **Bãi Đá Phía Bắc**: vùng biển đá ở lối Tây của làng (dựng từ ảnh bố cục `assets/maps/bai_da_*.png`), câu cá biển.
 - **Công trình 1: hàng phi lao chắn cát** (`scripts/data/project_db.gd`, `scenes/world/windbreak.gd`, `Progress.projects`): Xuân 10 Ông Lực gửi thư kèm 30 hạt phi lao (gieo như hạt giống, 5 ngày thành cây phi lao con; thiếu thì Cô Mai bán thêm 20G). Tấm biển ở mép trên bãi cát nông trại ghi việc còn thiếu. Đủ 30 cây con, 2.000G và Ông Lực 2 tim thì chọn "Góp và trồng": cả làng trồng hàng phi lao (cảnh ngắn), cây hiện dọc mép bãi cát, hết gió cát, 40 ô cát dưới hàng cây thành đất trồng.
 - Chương 1 "Về Làng": thu hoạch, chào làng, mẻ cá đầu tiên, góp công trình chung, hang ma (đếm dơi), chữ B.T. (ký ức đầu tiên); mỗi việc có quà riêng.
+
+## Sang thăm nhau (chơi mạng)
+Cần máy chủ Nakama (`user://net.cfg`) và đăng nhập. Không có mạng thì game chơi một mình đầy đủ.
+
+- **Mở cửa** (menu E, trang Bạn bè): game cho một mã làng; bạn bè thấy "đang mở cửa" trong danh sách, hoặc nhập mã. Chủ nhà chọn quyền khách, khóa cửa (không nhận thêm khách), mời một khách về, đóng cửa.
+- **Quyền khách:**
+
+| Mức | Khách được |
+|---|---|
+| Chỉ xem | Đi lại, nói chuyện, câu cá, đánh quái |
+| Giúp việc (mặc định) | Thêm tưới, cắt cỏ dại, chặt cây và đập đá (bình tưới, liềm, rìu, cuốc chim) |
+| Như nhà mình | Thêm cuốc đất, gieo, thu hoạch, đặt đồ và mở rương |
+
+- **Của ai về nấy:** đồ khách thu (cá, quặng, nông sản khách hái, sợi cỏ) và kinh nghiệm là của khách. Làng, cây trồng, công trình, thư, tình cảm với dân làng vẫn là của chủ nhà. Khách không mở hộp thư, sổ công đức, đơn hàng, công trình, không mua công trình hay vật nuôi cho chủ, không ngủ giường chủ; dân làng chỉ chào khách, không nhận quà, không mở cảnh tim. Đồ rơi dưới đất của ai người nấy nhặt.
+- **Giờ giấc:** ở nhà chủ, khách theo đồng hồ của chủ; thế giới của khách dừng. Về nhà thì giờ ở nhà cộng thêm thời gian đã ở bên chủ (quá 2:00 thì ngất ở nhà như thường).
+- **Về nhà an toàn:** bấm "Về nhà"; chủ đi ngủ thì một phút sau khách tự về; mất mạng hay chủ thoát thì khách về ngay, đứng trước cửa nhà mình, không mất gì. Ngất ở làng chủ thì tỉnh ở nhà mình sáng hôm sau.
+- **Trên bản đồ:** tên người chơi trên đầu; vẫy tay, cười (trang Bạn bè). Dòng "Làng Gành của <tên>" ở đầu màn hình khi đang thăm.

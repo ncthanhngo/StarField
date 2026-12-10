@@ -26,6 +26,10 @@ func _init(owner_farm: Farm) -> void:
 
 
 func use(id: String, cell: Vector2i) -> void:
+	if not Visit.can_use(id):
+		GameState.notify(Visit.refusal())
+		Sfx.play("error")
+		return
 	if id == "hoa_dang":
 		farm.games.release_lantern(cell)
 		return
@@ -293,7 +297,8 @@ func _use_seed(seed_id: String, cell: Vector2i) -> void:
 			ItemDB.get_item_name(seed_id), ItemDB.season_names(crop)])
 		Sfx.play("error")
 		return
-	WorldCommand.apply(farm, {"op": "plant", "cell": cell, "crop": crop})
+	if not WorldCommand.apply(farm, {"op": "plant", "cell": cell, "crop": crop}):
+		return
 	Progress.note_planted(crop)
 	GameState.remove_at(GameState.selected, 1)
 	farm.player.play_tool(seed_id)

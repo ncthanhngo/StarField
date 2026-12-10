@@ -6,6 +6,8 @@ extends Node
 ## when empty). Chests hold CraftDB.CHEST_SIZE slots (opened through `chest_opened`).
 
 signal chest_opened(cell: Vector2i)
+## Something was put down, taken away or moved in or out of a chest (mirrored to visitors).
+signal changed(cell: Vector2i)
 
 const SHEET: Texture2D = preload("res://assets/sprites/placeables.png")
 const FRAMES := {"chest": 0, "torch": 2, "wood_fence": 3, "stone_path": 4}
@@ -106,6 +108,7 @@ func put(cell: Vector2i, id: String, items: Array) -> void:
 	var was_tillable := _farm.map.tillable.has(cell)
 	_farm.map.tillable.erase(cell)
 	objects[cell] = {"id": id, "node": root, "items": items, "tillable": was_tillable, "glow": glow}
+	changed.emit(cell)
 
 
 ## Axe / pickaxe on a placed thing: back into the bag. Returns false if nothing is there.
@@ -156,6 +159,7 @@ func transfer(cell: Vector2i, from_bag: bool, index: int) -> void:
 		else:
 			s.count = left
 	GameState.inventory_changed.emit()
+	changed.emit(cell)
 
 
 func _stack_into(items: Array, id: String, count: int, q := 0) -> int:
@@ -181,6 +185,25 @@ func _remove(cell: Vector2i) -> void:
 	if o.tillable:
 		_farm.map.tillable[cell] = true
 	objects.erase(cell)
+	changed.emit(cell)
+
+
+## What stands on `cell` as plain data: [] or [id, chest items].
+func cell_state(cell: Vector2i) -> Array:
+	return [objects[cell].id, objects[cell].items.duplicate(true)] if objects.has(cell) else []
+
+
+## Makes `cell` hold exactly `s` (from cell_state).
+func apply_cell_state(cell: Vector2i, s: Array) -> void:
+	if objects.has(cell) and (s.is_empty() or objects[cell].id != s[0]):
+		_remove(cell)
+	if s.is_empty():
+		return
+	if objects.has(cell):
+		objects[cell].items = s[1].duplicate(true)
+		changed.emit(cell)
+	elif CraftDB.PLACEABLE.has(s[0]):
+		put(cell, s[0], s[1].duplicate(true))
 
 
 func save_state() -> Array:

@@ -191,6 +191,7 @@ func _ready() -> void:
 	placeables.name = "Placeables"
 	add_child(placeables)
 	placeables.setup(self)
+	Visit.register(self)
 	machines = Machines.new()
 	machines.name = "Machines"
 	add_child(machines)
@@ -283,6 +284,9 @@ func _process(delta: float) -> void:
 # --- landmarks ------------------------------------------------------------------
 
 func _read_mail() -> void:
+	if Visit.is_guest():
+		GameState.notify("Hộp thư của chủ nhà, khách không mở.")
+		return
 	var l := Progress.read_letter()
 	if l.is_empty():
 		GameState.notify("Hộp thư trống.")
@@ -467,6 +471,48 @@ func plant(cell: Vector2i, crop: String) -> void:
 func is_ripe(cell: Vector2i) -> bool:
 	var p: Dictionary = plots[cell]
 	return p.crop != "" and p.growth >= ItemDB.CROPS[p.crop].days
+
+
+## The soil of `cell` as plain data: [plot, weed] with plot [] or [crop, growth, watered, idle].
+func cell_state(cell: Vector2i) -> Array:
+	var p: Array = []
+	if plots.has(cell):
+		p = [plots[cell].crop, plots[cell].growth, plots[cell].watered, plots[cell].idle]
+	return [p, weeds.has(cell)]
+
+
+## Makes the soil of `cell` exactly `s` (from cell_state), without effects or items.
+func apply_cell_state(cell: Vector2i, s: Array) -> void:
+	var p: Array = s[0]
+	if plots.has(cell) and (p.is_empty() or plots[cell].crop != p[0]):
+		clear_plot(cell)
+	if not p.is_empty():
+		if plots.has(cell):
+			plots[cell].growth = int(p[1])
+			plots[cell].watered = bool(p[2])
+			plots[cell].idle = int(p[3])
+			_refresh_plot(cell)
+		else:
+			restore_plot(cell, p[0], int(p[1]), bool(p[2]), int(p[3]))
+	if bool(s[1]):
+		spawn_weed(cell)
+	else:
+		clear_weed(cell)
+
+
+## The crop leaves the plot (regrows or is gone), without giving anything: a visitor picked it.
+func take_crop(cell: Vector2i) -> void:
+	var p: Dictionary = plots[cell]
+	var data: Dictionary = ItemDB.CROPS[p.crop]
+	if data.regrow > 0:
+		p.growth = data.days - data.regrow
+		_refresh_plot(cell)
+	else:
+		p.sprite.queue_free()
+		p.sprite = null
+		p.crop = ""
+		p.growth = 0
+		_refresh_plot(cell)
 
 
 func harvest(cell: Vector2i) -> void:

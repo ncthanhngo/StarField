@@ -26,6 +26,9 @@ func use(id: String) -> void:
 ## The đình: the notice board, the book of offerings for its restoration, and (while the
 ## story chapter asks for it) handing over things for the village's work.
 func dinh() -> void:
+	if Visit.is_guest(): # the đình's books are the host's village: a guest only reads the board
+		farm.dialogue_requested.emit("Bảng tin đình làng", board_text(GameTime.day))
+		return
 	var options := [["board", "Xem bảng tin", ""], ["book", "Sổ công đức", ""]]
 	if Progress.chapter_done.has(OrderDB.OPEN_CHAPTER):
 		options.append(["orders", "Bảng đơn hàng", ""])

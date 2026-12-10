@@ -171,6 +171,8 @@ static func is_service(id: String) -> bool:
 ## Why a service cannot be bought right now, or "" if it can.
 static func service_block(id: String) -> String:
 	var s: Dictionary = SERVICES[id]
+	if Visit.is_guest() and not s.has("tool") and id != "backpack":
+		return "Khách không mua cho nhà chủ được"
 	if s.has("tool") and GameState.tool_power(s.tool) >= s.power:
 		return "Đã nâng cấp"
 	if s.has("tool") and GameState.tool_power(s.tool) < s.power - 1:

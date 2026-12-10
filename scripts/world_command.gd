@@ -28,7 +28,13 @@ static func can_apply(farm: Farm, cmd: Dictionary) -> bool:
 	return false
 
 
-static func apply(farm: Farm, cmd: Dictionary) -> bool:
+## Applies `cmd` for the player on this machine. A visitor may only do what the host allows
+## (Visit.allows); `for_guest` is the host applying a visitor's command: the world changes,
+## but what it yields (fiber, the crop) went to the visitor on their own machine.
+static func apply(farm: Farm, cmd: Dictionary, for_guest := false) -> bool:
+	if not for_guest and not Visit.allows(cmd.get("op", "")):
+		GameState.notify(Visit.refusal())
+		return false
 	if not can_apply(farm, cmd):
 		return false
 	var cell: Vector2i = cmd.cell
@@ -41,7 +47,12 @@ static func apply(farm: Farm, cmd: Dictionary) -> bool:
 			farm.plant(cell, cmd.crop)
 			farm.plots[cell].idle = 0
 		"cut_weed":
-			farm.cut_weed(cell)
+			if for_guest:
+				farm.clear_weed(cell)
+			else:
+				farm.cut_weed(cell)
+		"harvest" when for_guest:
+			farm.take_crop(cell)
 		"harvest":
 			var crop: String = farm.plots[cell].crop
 			var growth: int = farm.plots[cell].growth

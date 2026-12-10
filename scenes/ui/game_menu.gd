@@ -4,10 +4,13 @@ extends PanelContainer
 ## an `open()` that rebuilds them from the game state.
 
 const TABS := [["bag", "Túi đồ"], ["gear", "Trang bị"], ["craft", "Chế tạo"], ["skills", "Kỹ năng"], ["social", "Dân làng"],
-	["collection", "Bộ sưu tập"], ["quests", "Nhiệm vụ"]]
+	["collection", "Bộ sưu tập"], ["quests", "Nhiệm vụ"], ["friends", "Bạn bè"]]
 ## One size for every tab, so switching tabs never resizes the menu (fits the widest page and
 ## the 640x360 screen above the hotbar; taller pages scroll).
 const SIZE := Vector2(552, 290)
+
+## A page asks to close the menu (going on a visit).
+signal close_requested
 
 var pages: Dictionary = {} # tab id -> Control
 var current := ""
@@ -24,7 +27,8 @@ func _ready() -> void:
 	box.add_child(bar)
 	pages = {"bag": InventoryPanel.new(), "gear": EquipmentPage.new(), "craft": CraftingPage.new(), "skills": JournalPanel.new(),
 		"social": SocialPage.new(), "collection": CollectionPage.new(),
-		"quests": QuestPage.new()}
+		"quests": QuestPage.new(), "friends": FriendsPage.new()}
+	pages.friends.menu = self
 	for t: Array in TABS:
 		var b := Button.new()
 		b.text = t[1]

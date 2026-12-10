@@ -67,6 +67,28 @@ func read_save(slot: String, user_id: String) -> Dictionary:
 	return {"value": value} if value is Dictionary else {"error": "bad stored value"}
 
 
+## Stores a JSON object `collection/key` for this user; `public` lets everyone read it.
+func write_object(collection: String, key: String, value: Dictionary, public := false) -> Dictionary:
+	var obj := {"collection": collection, "key": key, "value": JSON.stringify(value),
+		"permission_read": 2 if public else 1, "permission_write": 1}
+	return await _call("PUT", "/v2/storage", {"objects": [obj]})
+
+
+## The objects `collection/key` of each user in `user_ids` that exist and may be read:
+## {"objects": [{"user_id", "value": Dictionary}]} or {"error"}.
+func read_objects(collection: String, key: String, user_ids: Array) -> Dictionary:
+	var ids := user_ids.map(func(u: String) -> Dictionary: return {"collection": collection, "key": key, "user_id": u})
+	var res := await _call("POST", "/v2/storage", {"object_ids": ids})
+	if res.has("error"):
+		return res
+	var out: Array = []
+	for o: Dictionary in res.get("objects", []):
+		var value: Variant = JSON.parse_string(str(o.get("value", "")))
+		if value is Dictionary:
+			out.append({"user_id": str(o.get("user_id", "")), "value": value})
+	return {"objects": out}
+
+
 func list_friends() -> Dictionary:
 	return await _call("GET", "/v2/friend?limit=100")
 

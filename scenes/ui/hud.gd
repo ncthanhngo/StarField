@@ -35,6 +35,7 @@ var _choice: ChoicePanel
 var _creator: CharacterCreator
 var _dialogue: DialogueBox
 var _game_status: Label
+var _visit_banner: Label
 var _menu: GameMenu
 var _chest: ChestPanel
 var _bundles: BundlePanel
@@ -164,6 +165,11 @@ func confirm(question: String, on_yes: Callable) -> void:
 ## Timer / score of a festival game ("" hides it).
 func set_game_status(text: String) -> void:
 	_game_status.text = text
+
+
+## "Làng Gành của <tên>" while visiting, the open door while hosting ("" hides it).
+func set_visit_banner(text: String) -> void:
+	_visit_banner.text = text
 
 
 ## A question with buttons (no backing out: give a "leave" option). Await: the key picked.
@@ -426,10 +432,21 @@ func _build_messages() -> void:
 	_game_status.offset_top = 8
 	_game_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_game_status.add_theme_font_size_override("font_size", UiSkin.FONT)
+	_visit_banner = Label.new()
+	_visit_banner.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	_visit_banner.offset_left = -150
+	_visit_banner.offset_right = 150
+	_visit_banner.offset_top = 22
+	_visit_banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_visit_banner.add_theme_font_size_override("font_size", UiSkin.FONT)
+	_visit_banner.add_theme_constant_override("outline_size", 3)
+	_visit_banner.add_theme_color_override("font_outline_color", Color("2a1a0e"))
+	_visit_banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_game_status.add_theme_color_override("font_color", Color("ffe38a"))
 	_game_status.add_theme_color_override("font_outline_color", Color("2a1a10"))
 	_game_status.add_theme_constant_override("outline_size", 4)
 	_root.add_child(_game_status)
+	_root.add_child(_visit_banner)
 
 	_catch_popup = HudWidgets.CatchPopup.new()
 	_root.add_child(_catch_popup)
@@ -453,6 +470,7 @@ func _build_panels() -> void:
 	_creator = CharacterCreator.new()
 	_dialogue = DialogueBox.new()
 	_menu = GameMenu.new()
+	_menu.close_requested.connect(_close_modal)
 	_chest = ChestPanel.new()
 	_bundles = BundlePanel.new()
 	_lift = MineLiftPanel.new()

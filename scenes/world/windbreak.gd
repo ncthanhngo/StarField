@@ -79,6 +79,9 @@ func refresh() -> void:
 ## The signpost: what the work needs, and the choice to plant when all is ready.
 func ask() -> void:
 	var p := ProjectDB.project(ID)
+	if Visit.is_guest() and not done():
+		_farm.dialogue_requested.emit(p.name, "Công trình của làng chủ nhà: chủ nhà góp mới được.")
+		return
 	if done():
 		_farm.dialogue_requested.emit(p.name, "Hàng phi lao non đứng chắn gió từ ngày %d. %s" % [Progress.projects[ID], p.done])
 		return

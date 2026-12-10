@@ -22,7 +22,7 @@ const RELAYOUT_PARCEL := "parcel:relayout" # what stood on an older farm map, se
 
 
 static func save(farm: Farm) -> void:
-	if Backend.enabled:
+	if Backend.enabled and not Visit.is_guest(): # a guest's world is the host's: never saved here
 		var parts := split(capture(farm))
 		Backend.save_data(SLOT, {"version": VERSION, "player": var_to_str(parts.player),
 			"world": var_to_str(parts.world)})

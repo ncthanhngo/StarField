@@ -60,6 +60,8 @@ func _ready() -> void:
 	farm.menu_requested.connect(hud.open_menu)
 	farm.dialogue_requested.connect(hud.say)
 	farm.scene_requested.connect(play_scene)
+	Visit.notice.connect(hud.toast)
+	Visit.changed.connect(func() -> void: hud.set_visit_banner(Visit.banner()))
 	farm.neighbour_scene_ready.connect(func(person: String) -> void: if not GameState.ui_open: play_heart_event(true, person))
 	farm.chest_requested.connect(func(cell: Vector2i) -> void: hud.open_chest(farm.placeables, cell))
 	farm.bundles_requested.connect(hud.open_bundles)
@@ -209,6 +211,9 @@ func play_heart_event(near := false, person := "") -> bool:
 
 
 func _ask_sleep() -> void:
+	if Visit.is_guest():
+		hud.say("", "Giường của chủ nhà. Muốn ngủ thì về nhà mình (menu E, trang Bạn bè).")
+		return
 	var call := Progress.take_call(GameTime.get_day_hour())
 	if not call.is_empty():
 		Sfx.play("select")
@@ -224,6 +229,8 @@ func sleep(passed_out: bool) -> void:
 	if _sleeping:
 		return
 	_sleeping = true
+	Visit.go_home("Bạn ngất ở làng bên, được đưa về nhà.") # a guest passes out at home (nothing when not visiting)
+	Visit.host_sleeping()
 	if farm.fishing.is_active():
 		farm.fishing.cancel()
 	GameState.ui_open = true
