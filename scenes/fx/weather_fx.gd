@@ -5,6 +5,7 @@ extends CanvasLayer
 
 var _rain := CPUParticles2D.new()
 var _snow := CPUParticles2D.new()
+var _sand := CPUParticles2D.new() # gió cát (Progress.sand_wind_today): grains blown sideways
 var _day_cycle: DayCycle
 
 
@@ -29,7 +30,15 @@ func setup(day_cycle: DayCycle) -> void:
 	_snow.initial_velocity_min = 14.0
 	_snow.initial_velocity_max = 30.0
 	_snow.gravity = Vector2(0, 4)
-	for p: CPUParticles2D in [_rain, _snow]:
+	_sand.texture = _dot(Vector2i(6, 1), Color(0.97, 0.9, 0.7, 0.9)) # blown sand: pale streaks that read over soil, grass and water
+	_sand.lifetime = 2.5
+	_sand.preprocess = 2.5
+	_sand.direction = Vector2(-1.0, 0.12)
+	_sand.spread = 6.0
+	_sand.initial_velocity_min = 260.0
+	_sand.initial_velocity_max = 380.0
+	_sand.gravity = Vector2(0, 10)
+	for p: CPUParticles2D in [_rain, _snow, _sand]:
 		p.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
 		p.emitting = false
 		p.local_coords = false
@@ -43,6 +52,9 @@ func setup(day_cycle: DayCycle) -> void:
 ## long enough to fall its full height, the amounts keep the same density.
 func _fit() -> void:
 	var size := get_viewport().get_visible_rect().size
+	_sand.emission_rect_extents = Vector2(4, size.y * 0.5 + 20)
+	_sand.position = Vector2(size.x + 8, size.y * 0.5)
+	_sand.amount = roundi(180 * size.x * size.y / (640.0 * 360.0))
 	for p: CPUParticles2D in [_rain, _snow]:
 		p.emission_rect_extents = Vector2(size.x * 0.5 + 60, 4)
 		p.position = Vector2(size.x * 0.5 + 40, -12)
@@ -56,6 +68,7 @@ func _process(_delta: float) -> void:
 	var outside := _day_cycle.outdoor and not _day_cycle.dark
 	_rain.emitting = outside and GameTime.weather == "rain"
 	_snow.emitting = outside and GameTime.weather == "snow"
+	_sand.emitting = outside and Progress.sand_wind_today()
 
 
 func _dot(size: Vector2i, color: Color) -> ImageTexture:

@@ -51,6 +51,7 @@ const PLACEABLE := {
 	"hop_go": {"solid": true},
 	"buc_tranh": {"solid": true},
 	"so_tay": {"solid": false},
+	"dieu_giay": {"solid": false},
 	"nanh_chan_tinh": {"solid": true},
 	"tuong_dong": {"solid": true},
 	"chum_mam": {"solid": true, "machine": true},

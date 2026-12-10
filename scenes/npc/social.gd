@@ -1,7 +1,7 @@
 class_name Social
 extends RefCounted
 ## What happens when the player presses E at a villager: with an item in hand (not a
-## tool) it becomes a gift, otherwise they talk. During a festival the host (Ông Ba) hands
+## tool) it becomes a gift, otherwise they talk. During a festival the host (Bà Thào) hands
 ## out the festival's gift once a year and starts its timed game (FestivalGames); at Tết
 ## everyone gives lucky money the first time you greet them. Replies go out through
 ## Farm.dialogue_requested / choice_requested.
@@ -17,11 +17,58 @@ func _init(owner_farm: Farm) -> void:
 
 func interact(v: Villager) -> void:
 	v.look_at_point(farm.player.global_position)
+	if Visit.is_guest(): # the host's village: a greeting, no gifts, hearts or story
+		Sfx.play("talk")
+		farm.dialogue_requested.emit(v.data.name, "Cháu là khách của %s hả? Cứ tự nhiên như ở nhà nhé." % Visit.host_name)
+		return
 	var held := GameState.selected_id()
-	if held != "" and ItemDB.get_type(held) != ItemDB.TYPE_TOOL:
+	if _story_beat(v, held) or farm.story.talked(v) or farm.story3.talked(v):
+		return
+	if held != "" and ItemDB.get_type(held) == ItemDB.TYPE_KEEPSAKE:
+		_show_keepsake(v, held)
+	elif held != "" and ItemDB.get_type(held) != ItemDB.TYPE_TOOL:
 		_gift(v, held)
 	else:
 		_talk(v)
+
+
+## Main-quest moments in a talk: handing over what the chapter brings this villager, and
+## the photo shown to Ông Lực in the evening (MQ15). True when one played.
+func _story_beat(v: Villager, held: String) -> bool:
+	var given := Progress.give_to(v.id)
+	if not given.is_empty():
+		Progress.talk(v.id)
+		Sfx.play("coin")
+		farm.dialogue_requested.emit(v.data.name, "%s nhận lấy, gật đầu: \"Được rồi. Để ông.\" (%s)" % [v.data.name, "; ".join(given)])
+		return true
+	if v.id == "chu_tu" and held == "anh_cu" and Progress.memories.has("photo") and Progress.stat_value("luc_story") == 0:
+		Progress.talk(v.id)
+		Sfx.play("talk")
+		if Progress.hearts(v.id) < StoryDB.LUC_HEARTS:
+			farm.dialogue_requested.emit(v.data.name, StoryDB.LUC_LATER + " (Cần Ông Lực %d tim: ông thích quặng, than, đồ rèn.)" % StoryDB.LUC_HEARTS)
+		elif GameTime.get_day_hour() < StoryDB.LUC_HOUR:
+			farm.dialogue_requested.emit(v.data.name, StoryDB.LUC_EVENING)
+		else:
+			Progress.add_stat("luc_story")
+			Progress.add_friendship(v.id, 100)
+			farm.scene_requested.emit(StoryDB.LUC_STORY)
+		return true
+	return false
+
+
+## A family keepsake in hand is shown, never given (MemoryDB): the one who knows it tells
+## its story and the memory is learnt; anyone else shakes their head.
+func _show_keepsake(v: Villager, item: String) -> void:
+	Progress.talk(v.id)
+	Sfx.play("talk")
+	var line := Progress.show_keepsake(v.id)
+	if line == "":
+		var m := MemoryDB.by_item(item)
+		line = "%s nhìn %s một lúc rồi lắc đầu: \"Cái này thì chịu. Hỏi người khác xem.\"" % [
+			v.data.name, ItemDB.get_item_name(item).to_lower()]
+		if not m.is_empty() and Progress.memories.has(m.id):
+			line = "\"Giữ cho kỹ nhé.\""
+	farm.dialogue_requested.emit(v.data.name, line)
 
 
 func _talk(v: Villager) -> void:
@@ -31,6 +78,11 @@ func _talk(v: Villager) -> void:
 	var fest := TownDB.festival(GameTime.day)
 	if v.id == HOST and at_fest:
 		text = _festival_prize()
+		var legend := _legend_now(fest)
+		if not legend.is_empty():
+			Sfx.play("talk")
+			farm.scene_requested.emit([[HOST, text]] + legend)
+			return
 		if farm.games.can_start():
 			Sfx.play("talk")
 			farm.choice_requested.emit(v.data.name, text, [["start", "Tham gia ngay", ""], ["", "Để sau", ""]],
@@ -77,6 +129,17 @@ func _line(id: String) -> String:
 			tier = maxi(tier, t)
 	var pool: Array = lines[tier]
 	return pool[(GameTime.day + id.length()) % pool.size()]
+
+
+## The legend part due at this festival (once a year, after its gift), or [].
+func _legend_now(fest: Dictionary) -> Array:
+	var key := "%s:legend:%d" % [fest.id, GameTime.year()]
+	if not fest.get("legend", false) or Progress.festival_prizes.has(key) \
+			or not Progress.festival_prizes.has("%s:%d" % [fest.id, GameTime.year()]):
+		return []
+	Progress.festival_prizes[key] = true
+	Progress.add_stat("legend_parts")
+	return TownDB.legend(GameTime.year())
 
 
 func _festival_prize() -> String:

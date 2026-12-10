@@ -19,7 +19,7 @@ var _farm: Farm
 var _forest_cells: Array[Vector2i] = []
 ## Sand at the ferry landing and round the islet: shells and clams wash up there all year.
 var shore_cells: Array[Vector2i] = []
-## Open grass round Chùa Núi (MountainArea): tea and mountain herbs.
+## Open grass round Lăng Ông (MountainArea): tea and mountain herbs.
 var mountain_cells: Array[Vector2i] = []
 var _rng := RandomNumberGenerator.new()
 ## Day the forage guide lit the farm: its forage glows until that day ends.

@@ -17,7 +17,7 @@ const DECAL_COL := 20
 const TILE_COLS := 22
 ## Per region: wall dark, wall mid, wall light, floor a, floor b, accent.
 const PALETTES := [
-	["3e2e2a", "6a4a3a", "9a7050", "5a4636", "634d3b", "c08a55"],
+	["4a2420", "8a3e28", "c86a3a", "6e3a28", "7a4430", "e8a040"], # Đá Ong: laterite red, warm light
 	["2e3e58", "4a6a8e", "9ac8e8", "4a5a70", "52647a", "d8f4ff"],
 	["3a1e1e", "6a2e24", "b05030", "4a3030", "553634", "ff8a3a"],
 	["2e2a40", "4e4868", "8a80b0", "403c52", "48445c", "e0d0ff"],

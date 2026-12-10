@@ -11,7 +11,7 @@ const ENERGY_PER_LEVEL := 0.03
 
 const SKILLS := {
 	"farming": {"name": "Trồng trọt", "icon": "hoe", "tools": ["hoe", "watering_can", "scythe"]},
-	"fishing": {"name": "Câu cá", "icon": "fishing_rod", "tools": ["fishing_rod"]},
+	"fishing": {"name": "Câu cá", "icon": "fishing_rod", "tools": ["fishing_rod", "rod_training", "rod_fiberglass", "rod_tinh_kim"]},
 	"foraging": {"name": "Lâm nghiệp", "icon": "axe", "tools": ["axe"]},
 	"mining": {"name": "Khai khoáng", "icon": "pickaxe", "tools": ["pickaxe"]},
 }
@@ -68,7 +68,7 @@ const ACHIEVEMENTS := [
 	{"id": "full_coop", "name": "Gà đầy chuồng", "info": "Nuôi đủ 4 con gà.", "stat": "hens", "goal": 4},
 	{"id": "skill_max", "name": "Bậc thầy", "info": "Đưa một kỹ năng lên cấp 10.", "stat": "skill_max", "goal": 1},
 	{"id": "one_year", "name": "Bốn mùa trôi qua", "info": "Sống trọn một năm ở nông trại.", "stat": "year", "goal": 2},
-	{"id": "met_all", "name": "Người quen", "info": "Trò chuyện với cả 8 dân làng.", "stat": "met", "goal": 8},
+	{"id": "met_all", "name": "Người quen", "info": "Trò chuyện với cả 8 người Làng Vĩnh Hy.", "stat": "met", "goal": 8},
 	{"id": "best_friend", "name": "Tri kỷ", "info": "Đạt 5 tim với một dân làng.", "stat": "best_hearts", "goal": 5},
 	{"id": "festival", "name": "Vui hội", "info": "Dự một lễ hội của làng.", "stat": "festivals", "goal": 1},
 	{"id": "mine_10", "name": "Xuống lòng đất", "info": "Xuống tới tầng 10 của mỏ.", "stat": "mine_depth", "goal": 10},
@@ -92,13 +92,14 @@ const ACHIEVEMENTS := [
 	{"id": "mining_10", "name": "Vua hầm mỏ", "info": "Đạt cấp 10 Khai khoáng.", "stat": "level_mining", "goal": 10},
 	{"id": "dinh_restored", "name": "Trùng tu đình làng", "info": "Hoàn thành cả năm gian của sổ công đức.", "stat": "dinh_restored", "goal": 1},
 	{"id": "story_year1", "name": "Tròn năm đầu", "info": "Xong bốn chương đầu của câu chuyện.", "stat": "chapters_done", "goal": 4},
-	{"id": "story_done", "name": "Tám mùa bên sông", "info": "Xong cả tám chương của câu chuyện.", "stat": "chapters_done", "goal": 8},
+	{"id": "story_done", "name": "Tám mùa ở Làng Vĩnh Hy", "info": "Xong cả tám chương của câu chuyện.", "stat": "chapters_done", "goal": 8},
 	{"id": "soulmates", "name": "Tri âm", "info": "Đạt 10 tim với 5 người.", "stat": "friends_10", "goal": 5},
-	{"id": "all_fish", "name": "Đủ mặt sông nước", "info": "Câu được đủ 46 loài cá.", "stat": "fish_kinds", "goal": 46},
-	{"id": "two_years", "name": "Hai năm bên sông", "info": "Đón Tết năm thứ ba cùng cả làng.", "stat": "ending", "goal": 1},
+	{"id": "all_fish", "name": "Đủ mặt sông nước", "info": "Câu được đủ 58 loài cá.", "stat": "fish_kinds", "goal": 58},
+	{"id": "two_years", "name": "Hai năm ở Làng Vĩnh Hy", "info": "Đón Tết năm thứ ba cùng cả Làng Vĩnh Hy.", "stat": "ending", "goal": 1},
+	{"id": "finale", "name": "Bén rễ", "info": "Đi hết mạch chính: tất niên năm thứ ba ở Làng Vĩnh Hy.", "stat": "tat_nien_3", "goal": 1},
 	{"id": "model_farm", "name": "Nông hộ tiêu biểu", "info": "Được bằng khen bốn bông lúa.", "stat": "award", "goal": 4},
 	{"id": "newcomers", "name": "Người mới, bạn mới", "info": "Đạt 6 tim với cả ba người mới tới làng.", "stat": "newcomer_friends", "goal": 3},
-	{"id": "mountain_offerings", "name": "Lộc chùa", "info": "Dâng lễ ở Chùa Núi 10 lần.", "stat": "offerings", "goal": 10},
+	{"id": "mountain_offerings", "name": "Lộc Lăng Ông", "info": "Dâng lễ ở Lăng Ông 10 lần.", "stat": "offerings", "goal": 10},
 ]
 
 

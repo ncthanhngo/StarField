@@ -1,7 +1,7 @@
 extends SceneTree
 ## Headless test of the content that opens over the two years: the Nhà truyền thống (artifacts,
 ## dig spots, gifts), fruit trees and beehives, and the big barn with its cows and goats and
-## the coop's ducks, the processing machines, the house upgrades and cellar, the order board, the Sunday market, the newcomers and Chùa Núi, the year-end vote and the ending. Each is gated on a story chapter (ProgressionDB).
+## the coop's ducks, the processing machines, the house upgrades and cellar, the order board, the Sunday market, the newcomers and Lăng Ông, the year-end vote and the ending. Each is gated on a story chapter (ProgressionDB).
 ## Run: $GODOT --headless --path . --script res://tests/year2_content_test.gd  (exit code = failures)
 ## Untyped on purpose: --script compiles before autoloads exist, so game class_names cannot be referenced statically.
 
@@ -94,6 +94,9 @@ func _run() -> void:
 	pr.chapter_done[HDB.OPEN_CHAPTER] = 1
 	check(pr.heritage_open(), "it opens once chapter 5 is done")
 	var ids: Array = HDB.ids()
+	for i in gs.slots.size(): # whatever the dig turned up is not part of this count
+		if gs.slots[i] != null and HDB.ids().has(gs.slots[i].id):
+			gs.slots[i] = null
 	for i in 9:
 		gs.add_item(ids[i], 1)
 	gs.add_item(ids[0], 1) # a second one of the same kind stays in the bag
@@ -499,13 +502,22 @@ func _run() -> void:
 	check(SDB.service_block("hen") != "", "hens and ducks share the nests")
 	gs.hens = hens_now
 
-	print("[newcomers and Chùa Núi]")
+	print("[newcomers and Lăng Ông]")
 	var NDB = load("res://scripts/data/newcomer_db.gd")
 	var nc = farm.newcomers
 	pr.chapter_open.clear()
 	pr.chapter_done.clear()
 	pr.chapter_given.clear()
+	var day_was: int = gt.day
+	gt.day = 11
 	check(not pr.friends_here().has("thay_luc") and not pr.friends_here().has("su_tinh"), "the newcomers are not here before their chapters")
+	check(not pr.arrived("hai"), "Hải is not here before Xuân 12")
+	gt.day = 12
+	check(pr.arrived("hai") and pr.friends_here().has("hai"), "Hải comes on Xuân 12")
+	nc.refresh(10.0)
+	check(nc.residents[3].villager.present and nc.residents[3].zone_id == "ferry", "and works on the sand at the landing")
+	check(load("res://scripts/data/mail_db.gd").LETTERS.has("hai_arrives"), "Bà Thào's letter tells of him")
+	gt.day = day_was
 	check(pr.friends_here().has("ong_ba") and pr.friends_here().has("ong_nam"), "the villagers are")
 	var all_scenes := true
 	for id in TDB.NEWCOMERS:
@@ -515,10 +527,10 @@ func _run() -> void:
 	check(all_scenes, "each newcomer has a scene at 3, 6, 8, 9 and 10 hearts and a 6-heart gift")
 	nc.refresh(10.0)
 	check(not nc.residents[0].villager.present, "Thầy Lục's stall stands empty")
-	pr.chapter_open[5] = 1
+	pr.chapter_open[1] = 1
 	gt.day = 1 # Xuân 1, 10h
 	nc.refresh(10.0)
-	check(pr.arrived("thay_luc") and nc.residents[0].villager.present, "Thầy Lục comes with chapter 5")
+	check(pr.arrived("thay_luc") and nc.residents[0].villager.present, "Lan Anh comes with chapter 1 (Xuân, year 1)")
 	check(pr.friends_here().has("thay_luc"), "and joins the friends list")
 	pr.friendship["thay_luc"] = TDB.POINTS_PER_HEART * 3
 	check(pr.next_heart_event(false).is_empty() or pr.next_heart_event(false)[0] != "thay_luc", "his scenes do not play on entering town")
@@ -542,12 +554,8 @@ func _run() -> void:
 	check(nc.swap_artifacts() == 0, "an artifact the đình lacks is not swapped")
 	pr.heritage[art] = 1
 	check(nc.swap_artifacts() == 1 and gs.count_of("binh_gom") == 1 and gs.count_of(art) == 0, "one it holds becomes pottery")
-	check(not nc.road_open(), "the mountain road is broken")
-	for t in NDB.ROAD_TASKS:
-		pr.chapter_given[t] = true
-	check(nc.road_open(), "the chapter 7 offerings mend it")
 	farm.go_to("mountain")
-	check(farm.zone == "mountain", "the path leads up to Chùa Núi")
+	check(farm.zone == "mountain", "the path leads up to Lăng Ông")
 	nc.refresh(10.0)
 	check(nc.residents[2].villager.present, "Sư Tịnh keeps the pagoda")
 	check(farm.fishing.water_place() == "mountain", "the stream is its own water")

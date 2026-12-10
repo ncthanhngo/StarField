@@ -2,10 +2,12 @@ class_name FestivalGames
 extends Node
 ## The activities of the town's festivals (TownDB.FESTIVALS[*].game):
 ## - bau_cua (Tết): bet at the stall on one of six pictures, three dice.
+## - nets (Ra Khơi): pick up the fish that flop out of the nets on the square.
 ## - hunt (Thanh Minh): find the bánh trôi hidden around town before time runs out.
+## - kite (Hội Diều): run into the gusts on the square to lift the kite higher.
 ## - bugs (Đoan Ngọ): catch the caterpillars that crawl out on the square.
 ## - riddles (Trung Thu): answer the riddle on each lantern.
-## - hoa_dang (Vu Lan): release the paper lotus lanterns on the farm's river at night.
+## - hoa_dang (Rằm Tháng Giêng, Vu Lan): release paper lotus lanterns on the water at night.
 ## - carp (Ông Táo): release carp at the fountain to send the Kitchen Gods off.
 ## Timed games pause the clock; touching a target collects it. Each game's prize is won once
 ## a year (Progress.festival_prizes). Results are told through Farm.dialogue_requested.
@@ -18,10 +20,19 @@ const BUGS_TIME := 40.0
 const BUG_LIFE := 3.5
 const BUG_EVERY := 0.7
 const BUGS_AT_ONCE := 5
+## Timed games where targets keep appearing on the square: [seconds, target life, spawn
+## every, what one is called, status label].
+const SPAWNING := {
+	"bugs": [BUGS_TIME, BUG_LIFE, BUG_EVERY, "con sâu", "Sâu bắt được"],
+	"nets": [40.0, 2.5, 0.6, "con cá", "Cá nhặt được"],
+	"kite": [45.0, 3.0, 0.9, "cơn gió", "Gió đón được"],
+}
+const TIMED: Array[String] = ["hunt", "bugs", "nets", "kite"]
+const KITE_RISE := 4.0 # px the kite climbs per gust caught
 const TOUCH := 11.0
 const BUG_TEX: Texture2D = preload("res://assets/sprites/bug.png")
 
-var game := "" # running timed game ("hunt" / "bugs"), "" when none
+var game := "" # running timed game (TIMED), "" when none
 var score := 0
 var time_left := 0.0
 var riddles_done: Dictionary = {} # lantern index -> answered right
@@ -31,6 +42,7 @@ var _day := -1
 var _targets: Array[Dictionary] = [] # {"node": Sprite2D, "life": float}
 var _spawn := 0.0
 var _farm: Farm
+var _kite: Node2D # the kite over the player during the kite game
 var _rng := RandomNumberGenerator.new()
 
 
@@ -60,17 +72,23 @@ func _process(delta: float) -> void:
 		finish()
 		return
 	time_left -= delta
-	if game == "bugs":
+	if SPAWNING.has(game):
 		_spawn -= delta
 		if _spawn <= 0.0 and _targets.size() < BUGS_AT_ONCE:
-			_spawn = BUG_EVERY
-			_add_target(BUG_TEX, BUG_LIFE)
+			_spawn = SPAWNING[game][2]
+			_add_target(_target_tex(), SPAWNING[game][1])
 	var feet := _farm.player.global_position
+	if _kite != null: # presentation: the kite rides the wind over the player
+		_kite.global_position = feet + Vector2(10.0 + sin(time_left * 2.0) * 3.0, -40.0 - score * KITE_RISE)
 	for t: Dictionary in _targets.duplicate():
 		t.life -= delta
 		var node: Sprite2D = t.node
 		if game == "bugs": # wriggle
 			node.position.x += sin(time_left * 9.0 + node.position.y) * 0.3
+		elif game == "nets": # flop
+			node.offset.y = -absf(sin(time_left * 8.0 + node.position.x)) * 4.0
+		elif game == "kite": # swirl
+			node.rotation += delta * 6.0
 		if node.position.distance_to(feet) < TOUCH:
 			collect(t)
 		elif t.life <= 0.0:
@@ -85,7 +103,7 @@ func _process(delta: float) -> void:
 ## Whether today's festival has a timed game still to play this year.
 func can_start() -> bool:
 	var fest := festival()
-	return not fest.is_empty() and fest.game in ["hunt", "bugs"] and game == "" \
+	return not fest.is_empty() and fest.game in TIMED and game == "" \
 		and not Progress.festival_prizes.has(_key("played"))
 
 
@@ -101,7 +119,11 @@ func start() -> void:
 		for i in HUNT_COUNT:
 			_add_target(ItemDB.get_icon("banh_troi"), INF)
 	else:
-		time_left = BUGS_TIME
+		time_left = SPAWNING[game][0]
+	if game == "kite":
+		_kite = Sprite2D.new()
+		_kite.texture = ItemDB.get_icon("dieu_giay")
+		_farm.entities.add_child(_kite)
 	Sfx.play("new_day")
 	_show_status()
 
@@ -120,8 +142,11 @@ func finish() -> void:
 	var fest := festival()
 	for t in _targets.duplicate():
 		_remove(t)
-	var what := "bánh trôi" if game == "hunt" else "con sâu"
+	var what: String = "bánh trôi" if game == "hunt" else SPAWNING[game][3]
 	game = ""
+	if _kite != null:
+		_kite.queue_free()
+		_kite = null
 	GameTime.paused = false
 	status_changed.emit("")
 	var text := "Hết giờ! Cháu tìm được %d %s." % [score, what]
@@ -129,7 +154,7 @@ func finish() -> void:
 		text += " Giỏi quá! " + _give_prize(fest)
 	else:
 		text += " Cần %d mới có giải, sang năm cố lên nhé!" % fest.goal
-	_farm.dialogue_requested.emit("Ông Ba", text)
+	_farm.dialogue_requested.emit(TownDB.VILLAGERS[Social.HOST].name, text)
 
 
 func _add_target(tex: Texture2D, life: float) -> void:
@@ -152,7 +177,7 @@ func _remove(t: Dictionary) -> void:
 func _free_cells() -> Array[Vector2i]:
 	var town: TownArea = _farm.town
 	var out: Array[Vector2i] = []
-	var area := town.SQUARE if game == "bugs" else Rect2i(Vector2i.ZERO, town.SIZE)
+	var area := town.SQUARE if SPAWNING.has(game) else Rect2i(Vector2i.ZERO, town.SIZE)
 	for y in range(area.position.y, area.end.y):
 		for x in range(area.position.x, area.end.x):
 			var c := Vector2i(x, y)
@@ -163,8 +188,30 @@ func _free_cells() -> Array[Vector2i]:
 	return out
 
 
+func _target_tex() -> Texture2D:
+	match game:
+		"nets":
+			return ItemDB.get_icon("fish_com")
+		"kite":
+			return _gust()
+	return BUG_TEX
+
+
+## A small white swirl of wind (drawn once).
+static var _gust_tex: Texture2D
+static func _gust() -> Texture2D:
+	if _gust_tex == null:
+		var img := Image.create_empty(12, 12, false, Image.FORMAT_RGBA8)
+		for i in 28:
+			var a := i * 0.32
+			var r := 1.0 + i * 0.17
+			img.set_pixel(clampi(int(6 + cos(a) * r), 0, 11), clampi(int(6 + sin(a) * r), 0, 11), Color(0.96, 0.97, 1.0, 0.5 + i / 56.0))
+		_gust_tex = ImageTexture.create_from_image(img)
+	return _gust_tex
+
+
 func _show_status() -> void:
-	var what := "Bánh trôi" if game == "hunt" else "Sâu bắt được"
+	var what: String = "Bánh trôi" if game == "hunt" else SPAWNING[game][4]
 	status_changed.emit("%s: %d (cần %d) · còn %ds" % [what, score, festival().goal, ceili(maxf(time_left, 0.0))])
 
 
@@ -265,14 +312,14 @@ func release_carp() -> void:
 func release_lantern(cell: Vector2i) -> void:
 	var fest := festival()
 	if fest.is_empty() or fest.game != "hoa_dang":
-		GameState.notify("Đèn hoa đăng để thả vào tối Lễ Vu Lan (Hạ 26).")
+		GameState.notify("Đèn hoa đăng để thả vào tối Rằm Tháng Giêng (Xuân 15) hay Lễ Vu Lan (Hạ 26).")
 		return
 	if GameTime.get_day_hour() < fest.hours[0]:
 		GameState.notify("Đợi trời tối (%d:00) hãy thả đèn." % fest.hours[0])
 		return
 	var map := _farm.map
 	if not _farm.zone in ["farm", "town"] or not map.river.has(cell) or map.bridge_cells.has(cell) or _farm.is_frozen(cell):
-		GameState.notify("Đứng bên bờ sông, suối hay ao làng, quay mặt ra mặt nước rồi thả đèn.")
+		GameState.notify("Đứng bên bờ biển, suối hay ao làng, quay mặt ra mặt nước rồi thả đèn.")
 		return
 	GameState.remove_at(GameState.selected, 1)
 	lanterns_released += 1
@@ -282,7 +329,7 @@ func release_lantern(cell: Vector2i) -> void:
 	Sfx.play("splash")
 	_float_lantern(_farm.cell_center(cell), _farm.player.facing, 50.0 if _farm.zone == "town" else 170.0)
 	if lanterns_released == fest.goal:
-		_farm.dialogue_requested.emit(fest.name, "Năm ngọn đèn trôi xa trên sông, mang theo lòng nhớ ông bà. " +
+		_farm.dialogue_requested.emit(fest.name, "Năm ngọn đèn trôi xa trên mặt nước, mang theo lời cầu cho người đi biển. " +
 			_give_prize(fest))
 	else:
 		GameState.notify("Đã thả %d/%d đèn hoa đăng." % [lanterns_released, fest.goal])

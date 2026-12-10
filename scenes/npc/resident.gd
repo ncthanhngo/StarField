@@ -1,7 +1,7 @@
 class_name Resident
 extends RefCounted
-## A second-year newcomer (TownDB.NEWCOMERS) who lives and works at one spot: Thầy Lục by his
-## herb stall in town, Chị Thoa at her kiln by the ferry, Sư Tịnh before the mountain pagoda.
+## A second-year newcomer (TownDB.NEWCOMERS) who lives and works at one spot: Lan Anh by her
+## medicine stall in town, Khuê at her kiln by the ferry, Ông Từ Kha before the mountain pagoda.
 ## It stands in for TownArea for its Villager (spot / path / walkable /
 ## door_of over a small yard around `door`) and follows the TownDB schedule, whose cells are
 ## relative to that door. Nobody is there until Progress.arrived; heart scenes play beside them.

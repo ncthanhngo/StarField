@@ -71,6 +71,8 @@ func get_time_string() -> String:
 func weather_for(d: int) -> String:
 	if d == 1 or not TownDB.festival(d).is_empty():
 		return "sunny"
+	if d in StoryDB.STORM_DAYS: # the storm of year 2 (story MQ27)
+		return "rain"
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(d * 7919 + 17)
 	if rng.randf() < WEATHER_CHANCE[season(d)]:

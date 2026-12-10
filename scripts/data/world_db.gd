@@ -10,15 +10,15 @@ extends RefCounted
 ## regrow: zone resources that come back overnight (forest trees, cave rocks).
 const RESOURCES := {
 	"tree": {"name": "Cây", "tool": "axe", "hp": 10, "energy": 10,
-		"drops": [["wood", 6, 10, 1.0], ["sap", 1, 2, 0.75], ["pine_cone", 1, 1, 0.3]]},
+		"drops": [["wood", 22, 28, 1.0], ["sap", 1, 2, 0.75], ["pine_cone", 1, 1, 0.3]]},
 	"small_tree": {"name": "Cây non", "tool": "axe", "hp": 5, "energy": 10,
-		"drops": [["wood", 3, 5, 1.0], ["sap", 1, 1, 0.5], ["pine_cone", 1, 1, 0.15]]},
+		"drops": [["wood", 10, 14, 1.0], ["sap", 1, 1, 0.5], ["pine_cone", 1, 1, 0.15]]},
 	"stump": {"name": "Gốc cây", "tool": "axe", "hp": 3, "energy": 10,
-		"drops": [["wood", 2, 4, 1.0]]},
+		"drops": [["wood", 6, 9, 1.0]]},
 	"twig": {"name": "Cành khô", "tool": "axe", "hp": 1, "energy": 10,
-		"drops": [["wood", 1, 2, 1.0]]},
+		"drops": [["wood", 2, 3, 1.0]]},
 	"large_stump": {"name": "Gốc cây lớn", "tool": "axe", "hp": 10, "energy": 10, "min_power": 2,
-		"drops": [["wood", 10, 15, 1.0], ["sap", 1, 3, 0.8], ["go_lim", 1, 3, 1.0]]},
+		"drops": [["wood", 30, 40, 1.0], ["sap", 1, 3, 0.8], ["go_lim", 1, 3, 1.0]]},
 	"rock": {"name": "Đá", "tool": "pickaxe", "hp": 2, "energy": 10,
 		"drops": [["stone", 1, 3, 1.0]]},
 	"boulder": {"name": "Tảng đá lớn", "tool": "pickaxe", "hp": 8, "energy": 10, "frames": 3,
@@ -101,18 +101,38 @@ const ZONE_ORIGINS := {
 	"barn": Vector2(4640, 1100),
 	"cellar": Vector2(5248, 1100),
 	"mountain": Vector2(5760, 1100),
+	"bai_da": Vector2(1600, 2000),
+	"bat_cave": Vector2(2600, 2000),
+	"bai_nam": Vector2(3200, 2000),
+	"cua_lach": Vector2(4300, 2000),
+	"hang_ong": Vector2(5200, 2000),
+	"thac": Vector2(6400, 2000),
+	"long_hai": Vector2(1600, 2800), # the bus town (LongHaiArea), not a LAYOUT_ZONES entry: no edge exit
 }
+## Outdoor zones built from their layout pictures (LayoutZone, assets/maps/<id>_kind.png).
+const LAYOUT_ZONES: Array[String] = ["bai_da", "bai_nam", "cua_lach", "hang_ong", "thac"]
+## Zones behind a story moment: zone -> [Progress stat that must be above zero, why not yet].
+const ZONE_NEEDS := {"hang_ong": ["blueprint_found", "Vách đá dựng đứng, sóng vỗ vào khe tối. Chưa có lối nào vào được."]}
+## Zones the village opens later (story: Bãi Nam and the river mouth from Hạ 1 of year 1):
+## zone -> first absolute day the way there is clear.
+const ZONE_OPENS := {"bai_nam": 29, "cua_lach": 29}
 const ZONE_NAMES := {
 	"farm": "Nông trại", "house": "Nhà", "greenhouse": "Nhà kính", "coop": "Chuồng gà",
-	"cave": "Hang đá", "mine": "Mỏ", "forest": "Rừng Thông", "town": "Xóm Trăng Non", "ferry": "Bến Đò", "islet": "Cồn Giữa Sông", "sea_isle": "Hòn Đảo Xa",
-	"shop_general": "Tạp Hóa Bà Sáu", "shop_blacksmith": "Lò Rèn Đá Đỏ", "shop_carpenter": "Xưởng Mộc Gió Tây",
-	"shop_ranch": "Trại Gà Đồi Cỏ", "shop_diner": "Quán Cơm Ven Sông", "barn": "Chuồng lớn",
-	"cellar": "Hầm nhà", "mountain": "Chùa Núi",
+	"cave": "Hang đá", "mine": "Mỏ Vĩnh Hy", "forest": "Rừng Thông", "town": "Làng Vĩnh Hy", "ferry": "Bến Ghe", "islet": "Cồn Giữa Sông", "sea_isle": "Hòn Nghê",
+	"shop_general": "Tạp hóa Cô Mai", "shop_blacksmith": "Lò rèn Ông Lực", "shop_carpenter": "Xưởng mộc nhà Đạt",
+	"shop_ranch": "Trại gà Bà Thào", "shop_diner": "Quán Tùng", "barn": "Chuồng lớn",
+	"cellar": "Hầm nhà", "mountain": "Lăng Ông", "bai_da": "Bãi Đá Phía Bắc", "bat_cave": "Hang dơi",
+	"bai_nam": "Bãi Nam", "cua_lach": "Vịnh Vĩnh Hy", "hang_ong": "Hang Ông", "thac": "Thác Mây", "long_hai": "Thị trấn Long Hải",
 }
 
 
 static func resource(kind: String) -> Dictionary:
 	return RESOURCES.get(kind, {})
+
+
+## Whether zone `id` can be entered on absolute day `day` (ZONE_OPENS).
+static func zone_open(id: String, day: int) -> bool:
+	return day >= ZONE_OPENS.get(id, 0)
 
 
 static func zone_name(id: String) -> String:

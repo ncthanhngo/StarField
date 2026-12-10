@@ -63,8 +63,8 @@ func give_sword() -> bool:
 		return true
 	Progress.add_stat("sword_given")
 	said.emit(NAME, "Mỏ này sâu cả trăm tầng: hang đất, hang băng, hang lửa rồi hang cổ, cuối mỗi vùng có con "
-		+ "quái lớn canh giữ. Cầm thanh kiếm rỉ này của bác mà phòng thân. Có quặng thì mang lên Lò Rèn Đá Đỏ ở "
-		+ "Xóm Trăng Non, chú Tư rèn lại cho sắc, mà chú ấy cũng bán kiếm tốt. Khi nào sẵn sàng thì nói với bác, "
+		+ "quái lớn canh giữ. Cầm thanh kiếm rỉ này của bác mà phòng thân. Có quặng thì mang lên lò rèn Ông Lực ở "
+		+ "Làng Vĩnh Hy, ông ấy rèn lại cho sắc, mà ông ấy cũng bán kiếm tốt. Khi nào sẵn sàng thì nói với bác, "
 		+ "bác giao việc cho.")
 	return true
 

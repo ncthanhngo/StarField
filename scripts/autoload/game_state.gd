@@ -10,6 +10,8 @@ signal selected_changed(index: int)
 signal notified(text: String)
 ## Energy fell to EXHAUSTED_LIMIT or health to 0: the player collapses (main ends the day).
 signal collapsed
+## The player's look (LookDB) changed: the sprite is rebuilt.
+signal look_changed
 
 const HOTBAR_SIZE := 9
 const INVENTORY_SIZE := 12 # the bag a new farmer starts with
@@ -39,6 +41,8 @@ const PASS_OUT_MAX_FEE := 1000
 const CAN_CAPACITY := 40 # waterings per full basic watering can (times its tier: can_capacity)
 
 var gold := START_GOLD
+## Picked on the character screen of a new game (LookDB; the default is the sheet as drawn).
+var look: Dictionary = LookDB.DEFAULT.duplicate()
 var energy := MAX_ENERGY
 var health := MAX_HEALTH
 ## Health ran out (not energy): the night's collapse also costs some items (lose_items).
@@ -82,7 +86,7 @@ func _ready() -> void:
 func save_state() -> Dictionary:
 	return {"gold": gold, "energy": energy, "selected": selected, "slots": slots.duplicate(true),
 		"hens": hens, "tool_power": _tool_power.duplicate(), "can_water": can_water,
-		"equipment": equipment.duplicate(), "buffs": buffs.duplicate(true), "backpack": backpack}
+		"equipment": equipment.duplicate(), "buffs": buffs.duplicate(true), "backpack": backpack, "look": look.duplicate()}
 
 
 func load_state(s: Dictionary) -> void:
@@ -97,11 +101,17 @@ func load_state(s: Dictionary) -> void:
 	equipment.merge(s.get("equipment", {}), true)
 	buffs = s.get("buffs", {}).duplicate(true)
 	backpack = s.get("backpack", slots.size() >= BACKPACK_SIZE) # older saves had 27 slots from the start
+	set_look(s.get("look", {}))
 	shipped.clear()
 	gold_changed.emit(gold)
 	energy_changed.emit(energy, MAX_ENERGY)
 	inventory_changed.emit()
 	select(s.selected)
+
+
+func set_look(new_look: Dictionary) -> void:
+	look = LookDB.normalized(new_look)
+	look_changed.emit()
 
 
 ## Slots the bag should have now: 36 from the morning after the village fund is complete,
@@ -416,7 +426,8 @@ func lose_items(rng: RandomNumberGenerator) -> Array:
 		if slots[i] != null and ItemDB.get_type(slots[i].id) != ItemDB.TYPE_TOOL:
 			stacks.append(i)
 	var lost: Array = []
-	for n in mini(KNOCKOUT_STACKS, stacks.size()):
+	var stacks_lost := 1 if Progress.net_perks.has("lifeboat") else KNOCKOUT_STACKS # the shared rescue boat
+	for n in mini(stacks_lost, stacks.size()):
 		var i: int = stacks.pop_at(rng.randi() % stacks.size())
 		var count := ceili(slots[i].count / 2.0)
 		lost.append([slots[i].id, count])
@@ -471,6 +482,8 @@ func set_energy(value: int) -> void:
 ## Fee charged when someone carries the passed-out player home. Returns the amount.
 func charge_pass_out_fee() -> int:
 	var fee := mini(roundi(gold * PASS_OUT_FEE), PASS_OUT_MAX_FEE)
+	if Progress.net_perks.has("rescue"): # the shared sea rescue station
+		fee /= 2
 	gold -= fee
 	gold_changed.emit(gold)
 	return fee

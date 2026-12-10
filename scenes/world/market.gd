@@ -4,7 +4,7 @@ extends Node
 ## one thing every SALE_MINUTES while the market is open, and the travelling merchants' stall.
 ## What lies on the stall is Progress.market.stall, so it stays there from week to week.
 
-const STALL_CELL := Vector2i(29, 17) # town-local cell, clear of the fountain and benches
+const STALL_CELL := Vector2i(21, 18) # town-local cell, clear of the fountain and benches
 const TEX: Texture2D = preload("res://assets/sprites/market_stall.png")
 
 var _farm: Farm

@@ -46,7 +46,7 @@ func setup(farm: Farm) -> void:
 	_rng.seed = 5151
 	floor_zone = farm.zones.mine
 	floor_zone.setup(farm.day_cycle)
-	floor_zone.rope_used.connect(_ask_rope)
+	floor_zone.rope_used.connect(_climb_rope)
 	floor_zone.lift_used.connect(_open_lift)
 	floor_zone.chest_opened.connect(open_chest)
 	floor_zone.spring_used.connect(use_spring)
@@ -129,6 +129,10 @@ func _load(n: int) -> void:
 func descend() -> void:
 	if level() >= MineDB.FLOORS:
 		return
+	if not MineDB.can_reach(level() + 1):
+		GameState.notify(MineDB.reach_block(level() + 1))
+		Sfx.play("error")
+		return
 	Sfx.play("door")
 	go_to_level(level() + 1)
 
@@ -161,19 +165,34 @@ func _open_lift() -> void:
 	_farm.lift_requested.emit()
 
 
-func _ask_rope() -> void:
-	_farm.choice_requested.emit("Thang dây", "Leo lên sảnh mỏ (tầng 1)?", [["up", "Leo lên", ""], ["", "Thôi", ""]],
-		func(k: String) -> void:
-			if k == "up":
-				Sfx.play("door")
-				go_to_level(1))
+## The rope ladder: straight up to the hall (floor 1), no question asked.
+func _climb_rope() -> void:
+	Sfx.play("door")
+	go_to_level(1)
 
 
 ## The chest on a rest floor: its gift the first time (Progress.mine_chests), afterwards a
 ## little of the region's ore and a gem, once a day.
 func open_chest() -> void:
 	var n := level()
-	var gifts: Array = MineDB.CHEST_GIFTS.get(n, [])
+	var keepsake := MemoryDB.mine_keepsake(n)
+	var gifts: Array = MineDB.CHEST_GIFTS.get(n, []).duplicate()
+	var want_keepsake := keepsake != "" and GameState.count_of(keepsake) == 0 \
+		and not Progress.memories.has(MemoryDB.by_item(keepsake).id)
+	if want_keepsake and not Progress.mine_chests.has(n) and not gifts.is_empty():
+		gifts.append(keepsake) # the family keepsake lies under the chest's first gift
+	elif want_keepsake:
+		if not GameState.can_fit(keepsake):
+			GameState.notify("Túi đầy! Dưới đáy rương có gì đó, dọn một ô rồi mở lại.")
+			Sfx.play("error")
+			return
+		GameState.add_item(keepsake, 1)
+		Progress.found_keepsake(keepsake)
+		_chest_open_fx()
+		GameState.notify("Dưới đáy rương có %s. Ai trong làng biết nó của ai?" % ItemDB.get_item_name(keepsake))
+		if keepsake == "ban_ve_mo":
+			_farm.story.plan_found()
+		return
 	if not gifts.is_empty() and not Progress.mine_chests.has(n):
 		if GameState.slots.count(null) < gifts.size():
 			GameState.notify("Túi cần %d ô trống để nhận đồ trong rương." % gifts.size())
@@ -182,6 +201,7 @@ func open_chest() -> void:
 		var names: Array[String] = []
 		for id: String in gifts:
 			GameState.add_item(id, 1)
+			Progress.found_keepsake(id)
 			names.append(ItemDB.get_item_name(id))
 		Progress.mine_chests[n] = true
 		Progress.chest_days[n] = GameTime.day

@@ -13,6 +13,9 @@ const TYPE_MATERIAL := "material"
 const TYPE_FOOD := "food" # eaten from the hotbar: restores `energy`
 const TYPE_FORAGE := "forage" # picked up off the ground; edible ones also have `energy`
 const TYPE_SAPLING := "sapling" # planted on the farm as a fruit tree (OrchardDB)
+const TYPE_FERTILIZER := "fertilizer" # put on a growing crop: it grows ColonyDB.growth_days at once
+## Keepsakes of the family story (MemoryDB): shown to someone who knows them, never sold or given.
+const TYPE_KEEPSAKE := "keepsake"
 const TYPE_ARTIFACT := "artifact" # old things for the Nhà truyền thống (HeritageDB); "info" is its story
 
 const MAX_STACK := 99
@@ -45,10 +48,24 @@ const FISH_GOLD := 0.9
 const PERFECT_BONUS := 0.15
 const FISH_LEVEL_BONUS := 0.01
 
+## Fishing rods (sold at Ông Năm's stall, FishShop): `bar` scales the catch bar of the reeling
+## game (smaller = harder), only fish up to `max_difficulty` take the bait, `level` is the
+## Fishing level the stall waits for before selling it, `info` its line in the shop.
+const RODS := {
+	"rod_training": {"bar": 1.0, "max_difficulty": 0.45, "level": 0, "info": "Kéo cá vừa sức · chỉ câu được cá nhỏ"},
+	"fishing_rod": {"bar": 0.7, "max_difficulty": 1.0, "level": 0, "info": "Kéo cá rất khó · cá gì cũng cắn"},
+	"rod_fiberglass": {"bar": 1.15, "max_difficulty": 1.0, "level": 2, "info": "Kéo cá dễ · cá gì cũng cắn"},
+	"rod_tinh_kim": {"bar": 1.3, "max_difficulty": 1.0, "level": 6, "info": "Kéo cá rất dễ · cá gì cũng cắn"},
+}
+
 const ITEMS := {
 	"hoe": {"name": "Cuốc", "type": TYPE_TOOL, "icon": 0},
 	"watering_can": {"name": "Bình tưới", "type": TYPE_TOOL, "icon": 1},
-	"fishing_rod": {"name": "Cần câu", "type": TYPE_TOOL, "icon": 2},
+	# Ông Năm's old bamboo rod (FishShop): hard to reel with, any fish bites.
+	"fishing_rod": {"name": "Cần trúc", "type": TYPE_TOOL, "icon": 2, "price": 500},
+	"rod_training": {"name": "Cần tập sự", "type": TYPE_TOOL, "icon": 298, "price": 25},
+	"rod_fiberglass": {"name": "Cần sợi thủy tinh", "type": TYPE_TOOL, "icon": 299, "price": 1800},
+	"rod_tinh_kim": {"name": "Cần tinh kim", "type": TYPE_TOOL, "icon": 300, "price": 7500},
 	"axe": {"name": "Rìu", "type": TYPE_TOOL, "icon": 7},
 	"pickaxe": {"name": "Cuốc chim", "type": TYPE_TOOL, "icon": 17},
 	"scythe": {"name": "Liềm", "type": TYPE_TOOL, "icon": 18},
@@ -275,9 +292,57 @@ const ITEMS := {
 	"so_tay": {"name": "Sổ tay hoa cúc", "type": TYPE_MATERIAL, "icon": 55, "sell": 1},
 	# Crafted (CraftDB) and set down on the ground (Placeables).
 	"chest": {"name": "Rương gỗ", "type": TYPE_MATERIAL, "icon": 58, "sell": 0},
-	"torch": {"name": "Đuốc", "type": TYPE_MATERIAL, "icon": 59, "sell": 1},
+	"torch": {"name": "Đuốc", "type": TYPE_MATERIAL, "icon": 59, "sell": 1, "price": 25},
 	"wood_fence": {"name": "Hàng rào gỗ", "type": TYPE_MATERIAL, "icon": 60, "sell": 1},
 	"stone_path": {"name": "Lối đá", "type": TYPE_MATERIAL, "icon": 61, "sell": 0},
+	# Family keepsakes (MemoryDB, story TR1).
+	"mu_tho_mo": {"name": "Mũ thợ mỏ cũ", "type": TYPE_KEEPSAKE, "icon": 301, "sell": 0,
+		"info": "Mũ sắt móp méo, đèn đã tắt. Mép mũ khắc hai chữ B.T."},
+	"so_tay_1": {"name": "Sổ tay thợ mỏ, quyển 1", "type": TYPE_KEEPSAKE, "icon": 302, "sell": 0,
+		"info": "Từng mốc an toàn trong lò, ghi tỉ mỉ bằng nét chữ nghiêng."},
+	"so_tay_2": {"name": "Sổ tay thợ mỏ, quyển 2", "type": TYPE_KEEPSAKE, "icon": 303, "sell": 0,
+		"info": "Những trang cuối: chủ mỏ ép đào vượt mốc, người viết không ký."},
+	"anh_cu": {"name": "Tấm ảnh cũ", "type": TYPE_KEEPSAKE, "icon": 304, "sell": 0,
+		"info": "Một cô gái mười chín tuổi và một ông già cầm mũ thợ mỏ, trước căn nhà trên đồi."},
+	"thu_ong_bay": {"name": "Lá thư không gửi", "type": TYPE_KEEPSAKE, "icon": 305, "sell": 0,
+		"info": "Thư ông Bảy viết cho Liên, chưa bao giờ gửi."},
+	"moi_ra_khoi": {"name": "Mồi tôm Ra Khơi", "type": TYPE_MATERIAL, "icon": 307, "sell": 5, "price": 60,
+		"info": "Tôm khô tẩm thính. Có trong túi thì cá hiếm dễ cắn câu hơn. Tiệm cá bán từ Lễ Ra Khơi."},
+	"phi_lao_seed": {"name": "Hạt phi lao", "type": TYPE_SEED, "crop": "phi_lao", "icon": 309, "sell": 2, "price": 20,
+		"info": "Gieo ở ruộng như hạt giống, tưới đều: năm ngày thành cây phi lao con."},
+	"cay_phi_lao": {"name": "Cây phi lao con", "type": TYPE_MATERIAL, "icon": 310, "sell": 10,
+		"info": "Góp đủ 30 cây ở tấm biển trên bãi cát nông trại để trồng hàng phi lao chắn gió."},
+	# Year 1 of Làng Vĩnh Hy: the bat colony, the shared works, the mine's dark floors.
+	"hop_doi": {"name": "Hộp dơi", "type": TYPE_MATERIAL, "icon": 311, "sell": 0, "price": 500,
+		"info": "Hộp gỗ Ông Lực đóng cho dơi ở. Cầm vào hang dơi, treo lên vòm hang."},
+	"phan_doi": {"name": "Phân dơi", "type": TYPE_FERTILIZER, "icon": 312, "sell": 10,
+		"info": "Bón vào cây đang lớn: cây lớn thêm một ngày."},
+	"phan_doi_tot": {"name": "Phân dơi tốt", "type": TYPE_FERTILIZER, "icon": 313, "sell": 30,
+		"info": "Bón vào cây đang lớn: cây lớn thêm hai ngày."},
+	"den_dat_2": {"name": "Đèn đất cấp 2", "type": TYPE_MATERIAL, "icon": 314, "sell": 0, "price": 2500,
+		"info": "Đèn đất đất đèn của thợ mỏ, sáng và bền. Có đèn này mới xuống được lò tối từ tầng 41."},
+	"bo_ban_ghe": {"name": "Bộ bàn ghế học trò", "type": TYPE_MATERIAL, "icon": 315, "sell": 0, "price": 300,
+		"info": "Khung sắt, mặt gỗ. Góp cho điểm trường ở đình."},
+	"day_thung": {"name": "Dây thừng", "type": TYPE_MATERIAL, "icon": 329, "price": 40, "sell": 10}, # MQ27: tie the roof down
+	"fish_mat_trang": {"name": "Cá Mặt Trăng", "type": TYPE_FISH, "icon": 330, "sell": 2500},
+	"hom_thanh_long": {"name": "Hom thanh long", "type": TYPE_SAPLING, "icon": 316, "price": 1500, "sell": 600, "tree": "thanh_long"},
+	"thanh_long": {"name": "Thanh long", "type": TYPE_CROP, "icon": 317, "sell": 110},
+	# Fish of Bãi Nam ("surf") and the river mouth ("estuary"), from Hạ 1 of year 1.
+	"fish_duc": {"name": "Cá đục", "type": TYPE_FISH, "icon": 318, "sell": 45},
+	"fish_nuc": {"name": "Cá nục", "type": TYPE_FISH, "icon": 319, "sell": 40},
+	"fish_song": {"name": "Cá sòng", "type": TYPE_FISH, "icon": 320, "sell": 55},
+	"fish_be": {"name": "Cá bè", "type": TYPE_FISH, "icon": 321, "sell": 120},
+	"fish_mo": {"name": "Cá mó", "type": TYPE_FISH, "icon": 322, "sell": 140},
+	"fish_bop": {"name": "Cá bớp", "type": TYPE_FISH, "icon": 323, "sell": 260},
+	"fish_dua": {"name": "Cá dứa", "type": TYPE_FISH, "icon": 324, "sell": 60},
+	"fish_kinh": {"name": "Cá kình", "type": TYPE_FISH, "icon": 325, "sell": 35},
+	"fish_bong_cat": {"name": "Cá bống cát", "type": TYPE_FISH, "icon": 326, "sell": 30},
+	"fish_chem": {"name": "Cá chẽm", "type": TYPE_FISH, "icon": 327, "sell": 180},
+	"fish_chinh_bong": {"name": "Cá Chình Bông", "type": TYPE_FISH, "icon": 328, "sell": 1500},
+	"dieu_giay": {"name": "Diều giấy", "type": TYPE_MATERIAL, "icon": 308, "sell": 1,
+		"info": "Giải Hội Diều Bãi Nam. Đặt ở nông trại làm đồ trang trí."},
+	"ban_ve_mo": {"name": "Bản vẽ mỏ gốc", "type": TYPE_KEEPSAKE, "icon": 306, "sell": 0,
+		"info": "Bản vẽ lò, có lệnh đào vượt mốc và chữ ký chủ mỏ."},
 	# Old things for the Nhà truyền thống (HeritageDB: where each turns up, gifts for giving them).
 	"manh_trong_dong": {"name": "Mảnh trống đồng", "type": TYPE_ARTIFACT, "icon": 205, "sell": 300,
 		"info": "Mảnh mặt trống còn hình chim bay vòng quanh mặt trời. Các cụ bảo xưa tiếng trống gọi cả vùng ra đồng."},
@@ -318,7 +383,7 @@ const ITEMS := {
 	"con_dau": {"name": "Con dấu đất nung", "type": TYPE_ARTIFACT, "icon": 223, "sell": 110,
 		"info": "Con dấu nhỏ bằng đất nung, mặt khắc hình con cá. Chắc của một nhà làm nghề chài."},
 	"manh_bia_da": {"name": "Mảnh bia đá", "type": TYPE_ARTIFACT, "icon": 224, "sell": 250,
-		"info": "Mảnh bia khắc tên những người góp công dựng đình lần đầu. Có cả chữ “Trăng Non”."},
+		"info": "Mảnh bia khắc tên những người góp công dựng đình lần đầu. Có cả chữ “Làng Vĩnh Hy”."},
 	"ngoi_am_duong": {"name": "Ngói âm dương", "type": TYPE_ARTIFACT, "icon": 225, "sell": 50,
 		"info": "Viên ngói cong úp ngửa xen nhau. Mái đình cũ lợp loại ngói này."},
 	"nghe_dat_nung": {"name": "Tượng nghé đất nung", "type": TYPE_ARTIFACT, "icon": 226, "sell": 130,
@@ -394,17 +459,17 @@ const ITEMS := {
 	"nam_say": {"name": "Nấm sấy", "type": TYPE_FOOD, "icon": 272, "sell": 160, "energy": 200},
 	"pho_mai": {"name": "Phô mai", "type": TYPE_MATERIAL, "icon": 273, "sell": 300},
 	"pho_mai_de": {"name": "Phô mai dê", "type": TYPE_MATERIAL, "icon": 274, "sell": 450},
-	"chum_mam": {"name": "Chum mắm", "type": TYPE_MATERIAL, "icon": 275, "sell": 50,
+	"chum_mam": {"name": "Chum mắm", "type": TYPE_MATERIAL, "icon": 275, "sell": 50, "price": 1500,
 		"info": "Đặt xuống rồi cầm 3 con cá bấm vào: 7 ngày sau có nước mắm."},
-	"vo_ruou": {"name": "Vò rượu", "type": TYPE_MATERIAL, "icon": 276, "sell": 50,
+	"vo_ruou": {"name": "Vò rượu", "type": TYPE_MATERIAL, "icon": 276, "sell": 50, "price": 1500,
 		"info": "2 trái cây (hoặc 2 bắp): 5 ngày sau có rượu."},
-	"noi_duong": {"name": "Nồi nấu đường", "type": TYPE_MATERIAL, "icon": 277, "sell": 50,
+	"noi_duong": {"name": "Nồi nấu đường", "type": TYPE_MATERIAL, "icon": 277, "sell": 50, "price": 1800,
 		"info": "3 cây mía: 2 ngày sau có đường thốt nốt."},
-	"lo_say": {"name": "Lò sấy", "type": TYPE_MATERIAL, "icon": 278, "sell": 50,
+	"lo_say": {"name": "Lò sấy", "type": TYPE_MATERIAL, "icon": 278, "sell": 50, "price": 1500,
 		"info": "3 cá, 3 trái cây hoặc 3 nấm: sáng hôm sau có đồ sấy, ăn đi đường rất chắc bụng."},
-	"may_pho_mai": {"name": "Khuôn phô mai", "type": TYPE_MATERIAL, "icon": 279, "sell": 50,
+	"may_pho_mai": {"name": "Khuôn phô mai", "type": TYPE_MATERIAL, "icon": 279, "sell": 50, "price": 2500,
 		"info": "1 sữa bò hoặc sữa dê: 3 ngày sau có phô mai."},
-	"thung_u": {"name": "Thùng ủ", "type": TYPE_MATERIAL, "icon": 280, "sell": 50,
+	"thung_u": {"name": "Thùng ủ", "type": TYPE_MATERIAL, "icon": 280, "sell": 50, "price": 1200,
 		"info": "Chỉ đặt trong hầm. Rượu, phô mai, nước mắm lên một bậc mỗi 14 ngày, tới Hảo hạng."},
 	# House upgrades: hardwood for the second one, and the kitchen's dishes (CraftDB "house1").
 	"go_lim": {"name": "Gỗ lim", "type": TYPE_MATERIAL, "icon": 281, "sell": 25, "price": 80},
@@ -417,7 +482,7 @@ const ITEMS := {
 	"goi_buoi": {"name": "Gỏi bưởi", "type": TYPE_FOOD, "icon": 285, "sell": 420, "energy": 320,
 		"buff": ["mining", 2, 300]},
 	"mut_tet": {"name": "Mứt Tết", "type": TYPE_FOOD, "icon": 286, "sell": 90, "energy": 150}, # Tết gift from year 2
-	# Chùa Núi (MountainArea): its stream fish and mountain forage.
+	# Lăng Ông (MountainArea): its stream fish and mountain forage.
 	"fish_chien": {"name": "Cá chiên", "type": TYPE_FISH, "icon": 287, "sell": 320},
 	"fish_mat": {"name": "Cá mát", "type": TYPE_FISH, "icon": 288, "sell": 140},
 	"fish_dam_xanh": {"name": "Cá dầm xanh", "type": TYPE_FISH, "icon": 289, "sell": 200},
@@ -457,6 +522,7 @@ const CROPS := {
 	"sweet_potato": {"days": 6, "regrow": 0, "produce": "sweet_potato", "yield": 2, "row": 16, "seasons": ["fall"]},
 	"gourd": {"days": 8, "regrow": 4, "produce": "gourd", "yield": 1, "row": 17, "seasons": ["fall"]},
 	"sugarcane": {"days": 10, "regrow": 0, "produce": "sugarcane", "yield": 1, "row": 18, "seasons": ["fall"]},
+	"phi_lao": {"days": 5, "regrow": 0, "produce": "cay_phi_lao", "yield": 1, "row": 20, "seasons": ["spring", "summer", "fall"]},
 	"napa_cabbage": {"days": 4, "regrow": 0, "produce": "napa_cabbage", "yield": 1, "row": 19, "seasons": ["fall"]},
 }
 ## Forage by region (farm meadow, forest, shore sand) and season: [[id, weight], ...].
@@ -517,7 +583,7 @@ const FISH := [
 	{"id": "fish_tram", "weight": 12, "difficulty": 0.6, "motion": "sinker", "size": [40, 100], "rarity": 1, "where": ["pond"]},
 	{"id": "fish_bong", "weight": 40, "difficulty": 0.35, "motion": "dart", "size": [8, 18], "rarity": 0, "where": ["falls"]},
 	{"id": "fish_anh_vu", "weight": 6, "difficulty": 0.95, "motion": "dart", "size": [30, 70], "rarity": 2, "where": ["falls"]},
-	# The mountain stream below Chùa Núi (MountainArea).
+	# The mountain stream below Lăng Ông (MountainArea).
 	{"id": "fish_mat", "weight": 35, "difficulty": 0.4, "motion": "dart", "size": [10, 30], "rarity": 0, "where": ["mountain"]},
 	{"id": "fish_dam_xanh", "weight": 22, "difficulty": 0.55, "motion": "dart", "size": [15, 40], "rarity": 1, "where": ["mountain"],
 		"seasons": ["spring", "summer", "fall"]},
@@ -525,7 +591,7 @@ const FISH := [
 		"hours": [18, 26]},
 	{"id": "fish_bong_lau", "weight": 14, "difficulty": 0.7, "motion": "sinker", "size": [40, 110], "rarity": 1, "where": ["islet"]},
 	{"id": "fish_thu", "weight": 40, "difficulty": 0.45, "motion": "smooth", "size": [30, 70], "rarity": 0, "where": ["sea"]},
-	{"id": "fish_muc", "weight": 25, "difficulty": 0.6, "motion": "sinker", "size": [15, 40], "rarity": 1, "where": ["sea"]},
+	{"id": "fish_muc", "weight": 25, "difficulty": 0.6, "motion": "sinker", "size": [15, 40], "rarity": 1, "where": ["sea", "whale_cave"]},
 	{"id": "fish_mu", "weight": 8, "difficulty": 0.9, "motion": "dart", "size": [40, 120], "rarity": 2, "where": ["sea"]},
 	# River (farm streams and the big river): by season, rain and night.
 	{"id": "fish_lang", "weight": 12, "difficulty": 0.65, "motion": "sinker", "size": [40, 120], "rarity": 1, "where": ["river"], "seasons": ["spring", "fall"]},
@@ -551,22 +617,39 @@ const FISH := [
 	{"id": "fish_bong_tuong", "weight": 12, "difficulty": 0.7, "motion": "sinker", "size": [20, 50], "rarity": 1, "where": ["islet"], "hours": [18, 26]},
 	{"id": "fish_chim_trang", "weight": 30, "difficulty": 0.45, "motion": "smooth", "size": [20, 45], "rarity": 0, "where": ["islet"], "seasons": ["summer"]},
 	{"id": "fish_tra_dau", "weight": 3, "difficulty": 0.95, "motion": "sinker", "size": [120, 280], "rarity": 2, "where": ["islet"], "seasons": ["fall"], "weather": "rain"},
-	# The open sea round Hòn Đảo Xa.
+	# The open sea round Hòn Nghê.
 	{"id": "fish_ngu", "weight": 12, "difficulty": 0.8, "motion": "dart", "size": [60, 180], "rarity": 1, "where": ["sea"], "seasons": ["summer"]},
 	{"id": "fish_com", "weight": 45, "difficulty": 0.25, "motion": "smooth", "size": [5, 12], "rarity": 0, "where": ["sea", "bay"]},
 	{"id": "fish_duoi", "weight": 12, "difficulty": 0.7, "motion": "sinker", "size": [40, 150], "rarity": 1, "where": ["sea"], "weather": "rain"},
 	{"id": "fish_hong", "weight": 14, "difficulty": 0.6, "motion": "smooth", "size": [25, 70], "rarity": 1, "where": ["sea"], "seasons": ["fall"]},
 	{"id": "fish_chim_den", "weight": 30, "difficulty": 0.5, "motion": "smooth", "size": [20, 50], "rarity": 0, "where": ["sea"], "seasons": ["winter"]},
-	{"id": "fish_nham", "weight": 12, "difficulty": 0.75, "motion": "dart", "size": [60, 160], "rarity": 1, "where": ["sea"], "hours": [18, 26]},
-	{"id": "fish_tom_hum", "weight": 4, "difficulty": 0.85, "motion": "sinker", "size": [20, 50], "rarity": 2, "where": ["sea"], "seasons": ["winter"], "hours": [18, 26]},
+	{"id": "fish_nham", "weight": 12, "difficulty": 0.75, "motion": "dart", "size": [60, 160], "rarity": 1, "where": ["sea", "whale_cave"], "hours": [18, 26]},
+	{"id": "fish_tom_hum", "weight": 4, "difficulty": 0.85, "motion": "sinker", "size": [20, 50], "rarity": 2, "where": ["sea", "whale_cave"], "seasons": ["winter"], "hours": [18, 26]},
+	# Hang Ông (story MQ32): the sea cave under the mine. Cá Mặt Trăng is its legend.
+	{"id": "fish_mat_trang", "weight": 2, "difficulty": 0.98, "motion": "smooth", "size": [80, 180], "rarity": 2, "where": ["whale_cave"], "seasons": ["fall", "winter"], "hours": [18, 26], "legend": true},
 	# The bay off the farm's shore (Đảo đá, the pier).
 	{"id": "fish_dia", "weight": 30, "difficulty": 0.4, "motion": "smooth", "size": [12, 30], "rarity": 0, "where": ["bay"], "seasons": ["spring"]},
 	{"id": "fish_doi", "weight": 30, "difficulty": 0.45, "motion": "dart", "size": [20, 50], "rarity": 0, "where": ["bay"], "seasons": ["summer"]},
 	{"id": "fish_bon", "weight": 14, "difficulty": 0.6, "motion": "sinker", "size": [20, 50], "rarity": 1, "where": ["bay"], "seasons": ["fall", "winter"]},
+	# Bãi Nam's surf and the river mouth (vịnh Vĩnh Hy). Cá Chình Bông is the river mouth's legend
+	# (story 6.4): summer nights only.
+	{"id": "fish_duc", "weight": 40, "difficulty": 0.3, "motion": "dart", "size": [12, 30], "rarity": 0, "where": ["surf"]},
+	{"id": "fish_nuc", "weight": 40, "difficulty": 0.35, "motion": "smooth", "size": [12, 28], "rarity": 0, "where": ["surf"], "seasons": ["summer", "fall"]},
+	{"id": "fish_song", "weight": 28, "difficulty": 0.45, "motion": "smooth", "size": [18, 40], "rarity": 0, "where": ["surf"], "seasons": ["summer"]},
+	{"id": "fish_be", "weight": 14, "difficulty": 0.65, "motion": "dart", "size": [30, 80], "rarity": 1, "where": ["surf"], "seasons": ["fall", "winter"]},
+	{"id": "fish_mo", "weight": 10, "difficulty": 0.7, "motion": "sinker", "size": [25, 60], "rarity": 1, "where": ["surf"], "hours": [6, 12]},
+	{"id": "fish_bop", "weight": 5, "difficulty": 0.85, "motion": "dart", "size": [60, 150], "rarity": 2, "where": ["surf"], "weather": "rain"},
+	{"id": "fish_dua", "weight": 35, "difficulty": 0.4, "motion": "sinker", "size": [25, 60], "rarity": 0, "where": ["estuary"], "hours": [16, 26]},
+	{"id": "fish_kinh", "weight": 40, "difficulty": 0.3, "motion": "smooth", "size": [8, 20], "rarity": 0, "where": ["estuary"], "seasons": ["spring", "summer"]},
+	{"id": "fish_bong_cat", "weight": 40, "difficulty": 0.25, "motion": "smooth", "size": [6, 16], "rarity": 0, "where": ["estuary", "surf"]},
+	{"id": "fish_chem", "weight": 12, "difficulty": 0.7, "motion": "dart", "size": [40, 120], "rarity": 1, "where": ["estuary"], "seasons": ["summer", "fall", "winter"]},
+	{"id": "fish_chinh_bong", "weight": 2, "difficulty": 0.97, "motion": "sinker", "size": [120, 200], "rarity": 2, "where": ["estuary"], "seasons": ["summer"], "hours": [20, 26], "legend": true},
 ]
 ## "where": the waters a fish lives in: "river" (farm and ferry), "pond" (village pond),
-## "falls" (the pool under the forest waterfall), "sea" (round Hòn Đảo Xa), "islet" (round the islet; every river fish
-## lives there too). Default: river and pond.
+## "falls" (the pool under the forest waterfall), "sea" (round Hòn Nghê, Bãi Đá), "islet" (round the islet; every river fish
+## lives there too), "surf" (Bãi Nam), "estuary" (the river mouth), "whale_cave" (Hang Ông).
+## Default: river and pond.
+## "legend": one of the six legendary fish (story 6.4).
 ## The sword by tier (GameState.tool_power("kiem")): name, icon, damage per hit on the
 ## mine's creatures.
 const SWORD_TIERS := [["Kiếm rỉ", 74, 3], ["Kiếm đồng", 75, 5], ["Kiếm sắt", 76, 8], ["Kiếm vàng", 78, 12],
@@ -588,7 +671,7 @@ const MINERALS := [
 	{"id": "luc_bao", "from": "Mạch đá quý, Hang Lửa"},
 	{"id": "hong_ngoc", "from": "Mạch đá quý, tầng 56+"},
 	{"id": "kim_cuong", "from": "Mạch đá quý, Hang Cổ (hiếm), Mắt đá"},
-	{"id": "vo_bo", "from": "Bọ hang, Hang Đất"},
+	{"id": "vo_bo", "from": "Bọ hang, khu Đá Ong"},
 	{"id": "canh_doi", "from": "Dơi, dơi băng, dơi lửa"},
 	{"id": "to_nhen", "from": "Nhện hang, nhện cổ"},
 	{"id": "chat_nhon", "from": "Slime băng, Hang Băng"},
@@ -737,6 +820,10 @@ static func season_names(crop: String) -> String:
 	return ", ".join(names)
 
 
+static func is_rod(id: String) -> bool:
+	return RODS.has(id)
+
+
 static func get_icon(id: String) -> Texture2D:
 	# The sword's icon follows its tier: cached per icon index.
 	var idx: int = _sword_tier()[1] if id == "kiem" else get_item(id).get("icon", 0)
@@ -781,8 +868,14 @@ static func is_mineral(id: String) -> bool:
 ## season, weather ("rain": rain or snow, "sun") and hours [from, to) (to may pass 24).
 ## If nothing fits right now, any fish of the place bites, so no water is ever empty.
 static func roll_fish(rng: RandomNumberGenerator, reach := 0.0, place := "river", season := "", weather := "",
-		hour := -1.0) -> Dictionary:
+		hour := -1.0, max_difficulty := 1.0) -> Dictionary:
 	var here := FISH.filter(func(f: Dictionary) -> bool: return lives_in(f, place))
+	if max_difficulty < 1.0: # a beginner's rod: only the small, easy fish bite
+		var easy := here.filter(func(f: Dictionary) -> bool: return f.difficulty <= max_difficulty)
+		if easy.is_empty():
+			here.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.difficulty < b.difficulty)
+			easy = [here[0]]
+		here = easy
 	var pool := here.filter(func(f: Dictionary) -> bool: return fish_active(f, season, weather, hour))
 	if pool.is_empty():
 		pool = here

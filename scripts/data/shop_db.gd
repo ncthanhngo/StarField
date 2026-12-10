@@ -12,25 +12,32 @@ const SEEDS := ["turnip_seed", "potato_seed", "strawberry_seed", "tomato_seed", 
 	"sugarcane_seed", "napa_cabbage_seed"]
 const SHOPS := {
 	"seeds": {"name": "Quầy hạt giống", "stock": SEEDS},
-	"general": {"name": "Tạp Hóa Bà Sáu", "hours": [9, 17], "stock": ["backpack"] + SEEDS + ["bread", "ginger_tea", "com_nam"]
-		+ OrchardDB.SAPLINGS},
-	"blacksmith": {"name": "Lò Rèn Đá Đỏ", "hours": [9, 16],
+	"general": {"name": "Tạp hóa Cô Mai", "hours": [9, 17], "stock": ["backpack"] + SEEDS + ["phi_lao_seed", "bread", "ginger_tea", "com_nam"]
+		+ OrchardDB.SAPLINGS + ["hom_thanh_long", "day_thung"]},
+	"blacksmith": {"name": "Lò rèn Ông Lực", "hours": [9, 16],
 		"stock": ["upgrade_axe", "upgrade_axe_iron", "upgrade_axe_gold", "upgrade_pickaxe", "upgrade_pickaxe_iron",
 			"upgrade_pickaxe_gold", "upgrade_hoe", "upgrade_hoe_iron", "upgrade_hoe_gold", "upgrade_can",
 			"upgrade_can_iron", "upgrade_can_gold", "upgrade_sword", "upgrade_sword_iron", "upgrade_sword_gold",
 			"upgrade_axe_tinh_kim", "upgrade_pickaxe_tinh_kim", "upgrade_hoe_tinh_kim", "upgrade_can_tinh_kim",
-			"upgrade_sword_tinh_kim", "kiem_thep", "kiem_lam", "kiem_hac_thiet", "ao_da", "dao_gam_dong", "bua_go_lim", "forge_giap_tinh_kim", "coal", "copper_ore"]},
-	"herbal": {"name": "Sạp thuốc nam Thầy Lục", "hours": [8, 18], "stock": ["thuoc_bo", "dau_gio", "cao_sam"]},
-	"carpenter": {"name": "Xưởng Mộc Gió Tây", "hours": [9, 17], "stock": ["wood", "stone", "sap", "go_lim", "fix_greenhouse", "upgrade_coop", "build_barn",
+			"upgrade_sword_tinh_kim", "kiem_thep", "kiem_lam", "kiem_hac_thiet", "ao_da", "dao_gam_dong", "bua_go_lim", "forge_giap_tinh_kim", "coal", "copper_ore", "hop_doi", "den_dat_2", "bo_ban_ghe"]},
+	"herbal": {"name": "Quầy thuốc Lan Anh", "hours": [8, 18], "stock": ["thuoc_bo", "dau_gio", "cao_sam"]},
+	"carpenter": {"name": "Xưởng mộc nhà Đạt", "hours": [9, 17], "stock": ["wood", "stone", "sap", "go_lim", "fix_greenhouse", "upgrade_coop", "build_barn",
 		"house1", "house2", "house3"]},
-	"ranch": {"name": "Trại Gà Đồi Cỏ", "hours": [9, 16], "stock": ["hen", "duck", "cow", "goat", "fiber"]},
-	"diner": {"name": "Quán Cơm Ven Sông", "hours": [10, 23], "stock": ["ginger_tea", "bread", "fish_rice"]},
+	"ranch": {"name": "Trại gà Bà Thào", "hours": [9, 16], "stock": ["hen", "duck", "cow", "goat", "fiber"]},
+	"fish": {"name": "Tiệm cá Ông Năm", "hours": [6, 12], "stock": ["rod_training", "fishing_rod", "rod_fiberglass", "rod_tinh_kim", "fish_rice", "moi_ra_khoi"]},
+	"diner": {"name": "Quán Tùng", "hours": [10, 23], "stock": ["ginger_tea", "bread", "fish_rice"]},
+	# Thị trấn Long Hải (LongHaiServices): every seed and sapling in any season, dearer by "mult".
+	"cho_huyen": {"name": "Chợ huyện Long Hải", "hours": [6, 13], "mult": 1.25, "any_season": true,
+		"stock": SEEDS + OrchardDB.SAPLINGS + ["hom_thanh_long"]},
+	# Ready-made machines and torches, each listed once its recipe is known (CraftDB.known).
+	"dien_may": {"name": "Điện máy Long Hải", "hours": [8, 18],
+		"stock": ["lo_say", "noi_duong", "chum_mam", "vo_ruou", "may_pho_mai", "thung_u", "torch"]},
 }
 
 ## Items the smith only sells once the mine is reached this deep (Progress.stats.mine_depth),
 ## and only one of each ever (Progress.stats "bought_<id>").
 const GATED := {"ao_da": 10, "dao_gam_dong": 30, "bua_go_lim": 30, "kiem_thep": 0, "kiem_lam": 40,
-	"kiem_hac_thiet": 70}
+	"kiem_hac_thiet": 70, "den_dat_2": 0}
 const BUILD_DAYS := 3 # a building ordered from the carpenter stands this many days later
 const TINH_KIM := {"price": 10000, "ore": 5, "ore_item": "tinh_kim_ore", "power": 5}
 
@@ -112,9 +119,15 @@ static func shop(id: String) -> Dictionary:
 	return SHOPS.get(id, {})
 
 
+## Price of item `id` at shop `shop_id` (its "mult", 1 when it has none or the shop is unknown).
+static func price(shop_id: String, id: String) -> int:
+	return roundi(ItemDB.get_item(id).price * shop(shop_id).get("mult", 1.0))
+
+
 ## What shop `id` sells today: seeds out of season are left out, and of each tool's
 ## upgrades only the next tier (none once it is gold).
 static func stock_for(id: String, season: String) -> Array:
+	var any_season: bool = shop(id).get("any_season", false) # seeds and saplings at any time
 	return shop(id).stock.filter(func(item: String) -> bool:
 		if SERVICES.get(item, {}).has("tool"):
 			return GameState.tool_power(SERVICES[item].tool) == SERVICES[item].power - 1
@@ -122,14 +135,30 @@ static func stock_for(id: String, season: String) -> Array:
 			var s: Dictionary = SERVICES[item]
 			return (not s.has("chapter") or Progress.chapter_done.has(s.chapter)) and not Progress.buildings.has(s.building) \
 				and (not s.has("needs_building") or Progress.buildings.has(s.needs_building))
+		if item == "phi_lao_seed": # spare seeds for the windbreak, until it stands
+			return GameTime.day >= ProjectDB.project("phi_lao").open_day and not Progress.projects.has("phi_lao")
+		if item == "moi_ra_khoi":
+			return GameTime.day >= TownDB.festival_day("ra_khoi")
+		if item == "day_thung": # year 2: for the storm (MQ27)
+			return GameTime.day >= StoryDB.TET_DAY
 		if item == "go_lim":
 			return Progress.chapter_done.has(4)
+		if item == "hop_doi": # after Hải's survey (story MQ09), one is enough
+			return Progress.stat_value("bat_survey") > 0 and Progress.colony.box == 0 and GameState.count_of("hop_doi") == 0
+		if item == "den_dat_2": # once the fish market stands (MQ08)
+			return Progress.projects.has("cho_ca") and Progress.stats.get("bought_den_dat_2", 0) == 0
+		if item == "bo_ban_ghe": # while the school needs them
+			return GameTime.day >= ProjectDB.project("diem_truong").open_day and not Progress.projects.has("diem_truong")
+		if ItemDB.is_rod(item): # better rods wait for the Fishing level
+			return Progress.level("fishing") >= ItemDB.RODS[item].level
+		if CraftDB.RECIPES.has(item): # a ready-made machine, once its recipe shows in the menu
+			return CraftDB.known(item)
 		if GATED.has(item):
 			return Progress.stats.get("mine_depth", 0) >= GATED[item] and Progress.stats.get("bought_" + item, 0) == 0
 		var data := ItemDB.get_item(item)
-		if data.get("type", "") == ItemDB.TYPE_SAPLING:
-			return Progress.chapter_done.has(OrchardDB.OPEN_CHAPTER)
-		return data.get("type", "") != ItemDB.TYPE_SEED or ItemDB.in_season(data.crop, season))
+		if data.get("type", "") == ItemDB.TYPE_SAPLING: # from Hải's survey of the bat cave (MQ09)
+			return any_season or Progress.stat_value("bat_survey") > 0 or Progress.chapter_done.has(OrchardDB.OPEN_CHAPTER)
+		return data.get("type", "") != ItemDB.TYPE_SEED or any_season or ItemDB.in_season(data.crop, season))
 
 
 static func is_open(id: String, hour: float) -> bool:
@@ -143,8 +172,8 @@ static func hours_text(id: String) -> String:
 
 
 ## Buys `n` of item `id`. Returns "" or why not.
-static func buy_item(id: String, n: int) -> String:
-	var cost: int = ItemDB.get_item(id).price * n
+static func buy_item(id: String, n: int, shop_id := "") -> String:
+	var cost: int = price(shop_id, id) * n
 	if GATED.has(id) and (n != 1 or Progress.stats.get("bought_" + id, 0) > 0):
 		return "Món này chỉ bán một chiếc."
 	if not GameState.can_fit(id) or ItemDB.get_type(id) == ItemDB.TYPE_TOOL and GameState.slots.count(null) < n:
@@ -164,6 +193,8 @@ static func is_service(id: String) -> bool:
 ## Why a service cannot be bought right now, or "" if it can.
 static func service_block(id: String) -> String:
 	var s: Dictionary = SERVICES[id]
+	if Visit.is_guest() and not s.has("tool") and id != "backpack":
+		return "Khách không mua cho nhà chủ được"
 	if s.has("tool") and GameState.tool_power(s.tool) >= s.power:
 		return "Đã nâng cấp"
 	if s.has("tool") and GameState.tool_power(s.tool) < s.power - 1:
@@ -223,7 +254,7 @@ static func buy_service(id: String) -> bool:
 			GameState.notify("%s xong! Mỗi nhát giờ tính %d." % [s.name, s.power])
 	elif s.has("gives"):
 		GameState.add_item(s.gives, 1)
-		GameState.notify("Chú Tư rèn xong %s!" % ItemDB.get_item_name(s.gives))
+		GameState.notify("Ông Lực rèn xong %s!" % ItemDB.get_item_name(s.gives))
 	elif id == "backpack":
 		GameState.backpack = true
 		GameState.fit_bag()
@@ -238,5 +269,5 @@ static func buy_service(id: String) -> bool:
 		GameState.notify("%s đã về %s của bạn." % [s.name, "chuồng gà" if s.animal == "duck" else "chuồng lớn"])
 	elif s.has("building"):
 		Progress.buildings[s.building] = GameTime.day
-		GameState.notify("Anh Bảy nhận việc: %s xong sau %d ngày." % [s.name.to_lower(), BUILD_DAYS])
+		GameState.notify("Đạt nhận việc: %s xong sau %d ngày." % [s.name.to_lower(), BUILD_DAYS])
 	return true

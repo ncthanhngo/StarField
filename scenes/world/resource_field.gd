@@ -126,14 +126,20 @@ func _landed(kind: String, foot: Vector2, from: Vector2) -> void:
 			fx.shake(cam, 2.0, 0.25)
 
 
+## Takes away what stands on `cell` without drops or effects: someone else broke it (a
+## visitor in this world, or the host of the world being visited). Returns whether it was there.
+func remove_at(cell: Vector2i) -> bool:
+	var node := at(cell)
+	if node == null:
+		return false
+	_free_ground(node)
+	node.queue_free()
+	return true
+
+
 ## Takes the node out of the game: drops go to the bag, its ground is free again.
 func _remove(node: ResourceNode) -> void:
-	for cell: Vector2i in node.spec.cells:
-		nodes.erase(cell)
-	node.remove_collision()
-	_farm.map.release(node.spec.footprint)
-	if node.spec.get("regrow", false):
-		_regrow.append(node.spec)
+	_free_ground(node)
 	var from := node.global_position + Vector2(0, -10)
 	var delay := 0.0
 	for drop in WorldDB.roll_drops(node.kind, _rng, mine_level):
@@ -144,6 +150,15 @@ func _remove(node: ResourceNode) -> void:
 			_farm.after(0.3 + delay, _farm.fx.fly_item.bind(ItemDB.get_icon(drop[0]), from, _farm.player,
 				"+%d %s" % [got, ItemDB.get_item_name(drop[0])]))
 		delay += 0.15
+
+
+func _free_ground(node: ResourceNode) -> void:
+	for cell: Vector2i in node.spec.cells:
+		nodes.erase(cell)
+	node.remove_collision()
+	_farm.map.release(node.spec.footprint)
+	if node.spec.get("regrow", false):
+		_regrow.append(node.spec)
 
 
 ## Specs of everything standing, and of the forest trees waiting to regrow (SaveGame).
