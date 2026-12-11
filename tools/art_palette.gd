@@ -44,7 +44,7 @@ const GLASS_DARK := Color("2a3a58")
 ## Ground art of the farm (tools/farm_terrain_art.gd), dark to light.
 const WATER: Array[Color] = [Color("2a7890"), Color("2f8798"), Color("3ca3b2"), Color("5cbcc4"), Color("bfe8e6")]
 const EARTH: Array[Color] = [Color("4a3040"), Color("6e4526"), Color("8a5a34"), Color("a8703f"), Color("c08a55")]
-## Làng Gành coast: red sandy soil, the open sea (deep to shallow), the headland's grey rock.
+## Làng Vĩnh Hy coast: red sandy soil, the open sea (deep to shallow), the headland's grey rock.
 const RED_SOIL: Array[Color] = [Color("8a4028"), Color("a85434"), Color("c06a40"), Color("d4885a")]
 const SEA: Array[Color] = [Color("1c4a72"), Color("235c86"), Color("2a6e98"), Color("3c88aa")]
 const HEADLAND: Array[Color] = [Color("3e3e50"), Color("5a5a6c"), Color("767686"), Color("9a98a4")]

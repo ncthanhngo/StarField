@@ -25,6 +25,7 @@ func setup(id: String, who: String, look: Dictionary) -> void:
 	_sprite = AnimatedSprite2D.new()
 	_sprite.sprite_frames = Player.build_frames(PlayerLook.sheet(look))
 	_sprite.offset = Vector2(0, -16)
+	_sprite.scale = Player.CHAR_SCALE # characters keep their on-screen size (Player.VIEW_ZOOM)
 	add_child(_sprite)
 	FxTextures.add_shadow(self, 14.0)
 	_name = _label(who, Color("fff2a8"))

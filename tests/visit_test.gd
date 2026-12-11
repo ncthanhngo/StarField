@@ -263,7 +263,7 @@ func _guest_side(farm, gs) -> void:
 	var xp_before: int = pr.xp.get("farming", 0)
 	var ok: bool = await visit.visit(h.relay.match_id, LR.new())
 	await frames(2)
-	check(ok and visit.is_guest() and visit.host_name == "Út" and visit.banner().contains("Làng Gành của Út"), "the guest arrives in Út's village")
+	check(ok and visit.is_guest() and visit.host_name == "Út" and visit.banner().contains("Làng Vĩnh Hy của Út"), "the guest arrives in Út's village")
 	check(gt.day == own_day + 4 and gt.total_minutes == 14 * 60, "on the host's clock")
 	check(farm.plots.has(hc) and pr.projects.has("phi_lao"), "in the host's world (their field, their windbreak)")
 	check(visit.avatars.size() == 1, "the host stands there too")

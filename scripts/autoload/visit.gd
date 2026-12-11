@@ -1,5 +1,5 @@
 extends Node
-## Visiting each other's Làng Gành (multiplayer-plan.md §4–5). Every player keeps their own
+## Visiting each other's Làng Vĩnh Hy (multiplayer-plan.md §4–5). Every player keeps their own
 ## world; a visit is live: the host opens the door (a relay room, the code is the room id),
 ## a guest joins, gets the host's world and walks in it. The host decides everything: a
 ## guest's soil commands, broken resources and placed things go to the host, who checks the
@@ -97,10 +97,10 @@ func refusal() -> String:
 	return "Chủ nhà cho quyền \"%s\": việc này chưa được làm ở đây." % PERM_NAMES[perm]
 
 
-## "Làng Gành của <tên>" while visiting, the open door while hosting, "" alone.
+## "Làng Vĩnh Hy của <tên>" while visiting, the open door while hosting, "" alone.
 func banner() -> String:
 	if mode == "guest":
-		return "Làng Gành của %s · %s" % [host_name, PERM_NAMES[perm]]
+		return "Làng Vĩnh Hy của %s · %s" % [host_name, PERM_NAMES[perm]]
 	if mode == "host":
 		return "Đang mở cửa (mã %s) · %d khách" % [code, guests.size()]
 	return ""
@@ -414,7 +414,7 @@ func _arrive() -> void:
 	_leave_in = -1.0
 	farm.leave_house()
 	changed.emit()
-	notice.emit("Đã tới Làng Gành của %s." % host_name)
+	notice.emit("Đã tới Làng Vĩnh Hy của %s." % host_name)
 
 
 # --- what happens on this machine ------------------------------------------

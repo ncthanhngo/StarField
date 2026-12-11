@@ -55,6 +55,9 @@ func _set_fullscreen(on: bool) -> void:
 
 
 func _ready() -> void:
+	# Physics interpolation is on only for the player (Player._ready): everything else moves
+	# in _process or by tweens and must not lag a physics tick behind.
+	get_tree().root.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	farm.sleep_requested.connect(_ask_sleep)
 	farm.travel_requested.connect(_travel)
 	farm.shop_requested.connect(hud.open_shop)
@@ -114,6 +117,8 @@ func _process(delta: float) -> void:
 		Progress.playtime += delta
 	_fit_view() # the window's size_changed misses fullscreen switches, so check every frame
 	hud.set_prompt("" if GameState.is_input_locked() else farm.prompt_text())
+	var feet := farm.player.get_global_transform_with_canvas().origin
+	hud.see_through(Rect2(feet + Vector2(-8, -32), Vector2(16, 32)))
 	hud.show_health(farm.zone == "cave" or farm.zone == "mine" or GameState.health < GameState.max_health())
 
 
@@ -237,7 +242,7 @@ func _tat_nien() -> void:
 		return
 	if GameTime.day != StoryDB.TAT_NIEN_DAY or Progress.stat_value("tat_nien") > 0:
 		return
-	var people := Progress.friends_here()
+	var people := Progress.friends_here().filter(func(v: String) -> bool: return not v in TownDB.TOWNSFOLK)
 	people.sort_custom(func(a: String, b: String) -> bool: return Progress.friendship.get(a, 0) > Progress.friendship.get(b, 0))
 	var options := []
 	for v: String in people.slice(0, 6):
@@ -260,7 +265,7 @@ func _finale() -> void:
 	if Progress.stat_value("mother_moves_back") > 0:
 		lines.append(["", "Tất niên năm nay ăn ở nhà mình. Mẹ nấu, căn nhà cũ của ông Bảy sáng đèn."])
 	else:
-		var people := Progress.friends_here()
+		var people := Progress.friends_here().filter(func(v: String) -> bool: return not v in TownDB.TOWNSFOLK)
 		people.sort_custom(func(a: String, b: String) -> bool: return Progress.friendship.get(a, 0) > Progress.friendship.get(b, 0))
 		var host: String = people[0] if not people.is_empty() else "ong_ba"
 		Progress.add_friendship(host, StoryDB.TAT_NIEN_POINTS)

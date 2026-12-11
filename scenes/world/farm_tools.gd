@@ -235,10 +235,8 @@ func _use_watering_can(cell: Vector2i, level := 1) -> void:
 		Sfx.play("error")
 		return
 	var reach := area_cells(cell) if level >= CAN_AREA_TIER else line_cells(cell, level)
-	var dry := reach.filter(func(c: Vector2i) -> bool:
-		return farm.plots.has(c) and not farm.plots[c].watered)
-	if dry.is_empty():
-		return
+	# Wet soil can be watered again (it stays wet): the can still pours and spends water.
+	var soil := reach.filter(func(c: Vector2i) -> bool: return farm.plots.has(c))
 	if GameState.can_water <= 0:
 		GameState.notify("Bình tưới hết nước! Ra sông hoặc suối, quay mặt vào nước để múc.")
 		Sfx.play("error")
@@ -247,7 +245,7 @@ func _use_watering_can(cell: Vector2i, level := 1) -> void:
 		return
 	farm.player.play_tool("watering_can")
 	Sfx.play("water")
-	for c: Vector2i in dry.slice(0, GameState.can_water):
+	for c: Vector2i in soil.slice(0, GameState.can_water):
 		GameState.can_water -= 1
 		WorldCommand.apply(farm, {"op": "water", "cell": c})
 		farm.wet_fade(c)

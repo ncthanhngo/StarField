@@ -18,7 +18,7 @@ const FINALE_DAY := 336 # Đông 28, year 3: the last day of the twelfth season 
 
 const CHAPTERS := [
 	{"name": "Về Làng", "from": "ong_ba",
-		"letter": "Cháu à, bà là Thào, trưởng thôn Làng Gành. Mảnh đất trên đồi là đất nhà ông Bảy, bỏ hoang hai năm rồi. Xã giao cháu khoán ba năm theo chương trình \"Về Làng\": cháu làm được thì làng mừng, đất cũng mừng. Mùa Xuân này cứ từ từ: dọn đất, gieo vụ đầu, đi chào bà con, ra bãi đá thả câu. Ông Lực dọn xong đá lở ở cửa Mỏ Gành rồi, xuống thì đừng ham sâu. Gió cát năm nào cũng thổi vào ruộng, Ông Lực đang tính trồng lại hàng phi lao.",
+		"letter": "Cháu à, bà là Thào, trưởng thôn Làng Vĩnh Hy. Mảnh đất trên đồi là đất nhà ông Bảy, bỏ hoang hai năm rồi. Xã giao cháu khoán ba năm theo chương trình \"Về Làng\": cháu làm được thì làng mừng, đất cũng mừng. Mùa Xuân này cứ từ từ: dọn đất, gieo vụ đầu, đi chào bà con, ra bãi đá thả câu. Ông Lực dọn xong đá lở ở cửa Mỏ Vĩnh Hy rồi, xuống thì đừng ham sâu. Gió cát năm nào cũng thổi vào ruộng, Ông Lực đang tính trồng lại hàng phi lao.",
 		"tasks": [
 			{"id": "harvest_15", "mq": "MQ01", "text": "Đất nhà ông Bảy: thu hoạch 15 nông sản", "stat": "harvested", "goal": 15, "reward": {"gold": 100, "potato_seed": 5}},
 			{"id": "meet_6", "mq": "MQ02", "text": "Chào làng: trò chuyện với 6 người", "stat": "met", "goal": 6, "reward": {"gold": 150}},
@@ -28,13 +28,13 @@ const CHAPTERS := [
 			{"id": "memory_1", "mq": "MQ07", "side": true, "text": "Chữ B.T.: tìm chiếc mũ cũ ở rương tầng 10 của mỏ, đưa Ông Lực xem", "stat": "memory_helmet", "goal": 1, "reward": {"gold": 150, "coal": 5, "copper_ore": 10}}],
 		"reward": {"gold": 500, "strawberry_seed": 10}},
 	{"name": "Biển và hang", "from": "ba_sau",
-		"letter": "Hè về rồi cháu! Đường ra Bãi Nam (qua bến ghe, đi về phía Đông) với cửa lạch (sau Bãi Đá) bà con dọn xong, cá biển cá lạch nhiều loài lắm. Ngày xưa sáng nào bến cũng họp chợ cá, giờ vắng hoe. Cô muốn họp lại: cháu góp ở đình ba loại nông sản mỗi mùa Xuân, Hạ, Thu với sáu loài cá, cô gom thêm tiền dựng sạp. Cậu Hải bảo Hạ 8 lên hang dơi nhà cháu xem đàn dơi. Hạ 16 là Lễ Cầu Ngư, nhớ ra đình dâng cá cúng Ông.",
+		"letter": "Hè về rồi cháu! Đường ra Bãi Nam (qua bến ghe, đi về phía Đông) với vịnh Vĩnh Hy (sau Bãi Đá) bà con dọn xong, cá biển cá lạch nhiều loài lắm. Ngày xưa sáng nào bến cũng họp chợ cá, giờ vắng hoe. Cô muốn họp lại: cháu góp ở đình ba loại nông sản mỗi mùa Xuân, Hạ, Thu với sáu loài cá, cô gom thêm tiền dựng sạp. Cậu Hải bảo Hạ 8 lên hang dơi nhà cháu xem đàn dơi. Hạ 16 là Lễ Cầu Ngư, nhớ ra đình dâng cá cúng Ông.",
 		"tasks": [
 			{"id": "cho_ca", "mq": "MQ08", "text": "Chợ cá sáng: góp ở đình 3 loại nông sản mỗi mùa Xuân/Hạ/Thu, 6 loài cá, 5.000G (Cô Mai 3 tim)", "stat": "project_cho_ca", "goal": 1, "on": [2, 5], "reward": {"gold": 800}},
 			{"id": "bats_1", "mq": "MQ09", "text": "Người đếm dơi: cùng Hải khảo sát hang (từ Hạ 8), treo hộp dơi, trồng 3 cây ăn quả; đàn dơi lên cấp 1", "stat": "bat_level", "goal": 1, "on": [1, 15], "reward": {"gold": 300, "phan_doi": 5}},
 			{"id": "call_2", "mq": "MQ10", "text": "Câu hỏi của mẹ: nghe máy buổi tối từ Hạ 12", "stat": "memory_bat_cave_call", "goal": 1, "on": [1, 12], "reward": {"gold": 100}},
 			{"id": "cau_ngu", "mq": "MQ11", "text": "Mười hai năm: Lễ Cầu Ngư (Hạ 16), dâng một con cá ở đình, nghe Ông Từ Kha kể", "stat": "cau_ngu_offered", "goal": 1, "on": [1, 16], "reward": {"banh_chung": 1}},
-			{"id": "fish_15", "side": true, "text": "Câu được 15 loài cá (Bãi Nam, cửa lạch)", "stat": "fish_kinds", "goal": 15, "reward": {"fish_rice": 3}}],
+			{"id": "fish_15", "side": true, "text": "Câu được 15 loài cá (Bãi Nam, vịnh Vĩnh Hy)", "stat": "fish_kinds", "goal": 15, "reward": {"fish_rice": 3}}],
 		"reward": {"gold": 1000, "fish_rice": 5}},
 	{"name": "Tấm ảnh", "from": "co_hanh",
 		"letter": "Bạn ơi, huyện gửi giấy rồi: điểm trường ít học trò quá, có thể sáp nhập. Mình muốn làm lại lớp cho tử tế: bàn ghế mới, một góc khoáng vật để các em học. Bạn góp giúp mình ở đình nhé. À, Ông Lực dặn: mưa Thu dột lắm, gác nhà ông Bảy để lâu rồi, có gì hỏng thì sang mượn thang.",
@@ -122,7 +122,7 @@ const SIDE_GOALS: Array[String] = [
 	"Góp đồ vào sổ công đức ở đình",
 	"Xuống sâu hơn trong mỏ, hạ các trùm",
 	"Câu đủ các loài cá trong Bộ sưu tập",
-	"Kết thân với bà con Làng Gành",
+	"Kết thân với bà con Làng Vĩnh Hy",
 	"Nâng cấp công cụ ở lò rèn Ông Lực",
 	"Đưa các kỹ năng lên cấp 10",
 	"Tìm cổ vật: cuốc ô đất xáo, câu cá, mở rương ở mỏ",
@@ -146,7 +146,7 @@ const AWARD_NAMES: Array[String] = ["", "Giấy khen một bông lúa", "Giấy 
 	"Bằng khen bốn bông lúa: Nông hộ tiêu biểu"]
 ## Played on coming into town on the day of the vote ("%s": the certificate's name).
 const AWARD_LINES := [["", "Sân đình chật kín người. Bà Thào đứng trên bậc thềm, tay cầm tờ giấy đỏ."],
-	["ong_ba", "Năm nay Làng Gành bình bầu nông hộ tiêu biểu. Bà con đã bỏ phiếu xong rồi."],
+	["ong_ba", "Năm nay Làng Vĩnh Hy bình bầu nông hộ tiêu biểu. Bà con đã bỏ phiếu xong rồi."],
 	["ong_ba", "Nông trại trên đồi được: %s!"], ["", "Cả làng vỗ tay. Giấy khen sẽ được treo trong nhà bạn."]]
 const AWARD_MORE := ["ong_ba", "Năm sau cố thêm, làng chờ bông lúa thứ tư của cháu đấy."]
 
@@ -161,7 +161,7 @@ const ENDING_LINES := [["", "Sáng mùng Một Tết. Ngoài ngõ có tiếng ph
 	["ong_ba", "Hồi cháu mới về, bà lo lắm. Đất bỏ hoang, cỏ mọc ngang người, gió cát thổi tối ngày."],
 	["ong_ba", "Giờ thì cả làng nhìn vào nông trại của cháu mà làm theo."],
 	["", "Mọi người ngồi quanh mâm cơm ngày Tết, nghe sóng vỗ dưới gành tới tận chiều."],
-	["", "Hai năm ở Làng Gành đã trọn. Nông trại vẫn ở đây, mùa vẫn sẽ tới."]]
+	["", "Hai năm ở Làng Vĩnh Hy đã trọn. Nông trại vẫn ở đây, mùa vẫn sẽ tới."]]
 
 
 ## Which award `score` (0..100) earns: 1..4 rice ears.

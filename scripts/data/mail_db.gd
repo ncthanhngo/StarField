@@ -6,7 +6,7 @@ extends RefCounted
 ## id -> {"day": absolute day it arrives, "from": villager id, "text", "items": {id: count}}
 const LETTERS := {
 	"welcome": {"day": 1, "from": "ong_ba",
-		"text": "Chào cháu về Làng Gành! Đất nhà ông Bảy bỏ hoang hai năm rồi, cỏ dại, đá với cành khô đầy cả, gió cát còn thổi vào tận ruộng. Bà gửi ít hạt củ cải để cháu gieo vụ đầu. Có gì cứ xuống làng tìm bà, hỏi trưởng thôn Thào là ai cũng biết.",
+		"text": "Chào cháu về Làng Vĩnh Hy! Đất nhà ông Bảy bỏ hoang hai năm rồi, cỏ dại, đá với cành khô đầy cả, gió cát còn thổi vào tận ruộng. Bà gửi ít hạt củ cải để cháu gieo vụ đầu. Có gì cứ xuống làng tìm bà, hỏi trưởng thôn Thào là ai cũng biết.",
 		"items": {"turnip_seed": 10}},
 	"chest_tip": {"day": 2, "from": "anh_bay",
 		"text": "Chào anh chị, em là Đạt, sinh viên mỏ, về làng phụ xưởng mộc nhà. Đồ đạc nhiều thì đóng cái rương gỗ mà cất: 50 gỗ là đủ, mở menu (E) vào trang Chế tạo. Gỗ thì cây với cành khô quanh trại không thiếu đâu! Em gửi trước ít gỗ.",
@@ -19,8 +19,12 @@ const LETTERS := {
 		"items": {}},
 	# Sent the morning after the inauguration (Progress.deliver_mail), never by date.
 	"dinh_thanks": {"day": 1 << 30, "from": "ong_ba",
-		"text": "Cháu à, cả Làng Gành cảm ơn cháu. Đình làng mình giờ đẹp như hồi bà còn con gái. Có chút quà của bà con gửi cháu, đừng từ chối nhé. Mỗi lần đi ngang đình, cả làng lại nhắc tên cháu đấy.",
+		"text": "Cháu à, cả Làng Vĩnh Hy cảm ơn cháu. Đình làng mình giờ đẹp như hồi bà còn con gái. Có chút quà của bà con gửi cháu, đừng từ chối nhé. Mỗi lần đi ngang đình, cả làng lại nhắc tên cháu đấy.",
 		"items": {"gold": 5000, "banh_chung": 5}},
+	# Sent the morning the bus line opens (Progress.deliver_mail), never by date.
+	"bus": {"day": 1 << 30, "from": "ong_ba",
+		"text": "Cháu à, huyện cho chạy lại tuyến xe buýt Vĩnh Hy – Long Hải rồi. Trạm ở đầu làng phía Tây, cạnh tạp hóa Cô Mai. Xe chạy từ 7 giờ sáng tới 7 giờ tối, vé 50G một chiều. Trên thị trấn có chợ huyện, tiệm điện máy, bưu điện, cháu gửi quà về cho mẹ cũng tiện. Nhớ đón chuyến xe cuối kẻo lỡ nhé. Bà Thào.",
+		"items": {}},
 	"fishing": {"day": 2, "from": "ong_nam",
 		"text": "Chào cháu, ông là Năm, ngư dân già của làng. Ghe ông nằm bến lâu rồi, giờ sáng nào ông cũng bày sạp cá ngoài bến (từ làng theo đường xuống phía Nam). Cháu ra đó gặp ông trước trưa nhé, ông có món quà cho người mới về.",
 		"items": {}},
@@ -43,7 +47,7 @@ const LETTERS := {
 		"text": "Gốc lớn, đá to thì rìu cuốc thường chịu thua. Gom quặng đồng dưới mỏ, mang ra lò. Ông nâng cấp cho. Đừng xuống sâu quá. Lực.",
 		"items": {}},
 	"thanks_y3": {"day": ProgressionDB.ENDING_DAY, "from": "ong_ba",
-		"text": "Cháu à, bà viết mấy dòng này thay lời cả Làng Gành. Hai năm qua, nhờ có cháu mà đình được trùng tu, chợ phiên lại họp, đường lên Lăng Ông đã thông. Ông Bảy nơi chín suối chắc vui lắm khi thấy đất nhà mình xanh lại. Chúc cháu năm mới mạnh khỏe, mùa nào cũng được mùa.",
+		"text": "Cháu à, bà viết mấy dòng này thay lời cả Làng Vĩnh Hy. Hai năm qua, nhờ có cháu mà đình được trùng tu, chợ phiên lại họp, đường lên Lăng Ông đã thông. Ông Bảy nơi chín suối chắc vui lắm khi thấy đất nhà mình xanh lại. Chúc cháu năm mới mạnh khỏe, mùa nào cũng được mùa.",
 		"items": {"gold": 10000, "banh_chung": 3}},
 	"school": {"day": 12, "from": "co_hanh",
 		"text": "Chào bạn! Mình là Hạnh, dạy ở điểm trường của làng. Lớp chỉ còn mười mấy đứa, mà đứa nào cũng hỏi về người mới trên đồi. Hôm nào rảnh ghé chơi nhé.",
@@ -68,6 +72,8 @@ static func letter(id: String) -> Dictionary:
 		var f: Dictionary = TownDB.festival(int(id.get_slice(":", 2)) + 1)
 		return {"from": "ong_ba", "items": {},
 			"text": "Mai là %s ở làng, từ %d:00 tới %d:00. Cả làng mong cháu tới chung vui!" % [f.name, f.hours[0], f.hours[1]]}
+	if id.begins_with("mom:"): # "mom:<parcel number>:<item sent>", from the Long Hải post office
+		return LongHaiDB.mom_letter(id)
 	return {}
 
 

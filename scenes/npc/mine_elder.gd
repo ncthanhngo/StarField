@@ -31,6 +31,7 @@ func _init(cave: Zone) -> void:
 	var sprite := AnimatedSprite2D.new()
 	sprite.sprite_frames = Player.build_frames(Villager._sheet("bac_tam", LOOK))
 	sprite.offset = Vector2(0, -16)
+	sprite.scale = Player.CHAR_SCALE # characters keep their on-screen size (Player.VIEW_ZOOM)
 	sprite.play("idle_%d" % Player.DIR_INDEX[Vector2i.DOWN])
 	add_child(sprite)
 	FxTextures.add_shadow(self, 12.0)
@@ -64,7 +65,7 @@ func give_sword() -> bool:
 	Progress.add_stat("sword_given")
 	said.emit(NAME, "Mỏ này sâu cả trăm tầng: hang đất, hang băng, hang lửa rồi hang cổ, cuối mỗi vùng có con "
 		+ "quái lớn canh giữ. Cầm thanh kiếm rỉ này của bác mà phòng thân. Có quặng thì mang lên lò rèn Ông Lực ở "
-		+ "Làng Gành, ông ấy rèn lại cho sắc, mà ông ấy cũng bán kiếm tốt. Khi nào sẵn sàng thì nói với bác, "
+		+ "Làng Vĩnh Hy, ông ấy rèn lại cho sắc, mà ông ấy cũng bán kiếm tốt. Khi nào sẵn sàng thì nói với bác, "
 		+ "bác giao việc cho.")
 	return true
 

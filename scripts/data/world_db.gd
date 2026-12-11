@@ -107,6 +107,7 @@ const ZONE_ORIGINS := {
 	"cua_lach": Vector2(4300, 2000),
 	"hang_ong": Vector2(5200, 2000),
 	"thac": Vector2(6400, 2000),
+	"long_hai": Vector2(1600, 2800), # the bus town (LongHaiArea), not a LAYOUT_ZONES entry: no edge exit
 }
 ## Outdoor zones built from their layout pictures (LayoutZone, assets/maps/<id>_kind.png).
 const LAYOUT_ZONES: Array[String] = ["bai_da", "bai_nam", "cua_lach", "hang_ong", "thac"]
@@ -117,11 +118,11 @@ const ZONE_NEEDS := {"hang_ong": ["blueprint_found", "Vách đá dựng đứng,
 const ZONE_OPENS := {"bai_nam": 29, "cua_lach": 29}
 const ZONE_NAMES := {
 	"farm": "Nông trại", "house": "Nhà", "greenhouse": "Nhà kính", "coop": "Chuồng gà",
-	"cave": "Hang đá", "mine": "Mỏ Gành", "forest": "Rừng Thông", "town": "Làng Gành", "ferry": "Bến Ghe", "islet": "Cồn Giữa Sông", "sea_isle": "Hòn Nghê",
+	"cave": "Hang đá", "mine": "Mỏ Vĩnh Hy", "forest": "Rừng Thông", "town": "Làng Vĩnh Hy", "ferry": "Bến Ghe", "islet": "Cồn Giữa Sông", "sea_isle": "Hòn Nghê",
 	"shop_general": "Tạp hóa Cô Mai", "shop_blacksmith": "Lò rèn Ông Lực", "shop_carpenter": "Xưởng mộc nhà Đạt",
 	"shop_ranch": "Trại gà Bà Thào", "shop_diner": "Quán Tùng", "barn": "Chuồng lớn",
 	"cellar": "Hầm nhà", "mountain": "Lăng Ông", "bai_da": "Bãi Đá Phía Bắc", "bat_cave": "Hang dơi",
-	"bai_nam": "Bãi Nam", "cua_lach": "Cửa lạch", "hang_ong": "Hang Ông", "thac": "Thác Gành",
+	"bai_nam": "Bãi Nam", "cua_lach": "Vịnh Vĩnh Hy", "hang_ong": "Hang Ông", "thac": "Thác Mây", "long_hai": "Thị trấn Long Hải",
 }
 
 

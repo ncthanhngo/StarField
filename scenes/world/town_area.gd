@@ -1,6 +1,6 @@
 class_name TownArea
 extends LayoutZone
-## Làng Gành, the village east of the farm, laid out like the farm (assets/maps/town_kind.png
+## Làng Vĩnh Hy, the village east of the farm, laid out like the farm (assets/maps/town_kind.png
 ## + town_height.png, ground art town_terrain.png from tools/farm_terrain_art.gd) in steps
 ## down from the wooded ridge. The road from the farm comes in at the west edge, the general
 ## store the first house on it; then the ranch with its fenced yard and animals, two falls off
@@ -27,7 +27,7 @@ const SIZE := Vector2i(48, 38) # = the layout pictures' size
 signal ferry_reached
 ## The player reached the lane west (to Bãi Đá Phía Bắc, a LayoutZone).
 signal shore_reached
-## The player reached the lane north (up to Thác Gành, a LayoutZone with the mine).
+## The player reached the lane north (up to Thác Mây, a LayoutZone with the mine).
 signal falls_reached
 
 const SIGN_TEX: Texture2D = preload("res://assets/sprites/signpost.png")
@@ -39,6 +39,8 @@ const LAMP_TEX: Texture2D = preload("res://assets/sprites/lamp_post.png")
 const BUNTING_TEX: Texture2D = preload("res://assets/sprites/bunting.png")
 const STALL_TEX: Texture2D = preload("res://assets/sprites/stall.png")
 const LANTERN_TEX: Texture2D = preload("res://assets/sprites/lantern.png")
+const BUS_TEX: Texture2D = preload("res://assets/sprites/bus_stop.png")
+const BUS_CELL := Vector2i(4, 9) # bottom-centre of the bus shelter at the west gate, on grass north of the road
 const BUILDINGS_TEX: Texture2D = preload("res://assets/sprites/town_buildings.png")
 const DINH_TEX: Texture2D = preload("res://assets/sprites/dinh.png")
 const DINH_RESTORED_TEX: Texture2D = preload("res://assets/sprites/dinh_restored.png")
@@ -88,9 +90,9 @@ const DOORS := {
 	"carpenter": Vector2i(16, 22), "diner": Vector2i(38, 22),
 }
 const LANE_COL := 24 # the lane down to the ferry runs in columns 23 and 24
-const FALLS_COL := 45 # the lane up the ridge to Thác Gành runs in columns 44 and 45
+const FALLS_COL := 45 # the lane up the ridge to Thác Mây runs in columns 44 and 45
 ## Rows of the north road (in from the farm at the west edge, the general store first, then
-## the ranch; the lane up the ridge to Thác Gành and the mine leaves from its east end), the road below the square (the west exit to Bãi Đá) and the terrace road (2 rows each), as they meet the west edge; inside the village they wind up and down along the layout.
+## the ranch; the lane up the ridge to Thác Mây and the mine leaves from its east end), the road below the square (the west exit to Bãi Đá) and the terrace road (2 rows each), as they meet the west edge; inside the village they wind up and down along the layout.
 const STREETS: Array[int] = [10, 22, 33]
 const SQUARE := Rect2i(20, 15, 12, 7) # the lake to the north, a bridge at each north corner
 const LAMPS: Array[Vector2i] = [Vector2i(23, 9), Vector2i(27, 8), Vector2i(12, 20), Vector2i(34, 21),
@@ -104,12 +106,14 @@ var doors: Dictionary = {} # shop id -> Interactable
 var building_doors: Dictionary = {} # BUILDINGS id -> Interactable
 var window_rects: Array[Rect2] = []
 var lamps: Array[Sprite2D] = []
+var bus_stop: Interactable # the bus to Thị trấn Long Hải (LongHaiServices)
+var bus_spot := Vector2.ZERO # where the player steps off the bus, on the road below the shelter
 var exit_hint: Array = []
 var south_hint: Array = [] # [world pos, text] at the lane down to the ferry
 var south_spot := Vector2.ZERO # where the player arrives back from the ferry
 var shore_spot := Vector2.ZERO # where the player arrives back from Bãi Đá
 var shore_hint: Array = []
-var north_spot := Vector2.ZERO # where the player arrives back from Thác Gành
+var north_spot := Vector2.ZERO # where the player arrives back from Thác Mây
 var north_hint: Array = []
 var villagers: Dictionary = {} # id -> Villager
 var festival_decor: Array[Sprite2D] = []
@@ -167,6 +171,11 @@ func build(map: MapBuilder, ground: TileMapLayer) -> void:
 	var well := map.add_prop("Well", FarmLandmarks.WELL_TEX, _world(WELL_CELL + Vector2i(1, 2)), Rect2(-13, -10, 26, 9))
 	well.name = "VillageWell"
 	_mark(Rect2i(WELL_CELL, Vector2i(2, 2)))
+	_mark(Rect2i(BUS_CELL.x - 1, BUS_CELL.y - 2, 3, 3))
+	var shelter := map.add_prop("BusStop", BUS_TEX, _world(BUS_CELL) + Vector2(8, 15), Rect2(-18, -8, 36, 7), Rect2(), 40.0)
+	bus_stop = map._add_interactable(shelter, "Trạm xe buýt đi Thị trấn Long Hải", Vector2(0, 4), Vector2(36, 12))
+	bus_stop.needs_interact = true
+	bus_spot = _world(BUS_CELL + Vector2i(0, 1)) + Vector2(8, 8)
 	_plant_trees(map)
 	_make_festival_props(map)
 	_scatter_decor(map)
@@ -212,7 +221,7 @@ func build(map: MapBuilder, ground: TileMapLayer) -> void:
 	add_rect_shape(north, Rect2((FALLS_COL - 1) * TILE, 0, 32, 8))
 	north.body_entered.connect(func(_b: Node2D) -> void: falls_reached.emit())
 	add_child(north)
-	north_hint = [position + Vector2(FALLS_COL * TILE, 16), "Lối ra → Thác Gành, cửa Mỏ Gành (đi tiếp về phía Bắc)"]
+	north_hint = [position + Vector2(FALLS_COL * TILE, 16), "Lối ra → Thác Mây, cửa Mỏ Vĩnh Hy (đi tiếp về phía Bắc)"]
 	north_spot = position + Vector2(FALLS_COL * TILE, 28)
 	for c in SIGNS:
 		map.add_prop("Signpost", SIGN_TEX, _world(c) + Vector2(8, 15), Rect2(-3, -4, 6, 4), Rect2(), 8.0)
@@ -416,14 +425,19 @@ func _make_shop(map: MapBuilder, id: String) -> void:
 	_mark(Rect2i(door_cell.x - 3, door_cell.y - 5, 6, 5))
 	for dx in [-2, 1]:
 		map._ground_decal(DecorCatalog.pick(DecorCatalog.FLOWERS, _rng), foot + Vector2(dx * 16 + 8, -2))
-	var sign := Node2D.new() # the shop's name lettered on its signboard, centred
+	add_sign_text(shop, SHOP_SIGNS[id])
+
+
+## Letters `text` on a building's signboard, centred (the prop stands at the door's foot,
+## SIGN_TEXT is relative to it). Shared with Long Hải's shops.
+static func add_sign_text(prop: Node2D, text: String) -> void:
+	var sign := Node2D.new()
 	sign.name = "SignName"
-	var text: String = SHOP_SIGNS[id]
 	sign.draw.connect(func() -> void:
 		var base := SIGN_TEXT.position.y + SIGN_TEXT.size.y * 0.5 + UiSkin.FONT * 0.35
 		sign.draw_string(SIGN_FONT, Vector2(SIGN_TEXT.position.x, base), text, HORIZONTAL_ALIGNMENT_CENTER,
 			SIGN_TEXT.size.x, UiSkin.FONT, UiSkin.INK))
-	shop.add_child(sign) # the prop stands at the door's foot, SIGN_TEXT is relative to it
+	prop.add_child(sign)
 
 
 ## Hens pecking about the ranch, ducks on the ponds (frame 0 of the farm's bird sheets).

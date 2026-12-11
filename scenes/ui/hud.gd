@@ -6,8 +6,12 @@ extends CanvasLayer
 
 const COIN_REGION := Rect2(0, 64, 16, 16) # coin in objects.png
 
+## Alpha of a HUD panel the player walks behind (see_through).
+const SEE_THROUGH := 0.3
+
 var _root: Control
 var _clock_label: Label
+var _clock_panel: PanelContainer
 var _time_label: Label
 var _dial: HudWidgets.ClockDial
 var _gold_label: Label
@@ -167,7 +171,7 @@ func set_game_status(text: String) -> void:
 	_game_status.text = text
 
 
-## "Làng Gành của <tên>" while visiting, the open door while hosting ("" hides it).
+## "Làng Vĩnh Hy của <tên>" while visiting, the open door while hosting ("" hides it).
 func set_visit_banner(text: String) -> void:
 	_visit_banner.text = text
 
@@ -319,6 +323,7 @@ func _build_top_bar() -> void:
 	panel.offset_top = 4
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(panel)
+	_clock_panel = panel
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 1)
 	panel.add_child(box)
@@ -545,6 +550,14 @@ func _set_gold_text(value: int) -> void:
 
 
 ## The health bar shows in the mine and whenever the player is hurt.
+## The clock panel and the hotbar go see-through while the player (`body`, a rect in
+## screen coordinates) is behind them, so the road under them stays readable.
+func see_through(body: Rect2) -> void:
+	for c: Control in [_clock_panel, _hotbar_panel]:
+		var a := SEE_THROUGH if c.get_global_rect().intersects(body) else 1.0
+		c.modulate.a = move_toward(c.modulate.a, a, 0.1)
+
+
 func show_health(on: bool) -> void:
 	_health.visible = on
 

@@ -13,7 +13,7 @@ const CALLER := "Mẹ (điện thoại)"
 ## when heard)}.
 const CALLS := [
 	{"id": "first_night", "day": 1,
-		"text": "\"Con đang ở đâu? ... Làng Gành? Sao con lại lên đó?\" Mẹ im lặng rất lâu, rồi chỉ nói: \"Ngủ sớm đi con.\" Rồi cúp máy."},
+		"text": "\"Con đang ở đâu? ... Làng Vĩnh Hy? Sao con lại lên đó?\" Mẹ im lặng rất lâu, rồi chỉ nói: \"Ngủ sớm đi con.\" Rồi cúp máy."},
 	{"id": "bat_cave", "day": 40, "memory": "bat_cave_call",
 		"text": "Mẹ hỏi chuyện ăn uống, chuyện mưa nắng, rồi buột miệng: \"Cái hang dơi trên đồi còn không con?\" Bạn chưa từng kể với mẹ về hang dơi."},
 	{"id": "the_photo", "day": 69, "needs": "photo",

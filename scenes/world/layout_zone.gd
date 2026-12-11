@@ -22,7 +22,7 @@ var exits: Dictionary = {} # zone id -> exit Rect2 (zone-local px)
 var freezes := false
 ## Rows of crops.png growing in the red-soil cells (plant_gardens).
 var garden_rows: Array = [0, 1, 3, 4, 5, 6]
-## The mouth of Mỏ Gành (a "cave" marker: the cell below it in the rock face), if the zone has one.
+## The mouth of Mỏ Vĩnh Hy (a "cave" marker: the cell below it in the rock face), if the zone has one.
 var mine_door: Interactable
 var mine_spot := Vector2.ZERO # where the player comes back out of the mine
 
@@ -72,7 +72,7 @@ func build(map: MapBuilder, ground: TileMapLayer) -> void:
 func _add_mine_mouth(map: MapBuilder, cell: Vector2i) -> void:
 	var door_pos := position + Vector2(cell * TILE)
 	var mouth := map.add_prop("MineMouth", MINE_MOUTH_TEX, door_pos, Rect2(), Rect2(), 0.0)
-	mine_door = map._add_interactable(mouth, "Mỏ Gành: Vào khám phá", Vector2(0, -8), Vector2(16, 12))
+	mine_door = map._add_interactable(mouth, "Mỏ Vĩnh Hy: Vào khám phá", Vector2(0, -8), Vector2(16, 12))
 	mine_door.needs_interact = true
 	mine_spot = door_pos + Vector2(0, 12)
 	map.glows.append([door_pos + Vector2(9, -36), 30.0])

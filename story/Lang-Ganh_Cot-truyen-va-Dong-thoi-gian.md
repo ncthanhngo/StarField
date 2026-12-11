@@ -1,6 +1,6 @@
-# LÀNG GÀNH — Cốt truyện & Dòng thời gian sự kiện
+# LÀNG VĨNH HY — Cốt truyện & Dòng thời gian sự kiện
 
-> Tên tạm: **Làng Gành** · Thể loại: mô phỏng nông trại / đời sống, làng chài ven biển · Phiên bản tài liệu: v2 (viết lại cho bối cảnh ven biển)
+> Tên tạm: **Làng Vĩnh Hy** · Thể loại: mô phỏng nông trại / đời sống, làng chài ven biển · Phiên bản tài liệu: v2 (viết lại cho bối cảnh ven biển)
 > Hoạt động chính: **trồng trọt · câu cá · đào mỏ · hang dơi**
 > Phạm vi: cốt truyện chính, nhân vật, lịch lễ hội, dòng thời gian sự kiện 3 năm, điều kiện kích hoạt, gợi ý cấu trúc dữ liệu cho Godot.
 
@@ -8,7 +8,7 @@
 
 ## 0. Tóm tắt một đoạn
 
-Người chơi là một người trẻ kiệt sức ở Hà Nội. Trong ngăn kéo của mẹ, người chơi tìm thấy một tấm bưu thiếp cũ in hình **Làng Gành**, một làng chài nằm dưới mỏm đá nhô ra biển. Không nói với mẹ, người chơi đăng ký chương trình **"Về Làng"** của xã và được giao khoán **3 năm** một mảnh nông trại bỏ hoang trên đồi sau làng. Nông trại có một hang dơi, và ngay sát đó là cửa một **mỏ thiếc cũ** đóng cửa từ 30 năm trước. Làng đang chết dần: bãi cát bị xói, rạn san hô chết, cá ít đi, người trẻ bỏ đi. Cả làng thờ **Cá Ông** (cá voi), nhưng 12 năm nay Ông không về vùng biển này nữa. Trong 3 năm, người chơi trồng trọt, câu cá, đào mỏ, chăm đàn dơi và khôi phục các công trình chung. Dần dần người chơi phát hiện nông trại chính là nhà của **ông ngoại**, người cai mỏ từng bị cả làng đổ lỗi cho vụ sập mỏ. Mạch truyện chính đi đến hai đích: **minh oan cho ông ngoại** và **làm cho biển sống lại để Cá Ông quay về**. Cuối năm thứ 3, hội đồng làng họp xét có giao đất lâu dài cho người chơi không. Không có kết thúc xấu.
+Người chơi là một người trẻ kiệt sức ở Hà Nội. Trong ngăn kéo của mẹ, người chơi tìm thấy một tấm bưu thiếp cũ in hình **Làng Vĩnh Hy**, một làng chài nằm dưới mỏm đá nhô ra biển. Không nói với mẹ, người chơi đăng ký chương trình **"Về Làng"** của xã và được giao khoán **3 năm** một mảnh nông trại bỏ hoang trên đồi sau làng. Nông trại có một hang dơi, và ngay sát đó là cửa một **mỏ thiếc cũ** đóng cửa từ 30 năm trước. Làng đang chết dần: bãi cát bị xói, rạn san hô chết, cá ít đi, người trẻ bỏ đi. Cả làng thờ **Cá Ông** (cá voi), nhưng 12 năm nay Ông không về vùng biển này nữa. Trong 3 năm, người chơi trồng trọt, câu cá, đào mỏ, chăm đàn dơi và khôi phục các công trình chung. Dần dần người chơi phát hiện nông trại chính là nhà của **ông ngoại**, người cai mỏ từng bị cả làng đổ lỗi cho vụ sập mỏ. Mạch truyện chính đi đến hai đích: **minh oan cho ông ngoại** và **làm cho biển sống lại để Cá Ông quay về**. Cuối năm thứ 3, hội đồng làng họp xét có giao đất lâu dài cho người chơi không. Không có kết thúc xấu.
 
 ---
 
@@ -26,7 +26,7 @@ Người chơi là một người trẻ kiệt sức ở Hà Nội. Trong ngăn 
 
 Bộ hoạt động trồng trọt, câu cá, đào mỏ, hang dơi gần như trùng hoàn toàn với Stardew, nên sự khác biệt phải đến từ **câu chuyện, bối cảnh và cách các hoạt động nối với nhau**.
 
-| Stardew Valley | Làng Gành | Lý do |
+| Stardew Valley | Làng Vĩnh Hy | Lý do |
 |---|---|---|
 | Thừa kế nông trại của ông, biết ngay từ đầu | Nhận **khoán đất 3 năm**; giữa Năm 1 mới phát hiện đây là nhà ông ngoại (twist) | Biến mô-típ thừa kế thành bí ẩn |
 | Mỏ là nơi lấy quặng và chiến đấu | Mỏ là **hiện trường vụ sập 30 năm trước**; các tầng mốc (40, 80, 120) chứa bằng chứng minh oan cho ông ngoại | Đào mỏ cũng là điều tra |
@@ -39,7 +39,7 @@ Bộ hoạt động trồng trọt, câu cá, đào mỏ, hang dơi gần như t
 
 ## 2. Bối cảnh
 
-### 2.1 Làng Gành
+### 2.1 Làng Vĩnh Hy
 Làng chài khoảng 60 hộ, nằm dưới một **gành đá** nhô ra biển (lấy cảm hứng từ dải ven biển miền Trung). Phía sau làng là đồi đất cát đỏ, phía Nam là bãi cát dài, ngoài khơi có một hòn đảo nhỏ.
 
 | Vùng | Mô tả | Hoạt động | Mở khi nào |
@@ -47,14 +47,14 @@ Làng chài khoảng 60 hộ, nằm dưới một **gành đá** nhô ra biển 
 | **Nông trại trên đồi** | Đất cát đỏ, nhà ngói cũ, giếng. Cát bay từ bãi vào ruộng | Trồng trọt, chăn nuôi | Ngày 1 |
 | **Hang dơi** | Trong vách đá ở góc nông trại; mới đầu chỉ còn vài con dơi | Chăm đàn dơi, lấy phân dơi | Ngày 1 (Bé Na dẫn vào ở Xuân 8) |
 | **Làng & bến ghe** | Chợ cá, trạm y tế, quán Tùng, lò rèn kiêm xưởng ghe, Lăng Ông | Xã hội, mua bán | Ngày 1 |
-| **Mỏ Gành** | Mỏ thiếc cũ trong lòng gành đá, 120 tầng chia 3 khu | Đào mỏ, chiến đấu nhẹ, điều tra | Xuân 5, Năm 1 |
-| **Bãi đá phía Bắc & cửa lạch** | Vũng đá, cửa sông đổ ra biển | Câu cá, nhặt ốc, rong | Xuân Năm 1 (bãi đá), Hạ Năm 1 (cửa lạch) |
+| **Mỏ Vĩnh Hy** | Mỏ thiếc cũ trong lòng gành đá, 120 tầng chia 3 khu | Đào mỏ, chiến đấu nhẹ, điều tra | Xuân 5, Năm 1 |
+| **Bãi đá phía Bắc & vịnh Vĩnh Hy** | Vũng đá, cửa sông đổ ra biển | Câu cá, nhặt ốc, rong | Xuân Năm 1 (bãi đá), Hạ Năm 1 (vịnh Vĩnh Hy) |
 | **Bãi Nam** | Bãi cát dài bị xói, rạn san hô chết ngoài xa | Câu cá biển, nơi dựng rạn nhân tạo | Hạ Năm 1 |
 | **Hòn Nghê** | Đảo nhỏ ngoài khơi, rừng nhỏ, bãi đá ngầm | Câu cá biển sâu, hái lượm hiếm | Năm 2, sau khi có ghe riêng |
 | **Hang Ông** | Hang biển dưới đáy mỏ (tầng 120), nghe tiếng sóng trên đầu | Cá huyền thoại, cảnh truyện | Đông Năm 2 |
 
 ### 2.2 Lịch sử làng (người chơi khám phá dần)
-- **~40 năm trước:** Làng Gành trù phú nhờ biển nhiều cá và mỏ thiếc. Ông **Bảy Thiếc** (ông ngoại người chơi) là cai mỏ, nổi tiếng cẩn thận, hay cắm **mốc an toàn** trong lò.
+- **~40 năm trước:** Làng Vĩnh Hy trù phú nhờ biển nhiều cá và mỏ thiếc. Ông **Bảy Thiếc** (ông ngoại người chơi) là cai mỏ, nổi tiếng cẩn thận, hay cắm **mốc an toàn** trong lò.
 - **30 năm trước:** Chủ mỏ ép thợ đào vượt mốc. Ông Bảy từ chối ký lệnh, nhưng lò vẫn bị đào. Lò sập. Không ai chết nhưng nhiều người bị thương, mỏ đóng cửa, cả làng mất việc. Chủ mỏ bỏ đi và đổ lỗi cho ông Bảy. Ông Bảy không cãi một lời, vì tự trọng và vì không có giấy tờ chứng minh.
 - Cùng năm đó, **Liên** (con gái ông Bảy, 19 tuổi) cãi nhau với cha vì ông không chịu tự bảo vệ mình. Gia đình bị cả làng xa lánh, Liên bỏ đi Hà Nội và không bao giờ quay lại.
 - **15 năm trước:** Tàu ngoài đến đánh cá bằng lưới vét và mìn, rạn san hô chết. Một công ty hút cát ở Bãi Nam làm bãi xói lở.
@@ -65,7 +65,7 @@ Làng chài khoảng 60 hộ, nằm dưới một **gành đá** nhô ra biển 
 ### 2.3 Truyền thuyết Cá Ông
 > *"Ông cứu người trên biển. Người giữ biển cho con cháu Ông. Biển còn cá thì Ông còn về."*
 
-- Làng Gành có **Lăng Ông** thờ bộ xương một con cá voi dạt vào bờ cách đây hơn 40 năm. Ông Từ Kha giữ lăng.
+- Làng Vĩnh Hy có **Lăng Ông** thờ bộ xương một con cá voi dạt vào bờ cách đây hơn 40 năm. Ông Từ Kha giữ lăng.
 - Truyền thuyết được kể làm 3 đoạn, mỗi năm một đoạn vào Rằm Tháng Giêng (xem dòng thời gian).
 - **Sự thật (người chơi hiểu ra ở Năm 3):** cá voi bỏ vùng biển này vì hết cá và rạn chết. Rạn sống lại thì cá về, cá về thì Ông về. Truyền thuyết không sai, chỉ được kể bằng ngôn ngữ khác.
 - **Yếu tố huyền bí duy nhất (để mơ hồ):**
@@ -78,7 +78,7 @@ Làng chài khoảng 60 hộ, nằm dưới một **gành đá** nhô ra biển 
 
 ### 3.1 Người chơi
 - Khoảng 28 tuổi, giới tính và tên tự chọn. Từng làm văn phòng ở Hà Nội, nghỉ việc vì kiệt sức.
-- Mẹ (**Liên**) sống ở Hà Nội, không biết người chơi đã đi Làng Gành cho đến cuộc gọi tối ngày 1.
+- Mẹ (**Liên**) sống ở Hà Nội, không biết người chơi đã đi Làng Vĩnh Hy cho đến cuộc gọi tối ngày 1.
 
 ### 3.2 NPC chính (12 người)
 
@@ -146,7 +146,7 @@ Các ngư dân già ở bến, bà bán cá chợ sáng, bác lái xe khách, kh
 | Thu 15 | **Trung Thu** | Rước đèn, phá cỗ với lũ trẻ | Cung truyện Hạnh / Bé Na; mẹ về (Năm 2–3) |
 | Thu 25 | **Hội Chợ Nông–Ngư Sản Huyện** | Trưng bày nông sản, cá, khoáng vật để chấm điểm | Tiền thưởng, điểm làng |
 | Đông 12 | **Ngày Ghe Về** | Ghe đi đánh xa và người đi làm ăn xa về làng tránh mùa biển động | NPC "về quê" xuất hiện |
-| Đông 23 | **Ông Công Ông Táo** | Thả cá chép ở cửa lạch | Bà Thào nhận xét tiến độ năm (không chấm điểm) |
+| Đông 23 | **Ông Công Ông Táo** | Thả cá chép ở vịnh Vĩnh Hy | Bà Thào nhận xét tiến độ năm (không chấm điểm) |
 | Đông 28 | **Tất Niên & Giao Thừa** | Ăn tất niên ở nhà NPC thân nhất | Chuyển năm; cảnh tóm tắt năm |
 
 ---
@@ -183,7 +183,7 @@ Mỗi công trình cần **vật phẩm + tiền + công của một NPC** (ph�
 
 - Đàn dơi **không bao giờ giảm cấp**. Phun thuốc chỉ làm chậm việc tăng cấp trong mùa đó (trụ cột 5).
 
-### 6.3 Mỏ Gành: 120 tầng, 3 khu, 3 tầng mốc truyện
+### 6.3 Mỏ Vĩnh Hy: 120 tầng, 3 khu, 3 tầng mốc truyện
 
 | Khu | Tầng | Tài nguyên | Sinh vật | Mốc truyện |
 |---|---|---|---|---|
@@ -198,7 +198,7 @@ Chiến đấu nhẹ, có thể tùy chọn mức độ khó. Thang máy mở �
 | Vùng | Cá huyền thoại | Điều kiện |
 |---|---|---|
 | Bãi đá phía Bắc | Cá Mú Đá Già | Xuân, mưa |
-| Cửa lạch | Cá Chình Bông | Đêm, Hạ |
+| Vịnh Vĩnh Hy | Cá Chình Bông | Đêm, Hạ |
 | Cầu tàu | Cá Thu Vua | Thu, sau Hội Thi Câu Cá |
 | Rạn nhân tạo | Cá Bò Hòm Vàng | Rạn cấp 4 trở lên |
 | Hòn Nghê | Cá Ngừ Đại Dương | Ghe cấp 2 |
@@ -217,12 +217,12 @@ Ký hiệu: 📜 Cốt truyện chính · 🎉 Lễ hội · ❤️ NPC/tình c�
 | Ngày | Loại | Sự kiện | Điều kiện / Ghi chú |
 |---|---|---|---|
 | 1 | 📜 | **Đến làng.** Xe khách thả người chơi ở ngã ba trong gió cát. Bà Thào đón, dẫn lên đồi: *"Đất nhà ông Bảy, bỏ hoang hai năm rồi."* Nhận cuốc, bình tưới, 15 hạt cải | Cảnh mở đầu (khoảng 3 phút). Người chơi chưa biết ông Bảy là ai |
-| 1 | 📞 | Mẹ gọi, hoảng hốt khi biết con ở Làng Gành: *"Sao con lại lên đó?"* rồi cúp máy | Tối ngày 1 |
+| 1 | 📞 | Mẹ gọi, hoảng hốt khi biết con ở Làng Vĩnh Hy: *"Sao con lại lên đó?"* rồi cúp máy | Tối ngày 1 |
 | 2 | 📜 | Bà Thào dẫn đi chào làng: bến ghe, chợ cá, trạm y tế, quán Tùng, lò rèn | Hướng dẫn di chuyển |
 | 2 | 🎣 | Ông Lực tặng một **cần câu tre cũ**, nhìn người chơi rất lâu rồi hỏi: *"Cháu là con nhà ai?"* Nghe tên mẹ, ông im lặng quay vào lò | Mở câu cá. Gieo bí ẩn |
 | 3 | 🔓 | Cô Mai bán hạt giống mùa Xuân | |
 | 4 | 🌧 | **Gió cát** thổi vào ruộng làm héo cây non | Giới thiệu vấn đề cho Công trình 1 |
-| 5 | ⛏ | Ông Lực dọn xong đá lở ở cửa **Mỏ Gành**, đưa cuốc chim: *"Đừng xuống sâu quá. Cái mỏ này nợ làng nhiều rồi."* | **Mở mỏ** |
+| 5 | ⛏ | Ông Lực dọn xong đá lở ở cửa **Mỏ Vĩnh Hy**, đưa cuốc chim: *"Đừng xuống sâu quá. Cái mỏ này nợ làng nhiều rồi."* | **Mở mỏ** |
 | 6 | 🎉 | **Lễ Ra Khơi** | Lần đầu thấy cả làng tụ họp |
 | 8 | 🦇 | Bé Na dắt đi xem "hang ma" ở góc nông trại. Bên trong chỉ còn vài con dơi | Mở hang dơi (cấp 0) |
 | 10 | 🔓 | Bà Thào nói về gió cát → **mở Công trình 1** (Hàng phi lao) | |
@@ -237,7 +237,7 @@ Ký hiệu: 📜 Cốt truyện chính · 🎉 Lễ hội · ❤️ NPC/tình c�
 #### Hạ, Năm 1
 | Ngày | Loại | Sự kiện | Điều kiện / Ghi chú |
 |---|---|---|---|
-| 1 | 🔓 | **Mở Công trình 2** (Chợ cá). Mở Bãi Nam và cửa lạch | |
+| 1 | 🔓 | **Mở Công trình 2** (Chợ cá). Mở Bãi Nam và vịnh Vĩnh Hy | |
 | 3 | ❤️⛏ | Đạt về làng nghỉ hè, đo đạc cửa mỏ: *"Mỏ này mở lại được, nếu làm cho đúng."* | Mở cung Đạt |
 | 5 | 🎉 | **Tết Đoan Ngọ** | |
 | 8 | 🦇 | Hải cùng người chơi khảo sát hang dơi. Dơi giảm vì thuốc trừ sâu và cây trái bị chặt. Hải giải thích dơi thụ phấn cho thanh long | **Mở cơ chế đàn dơi**; Cô Mai bán hom thanh long |
@@ -499,7 +499,7 @@ Mọi sự kiện viết thành **dữ liệu**, không viết cứng trong scri
 
 ## 12. Câu hỏi còn mở
 
-1. **Tên game:** "Làng Gành" là tên tạm; cần tra Steam/itch.io.
+1. **Tên game:** "Làng Vĩnh Hy" là tên tạm; cần tra Steam/itch.io.
 2. **Chiến đấu trong mỏ:** giữ nhẹ như hiện tại (cua, sứa, rết) hay bỏ hẳn, thay bằng câu đố và sập đá?
 3. **Độ dài:** chốt mục tiêu **40–60 giờ** cho người chơi bình thường (mạch chính khoảng 48–58 giờ). Chi tiết cân bằng ở *Lang-Ganh_Nhiem-vu-chinh.md*, mục 11.
 4. **"Ông già đứng mũi ghe":** giữ mơ hồ, hay để hậu truyện có một cảnh xác nhận?

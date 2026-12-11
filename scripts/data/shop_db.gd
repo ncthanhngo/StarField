@@ -26,6 +26,12 @@ const SHOPS := {
 	"ranch": {"name": "Trại gà Bà Thào", "hours": [9, 16], "stock": ["hen", "duck", "cow", "goat", "fiber"]},
 	"fish": {"name": "Tiệm cá Ông Năm", "hours": [6, 12], "stock": ["rod_training", "fishing_rod", "rod_fiberglass", "rod_tinh_kim", "fish_rice", "moi_ra_khoi"]},
 	"diner": {"name": "Quán Tùng", "hours": [10, 23], "stock": ["ginger_tea", "bread", "fish_rice"]},
+	# Thị trấn Long Hải (LongHaiServices): every seed and sapling in any season, dearer by "mult".
+	"cho_huyen": {"name": "Chợ huyện Long Hải", "hours": [6, 13], "mult": 1.25, "any_season": true,
+		"stock": SEEDS + OrchardDB.SAPLINGS + ["hom_thanh_long"]},
+	# Ready-made machines and torches, each listed once its recipe is known (CraftDB.known).
+	"dien_may": {"name": "Điện máy Long Hải", "hours": [8, 18],
+		"stock": ["lo_say", "noi_duong", "chum_mam", "vo_ruou", "may_pho_mai", "thung_u", "torch"]},
 }
 
 ## Items the smith only sells once the mine is reached this deep (Progress.stats.mine_depth),
@@ -113,9 +119,15 @@ static func shop(id: String) -> Dictionary:
 	return SHOPS.get(id, {})
 
 
+## Price of item `id` at shop `shop_id` (its "mult", 1 when it has none or the shop is unknown).
+static func price(shop_id: String, id: String) -> int:
+	return roundi(ItemDB.get_item(id).price * shop(shop_id).get("mult", 1.0))
+
+
 ## What shop `id` sells today: seeds out of season are left out, and of each tool's
 ## upgrades only the next tier (none once it is gold).
 static func stock_for(id: String, season: String) -> Array:
+	var any_season: bool = shop(id).get("any_season", false) # seeds and saplings at any time
 	return shop(id).stock.filter(func(item: String) -> bool:
 		if SERVICES.get(item, {}).has("tool"):
 			return GameState.tool_power(SERVICES[item].tool) == SERVICES[item].power - 1
@@ -139,12 +151,14 @@ static func stock_for(id: String, season: String) -> Array:
 			return GameTime.day >= ProjectDB.project("diem_truong").open_day and not Progress.projects.has("diem_truong")
 		if ItemDB.is_rod(item): # better rods wait for the Fishing level
 			return Progress.level("fishing") >= ItemDB.RODS[item].level
+		if CraftDB.RECIPES.has(item): # a ready-made machine, once its recipe shows in the menu
+			return CraftDB.known(item)
 		if GATED.has(item):
 			return Progress.stats.get("mine_depth", 0) >= GATED[item] and Progress.stats.get("bought_" + item, 0) == 0
 		var data := ItemDB.get_item(item)
 		if data.get("type", "") == ItemDB.TYPE_SAPLING: # from Hải's survey of the bat cave (MQ09)
-			return Progress.stat_value("bat_survey") > 0 or Progress.chapter_done.has(OrchardDB.OPEN_CHAPTER)
-		return data.get("type", "") != ItemDB.TYPE_SEED or ItemDB.in_season(data.crop, season))
+			return any_season or Progress.stat_value("bat_survey") > 0 or Progress.chapter_done.has(OrchardDB.OPEN_CHAPTER)
+		return data.get("type", "") != ItemDB.TYPE_SEED or any_season or ItemDB.in_season(data.crop, season))
 
 
 static func is_open(id: String, hour: float) -> bool:
@@ -158,8 +172,8 @@ static func hours_text(id: String) -> String:
 
 
 ## Buys `n` of item `id`. Returns "" or why not.
-static func buy_item(id: String, n: int) -> String:
-	var cost: int = ItemDB.get_item(id).price * n
+static func buy_item(id: String, n: int, shop_id := "") -> String:
+	var cost: int = price(shop_id, id) * n
 	if GATED.has(id) and (n != 1 or Progress.stats.get("bought_" + id, 0) > 0):
 		return "Món này chỉ bán một chiếc."
 	if not GameState.can_fit(id) or ItemDB.get_type(id) == ItemDB.TYPE_TOOL and GameState.slots.count(null) < n:

@@ -72,6 +72,9 @@ var heritage: Dictionary = {}
 var memories: Dictionary = {}
 ## The mother's calls heard (CallDB): call id -> day.
 var calls_heard: Dictionary = {}
+## Parcels to mother from the Long Hải post office: week last sent, how many ever, the day her
+## reply comes (0 none), what was sent.
+var post: Dictionary = {"week": -1, "count": 0, "reply": 0, "item": ""}
 ## Farm buildings ordered from the carpenter (ShopDB.SERVICES "building"): id -> day ordered;
 ## each stands ShopDB.BUILD_DAYS later. Animals bought for them: "cow" / "goat" / "duck" -> count.
 var buildings: Dictionary = {}
@@ -131,6 +134,7 @@ func reset() -> void:
 	heritage.clear()
 	memories.clear()
 	calls_heard.clear()
+	post = {"week": -1, "count": 0, "reply": 0, "item": ""}
 	buildings.clear()
 	animals.clear()
 	award = 0
@@ -287,7 +291,7 @@ func next_heart_event(near := false, who := "") -> Array:
 		if d.get("near", false) != near or (who != "" and id != who):
 			continue
 		for lv in TownDB.HEART_LEVELS:
-			if hearts(id) >= lv and not heart_events.has("%s:%d" % [id, lv]) \
+			if hearts(id) >= lv and not heart_events.has("%s:%d" % [id, lv]) and not TownDB.heart_event(id, lv).is_empty() \
 					and GameTime.year() >= TownDB.HEART_LEVEL_YEAR.get(lv, 1):
 				return [id, lv]
 	return []
@@ -663,6 +667,11 @@ func arrived(villager: String) -> bool:
 	return ch == 0 or chapter_open.has(ch) or chapter_done.has(ch)
 
 
+## The bus to Long Hải runs once its story chapter has opened (LongHaiDB.BUS_CHAPTER).
+func bus_runs() -> bool:
+	return chapter_open.has(LongHaiDB.BUS_CHAPTER) or chapter_done.has(LongHaiDB.BUS_CHAPTER)
+
+
 ## Everyone the player can befriend right now (TownDB.friends, minus who has not come yet).
 func friends_here() -> Array[String]:
 	return TownDB.friends().filter(arrived)
@@ -701,6 +710,13 @@ func deliver_mail(day: int) -> void:
 		mailbox.append("dinh_thanks")
 	_grow_colony(day)
 	_story_morning(day)
+	# the morning after chapter 2 opens, so it does not pile onto the chapter letter
+	if bus_runs() and not mail_seen.has("bus"):
+		mail_seen["bus"] = true
+		mailbox.append("bus")
+	if post.reply > 0 and day >= post.reply: # mother's answer to the last parcel (LongHaiDB.mom_letter)
+		mailbox.append("mom:%d:%s" % [post.count, post.item])
+		post.reply = 0
 	_open_chapters(day)
 	_hold_vote(day)
 	for room: String in rooms_done:
@@ -1263,7 +1279,7 @@ func save_state() -> Dictionary:
 		"chest_days": chest_days.duplicate(), "rest_springs_used": rest_springs_used.duplicate(),
 		"chapter_open": chapter_open.duplicate(), "chapter_done": chapter_done.duplicate(),
 		"chapter_given": chapter_given.duplicate(), "task_rewarded": task_rewarded.duplicate(), "gift_week": gift_week.duplicate(true),
-		"heritage": heritage.duplicate(), "memories": memories.duplicate(), "calls_heard": calls_heard.duplicate(), "projects": projects.duplicate(), "project_kinds": project_kinds.duplicate(true), "colony": colony.duplicate(), "story": story.duplicate(true), "showcase": showcase.duplicate(), "playtime": playtime, "chapter_time": chapter_time.duplicate(), "buildings": buildings.duplicate(), "animals": animals.duplicate(), "award": award,
+		"heritage": heritage.duplicate(), "memories": memories.duplicate(), "calls_heard": calls_heard.duplicate(), "post": post.duplicate(), "projects": projects.duplicate(), "project_kinds": project_kinds.duplicate(true), "colony": colony.duplicate(), "story": story.duplicate(true), "showcase": showcase.duplicate(), "playtime": playtime, "chapter_time": chapter_time.duplicate(), "buildings": buildings.duplicate(), "animals": animals.duplicate(), "award": award,
 		"award_year": award_year, "ending_day": ending_day,
 		"orders_done": orders_done.duplicate(), "market": market.duplicate(true), "net_perks": net_perks.duplicate()}
 
@@ -1302,6 +1318,7 @@ func load_state(s: Dictionary) -> void:
 	heritage = s.get("heritage", {}).duplicate()
 	memories = s.get("memories", {}).duplicate()
 	calls_heard = s.get("calls_heard", {}).duplicate()
+	post.merge(s.get("post", {}), true)
 	projects = s.get("projects", {}).duplicate()
 	project_kinds = s.get("project_kinds", {}).duplicate(true)
 	colony.merge(s.get("colony", {}), true)

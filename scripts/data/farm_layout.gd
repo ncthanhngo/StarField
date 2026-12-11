@@ -11,7 +11,7 @@ extends RefCounted
 ## (or a waterfall, under water); stairs cells cut through faces and plateau edges.
 ## No class_name references from tools: they load this script.
 
-## Coastal kinds (Làng Gành): RED_SOIL red sandy farmland, WET_SAND the beach the tide wets,
+## Coastal kinds (Làng Vĩnh Hy): RED_SOIL red sandy farmland, WET_SAND the beach the tide wets,
 ## ROCK the headland's rock (solid), POOL rock pools, SEA open sea, REEF the reef under it.
 enum { GRASS, FOREST, WATER, SAND, PATH, STAIRS, BRIDGE, FIELD, CLEARED, PASTURE, FACE,
 	RED_SOIL, WET_SAND, ROCK, POOL, SEA, REEF }
@@ -27,7 +27,7 @@ const MARKERS := {
 	"4040ff": "mailbox", "00ffff": "bin", "ffffff": "well", "ffe080": "lamp", "606060": "boulder",
 	"804000": "stump", "00ff80": "banyan", "ff4080": "exit_town", "80ff40": "exit_forest",
 	"8080ff": "boat", "c05030": "barn",
-	# Làng Gành zones (LayoutZone): exits to the named zone, and points of interest.
+	# Làng Vĩnh Hy zones (LayoutZone): exits to the named zone, and points of interest.
 	"ff80ff": "exit_farm", "ff8080": "exit_town", "80c0ff": "exit_bai_da", "c080ff": "exit_bai_nam",
 	"e0a0ff": "exit_ferry", "a0c0ff": "exit_cua_lach", "c0a0ff": "exit_hang_ong", "a0ffa0": "spawn",
 	"202020": "bat_cave",

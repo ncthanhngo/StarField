@@ -45,8 +45,8 @@ func build() -> void:
 	_make_boat()
 
 
-## The bat cave: a mouth in the north-east rock face ("bat_cave" marker). Mỏ Gành itself is
-## entered at Thác Gành, north of the village.
+## The bat cave: a mouth in the north-east rock face ("bat_cave" marker). Mỏ Vĩnh Hy itself is
+## entered at Thác Mây, north of the village.
 func _make_bat_cave() -> void:
 	var cell := b.marker("bat_cave")
 	if cell == Vector2i(-1, -1):
@@ -123,7 +123,7 @@ func _make_barn_lot() -> void:
 
 ## Walk-in exits on the map edge where the "exit_*" markers sit, with a signpost.
 func _make_exits() -> void:
-	_exit("town", "Lối ra → Làng Gành (đi tiếp về phía Đông)")
+	_exit("town", "Lối ra → Làng Vĩnh Hy (đi tiếp về phía Đông)")
 	_exit("forest", "Lối ra → Rừng Thông (đi tiếp về phía Tây)")
 
 

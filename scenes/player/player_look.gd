@@ -9,6 +9,10 @@ const W := 16
 const H := 32
 const COLS := 24 # 6 frames x right, up, left, down
 const ROWS := 3 # portrait, idle, walk
+## The pack's "throw" row (both hands raised over the head, then brought down in front),
+## copied in as row ROWS of the built sheet: Player's "chop" animation for digging tools.
+const THROW_ROW := 12
+const THROW_COLS := 56 # 14 frames x right, up, left, down
 const OUTLINE := Color("3a3a50")
 const STRAW := [Color("f2d890"), Color("dcb868"), Color("b88c44"), Color("8a6630")] # nón lá, light to dark
 const HAT_HEIGHT := 6
@@ -34,8 +38,11 @@ static func skin_color(look: Dictionary) -> Color:
 
 
 static func _layer(path: String) -> Image:
-	var img := (load(path) as Texture2D).get_image().get_region(Rect2i(0, 0, W * COLS, H * ROWS))
-	img.convert(Image.FORMAT_RGBA8)
+	var src := (load(path) as Texture2D).get_image()
+	src.convert(Image.FORMAT_RGBA8)
+	var img := Image.create(W * THROW_COLS, H * (ROWS + 1), false, Image.FORMAT_RGBA8)
+	img.blit_rect(src, Rect2i(0, 0, W * COLS, H * ROWS), Vector2i.ZERO)
+	img.blit_rect(src, Rect2i(0, H * THROW_ROW, W * THROW_COLS, H), Vector2i(0, H * ROWS))
 	return img
 
 
@@ -43,10 +50,10 @@ static func _build(look: Dictionary) -> Image:
 	var paths := LookDB.layers(look)
 	var img := _layer(paths[0])
 	for p in paths.slice(1):
-		img.blend_rect(_layer(p), Rect2i(0, 0, W * COLS, H * ROWS), Vector2i.ZERO)
+		img.blend_rect(_layer(p), Rect2i(Vector2i.ZERO, img.get_size()), Vector2i.ZERO)
 	if look.acc == "non_la":
-		for row in range(1, ROWS):
-			for col in COLS:
+		for row in range(1, ROWS + 1):
+			for col in (THROW_COLS if row == ROWS else COLS):
 				var at := Vector2i(col * W, row * H)
 				var f := img.get_region(Rect2i(at, Vector2i(W, H)))
 				_hat(f)

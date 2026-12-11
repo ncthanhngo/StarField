@@ -215,7 +215,7 @@ func _run() -> void:
 	pr.heart_events["co_hanh:9"] = true
 	check(pr.next_heart_event() == ["co_hanh", 10], "10 hearts: the last scene")
 	var every := true
-	for v in TDB.friends():
+	for v in TDB.VILLAGER_ORDER + TDB.NEWCOMERS: # Long Hải's townsfolk have none: they stop at GATE_HEARTS
 		every = every and not TDB.heart_event(v, 8).is_empty() and not TDB.heart_event(v, 10).is_empty()
 	check(every, "everyone has an 8- and a 10-heart scene")
 	var old_top: Dictionary = {"friendship": {"be_na": 2400}}

@@ -71,11 +71,13 @@ var ferry: FerryArea
 var islet: IsletArea
 var mountain: MountainArea
 var newcomers: NewcomerServices
+var long_hai: LongHaiArea
+var long_hai_services: LongHaiServices
 var fish_shop := FishShop.new()
 var sea_isle: SeaIsleArea
 var zones: Dictionary = {} # zone id -> Zone
 var zone := "farm"
-## The zone whose mouth the player went into the mine by (Thác Gành), where leaving it comes out.
+## The zone whose mouth the player went into the mine by (Thác Mây), where leaving it comes out.
 var mine_from := "thac"
 ## In a room (house, greenhouse, coop, cave); false on the farm and in the forest.
 var inside := false
@@ -248,6 +250,10 @@ func _ready() -> void:
 	newcomers.name = "Newcomers"
 	add_child(newcomers)
 	newcomers.setup(self)
+	long_hai_services = LongHaiServices.new()
+	long_hai_services.name = "LongHai"
+	add_child(long_hai_services)
+	long_hai_services.setup(self)
 	fish_shop.setup(self)
 	_build_bounds()
 	_fit_camera()
@@ -271,6 +277,7 @@ func _process(delta: float) -> void:
 	_ambient_effects(delta)
 	town.refresh(GameTime.day, GameTime.get_day_hour(), zone == "town")
 	newcomers.refresh(GameTime.get_day_hour())
+	long_hai_services.refresh(GameTime.get_day_hour())
 	fish_shop.refresh(GameTime.get_day_hour())
 	if _mail_day != GameTime.day:
 		_mail_day = GameTime.day
@@ -303,7 +310,8 @@ func _read_mail() -> void:
 		for item: String in l.items:
 			parts.append("%d %s" % [l.items[item], ItemDB.get_item_name(item)])
 		text += "\n(Kèm theo: %s)" % ", ".join(parts)
-	dialogue_requested.emit("Thư của " + TownDB.VILLAGERS[l.from].name, text)
+	var who: String = TownDB.VILLAGERS[l.from].name if TownDB.VILLAGERS.has(l.from) else l.from # mother is no villager
+	dialogue_requested.emit("Thư của " + who, text)
 
 
 ## Once a day: sitting under the old banyan brings back some energy.
@@ -718,6 +726,8 @@ func go_to(target: String) -> void:
 		_set_zone("town", town.north_spot, Vector2i.DOWN)
 	elif zone == "cave" and target == mine_from and zones.get(target) is LayoutZone:
 		_set_zone(target, zones[target].mine_spot, Vector2i.DOWN)
+	elif target == "town" and zone == "long_hai": # off the bus at the village stop
+		_set_zone("town", town.bus_spot, Vector2i.DOWN)
 	elif target == "ferry" and zone == "bai_nam":
 		_set_zone("ferry", ferry.east_spot, Vector2i.LEFT)
 	elif target == "house" and zone == "cellar":
@@ -881,6 +891,7 @@ func _set_zone(target: String, spot: Vector2, facing: Vector2i) -> void:
 	day_cycle.dark = z != null and z.dark
 	day_cycle.outdoor = not inside
 	player.global_position = spot
+	player.reset_physics_interpolation() # a jump, not a walk: no sliding across the world
 	player.face(facing)
 	_fit_camera()
 
@@ -1081,6 +1092,7 @@ func _build_zones() -> void:
 	islet = IsletArea.new()
 	sea_isle = SeaIsleArea.new()
 	mountain = MountainArea.new()
+	long_hai = LongHaiArea.new()
 	var rooms: Array[Zone] = []
 	for id: String in TownArea.SHOP_FRAMES:
 		var room := ShopInterior.new(id)
@@ -1092,7 +1104,7 @@ func _build_zones() -> void:
 			if zone == id:
 				_travel_if_open(target))
 		rooms.append(lz)
-	for z: Zone in [interior, cellar, greenhouse, coop, barn, cave, bat_cave, mine_floor, forest, town, ferry, islet, sea_isle, mountain] + rooms:
+	for z: Zone in [interior, cellar, greenhouse, coop, barn, cave, bat_cave, mine_floor, forest, town, ferry, islet, sea_isle, mountain, long_hai] + rooms:
 		zones[z.zone_id] = z
 		add_child(z)
 		move_child(z, entities.get_index())
@@ -1111,6 +1123,7 @@ func _build_zones() -> void:
 	islet.build(map, ground)
 	sea_isle.build(map, ground)
 	mountain.build(map, ground)
+	long_hai.build(map, ground)
 	for id: String in WorldDB.LAYOUT_ZONES:
 		zones[id].build(map, ground)
 		var lz: LayoutZone = zones[id]

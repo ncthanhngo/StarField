@@ -46,7 +46,7 @@ func setup(farm: Farm) -> void:
 	_rng.seed = 5151
 	floor_zone = farm.zones.mine
 	floor_zone.setup(farm.day_cycle)
-	floor_zone.rope_used.connect(_ask_rope)
+	floor_zone.rope_used.connect(_climb_rope)
 	floor_zone.lift_used.connect(_open_lift)
 	floor_zone.chest_opened.connect(open_chest)
 	floor_zone.spring_used.connect(use_spring)
@@ -165,12 +165,10 @@ func _open_lift() -> void:
 	_farm.lift_requested.emit()
 
 
-func _ask_rope() -> void:
-	_farm.choice_requested.emit("Thang dây", "Leo lên sảnh mỏ (tầng 1)?", [["up", "Leo lên", ""], ["", "Thôi", ""]],
-		func(k: String) -> void:
-			if k == "up":
-				Sfx.play("door")
-				go_to_level(1))
+## The rope ladder: straight up to the hall (floor 1), no question asked.
+func _climb_rope() -> void:
+	Sfx.play("door")
+	go_to_level(1)
 
 
 ## The chest on a rest floor: its gift the first time (Progress.mine_chests), afterwards a

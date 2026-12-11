@@ -1,6 +1,6 @@
 class_name TownDB
 extends RefCounted
-## Villagers of Làng Gành and the town's festival calendar (data only; friendship
+## Villagers of Làng Vĩnh Hy and the town's festival calendar (data only; friendship
 ## state lives in Progress, the people themselves in scenes/npc/villager.gd).
 
 const POINTS_PER_HEART := 250
@@ -24,7 +24,7 @@ const VILLAGERS := {
 		"schedule": [[8, Vector2i(21, 11)], [9, "shop"], [16, Vector2i(23, 16)], [19, "home"]],
 		"look": [Color("d8d8d8"), Color("6a4a8a"), Color("3a3a3a")], "birthday": ["spring", 20],
 		"love": ["pumpkin", "fish_golden"], "like": ["melon", "corn", "ginger_tea", "sweet_potato"], "hate": ["fiber", "stone"],
-		"lines": {0: ["Cháu là người của chương trình \"Về Làng\" đấy à? Làng Gành nhỏ, nghèo, nhưng ấm lòng.",
+		"lines": {0: ["Cháu là người của chương trình \"Về Làng\" đấy à? Làng Vĩnh Hy nhỏ, nghèo, nhưng ấm lòng.",
 			"Mùa nào việc nấy. Nhớ xem lịch lễ hội ở bảng tin đình nhé!"],
 			3: ["Cháu chăm thật đấy. Đất nhà ông Bảy lâu lắm rồi mới có người chăm.",
 			"Bà đặt cả uy tín vào chương trình này. Cháu đừng để bà mất mặt nhé, bà đùa đấy."],
@@ -66,7 +66,7 @@ const VILLAGERS := {
 		"look": [Color("6a3a1a"), Color("4a7a4a"), Color("5a4a3a")], "birthday": ["spring", 8],
 		"love": ["sap", "chestnut"], "like": ["wood", "pine_cone", "forest_mushroom"], "hate": ["fish_catfish", "egg"],
 		"lines": {0: ["Anh chị cần gỗ hay đá cứ ghé xưởng nhà em. Hàng tốt, giá sinh viên!",
-			"Em học kỹ thuật mỏ đó. Mỏ Gành này mở lại được, nếu làm cho đúng."],
+			"Em học kỹ thuật mỏ đó. Mỏ Vĩnh Hy này mở lại được, nếu làm cho đúng."],
 			3: ["Mấy gốc cây to ở nông trại phải có rìu đồng mới chặt nổi.",
 			"Ông Lực cứ gắt mỗi lần em nhắc tới mỏ. Em chỉ muốn thanh niên làng có việc thôi mà."],
 			6: ["Anh chị muốn sửa gì ở nông trại cứ gọi em, em làm liền.",
@@ -145,9 +145,56 @@ const VILLAGERS := {
 			"San hô lớn một năm chưa được một đốt ngón tay. Phá thì một buổi sáng."],
 			6: ["Hôm nay nước trong. Tôi thấy một đàn cá con nấp dưới khối đá mình thả.",
 			"Bạn kiên nhẫn hơn tôi tưởng. Làm rạn cần đúng thứ đó."]}},
+	# Townsfolk (TOWNSFOLK): the people of Thị trấn Long Hải, in town from story chapter 2 like the
+	# bus. Same mechanism as the newcomers (Resident, schedule cells relative to their door), but
+	# no heart scenes: friendship stops at GATE_HEARTS.
+	"tai_xe_hung": {"name": "Chú Hùng", "role": "tài xế xe buýt", "house": "", "near": true, "arrive": 2, "place": "long_hai", # LongHaiDB.BUS_CHAPTER
+		"schedule": [[7, Vector2i(2, -1)], [12, Vector2i(4, 0)], [13, Vector2i(2, -1)], [19, "home"]],
+		"look": [Color("2a2a2a"), Color("3a6aa8"), Color("3a3a48")], "birthday": ["spring", 3],
+		"love": ["fish_carp", "ruou_trai"], "like": ["ginger_tea", "bread", "corn", "com_nam"], "hate": ["fiber", "stone"],
+		"lines": {0: ["Chú chạy tuyến Vĩnh Hy – Long Hải hai chục năm rồi. Hồi trước chở cả gánh cá, giờ chở toàn người đi chợ.",
+			"Xe chạy từ bảy giờ sáng tới bảy giờ tối, đừng lỡ chuyến cuối nghe. Lỡ là cuốc bộ về đó."],
+			3: ["Cháu mua vé là chú nhớ mặt liền. Người làng mình ít khi lên huyện, cháu lên đều là quý.",
+			"Dạo này khách lên xe mang theo cả bao hạt giống. Chợ huyện bán đủ thứ trái mùa."],
+			6: ["Có hôm chú chạy chuyến không một ai, vậy mà vẫn chạy. Giờ thì ghế nào cũng có người.",
+			"Cháu về làng đúng lúc. Cái xe này cũng đỡ buồn từ ngày có cháu đi lại."]}},
+	"chi_ngoc": {"name": "Chị Ngọc", "role": "bán hạt giống chợ huyện", "house": "", "near": true, "arrive": 2, "place": "long_hai",
+		"schedule": [[6, Vector2i(3, 2)], [10, Vector2i(-3, 2)], [12, Vector2i(3, 2)], [13, "home"]],
+		"look": [Color("3a2418"), Color("5aa86a"), Color("5a4a3a")], "birthday": ["summer", 17],
+		"love": ["pumpkin", "melon"], "like": ["strawberry", "tomato", "corn", "mat_ong"], "hate": ["coal", "nuoc_mam"],
+		"lines": {0: ["Chợ huyện có đủ thứ hạt, trái mùa cũng có. Em nhập từ nhà kính trên tỉnh.",
+			"Chị bán hạt giống ba đời rồi. Hạt nào chị cũng thử nảy mầm trước khi bán."],
+			3: ["Em trồng được vụ nào ngon thì mang lên bán cho chợ nhé, chị thu giá hơn trong làng.",
+			"Cây giống mùa này đang đắt hàng. Ai cũng muốn trồng vải, nhãn cho kịp mùa."],
+			6: ["Hạt em bán cho cô Mai ngoài làng đều từ nhà chị mà ra đó. Giờ thì em mua trực tiếp luôn.",
+			"Có em, chợ huyện đông khách hẳn. Cảm ơn em đã lên chợ đều."]}},
+	"anh_phat": {"name": "Anh Phát", "role": "chủ tiệm điện máy", "house": "", "near": true, "arrive": 2, "place": "long_hai",
+		"schedule": [[8, Vector2i(3, 2)], [12, Vector2i(-3, 2)], [14, Vector2i(3, 2)], [18, "home"]],
+		"look": [Color("1a1a24"), Color("c8c8d8"), Color("4a4a58")], "birthday": ["fall", 15],
+		"love": ["fish_golden", "ruou_bap"], "like": ["ginger_tea", "bread", "coal", "mat_ong"], "hate": ["fiber", "wild_berry"],
+		"lines": {0: ["Tiệm anh bán máy làm sẵn, khỏi mất công đi gom gỗ gom đá. Có công thức mới mua được nhé.",
+			"Làng mình làm gì cũng thủ công. Anh thì tin có máy là đỡ khổ."],
+			3: ["Em ủ rượu, làm mắm, sấy cá đều có máy hết. Cứ nói là anh tìm hàng cho.",
+			"Máy nào anh cũng chạy thử trước khi bày bán, đừng lo."],
+			6: ["Có người hỏi anh bán điện thoại thông minh không. Anh bán máy chứ có phải tiệm điện thoại đâu.",
+			"Em về làng làm ăn thật à? Anh thấy em hợp, tiệm anh có thêm khách quen."]}},
+	"co_thu": {"name": "Cô Thu", "role": "nhân viên bưu điện", "house": "", "near": true, "arrive": 2, "place": "long_hai",
+		"schedule": [[8, Vector2i(3, 2)], [12, Vector2i(-3, 2)], [13, Vector2i(3, 2)], [17, "home"]],
+		"look": [Color("5a3a2a"), Color("e8a8b8"), Color("3a3a58")], "birthday": ["winter", 25],
+		"love": ["che_shan", "keo_lac"], "like": ["ginger_tea", "sweet_potato", "mat_ong", "bread"], "hate": ["coal", "stone"],
+		"lines": {0: ["Bưu điện nhỏ thôi nhưng thư nào cũng tới nơi. Em muốn gửi gì cho mẹ thì cầm trên tay rồi bấm vào cửa.",
+			"Mỗi tuần gửi được một món, tem ba chục. Quy định của huyện, cô không đặt ra đâu."],
+			3: ["Thư của mẹ em gửi tới là cô nhận ra liền, nét chữ nghiêng nghiêng. Cô đưa tận tay cho em đấy.",
+			"Ai xa nhà cũng nôn nao đợi thư. Cô làm nghề này hai mươi năm, hiểu cảm giác đó lắm."],
+			6: ["Có hôm cô thấy em đứng lâu trước hòm thư. Mẹ em chắc nhớ em lắm.",
+			"Hôm nào về làng em gửi lời hỏi thăm bà con giúp cô. Cô cũng quê gốc Vĩnh Hy đó."]}},
 }
 ## Newcomers: friends once they have come (Progress.arrived), not in the town crowd.
 const NEWCOMERS: Array[String] = ["thay_luc", "chi_thoa", "su_tinh", "hai"]
+## The people of Thị trấn Long Hải (LongHaiServices.residents): friends from story chapter 2, but
+## with no heart scenes (they are not NEWCOMERS, which must each have five), so their friendship
+## stops at GATE_HEARTS.
+const TOWNSFOLK: Array[String] = ["tai_xe_hung", "chi_ngoc", "anh_phat", "co_thu"]
 const VILLAGER_ORDER: Array[String] = ["ong_ba", "ba_sau", "chu_tu", "co_lan", "anh_bay", "be_na", "ong_nam", "co_hanh"]
 
 ## What the 6-heart scenes hand over (put in the bag when the scene starts).
@@ -168,7 +215,7 @@ const GATE_HEARTS := 8
 ## The đình's inauguration (lễ khánh thành), played once all five halls are restored
 ## (main.play_inauguration): [speaker or "" for narration, line].
 const INAUGURATION := [
-	["", "Trống chiêng vang lên. Cả Làng Gành tụ trước đình, mái ngói mới đỏ au dưới nắng, gió biển thổi cờ phần phật."],
+	["", "Trống chiêng vang lên. Cả Làng Vĩnh Hy tụ trước đình, mái ngói mới đỏ au dưới nắng, gió biển thổi cờ phần phật."],
 	["ong_ba", "Bà con ơi! Hôm nay đình làng mình khánh thành, sau bao nhiêu năm dột nát."],
 	["ba_sau", "Xôi gấc nóng đây, mời cả làng! Hôm nay cô Mai không lấy tiền ai hết."],
 	["chu_tu", "Tấm biển đồng này tôi rèn ba đêm. Treo lên cho thẳng."],
@@ -210,11 +257,11 @@ const HEART_EVENTS := {
 	"ong_ba": {
 		3: [["", "Bà Thào đứng trước trại gà, tay cầm cuốn sổ cũ."], ["ong_ba", "Cháu lại đây. Đây là sổ ghi tên những người đăng ký chương trình \"Về Làng\"."],
 			["ong_ba", "Ba năm nay chỉ có mỗi tên cháu. Bà mừng vì đất trên đồi lại xanh."]],
-		6: [["ong_ba", "Cháu này, làng họp rồi: từ nay cháu là người Làng Gành."],
+		6: [["ong_ba", "Cháu này, làng họp rồi: từ nay cháu là người Làng Vĩnh Hy."],
 			["", "Bà Thào bắt tay bạn thật chặt. Cô Mai đứng cạnh cười hiền."], ["ong_ba", "Có việc gì khó cứ tìm bà."],
-			["ong_ba", "Cầm lấy chiếc nón lá này. Người Làng Gành ra đồng, xuống bến, ai cũng có một chiếc."]],
+			["ong_ba", "Cầm lấy chiếc nón lá này. Người Làng Vĩnh Hy ra đồng, xuống bến, ai cũng có một chiếc."]],
 		9: [["", "Chiều muộn, Bà Thào ngồi một mình nhìn ra biển."], ["ong_ba", "Bà già rồi. Làng cần người trẻ đứng ra lo việc chung."],
-			["ong_ba", "Bà muốn hỏi cháu: mai này cháu giúp bà giữ lấy Làng Gành nhé?"], ["", "Bạn gật đầu. Bà Thào cười, mắt rưng rưng."]]},
+			["ong_ba", "Bà muốn hỏi cháu: mai này cháu giúp bà giữ lấy Làng Vĩnh Hy nhé?"], ["", "Bạn gật đầu. Bà Thào cười, mắt rưng rưng."]]},
 	"ba_sau": {
 		3: [["ba_sau", "Cháu ơi, cô có gói hạt giống cũ lắm, từ hồi cô còn con gái."], ["ba_sau", "Cô cất mãi không nỡ gieo. Giờ thấy cháu chăm vườn, cô yên tâm rồi."],
 			["", "Cô Mai kể chuyện mùa màng ngày xưa tới tận trưa."]],
@@ -244,7 +291,7 @@ const HEART_EVENTS := {
 		6: [["anh_bay", "Ba em hồi trước làm thợ mỏ, bị thương lúc mỏ sập. Từ đó nhà em thôi nhắc chuyện mỏ."], ["anh_bay", "Em đi học mỏ là để làm cho đúng. Mà Ông Lực cứ nhìn em như nhìn ma."],
 			["", "Đạt đưa bạn một chiếc hộp gỗ nhỏ khắc hình con cá."]],
 		9: [["anh_bay", "Em làm xong rồi nè: dãy ghế quanh đài phun nước, đủ cho cả làng."], ["anh_bay", "Cái ghế đầu tiên em khắc tên anh chị lên đó."],
-			["", "Trên lưng ghế có dòng chữ khắc nhỏ: \"Người bạn của Làng Gành\"."]]},
+			["", "Trên lưng ghế có dòng chữ khắc nhỏ: \"Người bạn của Làng Vĩnh Hy\"."]]},
 	"be_na": {
 		3: [["be_na", "Anh chị ơi, em bắt được con bướm vàng nè! Ủa... nó bay mất rồi."], ["", "Bé Na chạy lon ton quanh đài phun nước."],
 			["be_na", "Mai anh chị dẫn em đi bắt bướm ở nông trại nha! Nhưng mà đừng đi gần cái hang."]],
@@ -258,14 +305,14 @@ const HEART_EVENTS := {
 		6: [["ong_nam", "Năm xưa bão lớn, ghe ông lật ngoài khơi. Ông ôm mạn ghe trôi cả đêm."], ["ong_nam", "Sáng ra thấy cái lưng đen to như hòn đảo nổi bên cạnh. Ông về được tới bờ."],
 			["ong_nam", "Biển cho mình cá, cũng có lúc lấy đi nhiều thứ. Phải biết ơn mà sống."],
 			["", "Ông Năm trao cho bạn một lưỡi câu đồng sáng bóng."]],
-		9: [["ong_nam", "Sáng nay ông thấy một con cá tầm vàng quẫy ngoài cửa lạch."], ["ong_nam", "Cả đời ông chưa câu được nó. Ông nghĩ cháu sẽ làm được."],
+		9: [["ong_nam", "Sáng nay ông thấy một con cá tầm vàng quẫy ngoài vịnh Vĩnh Hy."], ["ong_nam", "Cả đời ông chưa câu được nó. Ông nghĩ cháu sẽ làm được."],
 			["ong_nam", "Nếu có ngày đó, nhớ kể ông nghe nhé."], ["", "Ông Năm nhìn mặt nước, cười hiền như trẻ nhỏ."]]},
 	"co_hanh": {
 		3: [["", "Tiếng trẻ con đọc bài vang ra từ điểm trường."], ["co_hanh", "Bạn nghe không? Hôm nay tụi nhỏ học bài về mùa màng, có nhắc nông trại của bạn đó."],
 			["co_hanh", "Tụi nhỏ còn bảo lớn lên muốn trồng dưa lưới giống bạn."]],
 		6: [["co_hanh", "Mình từng muốn lên thành phố dạy học. Nhưng điểm trường mà thiếu cô là đóng cửa."], ["co_hanh", "Nhìn làng mình đổi khác từng ngày, mình biết mình chọn đúng."],
 			["", "Cô Hạnh tặng bạn một cuốn sổ tay bìa hoa cúc."]],
-		9: [["co_hanh", "Điểm trường vừa có thêm ba em nhỏ, bố mẹ đi làm xa giờ về lại làng."], ["co_hanh", "Các em bảo nghe nói Làng Gành giờ khác lắm, trên đồi có nông trại xanh tốt."],
+		9: [["co_hanh", "Điểm trường vừa có thêm ba em nhỏ, bố mẹ đi làm xa giờ về lại làng."], ["co_hanh", "Các em bảo nghe nói Làng Vĩnh Hy giờ khác lắm, trên đồi có nông trại xanh tốt."],
 			["co_hanh", "Bạn biết không, chính bạn làm làng mình đổi khác đó."], ["", "Cô Hạnh mỉm cười, nắng chiều rọi qua ô cửa lớp."]]},
 }
 
@@ -406,7 +453,7 @@ const HEART_EVENTS_LATE := {
 	"chi_thoa": {
 		8: [["chi_thoa", "Mình nặn tặng bạn cái này."], ["", "Một con trâu đất nhỏ, đứng cạnh một người đội nón lá."],
 			["chi_thoa", "Bạn với con trâu của bạn đó. Nhìn có giống không?"]],
-		10: [["", "Khuê mở laptop, trên màn hình là một đoạn phim dài về Làng Gành: ghe về bến, lò rèn, đàn trẻ ở điểm trường."], ["chi_thoa", "Phim tài liệu thật đấy, không phải clip câu view. Mình sẽ đặt tên nó theo nông trại của bạn."],
+		10: [["", "Khuê mở laptop, trên màn hình là một đoạn phim dài về Làng Vĩnh Hy: ghe về bến, lò rèn, đàn trẻ ở điểm trường."], ["chi_thoa", "Phim tài liệu thật đấy, không phải clip câu view. Mình sẽ đặt tên nó theo nông trại của bạn."],
 			["chi_thoa", "Mình định ở lại. Lần đầu tiên mình không sợ chữ \"ở lại\"."]]},
 	"su_tinh": {
 		8: [["su_tinh", "Đêm rằm, cháu ở lại nghe ông kể nốt đoạn truyền thuyết."], ["", "Trăng lên khỏi mặt biển, sáng cả con đường bạn đã góp sửa."],
@@ -456,7 +503,7 @@ const HEART_EVENTS_LATE := {
 	"co_hanh": {
 		8: [["co_hanh", "Điểm trường được hoãn sáp nhập rồi! Đủ mười lăm em, huyện cho giữ thêm năm nữa."], ["co_hanh", "Bạn ghé dạy tụi nhỏ một buổi về trồng trọt nhé? Tụi nó mê bạn lắm."],
 			["", "Buổi học hôm đó, cả lớp ra vườn trường gieo hạt củ cải."]],
-		10: [["co_hanh", "Mình viết xong cuốn sổ về Làng Gành rồi: con người, lễ hội, ghe thuyền, mùa màng."],
+		10: [["co_hanh", "Mình viết xong cuốn sổ về Làng Vĩnh Hy rồi: con người, lễ hội, ghe thuyền, mùa màng."],
 			["co_hanh", "Chương cuối mình viết về bạn. Người về làm sống lại đất nhà ông Bảy trên đồi."],
 			["", "Cô Hạnh đưa bạn đọc trang cuối. Nét chữ nắn nót, mực còn thơm."]]},
 }
@@ -476,10 +523,11 @@ static func festival(d: int) -> Dictionary:
 	return {}
 
 
-## Everyone the player can befriend: the villagers, then the newcomers.
+## Everyone the player can befriend: the villagers, the newcomers, then Long Hải's townsfolk.
 static func friends() -> Array[String]:
 	var out := VILLAGER_ORDER.duplicate()
 	out.append_array(NEWCOMERS)
+	out.append_array(TOWNSFOLK)
 	return out
 
 

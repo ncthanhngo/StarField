@@ -292,7 +292,7 @@ const ITEMS := {
 	"so_tay": {"name": "Sổ tay hoa cúc", "type": TYPE_MATERIAL, "icon": 55, "sell": 1},
 	# Crafted (CraftDB) and set down on the ground (Placeables).
 	"chest": {"name": "Rương gỗ", "type": TYPE_MATERIAL, "icon": 58, "sell": 0},
-	"torch": {"name": "Đuốc", "type": TYPE_MATERIAL, "icon": 59, "sell": 1},
+	"torch": {"name": "Đuốc", "type": TYPE_MATERIAL, "icon": 59, "sell": 1, "price": 25},
 	"wood_fence": {"name": "Hàng rào gỗ", "type": TYPE_MATERIAL, "icon": 60, "sell": 1},
 	"stone_path": {"name": "Lối đá", "type": TYPE_MATERIAL, "icon": 61, "sell": 0},
 	# Family keepsakes (MemoryDB, story TR1).
@@ -312,7 +312,7 @@ const ITEMS := {
 		"info": "Gieo ở ruộng như hạt giống, tưới đều: năm ngày thành cây phi lao con."},
 	"cay_phi_lao": {"name": "Cây phi lao con", "type": TYPE_MATERIAL, "icon": 310, "sell": 10,
 		"info": "Góp đủ 30 cây ở tấm biển trên bãi cát nông trại để trồng hàng phi lao chắn gió."},
-	# Year 1 of Làng Gành: the bat colony, the shared works, the mine's dark floors.
+	# Year 1 of Làng Vĩnh Hy: the bat colony, the shared works, the mine's dark floors.
 	"hop_doi": {"name": "Hộp dơi", "type": TYPE_MATERIAL, "icon": 311, "sell": 0, "price": 500,
 		"info": "Hộp gỗ Ông Lực đóng cho dơi ở. Cầm vào hang dơi, treo lên vòm hang."},
 	"phan_doi": {"name": "Phân dơi", "type": TYPE_FERTILIZER, "icon": 312, "sell": 10,
@@ -383,7 +383,7 @@ const ITEMS := {
 	"con_dau": {"name": "Con dấu đất nung", "type": TYPE_ARTIFACT, "icon": 223, "sell": 110,
 		"info": "Con dấu nhỏ bằng đất nung, mặt khắc hình con cá. Chắc của một nhà làm nghề chài."},
 	"manh_bia_da": {"name": "Mảnh bia đá", "type": TYPE_ARTIFACT, "icon": 224, "sell": 250,
-		"info": "Mảnh bia khắc tên những người góp công dựng đình lần đầu. Có cả chữ “Làng Gành”."},
+		"info": "Mảnh bia khắc tên những người góp công dựng đình lần đầu. Có cả chữ “Làng Vĩnh Hy”."},
 	"ngoi_am_duong": {"name": "Ngói âm dương", "type": TYPE_ARTIFACT, "icon": 225, "sell": 50,
 		"info": "Viên ngói cong úp ngửa xen nhau. Mái đình cũ lợp loại ngói này."},
 	"nghe_dat_nung": {"name": "Tượng nghé đất nung", "type": TYPE_ARTIFACT, "icon": 226, "sell": 130,
@@ -459,17 +459,17 @@ const ITEMS := {
 	"nam_say": {"name": "Nấm sấy", "type": TYPE_FOOD, "icon": 272, "sell": 160, "energy": 200},
 	"pho_mai": {"name": "Phô mai", "type": TYPE_MATERIAL, "icon": 273, "sell": 300},
 	"pho_mai_de": {"name": "Phô mai dê", "type": TYPE_MATERIAL, "icon": 274, "sell": 450},
-	"chum_mam": {"name": "Chum mắm", "type": TYPE_MATERIAL, "icon": 275, "sell": 50,
+	"chum_mam": {"name": "Chum mắm", "type": TYPE_MATERIAL, "icon": 275, "sell": 50, "price": 1500,
 		"info": "Đặt xuống rồi cầm 3 con cá bấm vào: 7 ngày sau có nước mắm."},
-	"vo_ruou": {"name": "Vò rượu", "type": TYPE_MATERIAL, "icon": 276, "sell": 50,
+	"vo_ruou": {"name": "Vò rượu", "type": TYPE_MATERIAL, "icon": 276, "sell": 50, "price": 1500,
 		"info": "2 trái cây (hoặc 2 bắp): 5 ngày sau có rượu."},
-	"noi_duong": {"name": "Nồi nấu đường", "type": TYPE_MATERIAL, "icon": 277, "sell": 50,
+	"noi_duong": {"name": "Nồi nấu đường", "type": TYPE_MATERIAL, "icon": 277, "sell": 50, "price": 1800,
 		"info": "3 cây mía: 2 ngày sau có đường thốt nốt."},
-	"lo_say": {"name": "Lò sấy", "type": TYPE_MATERIAL, "icon": 278, "sell": 50,
+	"lo_say": {"name": "Lò sấy", "type": TYPE_MATERIAL, "icon": 278, "sell": 50, "price": 1500,
 		"info": "3 cá, 3 trái cây hoặc 3 nấm: sáng hôm sau có đồ sấy, ăn đi đường rất chắc bụng."},
-	"may_pho_mai": {"name": "Khuôn phô mai", "type": TYPE_MATERIAL, "icon": 279, "sell": 50,
+	"may_pho_mai": {"name": "Khuôn phô mai", "type": TYPE_MATERIAL, "icon": 279, "sell": 50, "price": 2500,
 		"info": "1 sữa bò hoặc sữa dê: 3 ngày sau có phô mai."},
-	"thung_u": {"name": "Thùng ủ", "type": TYPE_MATERIAL, "icon": 280, "sell": 50,
+	"thung_u": {"name": "Thùng ủ", "type": TYPE_MATERIAL, "icon": 280, "sell": 50, "price": 1200,
 		"info": "Chỉ đặt trong hầm. Rượu, phô mai, nước mắm lên một bậc mỗi 14 ngày, tới Hảo hạng."},
 	# House upgrades: hardwood for the second one, and the kitchen's dishes (CraftDB "house1").
 	"go_lim": {"name": "Gỗ lim", "type": TYPE_MATERIAL, "icon": 281, "sell": 25, "price": 80},
@@ -631,7 +631,7 @@ const FISH := [
 	{"id": "fish_dia", "weight": 30, "difficulty": 0.4, "motion": "smooth", "size": [12, 30], "rarity": 0, "where": ["bay"], "seasons": ["spring"]},
 	{"id": "fish_doi", "weight": 30, "difficulty": 0.45, "motion": "dart", "size": [20, 50], "rarity": 0, "where": ["bay"], "seasons": ["summer"]},
 	{"id": "fish_bon", "weight": 14, "difficulty": 0.6, "motion": "sinker", "size": [20, 50], "rarity": 1, "where": ["bay"], "seasons": ["fall", "winter"]},
-	# Bãi Nam's surf and the river mouth (cửa lạch). Cá Chình Bông is the river mouth's legend
+	# Bãi Nam's surf and the river mouth (vịnh Vĩnh Hy). Cá Chình Bông is the river mouth's legend
 	# (story 6.4): summer nights only.
 	{"id": "fish_duc", "weight": 40, "difficulty": 0.3, "motion": "dart", "size": [12, 30], "rarity": 0, "where": ["surf"]},
 	{"id": "fish_nuc", "weight": 40, "difficulty": 0.35, "motion": "smooth", "size": [12, 28], "rarity": 0, "where": ["surf"], "seasons": ["summer", "fall"]},

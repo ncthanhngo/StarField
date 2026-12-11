@@ -1,5 +1,5 @@
 extends SceneTree
-## Headless test of year 1 of Làng Gành (story chapters 2-4, MQ08-MQ18): the pacing, the fish
+## Headless test of year 1 of Làng Vĩnh Hy (story chapters 2-4, MQ08-MQ18): the pacing, the fish
 ## market and the school (shared works 2-3), the bat colony, the mine's dark galleries, the new
 ## shores (Bãi Nam, the river mouth) and their fish, the attic, Ông Lực's story, the whale's
 ## bones, Lễ Cầu Ngư, the year-end dinner, and saving it all.

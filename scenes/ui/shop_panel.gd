@@ -83,7 +83,7 @@ func _describe(id: String) -> String:
 				note = why
 		return "%s  %s\n%s" % [s.name, cost, note]
 	var data := ItemDB.get_item(id)
-	var line := "%s  %dG" % [data.name, data.price]
+	var line := "%s  %dG" % [data.name, ShopDB.price(shop_id, id)]
 	match data.type:
 		ItemDB.TYPE_SEED:
 			var crop: Dictionary = ItemDB.CROPS[data.crop]
@@ -98,8 +98,8 @@ func _describe(id: String) -> String:
 
 
 func _buy(id: String, n: int) -> void:
-	var cost: int = ItemDB.get_item(id).price * n
-	var why := ShopDB.buy_item(id, n)
+	var cost := ShopDB.price(shop_id, id) * n
+	var why := ShopDB.buy_item(id, n, shop_id)
 	if why != "":
 		GameState.notify(why)
 		Sfx.play("error")

@@ -1,5 +1,5 @@
 extends SceneTree
-## Headless test of the Làng Gành story systems: the family memories (MemoryDB, story TR1):
+## Headless test of the Làng Vĩnh Hy story systems: the family memories (MemoryDB, story TR1):
 ## keepsakes in the mine chests, showing them to the one who knows them, memories that need
 ## no one, never selling them, saving. Layout zones and the coast are in gameplay_test.
 ## Run: $GODOT --headless --path . --script res://tests/lang_ganh_test.gd  (exit code = failures)
@@ -105,7 +105,7 @@ func _run() -> void:
 	gt.day = 1
 	check(pr.take_call(18.0).is_empty(), "no call before 20:00")
 	var c1: Dictionary = pr.take_call(21.0)
-	check(c1.get("id", "") == "first_night" and c1.text.contains("Làng Gành"), "the first night, mother calls: why there?")
+	check(c1.get("id", "") == "first_night" and c1.text.contains("Làng Vĩnh Hy"), "the first night, mother calls: why there?")
 	check(pr.take_call(22.0).is_empty(), "once")
 	gt.day = 40
 	check(pr.take_call(19.0).is_empty(), "to bed early: the call waits")

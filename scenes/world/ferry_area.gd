@@ -102,7 +102,7 @@ func build(map: MapBuilder, ground: TileMapLayer) -> void:
 			map._ground_decal(DecorCatalog.pick(DecorCatalog.FLOWERS if i % 3 == 0 else DecorCatalog.TUFTS, _rng),
 				_world(c) + Vector2(8, 14))
 	add_exit(Rect2((LANE_COL - 1) * TILE, 0, 32, 8))
-	exit_hint = [position + Vector2(LANE_COL * TILE, 16), "Lối về → Làng Gành (đi tiếp về phía Bắc)"]
+	exit_hint = [position + Vector2(LANE_COL * TILE, 16), "Lối về → Làng Vĩnh Hy (đi tiếp về phía Bắc)"]
 
 
 ## Sells a glass of iced tea for energy. Returns false without the money.

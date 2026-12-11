@@ -189,7 +189,7 @@ func _run() -> void:
 	check(s_far > s_near, "far casts hook bigger fish")
 	fishing.try_cast()
 	check(fishing.state == 1 and gs.fishing, "cast from bank toward river")
-	await create_timer(0.6).timeout
+	await create_timer(0.8).timeout # the flick, then the line flies out
 	check(fishing.state == 2, "bobber landed, waiting for bite")
 	fishing._timer = 0.0
 	await frames(2)
@@ -199,13 +199,18 @@ func _run() -> void:
 	var mg = fishing.minigame
 	mg.set_process(false)
 	var fish_id: String = mg.fish.id
+	var xp_before: int = root.get_node("Progress").xp.get("fishing", 0)
+	var level_before: int = root.get_node("Progress").level("fishing") # the catch may level up
 	for i in 600:
 		if not mg.active: break
 		mg.fish_y = mg.catch_y + mg.catch_h * 0.5
 		mg.step(1.0 / 60.0, false)
 	check(gs.count_of(fish_id) == 1 and not gs.fishing, "catching fish adds %s" % fish_id)
 	check(mg.perfect, "fish kept inside the bar is a perfect catch")
-	check(is_equal_approx(mg.catch_h, (42.0 + 2.4 * root.get_node("Progress").level("fishing")) * DB.RODS.fishing_rod.bar),
+	var plain_xp: int = fishing.catch_xp(mg.fish.difficulty, false)
+	check(root.get_node("Progress").xp.get("fishing", 0) - xp_before == roundi(plain_xp * fishing.PERFECT_XP),
+		"a perfect catch earns 2.4x the fishing XP")
+	check(is_equal_approx(mg.catch_h, (42.0 + 2.4 * level_before) * DB.RODS.fishing_rod.bar),
 		"catch bar height follows the Fishing level")
 	var popup = main.get_node("HUD")._catch_popup
 	await create_timer(0.4).timeout
@@ -213,7 +218,7 @@ func _run() -> void:
 	check(popup.visible and not popup.get_global_rect().intersects(player_box), "catch popup stays clear of the player")
 
 	fishing.try_cast()
-	await create_timer(0.6).timeout
+	await create_timer(0.8).timeout # the flick, then the line flies out
 	fishing._timer = 0.0
 	await frames(2)
 	fishing.on_action()
@@ -224,7 +229,7 @@ func _run() -> void:
 	check(fishing.state == 0 and gs.count_of(fish_id) <= 1, "fish escapes when progress hits 0")
 
 	fishing.try_cast()
-	await create_timer(0.6).timeout
+	await create_timer(0.8).timeout # the flick, then the line flies out
 	fishing._timer = 0.0
 	await frames(2)
 	await create_timer(1.5).timeout
@@ -346,6 +351,12 @@ func _run() -> void:
 	check(not farm.plots[spot].watered, "an empty can waters nothing")
 	farm.tools.use("watering_can", farm.map.fishable.keys()[0])
 	check(gs.can_water == gs.CAN_CAPACITY, "facing water fills the can")
+	farm.tools.use("watering_can", spot)
+	farm.tools.use("watering_can", spot)
+	check(farm.plots[spot].watered and gs.can_water == gs.CAN_CAPACITY - 2, "wet soil can be watered again")
+	check(farm.player.sprite.animation == "pour_%d" % farm.player.DIR_INDEX[farm.player.facing],
+		"both hands hold the can out to pour")
+	gs.can_water = gs.CAN_CAPACITY
 	farm.tools.use("watering_can", spot)
 	check(farm.plots[spot].watered, "watering works again after refilling")
 
@@ -1298,6 +1309,13 @@ func _test_menu_and_crafting(main: Node, farm, gs) -> void:
 	var hud = main.get_node("HUD")
 	var pr = root.get_node("Progress")
 	print("[menu & keys]")
+	var clock: Rect2 = hud._clock_panel.get_global_rect()
+	for i in 10:
+		hud.see_through(Rect2(clock.get_center(), Vector2(16, 32)))
+	check(is_equal_approx(hud._clock_panel.modulate.a, hud.SEE_THROUGH), "the clock goes see-through over the player")
+	for i in 10:
+		hud.see_through(Rect2(clock.end + Vector2(40, 40), Vector2(16, 32)))
+	check(hud._clock_panel.modulate.a == 1.0, "and solid again once they walk on")
 	var keys := func(action: String) -> Array:
 		return InputMap.action_get_events(action).filter(func(e): return e is InputEventKey).map(
 			func(e): return e.physical_keycode)
@@ -1588,6 +1606,7 @@ func _test_mine(farm, gs) -> void:
 		"iron in the ice caves, gold in the fire caves, tinh kim in the ancient caves")
 	gs.upgrade_tool("pickaxe")
 	gs.set_energy(gs.MAX_ENERGY)
+	_test_click_aim(farm, gs)
 	var guard := 0
 	while not farm.mine.ladder.visible and guard < 200:
 		guard += 1
@@ -1609,6 +1628,10 @@ func _test_mine(farm, gs) -> void:
 	for i in 4:
 		farm.mine.descend()
 	check(farm.mine.level() == 6 and pr.stats.mine_depth >= 6, "deeper still")
+	farm.mine.floor_zone.rope_used.emit()
+	check(farm.mine.level() == 1, "the rope ladder climbs straight to the hall, no question")
+	for i in 5:
+		farm.mine.descend()
 	farm.go_to("farm")
 	farm.go_to("cave")
 	check(farm.mine.level() == 1 and farm.zone == "cave", "walking back in starts at floor 1")
@@ -1618,6 +1641,49 @@ func _test_mine(farm, gs) -> void:
 	farm.mine.reset()
 	check(farm.mine.level() == 1, "the mine is back to floor 1 in the morning")
 	farm.go_to("farm")
+
+
+## A left click on a rock beside the player turns them toward it and swings at it.
+func _test_click_aim(farm, gs) -> void:
+	var p = farm.player
+	var rock := Vector2i(-1, -1)
+	var stand := Vector2i(-1, -1)
+	for c in farm.resources.cave_cells:
+		if farm.resources.at(c) == null:
+			continue
+		for d in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.UP]:
+			if farm.resources.cave_cells.has(c + d) and farm.resources.at(c + d) == null:
+				rock = c
+				stand = c + d
+				break
+		if rock.x >= 0:
+			break
+	check(rock.x >= 0, "a rock with a free cell beside it")
+	p.global_position = farm.cell_center(stand)
+	var away: Vector2i = stand - rock
+	p.face(away)
+	check(not p.aim_at(farm.cell_center(stand + away * 3)), "a click far away does not aim")
+	check(p.aim_at(farm.cell_center(rock)) and p.facing == -away and p.get_target_cell() == rock,
+		"a click on the rock next to the player turns them toward it")
+	_hold(gs, "pickaxe")
+	var node = farm.resources.at(rock)
+	var hp: int = node.hp
+	farm._on_player_action(false)
+	check(farm.resources.at(rock) == null or node.hp < hp, "the click swings the pickaxe at that rock")
+	p.play_tool("pickaxe")
+	check(p.sprite.animation == "chop_%d" % p.DIR_INDEX[p.facing], "both hands bring the pickaxe down (chop frames)")
+	Input.action_press("move_down")
+	await physics_frame
+	await physics_frame
+	var walk_v: float = p.velocity.length()
+	Input.action_press("run")
+	await physics_frame
+	await physics_frame
+	var run_v: float = p.velocity.length()
+	Input.action_release("run")
+	Input.action_release("move_down")
+	await physics_frame
+	check(walk_v > 0.0 and is_equal_approx(run_v, walk_v * p.RUN_SPEED), "holding Shift runs %.1fx faster" % p.RUN_SPEED)
 
 
 # --- bến ghe --------------------------------------------------------------------------
@@ -2097,7 +2163,7 @@ func _test_layout_zones(farm) -> void:
 	farm.go_to("thac")
 	await physics_frame
 	check(farm.player.global_position.distance_to(farm.zones.thac.spot_from("town")) < 1.0 and farm.zones.thac.mine_door != null,
-		"north of the village, Thác Gành has the mouth of the mine")
+		"north of the village, Thác Mây has the mouth of the mine")
 	var pr = root.get_node("Progress")
 	var sword: int = pr.stats.get("sword_given", 0)
 	pr.stats["sword_given"] = 1 # no welcome from Bác Tám here (later checks count on it)
@@ -2107,7 +2173,7 @@ func _test_layout_zones(farm) -> void:
 	check(farm.mine_from == "thac", "the mine remembers which mouth it was entered by")
 	farm.go_to(farm.mine_from)
 	await physics_frame
-	check(farm.zone == "thac" and farm.player.global_position.distance_to(farm.zones.thac.mine_spot) < 1.0, "out of the mine, back at Thác Gành")
+	check(farm.zone == "thac" and farm.player.global_position.distance_to(farm.zones.thac.mine_spot) < 1.0, "out of the mine, back at Thác Mây")
 	if sword == 0:
 		pr.stats.erase("sword_given")
 	farm.go_to("town")

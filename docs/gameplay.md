@@ -5,7 +5,7 @@
 | Phím | Tác dụng |
 |---|---|
 | WASD / mũi tên | Di chuyển 4 hướng |
-| C / Space / chuột trái | Dùng vật phẩm đang cầm (cuốc, tưới, rìu, cuốc chim, liềm, quăng cần, giật câu, giữ để kéo cá; ăn đồ ăn; đặt rương/đồ trang trí xuống ô trước mặt), hoặc thao tác với vật trước mặt (thùng bán, quầy hạt giống, giường, máng ăn, cây chín, trứng) |
+| C / Space / chuột trái | Dùng vật phẩm đang cầm (cuốc, tưới, rìu, cuốc chim, liềm, quăng cần, giật câu, giữ để kéo cá; ăn đồ ăn; đặt rương/đồ trang trí xuống ô trước mặt), hoặc thao tác với vật trước mặt (thùng bán, quầy hạt giống, giường, máng ăn, cây chín, trứng). Chuột trái vào ô sát bên (kể cả chéo) thì nhân vật tự quay về phía đó và dùng lên ô đó (vd. đứng cạnh đá trong mỏ, click viên đá là gõ cuốc chim) |
 | X / chuột phải | Tương tác (giống Stardew): mở cửa, vào tiệm, nói chuyện / tặng quà, mở rương, quầy hàng, lồng đèn. X dùng vật trước mặt; chuột phải dùng vật dưới con trỏ nếu nó trong tầm với (khoảng 2,5 ô), không cần quay mặt về phía nó |
 | E / I / Tab | Mở **menu** (giống Stardew): Túi đồ · Trang bị · Chế tạo · Kỹ năng · Dân làng · Bộ sưu tập · Nhiệm vụ |
 | Q | Mở thẳng **bảng nhiệm vụ** (trang Nhiệm vụ); bấm Q lần nữa để đóng |
@@ -42,8 +42,8 @@ Bố cục kiểu "trang trại châu thổ": hai con sông từ rừng đổ ra
   - Bán đảo nhà: nhà gỗ mái đỏ giữa vườn cây, nối liền bờ nhà kính phía trên; giếng nước, hộp thư và hòm bán hàng quanh sân trước, hồ nước ngay dưới đường. Ra khỏi nhà thì đứng trên bậc đá trước cửa; sân trước cửa không có cây đá. Đường chính chạy ngang trước sân, từ lối ra Rừng ở mép Tây tới lối ra Làng ở mép Đông.
   - Đảo trống bên trái (giữa sông Tây và hai nhánh) và đảo ruộng phía dưới (qua cầu gỗ dài trước nhà). Trên đảo ruộng có một mảnh đất nhỏ đã dọn sẵn. Phần còn lại của trang trại phủ cây chặt lấy gỗ, đá, cành khô, gốc cây và cỏ dại; không có vườn rào, người chơi tự chọn chỗ dọn và trồng.
   - Vài gốc cây lớn (2×2 ô) rải trên trang trại. Rìu thường không chặt nổi, cần Rìu đồng.
-- **Cao nguyên Đông Bắc (bậc 2):** cửa hang dơi ở vách trên, một tảng đá lớn chắn gờ đá bên cạnh; lên bằng bậc thang đá. Nông trại không có cửa mỏ: Mỏ Gành vào từ Thác Gành, phía Bắc làng.
-- **Bậc giữa phía Đông (bậc 1):** cây đa; đường chính đi tiếp ra mép Đông: lối ra **Làng Gành**.
+- **Cao nguyên Đông Bắc (bậc 2):** cửa hang dơi ở vách trên, một tảng đá lớn chắn gờ đá bên cạnh; lên bằng bậc thang đá. Nông trại không có cửa mỏ: Mỏ Vĩnh Hy vào từ Thác Mây, phía Bắc làng.
+- **Bậc giữa phía Đông (bậc 1):** cây đa; đường chính đi tiếp ra mép Đông: lối ra **Làng Vĩnh Hy**.
 - **Bãi chuồng gà (Đông Nam, bậc 0):** chuồng gà đỏ đứng trên cạnh trên của bãi cỏ rào, cửa gà mở thẳng xuống bãi; người vào bằng cửa ở đầu hồi phía Đông, xuống bằng bậc thang đá từ đường chính.
 - **Bờ biển (bậc 0):** bãi cát dưới vách, vũng nước trên bãi phía Tây, cầu tàu gỗ có thuyền neo dưới đảo ruộng, cầu gỗ nhỏ bắc qua chỗ sông đổ ra biển.
 - **Cảnh vật:** rừng trên đồi và các bìa không chặt được; cây rải bên trong thì chặt được. Bên trong có cỏ nhiều sắc độ, hoa dại, khóm hoa, bụi, đá, nấm và gốc cây. Lá súng nổi trên suối và hồ.
@@ -171,7 +171,7 @@ Phần thưởng lần đầu cần đủ ô trống cho mọi món (4 ô ở t�
 | Búa | ô trước mặt, hai ô bên nó và hai ô sát người | 0,7 giây | 3% | mạnh |
 | Cung vàng | con đầu tiên trong 5 ô thẳng phía trước, trừ 2 | 0,5 giây | 0 | ít |
 
-  Kiếm của Bác Tám (lần đầu vào mỏ) rèn ở Lò Rèn: rỉ 3 → đồng 5 (800G + 5 quặng đồng) → sắt 8 (2000G + 5 quặng sắt) → vàng 12 (5000G + 5 quặng vàng) → **tinh kim 22** (10000G + 5 tinh kim). Lò Rèn ở Làng Gành cũng **bán kiếm**, mỗi loại một chiếc: kiếm thép 7 (2500G, bán ngay từ đầu), kiếm lam 15 (8000G, từ tầng 40), kiếm hắc thiết 26 (18000G, từ tầng 70). Dao găm: đồng 4 (Lò Rèn 1200G từ khi xuống tầng 30, hoặc rương tầng 10), băng 11 (rương tầng 40), hỏa ngọc 20 (rương tầng 70). Búa: gỗ lim 9 (Lò Rèn 1500G từ tầng 30, hoặc rương tầng 15), đá băng 20 (tầng 45), nham thạch 34 (tầng 65). Rìu / cuốc chim vung trúng quái trừ 1.
+  Kiếm của Bác Tám (lần đầu vào mỏ) rèn ở Lò Rèn: rỉ 3 → đồng 5 (800G + 5 quặng đồng) → sắt 8 (2000G + 5 quặng sắt) → vàng 12 (5000G + 5 quặng vàng) → **tinh kim 22** (10000G + 5 tinh kim). Lò Rèn ở Làng Vĩnh Hy cũng **bán kiếm**, mỗi loại một chiếc: kiếm thép 7 (2500G, bán ngay từ đầu), kiếm lam 15 (8000G, từ tầng 40), kiếm hắc thiết 26 (18000G, từ tầng 70). Dao găm: đồng 4 (Lò Rèn 1200G từ khi xuống tầng 30, hoặc rương tầng 10), băng 11 (rương tầng 40), hỏa ngọc 20 (rương tầng 70). Búa: gỗ lim 9 (Lò Rèn 1500G từ tầng 30, hoặc rương tầng 15), đá băng 20 (tầng 45), nham thạch 34 (tầng 65). Rìu / cuốc chim vung trúng quái trừ 1.
 - **Trang bị** (menu E → **Trang bị**, hoặc cầm rồi bấm C): một ô giáp, hai ô nhẫn. Giáp trừ bớt mỗi đòn: áo da 2 (Lò Rèn 1000G từ tầng 10), áo vảy đồng 4 (rương tầng 20), giáp vảy băng 7 (trùm 50), giáp nham 10 (rương tầng 80), giáp tinh kim 14 (Lò Rèn rèn: 5000G + 10 tinh kim). Nhẫn: **đom đóm** (sáng quanh người trong mỏ, rương 5), **nam châm** (tự nhặt đồ hái lượm trong 2 ô, rương 30), **hồi sức** (+1 máu mỗi 3 giây không bị đánh, rương 35), **chiến binh** (+10% sát thương, rương 55), **hỏa xà** (hút 10% sát thương gây ra thành máu, trùm 75), **lục bảo** (đi nhanh hơn, chế tạo: 3 lục bảo + 2 quặng vàng).
 - **Đồ ăn** (menu → Chế tạo → **Món ăn**): hồi thể lực và máu, nhiều món có **hiệu ứng** tính theo giờ trong game (icon dưới đồng hồ, rê chuột xem còn bao lâu; ăn món cùng loại thì thay; đi ngủ là hết). Canh rau má (2 rau má + 1 cá cơm): +40 máu. Cá lóc nướng trui (cá lóc + tỏi): +80 máu, phòng thủ +2 trong 3 giờ. Lẩu cá linh (2 cá linh + cải bẹ): sức cuốc +1 trong 4 giờ. Gà nướng sả ớt (2 trứng + ớt + tỏi): tấn công +15% trong 3 giờ. Chè đậu xanh (2 đậu xanh + mía): tốc độ +1 trong 4 giờ. Cháo nấm linh chi (nấm linh chi + khoai lang): +150 máu. Gỏi cá thu may mắn (cá thu + dưa leo + hoa mai): may mắn (thêm mạch quặng) trong 5 giờ. **Cơm nắm muối mè** bán ở Tạp hóa Cô Mai (60G): +30 máu.
 - **Công cụ tinh kim** (bậc 5, Lò Rèn, cần bậc vàng trước): rìu, cuốc chim, cuốc, bình tưới, kiếm, mỗi món 10000G + 5 tinh kim (Ông Lực giảm 25% tiền khi đã trùng tu Lò Rèn). Mỗi nhát tính 5; cuốc tích đủ lực cuốc 9 ô; bình tưới tích đủ lực tưới vùng 3×3 phía trước.
@@ -220,7 +220,7 @@ Không có ruộng đất sẵn. Mọi ô cỏ trống đều cuốc được, �
 | Dọn cỏ dại | Cuốc hoặc rìu vào ô có cỏ dại (liềm: xem bên dưới). Mỗi bụi cho 1 xơ cỏ | 5 |
 | Cuốc | Ô cỏ trống đã dọn cỏ | 10 |
 | Gieo hạt | Ô đã cuốc còn trống, trừ 1 hạt | 0 |
-| Tưới | Ô đã cuốc; đất chuyển màu sẫm. Mỗi lần tưới tốn 1 nước trong bình (đầy 40) | 10 |
+| Tưới | Ô đã cuốc; đất chuyển màu sẫm. Mỗi lần tưới tốn 1 nước trong bình (đầy 40); ô đã ướt vẫn tưới lại được (vẫn tốn nước và thể lực) | 10 |
 | Múc nước | Cầm bình tưới, quay mặt vào sông hoặc suối (không phải cầu): bình đầy lại. Thanh xanh dưới ô bình tưới trên hotbar cho biết còn bao nhiêu nước | 0 |
 | Thu hoạch | Cây chín | 0 |
 
@@ -371,12 +371,12 @@ Số liệu ở `WorldDB` (`BARN_MAX`, `GROWN_DAYS`, `LOVE_*`), logic ở `scene
 - Máng cỏ ở tường trái nhận tối đa 40 xơ cỏ. Mỗi đêm mỗi con ăn 1 xơ. Con đã lớn và được ăn thì sáng hôm sau để sữa trước một ô chuồng: bò mỗi ngày (**sữa bò** 125G), dê cách ngày (**sữa dê** 225G). Nhặt bằng nút hành động.
 - **Thương:** vuốt ve (nút hành động vào con vật) mỗi ngày một lần +15, được ăn +10, đói −20, tối đa 1.000. Sữa đạt bạc khi thương từ 400, vàng từ 800, nên cần chăm khoảng một mùa mới có sữa vàng.
 
-## Thác Gành và cửa Mỏ Gành
+## Thác Mây và cửa Mỏ Vĩnh Hy
 
-- Từ làng theo lối ở đầu Đông con đường phía Bắc, leo bậc đá lên đồi là tới **Thác Gành** (`assets/maps/thac_*.png`, `LayoutZone` có marker `cave`): con sông đổ thác từ vách cao xuống hồ sâu (câu được cá), suối chảy về phía Tây dưới cầu ván, bãi sỏi ven hồ. Cửa **Mỏ Gành** nằm trong vách đá phía Đông; mở cửa (chuột phải/E) để vào.
+- Từ làng theo lối ở đầu Đông con đường phía Bắc, leo bậc đá lên đồi là tới **Thác Mây** (`assets/maps/thac_*.png`, `LayoutZone` có marker `cave`): con sông đổ thác từ vách cao xuống hồ sâu (câu được cá), suối chảy về phía Tây dưới cầu ván, bãi sỏi ven hồ. Cửa **Mỏ Vĩnh Hy** nằm trong vách đá phía Đông; mở cửa (chuột phải/E) để vào.
 - Trong hang tối, ánh sáng mờ tím, ba đèn treo luôn sáng.
 - Mỗi sáng hang có lại đủ 12 cục đá ở các ô trống (đá hang, mạch đồng, vỉa than). Đây là tầng 1 của mỏ (xem **Mỏ 100 tầng**).
-- Đi xuống lối sáng ở cuối hang để ra ngoài, xuất hiện ngay trước cửa mỏ ở Thác Gành (`Farm.mine_from`).
+- Đi xuống lối sáng ở cuối hang để ra ngoài, xuất hiện ngay trước cửa mỏ ở Thác Mây (`Farm.mine_from`).
 
 ## Rừng Thông (bản đồ khác)
 
@@ -386,9 +386,9 @@ Số liệu ở `WorldDB` (`BARN_MAX`, `GROWN_DAYS`, `LOVE_*`), logic ở `scene
 - **Thác nước** phía Bắc rừng (điểm nhấn): suối trên đồi cây đổ qua vách đá xuống hồ. Rẽ khỏi lối mòn theo nhánh đường lên hồ. Hồ câu được cá rô, **cá bống suối** (40G) và **cá anh vũ** (huyền thoại, 260G), hai loại sau chỉ có ở đây. Biển chỉ đường ở đầu lối mòn.
 - Đi về mép Tây theo lối mòn để quay lại nông trại (cũng có xác nhận), xuất hiện ở cuối đường phía Tây.
 
-## Làng Gành (thị trấn)
+## Làng Vĩnh Hy (thị trấn)
 
-- Đi theo đường chính qua cầu sông Đông tới mép Đông: hiện hộp "Đi tới Làng Gành?". Quay về: đi lên lối ở mép Bắc của làng (cũng có xác nhận), xuất hiện ở cuối đường phía Đông trang trại.
+- Đi theo đường chính qua cầu sông Đông tới mép Đông: hiện hộp "Đi tới Làng Vĩnh Hy?". Quay về: đi lên lối ở mép Bắc của làng (cũng có xác nhận), xuất hiện ở cuối đường phía Đông trang trại.
 - Làng 48×38 ô, dựng từ ảnh bố cục như trang trại, ba bậc thấp dần từ đồi cây phía Bắc. Đường từ trang trại vào làng ở mép Tây, **Tạp hóa Cô Mai** là căn đầu tiên bên đường (vừa vào làng là thấy); tiếp theo là trại gà với bãi rào thả gà, dê, bò, rồi hai thác đổ từ đồi xuống hồ nhỏ, suối chảy dưới cầu vòm, ruộng rau có rào, lò rèn và giếng làng. Suối đổ vào hồ phía Bắc quảng trường lát đá (đài phun nước, ghế gỗ, cầu ván ở hai góc trên); hồ nối sang ao Tây có cầu câu của Ông Năm và ao Đông; xưởng mộc nằm giữa ao Tây và quảng trường, quán ăn dưới ao Đông. Đường đất uốn quanh làng, bậc thang hai đầu xuống thềm dưới: trạm y tế (sạp thuốc nam bên dưới), lớp học, đình trong hào nước riêng, hai nhà dân; lối trước đình xuống vách đá cuối cùng ra Bến Ghe. Vịt trên ao. Tối đến cửa sổ các tiệm và đèn đường sáng.
 - 5 cửa tiệm, mỗi tiệm có bảng hiệu lớn ghi tên (Tạp hóa, Lò rèn, Đồ mộc, Trại gà, Quán ăn) kèm hình món hàng; cửa mở bằng chuột phải/E trong giờ mở cửa và dẫn vào bên trong tiệm (mua ở hộp tiền trên quầy); ngoài giờ thì báo đã đóng cửa kèm giờ mở. Danh sách hàng ở `scripts/data/shop_db.gd`.
 
@@ -500,7 +500,7 @@ Số liệu ở `scripts/data/progression_db.gd`, trạng thái ở `Progress` (
 
 Xong chương mở thêm: chương 1 nâng cấp chuồng gà và bảng đơn hàng, chương 2 chuồng lớn và gian bếp, chương 3 chum mắm / vò rượu / nồi đường, chương 4 cây ăn quả và chợ phiên, chương 5 Nhà truyền thống, chương 6 hầm nhà, chương 8 nhà ngói. Chương mở ra cũng đưa người mới tới làng: chương 1 Lan Anh, chương 7 Khuê và Ông Từ Kha (Hải tới Xuân 12); góp đủ ba việc "góp" của chương 7 thì đường lên Lăng Ông thông.
 
-Chương 8 mở sớm nhất vào Đông 1 năm 2, nên không ai xong câu chuyện trước mùa Đông năm 2. `tests/progression_test.gd` kiểm điều này (`ProgressionDB.earliest_days`). Thành tựu mới: Tròn năm đầu (4 chương), Tám mùa ở Làng Gành (8 chương), Tri âm (10 tim với 5 người), Đủ mặt sông nước (đủ 46 loài cá), Hai năm ở Làng Gành (cảnh Tết năm 3), Nông hộ tiêu biểu (bốn bông lúa), Người mới, bạn mới (6 tim với cả ba người mới), Lộc chùa (dâng lễ 10 lần).
+Chương 8 mở sớm nhất vào Đông 1 năm 2, nên không ai xong câu chuyện trước mùa Đông năm 2. `tests/progression_test.gd` kiểm điều này (`ProgressionDB.earliest_days`). Thành tựu mới: Tròn năm đầu (4 chương), Tám mùa ở Làng Vĩnh Hy (8 chương), Tri âm (10 tim với 5 người), Đủ mặt sông nước (đủ 46 loài cá), Hai năm ở Làng Vĩnh Hy (cảnh Tết năm 3), Nông hộ tiêu biểu (bốn bông lúa), Người mới, bạn mới (6 tim với cả ba người mới), Lộc chùa (dâng lễ 10 lần).
 
 ## Máy chế biến và hầm ủ
 
@@ -542,6 +542,16 @@ Bốn người tới làng theo chương hoặc theo ngày (`TownDB.NEWCOMERS`, 
 - **Khuê**, họa sĩ vẽ gốm kiêm vlogger (từ chương 7): lò gốm ở bến ghe. Mua đất sét 25G một cục. Đổi cổ vật mà đình đã có lấy đồ gốm trang trí (bình gốm, chậu cây, trâu đất nung).
 - **Ông Từ Kha**, người giữ Lăng Ông, ở **Lăng Ông** (vùng mới, lối mòn ở cuối đường mòn phía Tây Rừng Thông). Trước khi góp xong gỗ, đá, quặng tinh kim cho chương 7, đường còn sạt lở. Lăng nằm trên bậc cao nhất của ba bậc đất; lối đá lên qua hai vách bằng bậc thang, suối lạnh phía Tây đổ hai thác, lối nhánh qua cầu ván, ruộng rau của nhà chùa ở bậc giữa. Suối lạnh có 3 loài cá riêng (cá mát, cá dầm xanh, cá chiên ban đêm), chè Shan tuyết và sâm núi mọc trên cỏ. Bàn thờ trước lăng đổi lễ lấy lộc: 50 gỗ + 50 đá → 10 gỗ lim; 3 nấm linh chi → 1 sâm núi; 10 quặng vàng → 3 cao sâm; 10 chè Shan → 3 hoa mai.
 
+## Thị trấn Long Hải
+
+- **Trạm xe buýt** ở cổng Tây làng (trên cỏ phía Bắc đường ra nông trại, cạnh tạp hóa Cô Mai). Mở từ chương 2 (Hạ năm 1); sáng hôm sau Bà Thào gửi thư báo. Trước đó tấm biển ghi tuyến tạm ngưng.
+- Bấm X ở trạm: hỏi có lên xe không (vé 50G một chiều, chạy 7:00–19:00), đồng ý thì trả vé, mờ màn hình rồi tới Thị trấn Long Hải (`scenes/world/long_hai_area.gd`). Trạm bên thị trấn chở về làng, xuống ở đường dưới trạm. Khách ghé thăm không đi xe.
+- Lỡ chuyến cuối thì kẹt ở thị trấn; quá 2:00 sáng bị ngất và về nhà như mọi nơi khác. Số liệu `scripts/data/long_hai_db.gd`, xe buýt ở `scenes/world/long_hai_services.gd`.
+- **Chợ huyện** (6:00–13:00, phố chính phía Tây): bấm X chọn Mua hoặc Bán. Mua: mọi loại hạt giống và cây giống trái mùa, cây ăn quả không cần chờ Hải khảo sát, giá đắt hơn 25%. Hạt trái mùa chỉ gieo được trong nhà kính. Bán: cầm nông sản, cá hoặc đồ hái lượm, bán cả chồng đang cầm lấy tiền ngay, giá bằng 1,15 lần giá bán ở hòm thả (đã tính chất lượng và nghề). Số liệu `ShopDB.SHOPS.cho_huyen`, `LongHaiDB.sell_price`.
+- **Điện máy Long Hải** (8:00–18:00, giữa phố chính): bán máy làm sẵn không cần nguyên liệu: lò sấy 1.500G, nồi nấu đường 1.800G, chum mắm 1.500G, vò rượu 1.500G, khuôn phô mai 2.500G, thùng ủ 1.200G, và đuốc 25G. Mỗi máy chỉ hiện khi công thức của nó đã mở trong menu Chế tạo (`CraftDB.known`), nên nhịp truyện không đổi. Số liệu `ShopDB.SHOPS.dien_may`.
+- **Bưu điện** (8:00–17:00, phố chính phía Đông): cầm một món (trừ dụng cụ, kỷ vật), bấm X, trả tem 30G để gửi cho mẹ. Mỗi tuần (ngày 1–7, 8–14, ...) gửi được một món, và phải đợi thư hồi âm xong mới gửi tiếp. Hai ngày sau thư "Thư của Mẹ" tới hộp thư: lời hỏi thăm theo món đã gửi (dè dặt cho tới khi câu chuyện về mẹ được kể, sau đó ấm hơn) kèm quà từ Hà Nội luân phiên: 2 chè Shan tuyết, 5 kẹo lạc, 5 hạt súp lơ, 3 trà gừng, 300G. Khi mẹ đã về ở trong làng (năm 3) cô nhân viên bảo không cần gửi nữa. Số liệu `LongHaiDB.POST_*`, `MOM_*`; trạng thái `Progress.post`.
+- **Dân thị trấn** (đến cùng chương 2, như xe buýt; có trong trang Bạn bè, nói chuyện và tặng quà như mọi người, 2 món mỗi tuần, sinh nhật riêng): **Chú Hùng** tài xế xe buýt (đứng ở trạm, tới 19:00), **Chị Ngọc** bán hạt giống ở chợ huyện (6:00–13:00), **Anh Phát** chủ tiệm điện máy (8:00–18:00), **Cô Thu** ở bưu điện (8:00–17:00). Chưa có cảnh tim: tình bạn dừng ở 8 tim. Họ không được chọn làm nhà tất niên năm 3, nhưng vẫn tính khi đếm bạn bè cho các công trình chung và nhận lì xì Tết như dân làng. Số liệu `TownDB.TOWNSFOLK`, dáng đi `scenes/npc/resident.gd`.
+
 ## Bình bầu nông hộ tiêu biểu và cảnh kết
 
 - Sáng ngày cuối mùa Đông, từ năm 2, làng bình bầu (`ProgressionDB.AWARD_PARTS`, `Progress._hold_vote`). Điểm trên 100: tiền làm ra (20, đủ ở 300.000G), tay nghề (20, tổng cấp bốn kỹ năng), bà con 8 tim (15, đủ ở 6 người), bộ sưu tập cá và cổ vật (15, đủ ở 60), công trình (10, đủ ở 5), câu chuyện (20, 8 chương). Từ 45 điểm được hai bông lúa, 65 ba bông, 85 bốn bông (Nông hộ tiêu biểu); dưới 45 một bông.
@@ -556,11 +566,11 @@ Bốn người tới làng theo chương hoặc theo ngày (`TownDB.NEWCOMERS`, 
 2. Sau 1,5–5 giây, phao giật và hiện "!" kèm âm thanh. Bấm hành động trong **1 giây** để giật câu; bấm sớm sẽ thu cần.
 3. Mini-game: giữ nút để thanh xanh nổi lên, thả để chìm. Cá trong thanh thì tiến độ tăng, ra ngoài thì giảm (0,09–0,18 mỗi giây theo độ khó). Đạt 100% bắt được cá, về 0% cá thoát. Cá bơi lướt với tốc độ và gia tốc có giới hạn (32–88 px/s), không nhảy giật. Một trận kéo mất khoảng 4 giây với cá dễ và 6 giây với cá khó nhất.
    - **Thanh bắt dài theo cấp Câu cá:** 42 px ở cấp 0, thêm 2,4 px mỗi cấp (66 px ở cấp 10). Đầu game khó, lên cấp thì dễ dần.
-   - **Kéo hoàn hảo:** cá không lần nào ra khỏi thanh. Thông báo bắt cá ghi "Kéo hoàn hảo!" và cá dễ đạt chất lượng cao hơn.
+   - **Kéo hoàn hảo:** cá không lần nào ra khỏi thanh. Thông báo bắt cá ghi "Kéo hoàn hảo!", cá dễ đạt chất lượng cao hơn và kinh nghiệm Câu cá nhân 2,4 lần (`Fishing.PERFECT_XP`).
 
 **Chất lượng cá:** điểm = vị trí chiều dài con cá trong khoảng cỡ của loài (0 nhỏ nhất, 1 lớn nhất; cân nặng đi theo chiều dài) + 0,15 nếu kéo hoàn hảo + 0,01 mỗi cấp Câu cá. Từ 0,65 là **bạc**, từ 0,9 là **vàng**. Cá to (quăng xa thì cá thường to hơn) và kéo khéo thì bán được giá hơn.
 
-**Nơi sống, mùa, thời tiết và giờ:** mỗi loài sống ở vùng nước riêng; nhiều loài chỉ cắn trong mùa của nó, khi trời mưa (mưa hoặc tuyết) hay nắng, hoặc ban đêm (18h–2h). Nếu lúc đó không loài nào hợp, loài nào ở vùng đó cũng có thể cắn. Vùng nước: **sông, suối** (suối và hồ trên trang trại, sông ở bến ghe), **vịnh trang trại** (biển dưới bờ trang trại, quanh cầu tàu), **ao làng**, **thác Rừng Thông**, **cồn giữa sông** (có cả mọi cá sông), **biển Hòn Nghê**, **suối Lăng Ông**. Bộ sưu tập ghi nơi và lúc câu của từng loài. Tổng 46 loài (`ItemDB.FISH`).
+**Nơi sống, mùa, thời tiết và giờ:** mỗi loài sống ở vùng nước riêng; nhiều loài chỉ cắn trong mùa của nó, khi trời mưa (mưa hoặc tuyết) hay nắng, hoặc ban đêm (18h–2h). Nếu lúc đó không loài nào hợp, loài nào ở vùng đó cũng có thể cắn. Vùng nước: **sông, suối** (suối và hồ trên trang trại, sông ở bến ghe), **cửa Lạch** (biển dưới bờ trang trại, quanh cầu tàu), **ao làng**, **thác Rừng Thông**, **cồn giữa sông** (có cả mọi cá sông), **biển Hòn Nghê**, **suối Lăng Ông**. Bộ sưu tập ghi nơi và lúc câu của từng loài. Tổng 46 loài (`ItemDB.FISH`).
 
 | Cá | Vùng | Mùa · thời tiết · giờ | Hiếm | Giá |
 |---|---|---|---|---|
@@ -598,15 +608,15 @@ Bốn người tới làng theo chương hoặc theo ngày (`TownDB.NEWCOMERS`, 
 | Mực | biển | quanh năm | hiếm | 110 |
 | Cá mú | biển | quanh năm | huyền thoại | 260 |
 | Cá ngừ | biển | Hạ | hiếm | 150 |
-| Cá cơm | biển, vịnh | quanh năm | thường | 15 |
+| Cá cơm | biển, cửa Lạch | quanh năm | thường | 15 |
 | Cá đuối | biển | mưa | hiếm | 140 |
 | Cá hồng | biển | Thu | hiếm | 110 |
 | Cá chim đen | biển | Đông | thường | 90 |
 | Cá nhám | biển | 18h–2h | hiếm | 120 |
 | Tôm hùm | biển | Đông · 18h–2h | huyền thoại | 220 |
-| Cá dìa | vịnh | Xuân | thường | 45 |
-| Cá đối | vịnh | Hạ | thường | 40 |
-| Cá bơn | vịnh | Thu, Đông | hiếm | 85 |
+| Cá dìa | cửa Lạch | Xuân | thường | 45 |
+| Cá đối | cửa Lạch | Hạ | thường | 40 |
+| Cá bơn | cửa Lạch | Thu, Đông | hiếm | 85 |
 | Cá mát | suối Lăng Ông | quanh năm | thường | 140 |
 | Cá dầm xanh | suối Lăng Ông | Xuân, Hạ, Thu | hiếm | 200 |
 | Cá chiên | suối Lăng Ông | 18h–2h | huyền thoại | 320 |
@@ -628,10 +638,10 @@ Bốn người tới làng theo chương hoặc theo ngày (`TownDB.NEWCOMERS`, 
 Số liệu nằm ở `scripts/data/item_db.gd`.
 
 
-## Làng Gành: ký ức gia đình, hang dơi, cuộc gọi của mẹ
+## Làng Vĩnh Hy: ký ức gia đình, hang dơi, cuộc gọi của mẹ
 - **Ký ức gia đình** (`scripts/data/memory_db.gd`, `Progress.memories`): 7 mảnh. Kỷ vật (loại `keepsake`, không bán, không tặng) nằm dưới quà đầu tiên của rương mỏ tầng 10 (mũ thợ mỏ), 40, 80 (hai quyển sổ tay). Cầm kỷ vật bấm vào người biết nó (Ông Lực) thì nghe chuyện và nhận ký ức; người khác lắc đầu. Kỷ vật không cần ai giải thích (tấm ảnh, lá thư) thành ký ức ngay khi nhặt. Bảng nhiệm vụ (Q) có mục "Theo dõi: Ký ức gia đình n/7".
 - **Hang dơi**: cửa hang trên vách đá Đông Bắc của nông trại (nông trại không có cửa mỏ). Trước Xuân 8 Bé Na bảo là "hang ma", chưa vào. Từ Xuân 8 vào được: lần đầu Bé Na đi theo; soi đèn lên trần đếm dơi (4 con lúc đầu, thêm 6 con mỗi cấp đàn dơi `bat_level`).
-- **Cuộc gọi của mẹ** (`scripts/data/call_db.gd`, `Progress.calls_heard`): đổ chuông khi đi ngủ từ 20:00 vào hoặc sau ngày của nó; ngủ sớm hơn thì cuộc gọi dời sang tối sau. Tối ngày 1; Hạ 12 (hỏi hang dơi, ký ức #2); sau khi có tấm ảnh.
+- **Cuộc gọi của mẹ** (`scripts/data/call_db.gd`, `Progress.calls_heard`): đổ chuông khi đi ngủ từ 20:00 vào hoặc sau ngày của nó; ngủ sớm hơn thì cuộc gọi dời sang tối sau. Tối ngày 1; Hạ 12 (hỏi hang dơi, ký ức #2); sau khi có tấm ảnh. Ngoài ra từ chương 2 có thể gửi quà cho mẹ qua bưu điện Long Hải và nhận thư hồi âm (xem mục Thị trấn Long Hải).
 - **Bãi Đá Phía Bắc**: vùng biển đá ở lối Tây của làng (dựng từ ảnh bố cục `assets/maps/bai_da_*.png`), câu cá biển.
 - **Công trình 1: hàng phi lao chắn cát** (`scripts/data/project_db.gd`, `scenes/world/windbreak.gd`, `Progress.projects`): Xuân 10 Ông Lực gửi thư kèm 30 hạt phi lao (gieo như hạt giống, 5 ngày thành cây phi lao con; thiếu thì Cô Mai bán thêm 20G). Tấm biển ở mép trên bãi cát nông trại ghi việc còn thiếu. Đủ 30 cây con, 2.000G và Ông Lực 2 tim thì chọn "Góp và trồng": cả làng trồng hàng phi lao (cảnh ngắn), cây hiện dọc mép bãi cát, hết gió cát, 40 ô cát dưới hàng cây thành đất trồng.
 - **Năm 1 (chương 2–4, MQ08–MQ18)**: việc ghi "(phụ)" không chặn chương và còn hiện tới khi xong; việc trao tận tay (nộp quặng sắt cho Ông Lực) làm bằng cách cầm đồ nói chuyện với người đó.
@@ -662,7 +672,7 @@ Số liệu nằm ở `scripts/data/item_db.gd`.
   - **Hội đồng làng** (Đông 20 năm 3, đình 9:00–13:00; lỡ thì Bà Thào gửi kết quả hôm sau): Điểm Làng gồm 5 điểm mỗi công trình (7), Ông về 15, 2 điểm mỗi người trong 12 người chính từ 6 tim, bình bầu nông hộ tới 9, đề xuất Biển Vàng, 1 điểm mỗi ký ức. Từ 75: **Bén rễ**; 45–74: **Đâm chồi**; dưới 45: **Gieo hạt** (họp lại mỗi Đông 20 sau).
   - **Tất niên năm 3** (đi ngủ tối Đông 28): ăn ở nhà mình nếu mẹ đã về ở, không thì ở nhà người thân nhất; cảnh kết theo mức và credits. Game vẫn tiếp tục.
   - **Hậu truyện**: câu đủ mọi loài cá rồi ra bến lúc 6:00–9:00 một sáng sau đó.
-- **Bãi Nam** (lối Đông của bến ghe) và **cửa lạch** (lối Đông của Bãi Đá) mở từ Hạ 1: cá sóng bãi và cá nước lợ, có huyền thoại Cá Chình Bông (Hạ, ban đêm). Sổ nhiệm vụ ghi giờ chơi thật.
+- **Bãi Nam** (lối Đông của bến ghe) và **vịnh Vĩnh Hy** (lối Đông của Bãi Đá) mở từ Hạ 1: cá sóng bãi và cá nước lợ, có huyền thoại Cá Chình Bông (Hạ, ban đêm). Sổ nhiệm vụ ghi giờ chơi thật.
 - Chương 1 "Về Làng": thu hoạch, chào làng, mẻ cá đầu tiên, góp công trình chung, hang ma (đếm dơi), chữ B.T. (ký ức đầu tiên); mỗi việc có quà riêng.
 
 ## Sang thăm nhau (chơi mạng)
@@ -680,7 +690,7 @@ Cần máy chủ Nakama (`user://net.cfg`) và đăng nhập. Không có mạng 
 - **Của ai về nấy:** đồ khách thu (cá, quặng, nông sản khách hái, sợi cỏ) và kinh nghiệm là của khách. Làng, cây trồng, công trình, thư, tình cảm với dân làng vẫn là của chủ nhà. Khách không mở hộp thư, sổ công đức, đơn hàng, công trình, không mua công trình hay vật nuôi cho chủ, không ngủ giường chủ; dân làng chỉ chào khách, không nhận quà, không mở cảnh tim. Đồ rơi dưới đất của ai người nấy nhặt.
 - **Giờ giấc:** ở nhà chủ, khách theo đồng hồ của chủ; thế giới của khách dừng. Về nhà thì giờ ở nhà cộng thêm thời gian đã ở bên chủ (quá 2:00 thì ngất ở nhà như thường).
 - **Về nhà an toàn:** bấm "Về nhà"; chủ đi ngủ thì một phút sau khách tự về; mất mạng hay chủ thoát thì khách về ngay, đứng trước cửa nhà mình, không mất gì. Ngất ở làng chủ thì tỉnh ở nhà mình sáng hôm sau.
-- **Trên bản đồ:** tên người chơi trên đầu; vẫy tay, cười (trang Bạn bè). Dòng "Làng Gành của <tên>" ở đầu màn hình khi đang thăm.
+- **Trên bản đồ:** tên người chơi trên đầu; vẫy tay, cười (trang Bạn bè). Dòng "Làng Vĩnh Hy của <tên>" ở đầu màn hình khi đang thăm.
 
 ## Mạng lưới Về Làng (nhiệm vụ chung)
 Nhóm "Về Làng" (2–8 người) lập hoặc vào ở menu E, trang Bạn bè. Mỗi người chơi trong làng mình; phần góp dồn về máy chủ, không cần online cùng lúc. Bảng ở đình làng, mục "Mạng lưới Về Làng"; bảng Q có nhóm "Nhiệm vụ chung". Không việc nào của mạch truyện cần tới nhóm: chơi một mình offline vẫn xong mọi thứ.

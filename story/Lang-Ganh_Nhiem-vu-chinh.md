@@ -1,4 +1,4 @@
-# LÀNG GÀNH — Nhiệm vụ chính
+# LÀNG VĨNH HY — Nhiệm vụ chính
 
 > Tài liệu đi kèm: *Lang-Ganh_Cot-truyen-va-Dong-thoi-gian.md* (v2)
 > Phạm vi: toàn bộ chuỗi nhiệm vụ chính từ lúc bắt đầu game đến kết thúc mạch truyện (Đông 28, Năm 3) và hậu truyện.
@@ -79,7 +79,7 @@ Các mốc truyện dưới mỏ phải đi đúng thứ tự, nên độ sâu b
 ## 2. MỞ ĐẦU
 
 > **MQ00 · Lá bưu thiếp**, *cảnh mở đầu, trước Xuân 1* · —
-> - **Mục tiêu:** (1) Trong căn hộ thuê ở Hà Nội, dọn đồ giúp mẹ; (2) tìm thấy tấm bưu thiếp in hình Làng Gành trong ngăn kéo; (3) mở laptop, đọc thông báo chương trình "Về Làng"; (4) nộp đơn (đặt tên nhân vật, chọn ngoại hình tại đây).
+> - **Mục tiêu:** (1) Trong căn hộ thuê ở Hà Nội, dọn đồ giúp mẹ; (2) tìm thấy tấm bưu thiếp in hình Làng Vĩnh Hy trong ngăn kéo; (3) mở laptop, đọc thông báo chương trình "Về Làng"; (4) nộp đơn (đặt tên nhân vật, chọn ngoại hình tại đây).
 > - **Hoàn thành khi:** nộp đơn.
 > - **Thưởng:** cảnh chuyển: xe khách chạy dọc bờ biển.
 > - **Mở tiếp:** MQ01.

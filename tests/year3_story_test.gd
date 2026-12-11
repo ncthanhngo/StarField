@@ -1,5 +1,5 @@
 extends SceneTree
-## Headless test of year 3 of Làng Gành and the endings (story act 3, chapters 9-12, MQ34-MQ41):
+## Headless test of year 3 of Làng Vĩnh Hy and the endings (story act 3, chapters 9-12, MQ34-MQ41):
 ## Lăng Ông, the Biển Vàng meeting and its three choices, the young coral, the Cầu Ngư offering
 ## and Ông Về, mother's second visit, the village council with the Điểm Làng and the three
 ## endings, the last year-end dinner, the old man at the landing, and saving it all.

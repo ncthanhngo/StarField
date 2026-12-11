@@ -1,7 +1,7 @@
 class_name MountainArea
 extends LayoutZone
 ## Lăng Ông: the shrine up the mountain path from the west end of the forest trail, open from
-## the start (Làng Gành's story needs it in year 1). Laid out like the farm
+## the start (Làng Vĩnh Hy's story needs it in year 1). Laid out like the farm
 ## (assets/maps/mountain_kind.png + mountain_height.png, ground art mountain_terrain.png):
 ## three terraces, a stone path climbing from the foot of the hill up stairs through two rock
 ## faces to the pagoda; a cold stream runs down the west side and falls over both faces (its

@@ -23,6 +23,8 @@ var facing := Vector2i.DOWN
 var wind := 0.0
 var pull := 0.0
 var toward := Vector2.DOWN
+## The body's own sprite holds the rod (Player.hold_pose): draw the rod but no arms.
+var body_posed := false
 
 
 func _ready() -> void:
@@ -123,18 +125,19 @@ func _draw() -> void:
 	# Reel between the hands.
 	var reel := g.lerp(low, 0.5)
 	draw_rect(Rect2(reel - Vector2(1.5, 1.5), Vector2(3, 3)), Color("5c6670"))
-	if facing == Vector2i.UP:
-		return # the body hides the arms
+	if facing == Vector2i.UP or body_posed:
+		return # the body hides the arms, or draws its own
 	# Both arms from the shoulders: the near one to the upper hand, the other to the lower.
 	var hands: Array[Vector2] = [g.round(), low.round()]
 	var shoulders := _shoulders()
-	var skin := PlayerLook.skin_color(GameState.look) # the drawn arms match the sprite's bare arms
+	var colors: Array = get_parent().arm_colors() if get_parent().has_method("arm_colors") else \
+			[SKIN_OUTLINE, PlayerLook.skin_color(GameState.look), PlayerLook.skin_color(GameState.look)]
 	if shoulders[0].distance_to(hands[1]) < shoulders[0].distance_to(hands[0]) and facing == Vector2i.DOWN:
 		hands.reverse()
 	for i in 2:
-		draw_line(shoulders[i], hands[i], SKIN_OUTLINE, 3.0)
+		draw_line(shoulders[i], hands[i], colors[0], 3.0)
 	for i in 2:
-		draw_line(shoulders[i], hands[i], skin, 1.0)
+		draw_line(shoulders[i], hands[i], colors[1], 1.0)
 	for i in 2:
-		draw_rect(Rect2(hands[i] - Vector2(1, 1), Vector2(3, 3)), SKIN_OUTLINE) # small fists to suit the chibi body
-		draw_rect(Rect2(hands[i], Vector2(1, 1)), skin)
+		draw_rect(Rect2(hands[i] - Vector2(1, 1), Vector2(3, 3)), colors[0]) # small fists to suit the chibi body
+		draw_rect(Rect2(hands[i], Vector2(1, 1)), colors[2])

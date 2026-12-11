@@ -1,5 +1,5 @@
 extends SceneTree
-## Headless test of year 2 of Làng Gành (story act 2, chapters 5-8, MQ19-MQ33): Tết, the
+## Headless test of year 2 of Làng Vĩnh Hy (story act 2, chapters 5-8, MQ19-MQ33): Tết, the
 ## boatyard and the launch, the wreck, the miners and the pump, the reef, the shared kitchen,
 ## the dolphins, the storm, the pier, the whale calf, mother's visit, the iron box, floor 120,
 ## Hang Ông, the meeting at the đình, and saving it all.

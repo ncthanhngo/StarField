@@ -34,6 +34,7 @@ func _ready() -> void:
 
 	var stage := Control.new() # the preview, scaled up, standing on a patch of grass
 	stage.custom_minimum_size = Vector2(16 * PREVIEW_SCALE + 16, 32 * PREVIEW_SCALE + 8)
+	stage.clip_contents = true # sheet characters have wide transparent frames
 	body.add_child(stage)
 	var grass := ColorRect.new()
 	grass.color = Color("6a9a5a")
@@ -138,7 +139,14 @@ func _refresh() -> void:
 	if _preview == null:
 		return
 	var anim := _preview.animation
-	_preview.sprite_frames = Player.build_frames(PlayerLook.sheet(look))
+	if SheetCharacters.has(look.char):
+		_preview.sprite_frames = SheetCharacters.frames(look.char)
+		_preview.offset = SheetCharacters.CHARS[look.char].offset
+		_preview.scale = Vector2.ONE * PREVIEW_SCALE * SheetCharacters.CHARS[look.char].scale
+	else:
+		_preview.sprite_frames = Player.build_frames(PlayerLook.sheet(look))
+		_preview.offset = Vector2(0, -16)
+		_preview.scale = Vector2.ONE * PREVIEW_SCALE
 	_preview.play(anim if _preview.sprite_frames.has_animation(anim) else &"idle_3")
 	for i in _rows.size():
 		var r: Dictionary = _rows[i]

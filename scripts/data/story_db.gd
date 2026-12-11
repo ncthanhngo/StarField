@@ -89,7 +89,7 @@ const PUMP := [["", "Mấy ngày sau, Ông Lực rèn thân bơm, Đạt đóng 
 ## MQ20 / MQ23: the boatyard (ProjectDB "xuong_ghe"); BOAT_DAYS after it the boat is ready and
 ## the launch plays on coming to the landing. The player names the boat (BOAT_NAMES).
 const BOAT_DAYS := 3
-const BOAT_NAMES: Array[String] = ["Gành Xanh", "Bảy Thiếc", "Cá Nhỏ", "Về Làng"]
+const BOAT_NAMES: Array[String] = ["Vĩnh Hy Xanh", "Bảy Thiếc", "Cá Nhỏ", "Về Làng"]
 const LAUNCH := [
 	["", "Cả làng ra bến. Chiếc ghe mới sơn xanh, mũi ghe vẽ đôi mắt, nằm trên con lăn gỗ."],
 	["chu_tu", "Ba mươi năm ông không đóng ghe. Tay vẫn còn nhớ."],
@@ -98,7 +98,7 @@ const LAUNCH := [
 const LAUNCH_AFTER := [["", "Ghe \"%s\" trượt xuống nước. Từ nay chèo ghe ở bến nhà ra Hòn Nghê được rồi."],
 	["ong_nam", "Ra tới Hòn Nghê, cháu ngó bãi đá ngầm phía sau đảo. Có xác chiếc ghe cũ mắc ở đó từ trận bão năm nào."]]
 const WRECK := [["", "Sau đảo, giữa mấy tảng đá ngầm, xác một chiếc ghe gỗ nằm nghiêng, ván còn chắc."],
-	["", "Trên mạn ghe còn hàng chữ mờ: \"Gành 07\". Hải nói thả xác ghe xuống đáy thì thành nhà cho cá."]]
+	["", "Trên mạn ghe còn hàng chữ mờ: \"Vĩnh Hy 07\". Hải nói thả xác ghe xuống đáy thì thành nhà cho cá."]]
 
 ## MQ24: the artificial reef (ProjectDB "ran"). Its level rises by one at the start of a season
 ## when REEF_SEASON was dropped at the reef sign in Bãi Nam during the one before, up to REEF_MAX.
@@ -325,15 +325,15 @@ const TAT_NIEN_3_DAY := 336
 const FINALE := {
 	"ben_re": [["", "Pháo hoa nổ trên bến. Mẹ đứng cạnh bạn, tay cầm chén trà nóng."],
 		["", "Hoàng hôn hôm sau, đàn dơi bay ra khỏi hang, ngoài khơi có một cột nước phun lên."],
-		["", "Bạn đã bén rễ ở Làng Gành."]],
+		["", "Bạn đã bén rễ ở Làng Vĩnh Hy."]],
 	"dam_choi": [["", "Pháo hoa nổ trên bến. Điện thoại rung: mẹ gọi, hứa năm sau sẽ về hẳn."],
-		["", "Cây phi lao năm nào giờ đã cao quá đầu người. Làng Gành đang đâm chồi."]],
+		["", "Cây phi lao năm nào giờ đã cao quá đầu người. Làng Vĩnh Hy đang đâm chồi."]],
 	"gieo_hat": [["", "Pháo hoa nổ trên bến. Bà Thào vỗ vai bạn: \"Ba năm nữa. Làng chờ.\""],
 		["", "Hạt đã gieo. Mùa còn dài."]],
 }
 const FINALE_CREDITS := [["chi_thoa", "Ba năm, em quay được bốn trăm cuốn phim về làng. Anh chị coi thử nè."],
 	["", "Từng tấm ảnh hiện lên: bãi cát trống, hàng phi lao non, chợ cá, ghe hạ thủy, đêm bão, cá voi con, mẹ ở ngã ba, ngày Ông về."],
-	["", "Làng Gành. Hết mạch chính. Mùa vẫn tiếp tục."]]
+	["", "Làng Vĩnh Hy. Hết mạch chính. Mùa vẫn tiếp tục."]]
 
 ## After the story (story 6, from year 4): EP04 "Ông già đứng mũi ghe": with every fish caught,
 ## a foggy morning at the landing (from FOG_HOURS).

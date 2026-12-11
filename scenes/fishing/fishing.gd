@@ -13,9 +13,12 @@ enum State { IDLE, CASTING, WAITING, BITE, MINIGAME, CHARGING }
 const CAST_RANGE := 6 # cells in front of the player at full power
 const CHARGE_SPEED := 0.85 # power bar sweeps 0 -> 1 -> 0 this many times per second
 const ENERGY_CAST := 20
-const WIND_UP := 0.18 # s to bring the rod back over the shoulder once the button is held
-const FLICK_TIME := 0.12 # s for the rod to whip forward on release
+const WIND_UP := 0.3 # s to bring the rod back over the shoulder once the button is held
+const FLICK_TIME := 0.22 # s for the rod to whip forward on release
+const SETTLE_TIME := 0.4 # s for the rod to come back up to the waiting pose after the flick
 const BITE_WINDOW := 1.0
+## A perfect catch (the fish never left the bar) earns this many times the usual XP.
+const PERFECT_XP := 2.4
 const WAIT_RANGE := Vector2(1.5, 5.0)
 const ALERT_REGION := Rect2(32, 128, 16, 16) # "!" bubble in objects.png
 
@@ -105,7 +108,7 @@ func try_cast(power := 1.0) -> void:
 	_rod.wind = maxf(_rod.wind, 0.6)
 	_tween = create_tween()
 	_tween.tween_property(_rod, "wind", -0.3, FLICK_TIME).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	_tween.tween_property(_rod, "wind", 0.0, 0.25).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	_tween.tween_property(_rod, "wind", 0.0, SETTLE_TIME).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	var flight := create_tween()
 	# Until the line lets go, the bobber dangles from the moving tip.
 	flight.tween_method(func(_t: float) -> void: _bobber = _rod.tip_global() + Vector2(0, 7), 0.0, 1.0,
@@ -122,6 +125,8 @@ func _no_water() -> void:
 
 func _show_rod() -> void:
 	_rod.set_facing(player.facing)
+	_rod.scale = player.body_scale()
+	_rod.position = player.hand_shift()
 	_rod.toward = Vector2(player.facing)
 	_rod.pull = 0.0
 	_rod.visible = true
@@ -186,8 +191,20 @@ func _process(delta: float) -> void:
 			_rod.pull = 0.0
 	if state != State.CHARGING:
 		_rod.toward = (_bobber - _rod.tip_global()).normalized()
+	_pose_body()
 	_rod.queue_redraw()
 	queue_redraw()
+
+
+## A body with action poses follows the rod: arms up while it is wound back, thrown forward
+## on the flick, held out while waiting and reeling. The rod then draws no arms of its own.
+func _pose_body() -> void:
+	if _rod.wind > 0.3:
+		_rod.body_posed = player.hold_pose("chop", 2)
+	elif _rod.wind < -0.05:
+		_rod.body_posed = player.hold_pose("chop", 3)
+	else:
+		_rod.body_posed = player.hold_pose("pour", -1)
 
 
 func _set_cast_progress(t: float) -> void:
@@ -237,7 +254,7 @@ func _on_minigame_finished(success: bool, perfect := false) -> void:
 			GameState.notify("Túi đầy! %s đã nhảy về sông." % ItemDB.get_item_name(id))
 		else:
 			GameState.notify("Bắt được %s! Giá bán: %d Gold" % [ItemDB.quality_name(id, q), ItemDB.sell_price(id, q)]
-				+ (" · Kéo hoàn hảo!" if perfect else ""))
+				+ (" · Kéo hoàn hảo! Kinh nghiệm x2,4" if perfect else ""))
 			farm.fx.splash(_bobber, 14)
 			farm.fx.fly_item(ItemDB.get_icon(id), _bobber, player)
 			Progress.note_fish(id, size_cm, q)
@@ -245,12 +262,18 @@ func _on_minigame_finished(success: bool, perfect := false) -> void:
 			Progress.add_stat("fish")
 			if id == "fish_golden":
 				Progress.add_stat("golden_fish")
-			Progress.add_xp("fishing", 10 + roundi(_fish.difficulty * 40.0))
+			Progress.add_xp("fishing", catch_xp(_fish.difficulty, perfect))
 		Sfx.play("catch")
 	else:
 		GameState.notify("Cá đã thoát mất!")
 		Sfx.play("escape")
 	_reset()
+
+
+## Fishing XP for a catch of `difficulty`: x PERFECT_XP when it was perfect.
+static func catch_xp(difficulty: float, perfect: bool) -> int:
+	var base := 10 + roundi(difficulty * 40.0)
+	return roundi(base * PERFECT_XP) if perfect else base
 
 
 func _finish(message: String) -> void:
@@ -263,6 +286,9 @@ func _reset() -> void:
 	alert.visible = false
 	_rod.visible = false
 	_rod.wind = 0.0
+	_rod.body_posed = false
+	if player:
+		player.hold_pose("")
 	if farm:
 		farm.water_fx.lure(Vector2.INF)
 	GameState.fishing = false
