@@ -428,6 +428,17 @@ func _run() -> void:
 	check(farm.resources.at(tw) != null and farm.resources.save_state().standing.size() == res_s,
 		"loading brings back the trees and rocks that stood")
 	check(not farm.map.tillable.has(tw), "ground under a restored twig is not tillable")
+	var be = root.get_node("Backend")
+	var look_slot := "test_store_look"
+	var parts = SG.split(SG.capture(farm))
+	be.save_data(look_slot, {"version": SG.VERSION, "player": var_to_str(parts.player), "world": "kept"})
+	var new_look: Dictionary = load("res://scripts/data/look_db.gd").random(RandomNumberGenerator.new())
+	check(SG.store_look(new_look, look_slot), "a changed look is written into the stored save")
+	var stored: Dictionary = be.load_data(look_slot)
+	check(str_to_var(stored.player).base.look == new_look and stored.world == "kept",
+		"only the look changes in the stored save")
+	check(not SG.store_look(new_look, "test_no_such_slot"), "no save, nothing to write the look into")
+	DirAccess.remove_absolute("%s/%s.json" % [be.SAVE_DIR, look_slot])
 	var old_layout: Dictionary = str_to_var(var_to_str(snap))
 	old_layout.erase("layout")
 	old_layout.placed.append([Vector2i(70, 50), "chest", [{"id": "stone", "count": 7}, null]])

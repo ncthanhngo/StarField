@@ -111,16 +111,24 @@ func _title() -> void:
 		play_new_year()
 
 
-## Inside the ERP: no title and no opening. The save goes on where it was, or a new game puts
-## the player at the farm under their ERP name with a few lines on how to play.
+## Inside the ERP: no title and no opening. The player picks (or keeps) their look, then the
+## save goes on where it was, or a new game puts them at the farm under their ERP name with a
+## few lines on how to play.
 func _quick_start() -> void:
 	var resume := SaveGame.load_into(farm)
+	if not resume and Backend.display_name != "":
+		GameState.player_name = Backend.display_name
 	if resume:
 		farm.place_player_at_home()
 	else:
-		if Backend.display_name != "":
-			GameState.player_name = Backend.display_name
-		farm.leave_house()
+		farm.leave_house() # the farm behind the character screen
+	hud.show_farm_hud(false)
+	var picked := await hud.create_character(GameState.look, "Chọn nhân vật") # every visit: keep or change
+	if picked != GameState.look:
+		GameState.set_look(picked)
+		if resume and SaveGame.store_look(picked):
+			Backend.sync_up(SaveGame.SLOT) # not awaited
+	hud.show_farm_hud(true)
 	GameTime.paused = false
 	_greet(resume)
 	if not resume:

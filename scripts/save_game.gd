@@ -28,6 +28,18 @@ static func save(farm: Farm) -> void:
 			"world": var_to_str(parts.world)})
 
 
+## Writes `look` into the stored save at once (the rest of it is left as it was), so a look
+## changed in the morning outlasts a page closed before bedtime. False when there is no save.
+static func store_look(look: Dictionary, slot := SLOT) -> bool:
+	var raw := Backend.load_data(slot)
+	var player: Variant = str_to_var(str(raw.get("player", "")))
+	if not (player is Dictionary and player.get("base") is Dictionary):
+		return false
+	player.base.look = look.duplicate()
+	raw.player = var_to_str(player)
+	return Backend.save_data(slot, raw) == OK
+
+
 ## The whole state as two parts: "player" (GameState and the player's share of Progress) and
 ## "world" (everything else, with the rest of Progress).
 static func split(state: Dictionary) -> Dictionary:

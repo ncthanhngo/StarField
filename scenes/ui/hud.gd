@@ -296,8 +296,8 @@ func show_bus_ride(on: bool) -> void:
 	_bus.visible = on
 
 
-func create_character(start: Dictionary) -> Dictionary:
-	_creator.open(start)
+func create_character(start: Dictionary, heading := "Tạo nhân vật") -> Dictionary:
+	_creator.open(start, heading)
 	_open_modal(_creator)
 	var picked: Dictionary = await _creator.done
 	_close_modal()

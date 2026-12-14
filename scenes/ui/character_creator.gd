@@ -17,17 +17,18 @@ var _rows: Array[Dictionary] = [] # {key, value Label, name Label}
 var _preview: AnimatedSprite2D
 var _turn := 0.0
 var _start: Button
+var _title: Label
 
 
 func _ready() -> void:
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 4)
 	add_child(box)
-	var title := Label.new()
-	title.text = "Tạo nhân vật"
-	title.add_theme_font_size_override("font_size", UiSkin.FONT_BIG)
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	box.add_child(title)
+	_title = Label.new()
+	_title.text = "Tạo nhân vật"
+	_title.add_theme_font_size_override("font_size", UiSkin.FONT_BIG)
+	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(_title)
 	var body := HBoxContainer.new()
 	body.add_theme_constant_override("separation", 8)
 	box.add_child(body)
@@ -87,8 +88,9 @@ func _ready() -> void:
 	_refresh()
 
 
-## Shows the screen starting from `start` (normally the default look).
-func open(start: Dictionary) -> void:
+## Shows the screen starting from `start` (normally the default look) under `heading`.
+func open(start: Dictionary, heading := "Tạo nhân vật") -> void:
+	_title.text = heading
 	look = LookDB.normalized(start)
 	_row = 0
 	_turn = 0.0

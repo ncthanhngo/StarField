@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="vi">
+	<head>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0">
+		<title>Nông Trại Bến Sông</title>
+		<!-- Loading page of the web build (export preset html/custom_html_shell). Its pictures
+		     sit in loading/ beside index.html: tools/deploy_web.sh copies them there. Colours are
+		     the game's UI skin (scenes/ui/ui_skin.gd). -->
+		<style>
+@font-face {
+	font-family: 'Be Vietnam Pro';
+	src: url('loading/be-vietnam-pro.ttf') format('truetype');
+	font-display: swap;
+}
+
+:root {
+	--ink: #3b2614;
+	--cream: #fff2d6;
+	--outline: #2a1a0e;
+	--wood: #a8682f;
+	--wood-light: #d08a45;
+	--wood-dark: #6b3d1a;
+	--paper: #f6e3b4;
+	--paper-dark: #e2c48f;
+	--gold: #ffd24a;
+	--leaf: #6a9a5a;
+	--soil: #7a4a26;
+	--soil-dark: #5a331a;
+	--px: 3px; /* one game pixel on the page */
+}
+
+html, body, #canvas {
+	margin: 0;
+	padding: 0;
+	border: 0;
+}
+
+body {
+	color: var(--cream);
+	background-color: var(--outline);
+	overflow: hidden;
+	touch-action: none;
+	font-family: 'Be Vietnam Pro', 'Segoe UI', Arial, sans-serif;
+}
+
+#canvas {
+	display: block;
+}
+
+#canvas:focus {
+	outline: none;
+}
+
+/* The farm behind the sign: a picture of the game, pixels kept sharp. */
+#status {
+	position: absolute;
+	inset: 0;
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	align-items: center;
+	visibility: hidden;
+	background:
+		radial-gradient(ellipse at 50% 45%, rgba(42, 26, 14, 0) 35%, rgba(42, 26, 14, 0.55) 100%),
+		linear-gradient(180deg, rgba(42, 26, 14, 0.2) 0%, rgba(42, 26, 14, 0.35) 55%, rgba(42, 26, 14, 0.85) 100%),
+		url('loading/farm.png') center / cover no-repeat,
+		var(--outline);
+	image-rendering: pixelated;
+	transition: opacity 0.5s ease;
+}
+
+#status.leaving {
+	opacity: 0;
+}
+
+/* The wooden sign: outline, light top edge, dark bottom edge, parchment inside. */
+.sign {
+	position: relative;
+	width: min(560px, calc(100vw - 32px));
+	padding: calc(var(--px) * 3);
+	background: var(--wood);
+	box-shadow:
+		0 0 0 var(--px) var(--outline),
+		inset 0 var(--px) 0 var(--wood-light),
+		inset 0 calc(var(--px) * -2) 0 var(--wood-dark),
+		calc(var(--px) * 2) calc(var(--px) * 3) 0 var(--px) rgba(42, 26, 14, 0.55);
+	animation: drop-in 0.6s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+
+.sign::before, .sign::after { /* the posts it hangs from */
+	content: '';
+	position: absolute;
+	top: calc(var(--px) * -10);
+	width: calc(var(--px) * 3);
+	height: calc(var(--px) * 10);
+	background: var(--wood-dark);
+	box-shadow: 0 0 0 var(--px) var(--outline);
+}
+
+.sign::before { left: 18%; }
+.sign::after { right: 18%; }
+
+.paper {
+	background: var(--paper);
+	color: var(--ink);
+	padding: 18px 20px 16px;
+	box-shadow: inset 0 calc(var(--px) * -2) 0 var(--paper-dark), 0 0 0 var(--px) var(--wood-dark);
+	text-align: center;
+}
+
+.title {
+	margin: 0;
+	font-size: clamp(24px, 4.6vw, 34px);
+	font-weight: 600;
+	letter-spacing: 0.5px;
+	line-height: 1.15;
+}
+
+.subtitle {
+	margin: 4px 0 14px;
+	font-size: 14px;
+	opacity: 0.75;
+}
+
+/* The bed of soil: one crop per patch, each grows seed → sprout → leaves → ripe. */
+.bed {
+	display: flex;
+	justify-content: center;
+	gap: 0;
+	margin: 0 auto;
+	width: max-content;
+	max-width: 100%;
+	padding: var(--px);
+	background: var(--soil-dark);
+	box-shadow: 0 0 0 var(--px) var(--outline);
+}
+
+.patch {
+	position: relative;
+	width: calc(var(--px) * 16);
+	height: calc(var(--px) * 16);
+	background:
+		repeating-linear-gradient(180deg, var(--soil) 0 calc(var(--px) * 3), var(--soil-dark) calc(var(--px) * 3) calc(var(--px) * 4));
+}
+
+.crop {
+	position: absolute;
+	inset: 0;
+	background-image: url('loading/crops.png');
+	background-size: calc(var(--px) * 64) calc(var(--px) * 336);
+	background-repeat: no-repeat;
+	image-rendering: pixelated;
+	opacity: 0;
+	transform-origin: 50% 90%;
+	transition: opacity 0.25s;
+}
+
+.crop.up {
+	opacity: 1;
+}
+
+.crop.pop {
+	animation: pop 0.35s ease-out;
+}
+
+.crop.ripe {
+	animation: sway 2.4s ease-in-out infinite;
+}
+
+.meter {
+	display: flex;
+	justify-content: space-between;
+	align-items: baseline;
+	margin: 10px 2px 0;
+	font-size: 13px;
+}
+
+.meter b {
+	font-size: 15px;
+}
+
+.tip {
+	min-height: 2.6em;
+	margin: 12px 0 0;
+	padding-top: 10px;
+	border-top: 2px dashed var(--paper-dark);
+	font-size: 13.5px;
+	line-height: 1.35;
+	transition: opacity 0.4s;
+}
+
+.tip.fade {
+	opacity: 0;
+}
+
+#status-notice {
+	display: none;
+	color: #8a2a1a;
+	font-size: 14px;
+	line-height: 1.4;
+	margin-top: 12px;
+	white-space: pre-line;
+}
+
+.failed .bed, .failed .meter, .failed .tip {
+	display: none;
+}
+
+.failed #status-notice {
+	display: block;
+}
+
+.credit {
+	position: absolute;
+	bottom: 14px;
+	left: 0;
+	right: 0;
+	text-align: center;
+	font-size: 12px;
+	color: var(--cream);
+	opacity: 0.7;
+	text-shadow: 0 1px 0 var(--outline);
+}
+
+@keyframes drop-in {
+	from { transform: translateY(-40px); opacity: 0; }
+	to { transform: translateY(0); opacity: 1; }
+}
+
+@keyframes pop {
+	0% { transform: scale(0.6, 0.4); }
+	60% { transform: scale(1.1, 1.15); }
+	100% { transform: scale(1, 1); }
+}
+
+@keyframes sway {
+	0%, 100% { transform: rotate(-3deg); }
+	50% { transform: rotate(3deg); }
+}
+
+@media (max-width: 600px) {
+	:root { --px: 2px; }
+}
+
+@media (max-width: 400px) {
+	.patch:nth-child(n+9) { display: none; } /* the bed must fit inside the sign */
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.sign, .crop.pop, .crop.ripe { animation: none; }
+	#status, .tip { transition: none; }
+}
+		</style>
+		$GODOT_HEAD_INCLUDE
+	</head>
+	<body>
+		<canvas id="canvas">
+			Trình duyệt của bạn không hỗ trợ canvas.
+		</canvas>
+
+		<noscript>
+			Trình duyệt của bạn đang tắt JavaScript.
+		</noscript>
+
+		<div id="status">
+			<div class="sign">
+				<div class="paper">
+					<h1 class="title">Nông Trại Bến Sông</h1>
+					<p class="subtitle">Làng Vĩnh Hy · EVSELab</p>
+					<div class="bed" id="bed" role="progressbar" aria-label="Đang tải game" aria-valuemin="0" aria-valuemax="100"></div>
+					<div class="meter"><span id="status-text">Đang gieo hạt…</span><b id="status-percent"></b></div>
+					<p class="tip" id="tip"></p>
+					<div id="status-notice"></div>
+				</div>
+			</div>
+			<div class="credit">Lần đầu tải hơi lâu một chút, những lần sau sẽ nhanh hơn.</div>
+		</div>
+
+		<script src="$GODOT_URL"></script>
+		<script>
+const GODOT_CONFIG = $GODOT_CONFIG;
+const GODOT_THREADS_ENABLED = $GODOT_THREADS_ENABLED;
+const engine = new Engine(GODOT_CONFIG);
+
+(function () {
+	const statusOverlay = document.getElementById('status');
+	const statusNotice = document.getElementById('status-notice');
+	const statusText = document.getElementById('status-text');
+	const statusPercent = document.getElementById('status-percent');
+	const bed = document.getElementById('bed');
+	const tip = document.getElementById('tip');
+
+	// Rows of crops.png (16x16 frames; columns: seed, sprout, growing, ripe).
+	const CROP_ROWS = [0, 2, 4, 1, 6, 3, 9, 5, 12, 7];
+	const STAGES = 4;
+	const patches = CROP_ROWS.map((row) => {
+		const patch = document.createElement('div');
+		patch.className = 'patch';
+		const crop = document.createElement('div');
+		crop.className = 'crop';
+		crop.dataset.row = row;
+		crop.dataset.stage = -1;
+		patch.appendChild(crop);
+		bed.appendChild(patch);
+		return crop;
+	});
+
+	function growTo(fraction) {
+		const grown = fraction * patches.length;
+		patches.forEach((crop, i) => {
+			const stage = Math.min(STAGES - 1, Math.floor((grown - i) * STAGES)); // -1: bare soil
+			if (stage === Number(crop.dataset.stage)) {
+				return;
+			}
+			crop.dataset.stage = stage;
+			crop.classList.toggle('up', stage >= 0);
+			crop.classList.toggle('ripe', stage === STAGES - 1);
+			if (stage >= 0) {
+				crop.style.backgroundPosition = `calc(var(--px) * ${-16 * stage}) calc(var(--px) * ${-16 * crop.dataset.row})`;
+				crop.classList.remove('pop');
+				void crop.offsetWidth; // restart the pop for each new stage
+				crop.classList.add('pop');
+			}
+		});
+	}
+
+	const TIPS = [
+		'Cuốc đất, gieo hạt rồi tưới nước mỗi ngày: cây chỉ lớn vào những đêm được tưới.',
+		'Tối về nhà ngủ để sang ngày mới; game tự lưu lên máy chủ mỗi đêm.',
+		'Mở menu (E) › Bạn bè để sang thăm nông trại của đồng nghiệp.',
+		'Hòm gỗ cạnh nhà là hòm bán: bỏ nông sản vào, sáng hôm sau nhận tiền.',
+		'Thể lực sắp cạn thì ăn gì đó hoặc đi ngủ sớm.',
+		'Ghé bến đò gặp Ông Năm: ông có cần câu tre tặng bạn.',
+		'Mỗi mùa có hạt giống riêng; hạt trái mùa không nảy mầm ngoài trời.',
+	];
+	let tipIndex = Math.floor(Math.random() * TIPS.length);
+	tip.textContent = TIPS[tipIndex];
+	const tipTimer = setInterval(() => {
+		tip.classList.add('fade');
+		setTimeout(() => {
+			tipIndex = (tipIndex + 1) % TIPS.length;
+			tip.textContent = TIPS[tipIndex];
+			tip.classList.remove('fade');
+		}, 400);
+	}, 5000);
+
+	let initializing = true;
+	let statusMode = '';
+
+	function setStatusMode(mode) {
+		if (statusMode === mode || !initializing) {
+			return;
+		}
+		if (mode === 'hidden') {
+			initializing = false;
+			clearInterval(tipTimer);
+			statusOverlay.classList.add('leaving');
+			setTimeout(() => statusOverlay.remove(), 500);
+			return;
+		}
+		statusOverlay.style.visibility = 'visible';
+		statusOverlay.classList.toggle('failed', mode === 'notice');
+		statusMode = mode;
+	}
+
+	function displayFailureNotice(err) {
+		console.error(err);
+		let text = 'Đã có lỗi không rõ.';
+		if (err instanceof Error) {
+			text = err.message;
+		} else if (typeof err === 'string') {
+			text = err;
+		}
+		statusNotice.textContent = 'Không mở được game.\n' + text + '\nHãy tải lại trang; nếu vẫn lỗi, báo cho quản trị ERP.';
+		clearInterval(tipTimer);
+		setStatusMode('notice');
+		initializing = false;
+	}
+
+	const missing = Engine.getMissingFeatures({
+		threads: GODOT_THREADS_ENABLED,
+	});
+
+	if (missing.length !== 0) {
+		displayFailureNotice('Trình duyệt thiếu: ' + missing.join(', ') + '. Hãy dùng Chrome, Edge, Firefox hoặc Safari bản mới.');
+	} else {
+		setStatusMode('progress');
+		growTo(0);
+		engine.startGame({
+			'onProgress': function (current, total) {
+				if (current > 0 && total > 0) {
+					const fraction = current / total;
+					growTo(fraction);
+					const pct = Math.floor(fraction * 100);
+					statusPercent.textContent = pct + '%';
+					bed.setAttribute('aria-valuenow', pct);
+					statusText.textContent = fraction < 1
+						? `Đang tải ${(current / 1048576).toFixed(1)} / ${(total / 1048576).toFixed(1)} MB`
+						: 'Đang mở cổng nông trại…';
+				} else {
+					statusText.textContent = 'Đang gieo hạt…';
+				}
+			},
+		}).then(() => {
+			growTo(1);
+			setStatusMode('hidden');
+		}, displayFailureNotice);
+	}
+}());
+		</script>
+	</body>
+</html>
