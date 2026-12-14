@@ -83,12 +83,30 @@ func _run() -> void:
 	print("[Tết, year 2 (MQ19)]")
 	_at(gt, STORY.TET_DAY, 10)
 	gs.gold = 1000
+	var na_before: int = pr.friendship.get("be_na", 0)
 	farm.social.interact(who["be_na"])
 	check(pr.stats.get("tet_lixi", 0) == 1 and gs.gold == 1000 - STORY.TET_LIXI and said[0] == STORY.TET_NA,
 		"lucky money for Bé Na")
+	check(pr.stats.get("xong_dat", 0) == 1 and pr.friendship.get("be_na", 0) >= na_before + TDB.POINTS_PER_HEART,
+		"the first greeting of Tết is a first-footing: Bé Na's house gains a heart")
+	var mai_before: int = pr.friendship.get("ba_sau", 0)
+	scenes.clear()
+	farm.social.interact(who["ba_sau"])
+	check(pr.stats.get("tet_banh", 0) == 1 and gs.count_of("banh_tet") == STORY.TET_BANH and scenes.size() == 1
+		and pr.friendship.get("ba_sau", 0) < mai_before + TDB.POINTS_PER_HEART, "bánh tét wrapped with Cô Mai; one first-footing a year")
+	gs.slots[gs.selected] = {"id": "banh_tet", "count": 1, "q": 0}
+	gs.energy = 10
+	farm.tools.eat_selected()
+	gt.day += 3
+	gs.clear_buffs()
+	check(gs.buff("luck") == 1, "a bánh tét's luck lasts through the nights")
+	gt.day += 5
+	gs.clear_buffs()
+	check(gs.buff("luck") == 0, "and ends after the week")
+	gt.day -= 8
 	pr.calls_heard.merge({"first_night": 1, "bat_cave": 40, "the_photo": 69}) # year 1's calls
 	var call: Dictionary = pr.take_call(21.0)
-	check(call.get("id", "") == "tet_2" and pr.stat_value("tet_y2") == 2, "and mother's Tết call: the first Tết done")
+	check(call.get("id", "") == "tet_2" and pr.stat_value("tet_y2") == 4, "and mother's Tết call: the first Tết done")
 
 	print("[the boatyard and the launch (MQ20, MQ23)]")
 	scenes.clear()
@@ -98,8 +116,8 @@ func _run() -> void:
 	check(pr.project_block("xuong_ghe").contains("Xuân 10"), "the boatyard waits for Xuân 10")
 	_at(gt, 122, 10)
 	gs.add_item("wood", 200)
-	gs.add_item("copper_ore", 30)
-	gs.add_item("iron_ore", 20)
+	gs.add_item("copper_bar", 30)
+	gs.add_item("iron_bar", 20)
 	gs.gold = 15000
 	check(pr.project_block("xuong_ghe").contains("Ông Lực 5 tim"), "it needs Ông Lực at five hearts")
 	pr.friendship["chu_tu"] = 5 * HEART

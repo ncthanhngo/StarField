@@ -39,3 +39,10 @@ Cấu hình trong `server/docker-compose.yml` dùng khóa mặc định công kh
 | `vl_fish_report` / `vl_fish_board` | Cộng cân nặng cá ngày Thu 10 cho nhóm / bảng xếp hạng nhóm | Thành viên; một lần ≤ 50 kg |
 
 Tuần tính theo giờ thật, bắt đầu thứ Hai (máy chủ và `NetworkDB.week_now` tính giống nhau). Mục tiêu và phần thưởng nằm trong game (`scripts/data/network_db.gd`); máy chủ chỉ cộng, chặn và nhớ.
+
+## Chạy trong ERP EVSELab (`/campus`)
+Bản Web (`export_presets.cfg`, preset "Web", không thread) chạy trong khung `/farm/index.html` của trang `/campus`. Mỗi tài khoản ERP là một người chơi:
+- Trên Web, `Backend.login` không đăng nhập bằng mã thiết bị mà gọi `/api/farm/session` của chính trang (cookie phiên ERP). Route Next đó gọi RPC `erp_session` (`server/modules/erp_session.lua`) bằng `http_key`, nhận phiên cho tài khoản `erp:<id người dùng ERP>` rồi trả về token và địa chỉ Nakama (`/nakama` sau nginx). Không cần `net.cfg`.
+- `erp_session` kết bạn hai chiều với mọi người trong lab (để sang thăm nhau) và cho vào nhóm "EVSELab". Chỉ gọi được từ máy chủ, phiên người chơi gọi sẽ bị từ chối.
+- Máy chủ ERP chạy với `--runtime.env ERP_ONLY=1`: game không tự đăng nhập bằng custom/device được nữa, nên không ai mạo danh `erp:<id>` bằng server key công khai. Thử local: `NAKAMA_ERP_ONLY=1 docker compose -f server/docker-compose.yml up -d`.
+- Xuất bản Web: `$GODOT --headless --path . --export-release "Web" <thư mục>/index.html` (cần export template 4.7.2 web_nothreads). Cấu hình nginx, compose và biến môi trường ở repo ERP: `deploy/nginx/farm-location.conf`, `deploy/farm/`.

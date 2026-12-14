@@ -500,7 +500,33 @@ Số liệu ở `scripts/data/progression_db.gd`, trạng thái ở `Progress` (
 
 Xong chương mở thêm: chương 1 nâng cấp chuồng gà và bảng đơn hàng, chương 2 chuồng lớn và gian bếp, chương 3 chum mắm / vò rượu / nồi đường, chương 4 cây ăn quả và chợ phiên, chương 5 Nhà truyền thống, chương 6 hầm nhà, chương 8 nhà ngói. Chương mở ra cũng đưa người mới tới làng: chương 1 Lan Anh, chương 7 Khuê và Ông Từ Kha (Hải tới Xuân 12); góp đủ ba việc "góp" của chương 7 thì đường lên Lăng Ông thông.
 
-Chương 8 mở sớm nhất vào Đông 1 năm 2, nên không ai xong câu chuyện trước mùa Đông năm 2. `tests/progression_test.gd` kiểm điều này (`ProgressionDB.earliest_days`). Thành tựu mới: Tròn năm đầu (4 chương), Tám mùa ở Làng Vĩnh Hy (8 chương), Tri âm (10 tim với 5 người), Đủ mặt sông nước (đủ 46 loài cá), Hai năm ở Làng Vĩnh Hy (cảnh Tết năm 3), Nông hộ tiêu biểu (bốn bông lúa), Người mới, bạn mới (6 tim với cả ba người mới), Lộc chùa (dâng lễ 10 lần).
+Chương 8 mở sớm nhất vào Đông 1 năm 2, nên không ai xong câu chuyện trước mùa Đông năm 2. `tests/progression_test.gd` kiểm điều này (`ProgressionDB.earliest_days`). Thành tựu mới: Tròn năm đầu (4 chương), Tám mùa ở Làng Vĩnh Hy (8 chương), Tri âm (10 tim với 5 người), Đủ mặt sông nước (đủ 63 loài cá, cả năm loài của rạn sâu), Hai năm ở Làng Vĩnh Hy (cảnh Tết năm 3), Nông hộ tiêu biểu (bốn bông lúa), Người mới, bạn mới (6 tim với cả ba người mới), Lộc chùa (dâng lễ 10 lần).
+
+### Mở đầu, các mốc truyện bổ sung và hậu truyện
+
+- **MQ00, căn hộ ở Hà Nội** (`scenes/world/apartment_interior.gd`, vùng `apartment`, lời thoại `StoryDB.PROLOGUE_*`, luồng `main._prologue`):
+  - Chơi mới bắt đầu trong căn hộ thuê của mẹ. Thời gian không chạy, HUD làm nông ẩn.
+  - Mẹ nhờ xếp đồ rồi ra ban công nghe điện thoại. Mẹ đi lại ngoài đó; đứng ở cửa kính sẽ nghe được vài câu.
+  - Dọn đồ: nhặt từng món (2 chồng sách, 2 bộ quần áo, 2 chồng bát đĩa), mỗi lần một món, rồi bỏ vào đúng thùng. Thùng đủ thì tự dán băng keo.
+  - Ngăn kéo tủ của mẹ chỉ mở được khi xong ba thùng. Trong đó là tấm bưu thiếp Làng Vĩnh Hy, hiện thành tranh kèm mặt sau.
+  - Laptop: trước khi tìm thấy bưu thiếp thì chỉ có hộp thư công việc. Sau đó máy tìm ra thông báo "Về Làng" và có nút **Nộp đơn**.
+  - Nộp đơn: điền họ tên (`GameState.player_name`, có lưu, hiện ở màn tiêu đề và khi sang thăm nhau), rồi tới màn chọn ngoại hình. Đơn gửi đi mà không nói với mẹ.
+  - Cuối cùng là cảnh xe khách chạy dọc bờ biển lúc rạng sáng (`scenes/ui/bus_ride.gd`) và dừng ở ngã ba làng. Ông Bảy chưa được nhắc tới tên.
+- **Lò nung** (`lo_nung`, MQ04 "Cửa mỏ"): là việc phụ của chương 1, mang 15 quặng đồng cho Ông Lực. Xong việc thì mở công thức lò (25 đá, 10 quặng đồng). Mỗi mẻ cần 5 quặng và 1 than, ra 1 thỏi đồng, sắt hoặc vàng sau một ngày. MQ16 nộp 10 thỏi sắt. Xưởng ghe cần 200 gỗ, 30 thỏi đồng, 20 thỏi sắt và 15.000G. Rạn nhân tạo vẫn nhận quặng sắt.
+- **Tết năm 2 (MQ19)**: nói chuyện với người đầu tiên trong ngày Tết là xông đất (+1 tim, mỗi năm một lần). Cô Mai rủ gói bánh tét, được 3 chiếc. Bánh tét cho +1 may mắn trong 7 ngày, hiệu ứng còn sau khi ngủ.
+- **MQ37, chuẩn bị Lễ Cầu Ngư** (Hạ 1–16 năm 3):
+  - *Hát bả trạo*: nói chuyện với Bé Na để tập. Đây là minigame nhịp (`scripts/ba_trao.gd`, `scenes/ui/ba_trao_panel.gd`) gồm 3 lượt, mỗi lượt 8 nhịp và cần trúng 6. Bấm C khi mái chèo chạm vạch. Lượt nào đã qua thì giữ nguyên.
+  - *Đèn lồng*: chế tạo đèn lồng (3 sợi cỏ + 1 gỗ được 2 chiếc, mở từ chương 9) rồi treo ở cây cột cạnh bến ghe, đủ 20 chiếc. Đèn sáng khi trời tối.
+  - *Mời người đứng cạnh*: ở đình, mời 3 người từ 4 tim. Họ có mặt trong cảnh Ông Về, mỗi người nói một câu.
+- **Lăng Ông** đổi sang hình đã trùng tu khi công trình `lang_ong` xong. Sau MQ38, sân lăng có giá vẽ với bức tranh Khuê vẽ cảnh Ông về.
+- **Hệ quả họp Biển Vàng**:
+  - A: Ông Quyền ra về.
+  - B: Ông Quyền ở lại cửa mỏ trên Thác Mây (kết bạn được tới 8 tim, không có cảnh tim). Cùng ở đó có anh thợ mỏ và khách du lịch; hai người này chỉ nói chuyện, không tặng quà được.
+  - C: phía Đông Bãi Nam bị rào làm công trường hút cát, vùng biển trước đó không câu được nữa. Sảnh mỏ có thang máy công nghiệp, đi sâu hơn tầng đã tới 20 tầng (vẫn chặn ở tầng tối hoặc ngập khi chưa có đèn, máy bơm).
+- **Hậu truyện (năm 4)**:
+  - *EP01 Làng bên*: từ Xuân 10, trưởng thôn Bãi Cạn tới đình nhờ giúp. Ba công trình mới (rạn, hàng phi lao, ghe chung) góp ở mục Công trình chung, không tính vào bảy công trình của làng. Xong cả ba thì có bữa cơm hai làng và 5.000G.
+  - *EP02 Rạn sâu*: sau khi truyện kết thúc, rạn Bãi Nam lớn tiếp tới cấp 10. Từ cấp 6 trở đi, mỗi cấp thêm một loài cá biến thể của cá huyền thoại ở Bãi Nam.
+  - *EP03 Mỏ di sản* (chỉ khi đã chọn B): nói chuyện với Ông Quyền để dẫn tour cùng Đạt, mỗi ngày một lần, mỗi lần kể một chuyện về ông Bảy (600G, thêm tình bạn với Đạt). Đủ 5 tour thì mỏ di sản thuộc về làng.
 
 ## Máy chế biến và hầm ủ
 
@@ -563,7 +589,11 @@ Bốn người tới làng theo chương hoặc theo ngày (`TownDB.NEWCOMERS`, 
 
 1. Cầm cần câu, quay mặt về phía sông hoặc suối (trong vòng 6 ô). Giữ nút hành động: nhân vật cầm cần bằng hai tay và vung cần ra sau, một thanh lực bên cạnh nhấp nhô lên xuống. Thả nút để quăng (tốn 20 thể lực). Lực càng cao thì phao bay càng xa, từ 1 đến 6 ô, dừng ở ô nước xa nhất trong tầm.
    - Quăng càng xa thì cá hiếm càng dễ cắn câu: ở tầm xa nhất, tỉ lệ cá hiếm vừa gấp 2, cá rất hiếm gấp 3. Cá câu được ở xa cũng thường dài và nặng hơn. Popup bắt cá hiện chiều dài và cân nặng.
-2. Sau 1,5–5 giây, phao giật và hiện "!" kèm âm thanh. Bấm hành động trong **1 giây** để giật câu; bấm sớm sẽ thu cần.
+2. Chờ cá cắn. Nhịp này đi theo **cấp Câu cá** (`scripts/data/fishing_db.gd`, sổ tay K ghi số liệu của cấp hiện tại):
+   - **Thời gian chờ:** cấp 0 chờ 8–16 giây, cấp 10 chỉ 2,5–6 giây. Cá càng khó thì tới càng chậm (tối đa +35%). Có mồi tôm Ra Khơi trong túi thì nhanh hơn 25%, trời mưa nhanh hơn 15%.
+   - **Rỉa mồi:** trước khi cắn thật, cá rỉa mồi vài lần. Phao chỉ nhấp và kêu tách, không hiện "!". Cấp 0 có 2–4 lần rỉa, cấp 10 có 0–1 lần. Giật lúc cá đang rỉa thì cá sợ bỏ đi; lần rỉa cuối luôn cách cú cắn thật ít nhất 1 giây.
+   - **Cắn thật:** phao chìm, hiện "!" kèm âm thanh. Thời gian để giật câu là 0,7 giây ở cấp 0 và tăng dần tới 1,3 giây ở cấp 10. Bấm lúc chưa có gì thì thu cần.
+   - **Cá khó:** cá có độ khó vượt tầm của cấp (0,35 + 0,065 mỗi cấp) chỉ cắn với tỉ lệ 1/4 so với bình thường. Người mới vẫn có thể gặp cá huyền thoại, nhưng hiếm.
 3. Mini-game: giữ nút để thanh xanh nổi lên, thả để chìm. Cá trong thanh thì tiến độ tăng, ra ngoài thì giảm (0,09–0,18 mỗi giây theo độ khó). Đạt 100% bắt được cá, về 0% cá thoát. Cá bơi lướt với tốc độ và gia tốc có giới hạn (32–88 px/s), không nhảy giật. Một trận kéo mất khoảng 4 giây với cá dễ và 6 giây với cá khó nhất.
    - **Thanh bắt dài theo cấp Câu cá:** 42 px ở cấp 0, thêm 2,4 px mỗi cấp (66 px ở cấp 10). Đầu game khó, lên cấp thì dễ dần.
    - **Kéo hoàn hảo:** cá không lần nào ra khỏi thanh. Thông báo bắt cá ghi "Kéo hoàn hảo!", cá dễ đạt chất lượng cao hơn và kinh nghiệm Câu cá nhân 2,4 lần (`Fishing.PERFECT_XP`).

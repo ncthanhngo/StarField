@@ -1,4 +1,8 @@
-"""Cuts the adventurer's action poses out of generated sheets into 48x64 strips.
+"""Builds the adventurer's action poses as 48x64 strips.
+
+The chop is not taken from a sheet: generated bodies never match the pack's chibi (head
+size, face, clothes), so drawn_chop() draws two arms raised and brought down on the pack's
+own idle frame (the tool itself is drawn by the game, in those hands).
 
 Each sheet in SHEETS is a grid of poses: either blurry and larger than the pack (shrunk by
 SCALE_X/Y) or drawn on a coarse pixel grid ("block" px per pack pixel, sampled at each block's
@@ -6,7 +10,7 @@ centre, so it stays crisp). Every pose has its colours snapped to the pack's pal
 silhouette edge outlined black, and its feet put where the pack's feet stand. A later sheet's
 strip replaces an earlier one's. Left is the right strip mirrored, so both sides match.
 
-    python3 tools/adventurer_actions.py <sheet name>=<file.png> [...]
+    python3 tools/adventurer_actions.py actions=<file.png> chop=<file.png>
 
 Writes "assets/The Female Adventurer - Free/Actions/<action>_<Down|Up|Right_Down|Left_Down>.png".
 """
@@ -24,19 +28,21 @@ FEET_X = 24  # the pack's feet centre
 ## Pack standing pose (12 x 23 px) over the blurry sheet's (21 x 43 px): its body is slimmer.
 SCALE_X = 12 / 21
 SCALE_Y = 23 / 43
-## name -> grid, block (0: blurry, shrink by SCALE_X/Y) and (action, facing) -> (row, columns).
+## name -> grid, block (0: blurry, shrink by SCALE_X/Y) and (folder, action, facing) -> (row, columns).
 SHEETS = {
 	# 8 x 12: crouch / arms up then thrown / arms forward, four rows each (down, up, right, left).
 	"actions": {"grid": (8, 12), "block": 0, "strips": {
-		("plant", "Down"): (0, [0, 1, 2, 3, 4, 6, 7]), ("plant", "Up"): (1, range(8)),
-		("plant", "Right_Down"): (2, range(8)),
-		("chop", "Down"): (4, range(6)), ("chop", "Up"): (5, range(6)), ("chop", "Right_Down"): (6, range(6)),
-		("pour", "Down"): (8, [0, 1, 2]), ("pour", "Up"): (9, range(6)), ("pour", "Right_Down"): (10, range(6)),
+		("Actions", "plant", "Down"): (0, [0, 1, 2, 3, 4, 6, 7]),
+		("Actions", "plant", "Up"): (1, range(8)),
+		("Actions", "plant", "Right_Down"): (2, range(8)),
+		("Actions", "pour", "Down"): (8, [0, 1, 2]),
+		("Actions", "pour", "Up"): (9, range(6)),
+		("Actions", "pour", "Right_Down"): (10, range(6)),
 	}},
-	# 6 x 2 on an 8 px grid: the overhead chop facing down, then facing right ending in a crouch.
+	# 6 x 2 on an 8 px grid: an overhead chop facing down, then facing right ending in a crouch.
+	# The pack's adventurer only takes the crouch (its chop is drawn on its own sprite).
 	"chop": {"grid": (6, 2), "block": 8, "strips": {
-		("chop", "Down"): (0, range(6)), ("chop", "Right_Down"): (1, range(6)),
-		("plant", "Right_Down"): (1, [3, 4, 4, 4, 5]),
+		("Actions", "plant", "Right_Down"): (1, [3, 4, 4, 4, 5]),
 	}},
 }
 
@@ -113,12 +119,92 @@ def place(pose: np.ndarray) -> np.ndarray:
 	return frame
 
 
-def save(frames: list, name: str) -> None:
-	Image.fromarray(np.concatenate(frames, axis=1)).save(os.path.join(PACK, "Actions", name + ".png"))
+def save(frames: list, name: str, folder: str = "Actions") -> None:
+	os.makedirs(os.path.join(PACK, folder), exist_ok=True)
+	Image.fromarray(np.concatenate(frames, axis=1)).save(os.path.join(PACK, folder, name + ".png"))
+
+
+SKIN = (229, 149, 159, 255)
+SKIN_SHADE = (193, 106, 125, 255)
+SLEEVE = (174, 174, 174, 255)
+SLEEVE_SHADE = (115, 115, 115, 255)
+SHIRT = (59, 128, 77, 255)
+BLACK = (0, 0, 0, 255)
+## Per facing, on the pack's 48x64 idle frame: the row the upper body bends at, the hand pixels
+## painted over with shirt once the arms are raised, and the short arms (shoulder first) raised
+## beside the head and on the way down. The tool is held up behind the head from there.
+CHOP_ARMS = {
+	"Down": {"waist": 37, "hands": [(22, 34), (23, 34), (22, 35), (23, 35), (27, 34), (28, 34), (27, 35), (28, 35)],
+		"up": [[(20, 33), (19, 31), (19, 28)], [(29, 33), (30, 31), (30, 28)]],
+		"mid": [[(21, 33), (22, 31)], [(28, 33), (27, 31)]]},
+	"Up": {"waist": 39, "hands": [],
+		"up": [[(19, 33), (18, 31), (18, 28)], [(28, 33), (29, 31), (29, 28)]],
+		"mid": [[(19, 33), (19, 31)], [(28, 33), (28, 31)]]},
+	"Right_Down": {"waist": 38, "hands": [(x, y) for y in (32, 33, 34) for x in (27, 28, 29)],
+		"up": [[(24, 31), (23, 29), (22, 27)]],
+		"mid": [[(25, 32), (27, 31), (29, 31)]]},
+}
+
+
+def _line(p: tuple, q: tuple) -> list:
+	n = max(abs(q[0] - p[0]), abs(q[1] - p[1]), 1)
+	return [(round(p[0] + (q[0] - p[0]) * i / n), round(p[1] + (q[1] - p[1]) * i / n)) for i in range(n + 1)]
+
+
+def _arm(a: np.ndarray, pts: list) -> None:
+	"""A 1 px arm along pts (shoulder first) like the pack's stubby ones: a grey sleeve pixel,
+	then skin, outlined black where it stands against air."""
+	path = []
+	for p, q in zip(pts, pts[1:]):
+		path += [c for c in _line(p, q) if c not in path]
+	cells = {c: (SLEEVE if i == 0 else SKIN_SHADE if i < len(path) - 1 else SKIN) for i, c in enumerate(path)}
+	for x, y in cells:
+		for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (-1, -1), (1, -1), (-1, 1)):
+			c = (x + dx, y + dy)
+			if c not in cells and a[c[1], c[0], 3] == 0:
+				a[c[1], c[0]] = BLACK
+	for (x, y), col in cells.items():
+		a[y, x] = col
+
+
+def _bend(a: np.ndarray, dy: int, waist: int) -> np.ndarray:
+	"""The rows above `waist` moved by dy: -1 stretches up, +1 squashes down."""
+	out = a.copy()
+	top = a[:waist].copy()
+	out[:waist] = 0
+	if dy < 0:
+		out[:waist + dy] = top[-dy:]
+		out[waist + dy:waist] = top[-1]
+	else:
+		out[dy:waist] = top[:waist - dy]
+	return out
+
+
+def drawn_chop() -> None:
+	"""chop_<facing>: raised, raised and stretched, coming down, the bite (squashed) twice, rest."""
+	for facing, spec in CHOP_ARMS.items():
+		base = np.array(Image.open(os.path.join(PACK, "Idle", "Idle_%s.png" % facing)).convert("RGBA"))[:, :FRAME[0]]
+		bare = base.copy()
+		for x, y in spec["hands"]:
+			if bare[y, x, 3] and tuple(bare[y, x, :3]) != (0, 0, 0):
+				bare[y, x] = SHIRT
+
+		def with_arms(a: np.ndarray, arms: list) -> np.ndarray:
+			a = a.copy()
+			for pts in arms:
+				_arm(a, pts)
+			return a
+
+		bite = _bend(base, 1, spec["waist"])
+		frames = [with_arms(bare, spec["up"]), with_arms(_bend(bare, -1, spec["waist"]), spec["up"]),
+			with_arms(bare, spec["mid"]), bite, bite, base]
+		save(frames, "chop_" + facing)
+		if facing == "Right_Down":
+			save([fr[:, ::-1] for fr in frames], "chop_Left_Down")
 
 
 def main() -> None:
-	os.makedirs(os.path.join(PACK, "Actions"), exist_ok=True)
+	drawn_chop()
 	pal = palette()
 	for arg in sys.argv[1:]:
 		name, path = arg.split("=", 1)
@@ -126,12 +212,12 @@ def main() -> None:
 		sheet = np.array(Image.open(path).convert("RGBA"))
 		boxes = poses(sheet, spec["grid"])
 		threshold = 0.5 if spec["block"] else 0.4
-		for (action, facing), (row, cols) in spec["strips"].items():
+		for (folder, action, facing), (row, cols) in spec["strips"].items():
 			frames = [place(snap(shrink(sheet, boxes[(row, c)], spec["block"]), pal, threshold)) for c in cols]
-			save(frames, "%s_%s" % (action, facing))
+			save(frames, "%s_%s" % (action, facing), folder)
 			if facing == "Right_Down":
-				save([fr[:, ::-1] for fr in frames], "%s_Left_Down" % action)
-	print("wrote", sorted(os.listdir(os.path.join(PACK, "Actions"))))
+				save([fr[:, ::-1] for fr in frames], "%s_Left_Down" % action, folder)
+	print("wrote", sorted(f for f in os.listdir(os.path.join(PACK, "Actions")) if f.endswith(".png")))
 
 
 if __name__ == "__main__":

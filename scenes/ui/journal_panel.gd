@@ -60,6 +60,8 @@ func _skill_row(id: String) -> Control:
 	bar.max_value = 1.0
 	bar.value = 1.0 if lv >= SkillDB.MAX_LEVEL else float(xp - floor_xp) / (SkillDB.XP_TABLE[lv] - floor_xp)
 	box.add_child(bar)
+	if id == "fishing":
+		box.add_child(_label(FishingDB.summary(lv), 7, DIM))
 	var owned: Array[String] = []
 	for tier: int in SkillDB.PROFESSION_TIERS[id]:
 		for p: String in SkillDB.PROFESSION_TIERS[id][tier]:

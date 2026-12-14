@@ -44,11 +44,17 @@ var _menu: GameMenu
 var _chest: ChestPanel
 var _bundles: BundlePanel
 var _lift: MineLiftPanel
+var _ba_trao: BaTraoPanel
+var _form: ApplicationForm # the opening's application (MQ00)
+var _picture: PicturePanel
+var _bus: BusRide
 var _boss_bar: HudWidgets.BossBar
 var _buff_row: HBoxContainer
 
 ## A floor was picked in the mine lift panel.
 signal lift_chosen(floor_n: int)
+## The bả trạo practice ended (finished or stopped): rounds passed in all.
+signal ba_trao_done(rounds_passed: int)
 
 ## A villager's line (say) was closed.
 signal dialogue_closed
@@ -89,7 +95,7 @@ func _process(_delta: float) -> void:
 	_dial.queue_redraw()
 
 func _unhandled_input(event: InputEvent) -> void:
-	if _modal == _choice or _modal == _creator:
+	if _modal == _choice or _modal == _creator or _modal == _form:
 		return # must pick an option
 	if _modal != null:
 		if event.is_action_pressed("ui_cancel") or (_modal == _menu and event.is_action_pressed("inventory")) \
@@ -98,7 +104,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				or (_modal == _chest and event.is_action_pressed("interact")):
 			_close_modal()
 			get_viewport().set_input_as_handled()
-		elif _modal == _dialogue and (event.is_action_pressed("interact") or event.is_action_pressed("ui_accept")
+		elif (_modal == _dialogue or _modal == _picture) and (event.is_action_pressed("interact") or event.is_action_pressed("ui_accept")
 				or event.is_action_pressed("use_tool")):
 			_close_modal()
 			get_viewport().set_input_as_handled()
@@ -202,6 +208,12 @@ func open_lift(here: int) -> void:
 	_lift.open(here)
 
 
+## The bả trạo practice (MQ37), from round `first_round`.
+func open_ba_trao(first_round: int) -> void:
+	_open_modal(_ba_trao)
+	_ba_trao.open(first_round)
+
+
 ## The boss health bar along the top (hp < 0 hides it).
 func set_boss_bar(boss_name: String, hp: int, max_hp: int) -> void:
 	_boss_bar.visible = hp >= 0
@@ -258,6 +270,32 @@ func show_title(save_info: String) -> bool:
 
 
 ## The character screen of a new game. Await: the picked look (LookDB).
+## The opening's application form (MQ00). Await: the player's name.
+func fill_application() -> String:
+	_form.open()
+	_open_modal(_form)
+	var picked: String = await _form.done
+	_close_modal()
+	return picked
+
+
+## A picture held up close (the postcard), closed like a dialogue line (dialogue_closed).
+func show_picture(tex: Texture2D, caption: String) -> void:
+	_picture.open(tex, caption)
+	_open_modal(_picture)
+
+
+## The farming HUD (clock and gold, buffs, energy, hotbar): hidden through the opening in Hà Nội.
+func show_farm_hud(on: bool) -> void:
+	for n: Control in [_clock_panel, _buff_row, _energy, _hotbar_panel]:
+		n.visible = on
+
+
+## The coach ride behind the opening's last lines.
+func show_bus_ride(on: bool) -> void:
+	_bus.visible = on
+
+
 func create_character(start: Dictionary) -> Dictionary:
 	_creator.open(start)
 	_open_modal(_creator)
@@ -302,7 +340,7 @@ func _close_modal() -> void:
 	_modal.hide()
 	_modal = null
 	GameState.ui_open = false
-	if was == _dialogue:
+	if was == _dialogue or was == _picture:
 		dialogue_closed.emit()
 
 
@@ -482,6 +520,14 @@ func _build_panels() -> void:
 	_lift.chosen.connect(func(n: int) -> void:
 		_close_modal()
 		lift_chosen.emit(n))
+	_form = ApplicationForm.new()
+	_picture = PicturePanel.new()
+	_bus = BusRide.new()
+	_root.add_child(_bus) # under the panels: the lines play over the ride
+	_ba_trao = BaTraoPanel.new()
+	_ba_trao.finished.connect(func(n: int) -> void:
+		_close_modal()
+		ba_trao_done.emit(n))
 	_shop = ShopPanel.new()
 	_shop.closed.connect(_close_modal)
 	_confirm = PanelContainer.new()
@@ -501,7 +547,7 @@ func _build_panels() -> void:
 	no.pressed.connect(_close_modal)
 	buttons.add_child(no)
 
-	for panel: Control in [_menu, _shop, _confirm, _choice, _creator, _dialogue, _chest, _bundles, _lift]:
+	for panel: Control in [_menu, _shop, _confirm, _choice, _creator, _dialogue, _chest, _bundles, _lift, _ba_trao, _form, _picture]:
 		var center := CenterContainer.new()
 		center.set_anchors_preset(Control.PRESET_FULL_RECT)
 		center.mouse_filter = Control.MOUSE_FILTER_IGNORE

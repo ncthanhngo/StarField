@@ -100,11 +100,12 @@ const ZONE_ORIGINS := {
 	"shop_diner": Vector2(4032, 1100),
 	"barn": Vector2(4640, 1100),
 	"cellar": Vector2(5248, 1100),
+	"apartment": Vector2(5248, 1400), # the flat in Hà Nội (MQ00), only before a new game
 	"mountain": Vector2(5760, 1100),
 	"bai_da": Vector2(1600, 2000),
 	"bat_cave": Vector2(2600, 2000),
 	"bai_nam": Vector2(3200, 2000),
-	"cua_lach": Vector2(4300, 2000),
+	"cua_lach": Vector2(2600, 2800), # BayArea, 72x46 cells: its own row, beside Long Hải
 	"hang_ong": Vector2(5200, 2000),
 	"thac": Vector2(6400, 2000),
 	"long_hai": Vector2(1600, 2800), # the bus town (LongHaiArea), not a LAYOUT_ZONES entry: no edge exit
@@ -123,6 +124,7 @@ const ZONE_NAMES := {
 	"shop_ranch": "Trại gà Bà Thào", "shop_diner": "Quán Tùng", "barn": "Chuồng lớn",
 	"cellar": "Hầm nhà", "mountain": "Lăng Ông", "bai_da": "Bãi Đá Phía Bắc", "bat_cave": "Hang dơi",
 	"bai_nam": "Bãi Nam", "cua_lach": "Vịnh Vĩnh Hy", "hang_ong": "Hang Ông", "thac": "Thác Mây", "long_hai": "Thị trấn Long Hải",
+	"apartment": "Căn hộ ở Hà Nội",
 }
 
 

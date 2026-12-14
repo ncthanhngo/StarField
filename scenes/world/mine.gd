@@ -16,6 +16,7 @@ extends Node
 
 const LADDER_TEX: Texture2D = preload("res://assets/sprites/mine_ladder.png")
 const LIFT_TEX: Texture2D = preload("res://assets/sprites/mine_lift.png")
+const INDUSTRIAL_LIFT_TEX: Texture2D = preload("res://assets/sprites/mine_lift_industrial.png") # Biển Vàng C
 const LADDER_CHANCE := 0.12 # per broken rock, plus LADDER_STEP for each one before it
 const LADDER_STEP := 0.03
 const LOBBY_LIFT := Vector2(88, 146) # the lift in the cave room (room px)
@@ -29,6 +30,7 @@ const PLAYER_GLOW := 40.0
 var ladder: Node2D
 var ladder_area: Interactable
 var lift: Interactable
+var lift_sprite: Sprite2D
 var elder: MineElder # Bác Tám by the way in of the lobby
 var monsters: MineMonsters
 var floor_zone: MineFloor
@@ -70,6 +72,7 @@ func setup(farm: Farm) -> void:
 	ls.texture = LIFT_TEX
 	ls.offset = Vector2(0, -16)
 	post.add_child(ls)
+	lift_sprite = ls
 	farm.entities.add_child(post)
 	lift = _area(post, "Thang máy mỏ", Vector2(20, 16))
 	lift.needs_interact = true
@@ -82,6 +85,13 @@ func setup(farm: Farm) -> void:
 	_glow = farm.day_cycle.add_glow(Vector2.ZERO, PLAYER_GLOW, Color(1.0, 0.95, 0.7), 0.8, 0.0)
 	_glow.visible = false
 	_show_ladder(false)
+
+
+## The lobby lift as the Biển Vàng choice left it (the company's steel cage after C).
+func refresh_lift() -> void:
+	var industrial: bool = Progress.story.get("bien_vang", "") == "C"
+	lift_sprite.texture = INDUSTRIAL_LIFT_TEX if industrial else LIFT_TEX
+	lift.prompt = "Thang máy công nghiệp Biển Vàng" if industrial else "Thang máy mỏ"
 
 
 func level() -> int:
@@ -152,14 +162,14 @@ func reset() -> void:
 
 ## The lift panel picked floor `n` (from the lobby or a lift on a deeper floor).
 func ride_lift(n: int) -> void:
-	if n != 1 and (n % MineDB.LIFT_STEP != 0 or n > Progress.stats.get("mine_depth", 1)):
+	if n != 1 and (n % MineDB.LIFT_STEP != 0 or n > MineDB.lift_reach()):
 		return
 	Sfx.play("door")
 	go_to_level(n, true)
 
 
 func _open_lift() -> void:
-	if MineDB.lift_stops(Progress.stats.get("mine_depth", 1)).is_empty() and level() == 1:
+	if MineDB.lift_stops(MineDB.lift_reach()).is_empty() and level() == 1:
 		GameState.notify("Thang máy chỉ dừng ở các tầng 5, 10, 15... đã xuống tới.")
 		return
 	_farm.lift_requested.emit()

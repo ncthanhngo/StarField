@@ -18,6 +18,8 @@ signal neighbour_scene_ready(who: String)
 ## A villager says something (talking, a gift, a festival prize).
 signal dialogue_requested(speaker: String, text: String)
 ## A question with buttons (options: [[key, text, note], ...]); `done` gets the key picked.
+## A picture held up close (the postcard in the opening): HUD.show_picture.
+signal picture_requested(tex: Texture2D, caption: String)
 signal choice_requested(title: String, text: String, options: Array, done: Callable)
 ## A placed chest was opened (Placeables).
 signal chest_requested(cell: Vector2i)
@@ -25,6 +27,8 @@ signal chest_requested(cell: Vector2i)
 signal bundles_requested
 ## A mine lift was used: pick a floor (MineLiftPanel, then Mine.ride_lift).
 signal lift_requested
+## The bả trạo practice starts (MQ37): BaTraoPanel from this round, then Year3Story.ba_trao_done.
+signal ba_trao_requested(first_round: int)
 ## A shop door (or the farm's seed stall) was opened during opening hours.
 signal shop_requested(shop_id: String)
 ## The game menu on a tab (the kitchen stove opens the dishes).
@@ -56,6 +60,7 @@ var cursor: TileCursor
 var soil_view: SoilRenderer
 var interior: HouseInterior
 var cellar: CellarInterior
+var apartment: ApartmentInterior # the opening (MQ00)
 var incense_day := 0 # day incense was last lit at the house altar
 var greenhouse: GreenhouseInterior
 var coop: CoopInterior
@@ -223,8 +228,11 @@ func _ready() -> void:
 	barn_herd.name = "BarnHerd"
 	add_child(barn_herd)
 	barn_herd.setup(self)
-	GameTime.day_started.connect(func(_d: int) -> void: barn_herd.refresh_building(); refresh_house(); refresh_greenhouse())
+	GameTime.day_started.connect(func(_d: int) -> void: barn_herd.refresh_building(); refresh_house(); refresh_greenhouse(); refresh_story_world())
 	refresh_greenhouse()
+	mountain.painting.interacted.connect(func() -> void:
+		if zone == "mountain":
+			dialogue_requested.emit("Bức tranh của Khuê", MountainArea.PAINTING_TEXT))
 	refresh_house()
 	GameTime.day_started.connect(func(_d: int) -> void: apply_weather(); _show_forage())
 	for id in zones:
@@ -232,6 +240,7 @@ func _ready() -> void:
 	map.shipping_bin.interacted.connect(_on_ship)
 	map.mailbox.interacted.connect(_read_mail)
 	ferry.tea.interacted.connect(ferry.buy_tea)
+	ferry.lantern_post.interacted.connect(func() -> void: if zone == "ferry": story3.hang_lanterns())
 	ferry.boat.interacted.connect(_ask_ferry)
 	islet.boat.interacted.connect(func() -> void: travel_requested.emit("ferry"))
 	islet.shrine.interacted.connect(islet.light_incense)
@@ -255,6 +264,13 @@ func _ready() -> void:
 	add_child(long_hai_services)
 	long_hai_services.setup(self)
 	fish_shop.setup(self)
+	story3.build_sites()
+	apartment.said.connect(func(who: String, text: String) -> void: dialogue_requested.emit(who, text))
+	apartment.picture.connect(func(tex: Texture2D, caption: String) -> void: picture_requested.emit(tex, caption))
+	apartment.follow = player
+	apartment.asked.connect(func(t: String, text: String, options: Array, done: Callable) -> void:
+		choice_requested.emit(t, text, options, done))
+	refresh_story_world()
 	_build_bounds()
 	_fit_camera()
 	player.action_pressed.connect(_on_player_action)
@@ -684,6 +700,15 @@ func _show_forage() -> void:
 
 
 ## The greenhouse is a ruin until the carpenter has repaired it (ShopDB "fix_greenhouse").
+## What the story has changed in the world, shown again after a load, a new day or a choice:
+## the shrine and Khuê's painting, the lanterns on the landing, the Biển Vàng lift and site.
+func refresh_story_world() -> void:
+	mountain.refresh()
+	ferry.refresh_lanterns(Progress.stat_value("lanterns_hung"))
+	mine.refresh_lift()
+	story3.refresh_sites()
+
+
 func refresh_greenhouse() -> void:
 	var fixed := Progress.built("greenhouse")
 	(map.greenhouse.get_node("Sprite") as Sprite2D).texture = FarmStructures.GREENHOUSE_TEX if fixed \
@@ -1080,6 +1105,7 @@ func _on_ship() -> void:
 func _build_zones() -> void:
 	interior = HouseInterior.new()
 	cellar = CellarInterior.new()
+	apartment = ApartmentInterior.new()
 	greenhouse = GreenhouseInterior.new()
 	coop = CoopInterior.new()
 	barn = BarnInterior.new()
@@ -1099,12 +1125,12 @@ func _build_zones() -> void:
 		town.shop_rooms[id] = room
 		rooms.append(room)
 	for id: String in WorldDB.LAYOUT_ZONES:
-		var lz := LayoutZone.new(id)
+		var lz: LayoutZone = BayArea.new() if id == "cua_lach" else LayoutZone.new(id)
 		lz.travel_to.connect(func(target: String) -> void:
 			if zone == id:
 				_travel_if_open(target))
 		rooms.append(lz)
-	for z: Zone in [interior, cellar, greenhouse, coop, barn, cave, bat_cave, mine_floor, forest, town, ferry, islet, sea_isle, mountain, long_hai] + rooms:
+	for z: Zone in [interior, cellar, apartment, greenhouse, coop, barn, cave, bat_cave, mine_floor, forest, town, ferry, islet, sea_isle, mountain, long_hai] + rooms:
 		zones[z.zone_id] = z
 		add_child(z)
 		move_child(z, entities.get_index())
@@ -1212,6 +1238,14 @@ func _build_presentation() -> void:
 	for r in town.window_rects:
 		day_cycle.add_window(r)
 	for lamp in town.lamps:
+		day_cycle.add_lamp(lamp, lamp.global_position + Vector2(4.5, -20))
+	for s in ferry.lanterns:
+		ferry.lantern_glows.append(day_cycle.add_glow(s.global_position + Vector2(0, 2), 20.0, Color(1.0, 0.45, 0.3), 0.9, 0.2))
+	ferry.refresh_lanterns(Progress.stat_value("lanterns_hung"))
+	var bay: BayArea = zones["cua_lach"]
+	for r in bay.window_rects:
+		day_cycle.add_window(r)
+	for lamp in bay.lamps:
 		day_cycle.add_lamp(lamp, lamp.global_position + Vector2(4.5, -20))
 	for lantern: Node2D in town.festival_lanterns():
 		town.add_festival_node("riddles", day_cycle.add_glow(lantern.global_position + Vector2(0, -15), 26.0,

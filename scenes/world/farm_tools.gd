@@ -345,7 +345,7 @@ func eat_selected() -> void:
 	var note := ""
 	if data.has("buff"):
 		var b: Array = data.buff
-		GameState.add_buff(b[0], b[1], b[2])
+		GameState.add_buff(b[0], b[1], b[2], b.size() > 3 and b[3])
 		note = " %s +%d%s trong %s." % [ItemDB.BUFFS[b[0]].name, b[1], ItemDB.BUFFS[b[0]].unit, ItemDB._minutes_text(b[2])]
 	GameState.notify("Đã ăn %s: +%d thể lực%s.%s" % [ItemDB.get_item_name(id), gained,
 		", +%d máu" % healed if healed > 0 else "", note])

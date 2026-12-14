@@ -59,6 +59,8 @@ func make_all() -> void:
 	load("res://tools/town_buildings_art.gd").new(self).make_all()
 	load("res://tools/ferry_art.gd").new(self).make_all()
 	load("res://tools/long_hai_art.gd").new(self).make_all()
+	load("res://tools/bay_art.gd").new(self).make_all() # bay_office.png, bay_boats.png, the Biển Vàng site
+	load("res://tools/prologue_art.gd").new(self).make_all() # apartment_inside.png
 	load("res://tools/forest_art.gd").new(self).make_all()
 	load("res://tools/farmhouse_art.gd").new(self).make_all()
 	load("res://tools/landmark_art.gd").new(self).make_all()

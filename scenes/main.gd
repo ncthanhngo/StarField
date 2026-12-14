@@ -72,6 +72,9 @@ func _ready() -> void:
 	farm.bundles_requested.connect(hud.open_bundles)
 	farm.lift_requested.connect(func() -> void: hud.open_lift(farm.mine.level()))
 	hud.lift_chosen.connect(farm.mine.ride_lift)
+	farm.ba_trao_requested.connect(hud.open_ba_trao)
+	farm.picture_requested.connect(hud.show_picture)
+	hud.ba_trao_done.connect(func(n: int) -> void: farm.story3.ba_trao_done(n))
 	farm.mine.monsters.boss_changed.connect(hud.set_boss_bar)
 	farm.choice_requested.connect(func(title: String, text: String, options: Array, done: Callable) -> void:
 		done.call(await hud.ask(title, text, options)))
@@ -92,17 +95,64 @@ func _ready() -> void:
 func _title() -> void:
 	GameTime.paused = true
 	await Backend.sync_down(SaveGame.SLOT) # a newer save from another machine, if cloud sync is set up
+	if Backend.hosted:
+		await _quick_start()
+		return
 	var resume := await hud.show_title(SaveGame.summary())
 	if resume and SaveGame.load_into(farm):
 		farm.place_player_at_home()
 	else:
 		resume = false
-		GameState.set_look(await hud.create_character(GameState.look))
+		await _prologue()
 		farm.leave_house() # a new game starts outside; the bed is where later days begin
 	GameTime.paused = false
 	_greet(resume)
 	if resume:
 		play_new_year()
+
+
+## Inside the ERP: no title and no opening. The save goes on where it was, or a new game puts
+## the player at the farm under their ERP name with a few lines on how to play.
+func _quick_start() -> void:
+	var resume := SaveGame.load_into(farm)
+	if resume:
+		farm.place_player_at_home()
+	else:
+		if Backend.display_name != "":
+			GameState.player_name = Backend.display_name
+		farm.leave_house()
+	GameTime.paused = false
+	_greet(resume)
+	if not resume:
+		var intro: Array = StoryDB.QUICK_START.duplicate(true)
+		intro[0][1] = intro[0][1] % (GameState.player_name if GameState.player_name != "" else "bạn")
+		await play_scene(intro)
+
+
+## MQ00: the flat in Hà Nội (ApartmentInterior, time stands still), the application with the
+## character creator, then the coach ride along the coast to the village.
+func _prologue() -> void:
+	farm.apartment.start()
+	farm.go_to("apartment")
+	hud.show_farm_hud(false)
+	await play_scene(StoryDB.PROLOGUE_INTRO)
+	farm.apartment.mother_to_balcony()
+	if not farm.apartment.done:
+		await farm.apartment.applied
+	GameState.player_name = await hud.fill_application()
+	GameState.set_look(await hud.create_character(GameState.look))
+	var sent: Array = StoryDB.PROLOGUE_SENT.duplicate(true)
+	sent[1][1] = sent[1][1] % GameState.player_name
+	await play_scene(sent)
+	await hud.fade(true)
+	hud.show_bus_ride(true)
+	await hud.fade(false)
+	await play_scene(StoryDB.PROLOGUE_BUS)
+	await hud.fade(true)
+	hud.show_bus_ride(false)
+	hud.show_farm_hud(true)
+	farm.leave_house()
+	await hud.fade(false)
 
 
 func _greet(resumed: bool) -> void:

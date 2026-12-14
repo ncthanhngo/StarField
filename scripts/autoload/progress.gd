@@ -341,6 +341,10 @@ func finish_project(id: String) -> String:
 	if id == "ran":
 		story.reef = 1
 	add_friendship(p.npc, 100)
+	if ProjectDB.NEIGHBOUR.has(id):
+		if ProjectDB.NEIGHBOUR.keys().all(func(k: String) -> bool: return projects.has(k)):
+			add_stat("ep01_done")
+		return ""
 	add_stat("projects_done")
 	return ""
 
@@ -365,11 +369,16 @@ func launch_boat(boat_name: String) -> void:
 
 
 ## Drops this season's stone and iron at the reef (MQ24 onwards). Returns "" or why not.
+## How far the reef may grow: REEF_MAX in the story, REEF_DEEP_MAX after it (EP02).
+func reef_max() -> int:
+	return StoryDB.REEF_DEEP_MAX if story.get("ending", "") != "" else StoryDB.REEF_MAX
+
+
 func drop_reef() -> String:
 	if not projects.has("ran"):
 		return "Chưa có rạn để thả."
-	if story.reef >= StoryDB.REEF_MAX:
-		return "Rạn đã lớn hết cỡ."
+	if story.reef >= reef_max():
+		return "Rạn đã lớn hết cỡ." if reef_max() == StoryDB.REEF_DEEP_MAX else "Rạn đã lớn hết cỡ (cấp %d). Sau này còn mở rộng ra rạn sâu." % StoryDB.REEF_MAX
 	var season := (GameTime.day - 1) / GameTime.DAYS_PER_SEASON
 	if story.reef_season == season:
 		return "Mùa này đã thả rồi. Mùa sau rạn lên cấp."
@@ -409,9 +418,10 @@ func kitchen_open() -> bool:
 func _story_morning(day: int) -> void:
 	var season := (day - 1) / GameTime.DAYS_PER_SEASON
 	if projects.has("ran") and (day - 1) % GameTime.DAYS_PER_SEASON == 0 and story.reef_season == season - 1 \
-			and story.reef < StoryDB.REEF_MAX:
+			and story.reef < reef_max():
 		story.reef += 1
-		GameState.notify("Rạn Bãi Nam lên cấp %d: cá quý ven biển dễ cắn hơn." % story.reef)
+		GameState.notify("Rạn Bãi Nam lên cấp %d: %s" % [story.reef, "một loài cá huyền thoại đổi màu về rạn sâu." if story.reef > StoryDB.REEF_MAX
+			else "cá quý ven biển dễ cắn hơn."])
 	if day == StoryDB.KITCHEN_TO + 1 and stats.get("kitchen_over", 0) == 0:
 		add_stat("kitchen_over")
 		var shared: bool = story.kitchen >= StoryDB.KITCHEN_SHARED
@@ -647,7 +657,7 @@ func give_project_kinds(id: String) -> Array[String]:
 ## The shared works that can take something now (open or gathering, not done).
 func open_projects() -> Array[String]:
 	var out: Array[String] = []
-	for id: String in ProjectDB.PROJECTS:
+	for id: String in ProjectDB.PROJECTS.keys() + ProjectDB.NEIGHBOUR.keys():
 		if id != "phi_lao" and not projects.has(id) and GameTime.day >= ProjectDB.gather_day(id):
 			out.append(id)
 	return out
@@ -661,6 +671,8 @@ func sand_wind_today() -> bool:
 ## (everyone else always).
 func arrived(villager: String) -> bool:
 	var v: Dictionary = TownDB.VILLAGERS[villager]
+	if v.has("arrive_story"): # stays only after that choice on Biển Vàng
+		return story.get("bien_vang", "") == v.arrive_story
 	if v.has("arrive_day"):
 		return GameTime.day >= v.arrive_day
 	var ch: int = v.get("arrive", 0)
@@ -1017,14 +1029,17 @@ func pending_gives() -> Array:
 		return t.has("give") and not t.has("to") and not chapter_given.has(t.id))
 
 
-## Hands `villager` what the current chapter's tasks bring to them ("to") if the bag holds
-## enough. Returns the task texts done now.
+## Hands `villager` what the current chapter's tasks, and the side tasks still left from
+## earlier chapters, bring to them ("to") if the bag holds enough. Returns the task texts done now.
 func give_to(villager: String) -> Array[String]:
 	var done: Array[String] = []
 	var n := current_chapter()
-	if n == 0 or Visit.is_guest():
+	if Visit.is_guest():
 		return done
-	for t: Dictionary in ProgressionDB.chapter(n).tasks:
+	var tasks: Array = side_tasks_left()
+	if n > 0:
+		tasks.append_array(ProgressionDB.chapter(n).tasks)
+	for t: Dictionary in tasks:
 		if t.get("to", "") == villager and not chapter_given.has(t.id) and GameState.count_of(t.give[0]) >= t.give[1]:
 			GameState.remove_item(t.give[0], t.give[1])
 			chapter_given[t.id] = true
@@ -1236,8 +1251,15 @@ func stat_value(stat: String) -> int:
 		return story.reef
 	if stat == "village_score":
 		return village_score()[-1][1]
-	if stat == "tet_y2": # MQ19: Bé Na's lucky money and the mother's Tết call
-		return mini(stats.get("tet_lixi", 0), 1) + (1 if calls_heard.has("tet_2") else 0)
+	if stat == "ba_trao": # MQ37: rounds of the bả trạo practised with the children
+		return story.get("ba_trao", 0)
+	if stat == "lanterns_hung": # MQ37: lanterns along the landing
+		return story.get("lanterns", 0)
+	if stat == "cau_ngu_guests": # MQ37: friends asked to stand beside the player
+		return story.get("guests", []).size()
+	if stat == "tet_y2": # MQ19: bánh tét with Cô Mai, a first-footing, Bé Na's lucky money, the mother's call
+		return mini(stats.get("tet_banh", 0), 1) + mini(stats.get("xong_dat", 0), 1) \
+			+ mini(stats.get("tet_lixi", 0), 1) + (1 if calls_heard.has("tet_2") else 0)
 	if stat.begins_with("caught_"):
 		return 1 if fish_log.has(stat.trim_prefix("caught_")) else 0
 	if stat.begins_with("project_"):

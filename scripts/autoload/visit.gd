@@ -544,6 +544,8 @@ func _clock() -> int:
 
 
 func _my_name() -> String:
+	if GameState.player_name != "":
+		return GameState.player_name
 	return Backend.username if Backend.username != "" else "Bạn nhà nông"
 
 

@@ -19,6 +19,8 @@ var server_key := "defaultkey" ## Nakama's public default; real servers set it i
 ## The same account on several machines: net.cfg `account` (6–128 characters, kept secret);
 ## "" logs in by this machine's id.
 var account := ""
+## A path in front of the API when Nakama sits behind a proxy ("/nakama" in the ERP).
+var path := ""
 var token := ""
 var transport: Object
 
@@ -35,7 +37,39 @@ func _init() -> void:
 
 
 func base_url() -> String:
-	return "%s://%s:%d" % [scheme, host, port]
+	return "%s://%s:%d%s" % [scheme, host, port, path]
+
+
+## Points the client at `url` (scheme://host[:port][/path]), as the hosting page serves it.
+func use_base(url: String) -> void:
+	var rest := url
+	scheme = rest.get_slice("://", 0)
+	rest = rest.get_slice("://", 1)
+	var authority := rest.get_slice("/", 0)
+	path = rest.substr(authority.length()).trim_suffix("/")
+	host = authority.get_slice(":", 0)
+	port = int(authority.get_slice(":", 1)) if ":" in authority else (443 if scheme == "https" else 80)
+
+
+## Takes a session the hosting page made for its signed-in user (the ERP: GET `url` with the
+## page's own cookie answers {"token": ..., "nakama": "<base url>"}): no login of our own.
+func host_session(url: String) -> Dictionary:
+	var page_base := url.get_slice("://", 0) + "://" + url.get_slice("://", 1).get_slice("/", 0)
+	var saved := [scheme, host, port, path]
+	use_base(page_base)
+	var res: Dictionary = await transport.request("GET", url.substr(page_base.length()), PackedStringArray(), "")
+	if res.has("error") or int(res.get("code", 0)) != 200:
+		scheme = saved[0]
+		host = saved[1]
+		port = saved[2]
+		path = saved[3]
+		return {"error": res.get("error", "host session %d" % int(res.get("code", 0)))}
+	var parsed: Variant = JSON.parse_string(str(res.get("body", "")))
+	if not (parsed is Dictionary) or str(parsed.get("token", "")) == "":
+		return {"error": "no session token"}
+	use_base(str(parsed.get("nakama", page_base + "/nakama")))
+	token = str(parsed.token)
+	return parsed
 
 
 func authenticate_device(device_id: String) -> Dictionary:
@@ -175,6 +209,9 @@ class HttpTransport:
 			return {"error": "client not in tree"}
 		var http := HTTPRequest.new()
 		http.timeout = TIMEOUT
+		# The answers are small JSON; on the web the browser already undoes gzip, and a second
+		# inflate of a proxied (gzipped) reply fails.
+		http.accept_gzip = false
 		owner_node.add_child(http)
 		var err := http.request(owner_node.base_url() + path, headers, METHODS.get(method, HTTPClient.METHOD_GET), body)
 		if err != OK:

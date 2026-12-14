@@ -94,7 +94,7 @@ const ACHIEVEMENTS := [
 	{"id": "story_year1", "name": "Tròn năm đầu", "info": "Xong bốn chương đầu của câu chuyện.", "stat": "chapters_done", "goal": 4},
 	{"id": "story_done", "name": "Tám mùa ở Làng Vĩnh Hy", "info": "Xong cả tám chương của câu chuyện.", "stat": "chapters_done", "goal": 8},
 	{"id": "soulmates", "name": "Tri âm", "info": "Đạt 10 tim với 5 người.", "stat": "friends_10", "goal": 5},
-	{"id": "all_fish", "name": "Đủ mặt sông nước", "info": "Câu được đủ 58 loài cá.", "stat": "fish_kinds", "goal": 58},
+	{"id": "all_fish", "name": "Đủ mặt sông nước", "info": "Câu được đủ 63 loài cá (cả năm loài của rạn sâu).", "stat": "fish_kinds", "goal": 63},
 	{"id": "two_years", "name": "Hai năm ở Làng Vĩnh Hy", "info": "Đón Tết năm thứ ba cùng cả Làng Vĩnh Hy.", "stat": "ending", "goal": 1},
 	{"id": "finale", "name": "Bén rễ", "info": "Đi hết mạch chính: tất niên năm thứ ba ở Làng Vĩnh Hy.", "stat": "tat_nien_3", "goal": 1},
 	{"id": "model_farm", "name": "Nông hộ tiêu biểu", "info": "Được bằng khen bốn bông lúa.", "stat": "award", "goal": 4},

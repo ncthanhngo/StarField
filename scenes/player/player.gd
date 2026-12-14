@@ -71,6 +71,8 @@ func _ready() -> void:
 	FxTextures.add_shadow(self, 14.0 / VIEW_ZOOM)
 	_tool = ToolSwing.new()
 	_tool.scale = _scale
+	var id: String = GameState.look.get("char", "")
+	_tool.raise_shift = SheetCharacters.CHARS[id].get("raise", {}) if SheetCharacters.has(id) else {}
 	_tool.physics_interpolation_mode = PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(_tool)
 	$Camera2D.zoom = Vector2.ONE * VIEW_ZOOM
@@ -253,9 +255,14 @@ func hold_pose(act: String, frame := 0) -> bool:
 
 func _play_anim(moving: bool) -> void:
 	var anim := "%s_%d" % ["walk" if moving else "idle", DIR_INDEX[facing]]
+	# A body with its own run strides it; the others walk faster.
+	var run := "run_%d" % DIR_INDEX[facing]
+	var runs := moving and _running and sprite.sprite_frames.has_animation(run)
+	if runs:
+		anim = run
 	if sprite.animation != anim:
 		sprite.play(anim)
-	sprite.speed_scale = RUN_SPEED if moving and _running else 1.0
+	sprite.speed_scale = RUN_SPEED if moving and _running and not runs else 1.0
 
 
 func _to_cardinal(v: Vector2) -> Vector2i:
@@ -304,6 +311,7 @@ func _apply_look() -> void:
 	sprite.scale = _scale
 	if _tool != null:
 		_tool.scale = _scale # tools are drawn for the chibi body, sized like the sprite
+		_tool.raise_shift = SheetCharacters.CHARS[id].get("raise", {}) if SheetCharacters.has(id) else {}
 	if sprite.sprite_frames.has_animation(anim):
 		sprite.play(anim)
 		sprite.frame = frame

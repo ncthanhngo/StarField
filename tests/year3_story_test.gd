@@ -118,6 +118,18 @@ func _run() -> void:
 	farm.go_to("ferry")
 	farm.go_to("town")
 	check(pr.story.bien_vang == "B" and pr.stat_value("bien_vang") >= 1, "with them: cooperation on conditions (B)")
+	var quyen = null
+	for r in farm.newcomers.residents:
+		if r.id == "ong_quyen":
+			quyen = r
+	farm.newcomers.refresh(10.0)
+	check(quyen != null and quyen.villager.present and pr.friends_here().has("ong_quyen")
+		and farm.newcomers.extras.all(func(r) -> bool: return r.villager.present), "B: Ông Quyền stays at the mine, a miner and visitors with him")
+	said[0] = ""
+	farm.go_to("thac")
+	farm.newcomers._extra_word(farm.newcomers.extras[1].villager)
+	check(said[0] in TDB.VILLAGERS.khach_du_lich.lines[0] and not pr.friendship.has("khach_du_lich"), "a visitor has a word, no friendship")
+	farm.go_to("town")
 	pr.story.bien_vang = ""
 	var gold0: int = gs.gold
 	var hai0: int = pr.friendship.get("hai", 0)
@@ -126,7 +138,19 @@ func _run() -> void:
 	farm.go_to("town")
 	check(pr.story.bien_vang == "C" and gs.gold == gold0 + STORY.CHOICE_C_GOLD
 		and pr.friendship.get("hai", 0) == maxi(hai0 + STORY.CHOICE_C_HAI, 0), "C: the money, and Hải's two hearts")
+	var nam: Vector2i = Vector2i(farm.zones["bai_nam"].position / 16)
+	var lost: Vector2i = nam + Vector2i(48, 24)
+	var MDB = load("res://scripts/data/mine_db.gd")
+	pr.stats["mine_depth"] = 20
+	check(not farm.is_fishable(lost) and farm.is_fishable(nam + Vector2i(30, 24)) and farm.story3._site.visible,
+		"C: the dredger fences east Bãi Nam; its sea is fished no more")
+	check(MDB.lift_reach() == 40 and farm.mine.lift_sprite.texture == farm.mine.INDUSTRIAL_LIFT_TEX,
+		"C: the industrial lift goes twenty floors further")
+	farm.newcomers.refresh(10.0)
+	check(not pr.friends_here().has("ong_quyen") and not farm.newcomers.extras[0].villager.present, "C: Ông Quyền does not stay")
 	pr.story.bien_vang = ""
+	farm.refresh_story_world()
+	check(farm.is_fishable(lost) and not farm.story3._site.visible and MDB.lift_reach() == 20, "no C: Bãi Nam whole again")
 	pr.deliver_mail(STORY.MEETING_DAY + 1)
 	check(pr.story.bien_vang == "A", "missed: the village says no (A)")
 
@@ -152,6 +176,56 @@ func _run() -> void:
 	gs.add_item("fish_be", 1)
 	check(pr.give_offering() == "" and gs.count_of("tomato", 2) == 0 and gs.count_of("fish_be") == 0 and gs.count_of("tomato", 1) == 5,
 		"five gold tomatoes and a cá bè: the offering is ready")
+
+	print("[MQ37: the bả trạo, the lanterns, the friends beside you]")
+	var BT = load("res://scripts/ba_trao.gd")
+	var song = BT.new(0)
+	var times: Array = BT.beat_times(0)
+	for i in BT.BEATS:
+		if i < BT.PASS:
+			song.press(times[i] + 0.05)
+		else:
+			song.update(times[i] + BT.WINDOW + 0.01)
+	check(song.round_over() and song.passed() and song.hits == BT.PASS, "a round: six strokes on the beat pass it")
+	var song2 = BT.new(1)
+	check(not song2.press(0.2) and song2.hits == 0 and song2.judged == 0, "a press far from the stroke counts for nothing")
+	song2.update(song2.round_length())
+	check(song2.round_over() and not song2.passed() and song2.next_round() and song2.round_index == 1, "missed: the same round again")
+	answers.append("sing")
+	asked.clear()
+	var na_rounds: Array = []
+	farm.ba_trao_requested.connect(func(r: int) -> void: na_rounds.append(r))
+	farm.social.interact(who["be_na"])
+	check(asked.size() == 1 and na_rounds == [0], "Bé Na asks to practise: the song starts at round 1")
+	farm.story3.ba_trao_done(2)
+	farm.story3.ba_trao_done(1)
+	check(pr.stat_value("ba_trao") == 2, "rounds passed stay passed")
+	farm.story3.ba_trao_done(3)
+	check(pr.stat_value("ba_trao") == 3 and said[0] == STORY.BA_TRAO_READY, "three rounds: the children are ready")
+	farm.go_to("ferry")
+	gs.add_item("den_long", 12)
+	farm.story3.hang_lanterns()
+	check(pr.stat_value("lanterns_hung") == 12 and farm.ferry.lanterns[11].visible and not farm.ferry.lanterns[12].visible,
+		"twelve lanterns hung along the landing")
+	gs.add_item("den_long", 12)
+	farm.story3.hang_lanterns()
+	check(pr.stat_value("lanterns_hung") == STORY.LANTERNS and gs.count_of("den_long") == 4, "twenty in all, the rest kept")
+	farm.go_to("town")
+	for id in ["chu_tu", "ba_sau", "be_na", "ong_ba"]:
+		pr.friendship[id] = 6 * HEART
+	pr.friendship["chu_tu"] = 9 * HEART
+	pr.friendship["co_hanh"] = 2 * HEART
+	var choices: Array = farm.story3.guest_choices()
+	check(choices[0] == "chu_tu" and not choices.has("co_hanh"), "the closest friend first; under four hearts not asked")
+	for id in ["chu_tu", "be_na", "ba_sau"]:
+		farm.story3.invite(id)
+	farm.story3.invite("ong_ba")
+	check(pr.stat_value("cau_ngu_guests") == STORY.GUESTS and not farm.story3.guests_open(), "three friends asked, no more")
+	var mq37_met := 0
+	for t: Dictionary in PDB.chapter(10).tasks:
+		if t.id in ["ba_trao", "lanterns", "guests"] and pr.task_done(t):
+			mq37_met += 1
+	check(mq37_met == 3, "chapter 10's MQ37 tasks are met")
 	_at(gt, 268, 9)
 	pr.stats["whale_saved"] = 0
 	gs.add_item("fish_duc", 1)
@@ -163,7 +237,19 @@ func _run() -> void:
 	gs.add_item("fish_duc", 1)
 	scenes.clear()
 	farm.services.offer_fish()
-	check(pr.stat_value("ong_ve") == 1 and scenes[0].slice(1) == STORY.ONG_VE, "the sea is alive: Ông về")
+	var guest_lines: Array = farm.story3.guest_lines()
+	check(pr.stat_value("ong_ve") == 1 and scenes[0].slice(1) == STORY.ONG_VE.slice(0, 2) + guest_lines + STORY.ONG_VE.slice(2)
+		and guest_lines.size() == 1 + STORY.GUESTS and guest_lines[1] == ["chu_tu", STORY.GUEST_WORDS.chu_tu],
+		"the sea is alive: Ông về, the three friends beside you")
+	var MA = load("res://scenes/world/mountain_area.gd")
+	pr.projects.erase("lang_ong")
+	farm.mountain.refresh()
+	var shrine: Sprite2D = farm.mountain._temple_sprite
+	check(shrine.texture == MA.TEMPLE_TEX, "before the restoration: the old shrine")
+	pr.projects["lang_ong"] = 1
+	farm.mountain.refresh()
+	check(shrine.texture == MA.RESTORED_TEX and farm.mountain._painting_prop.visible and farm.mountain.painting.collision_layer != 0,
+		"restored shrine; Khuê's painting of Ông về in the yard")
 
 	print("[mother, year 3 (MQ39)]")
 	_at(gt, STORY.MOM_Y3_DAY, 18)
@@ -239,6 +325,60 @@ func _run() -> void:
 	farm.go_to("ferry")
 	check(pr.stat_value("old_man") == 1 and scenes[0] == STORY.OLD_MAN, "every fish caught, a foggy morning: the old man at the landing")
 	farm.go_to("town")
+
+	print("[EP01: Làng bên]")
+	check(not pr.open_projects().has("ran_bai_can"), "before Xuân 10 of year 4, nothing for Bãi Cạn")
+	_at(gt, STORY.EP01_DAY, 10)
+	scenes.clear()
+	farm.go_to("ferry")
+	farm.go_to("town")
+	check(pr.stat_value("ep01_met") == 1 and scenes[0] == STORY.EP01_MEET and pr.open_projects().has("ghe_bai_can"),
+		"the head of Bãi Cạn asks: three works at the đình")
+	var works_before: int = pr.stat_value("projects_done")
+	for id in PJ.NEIGHBOUR:
+		var p: Dictionary = PJ.NEIGHBOUR[id]
+		pr.friendship[p.npc] = 8 * HEART
+		for item in p.items:
+			gs.add_item(item, p.items[item])
+		gs.add_gold(p.gold)
+		check(pr.finish_project(id) == "", "done: " + p.name)
+	check(pr.stat_value("ep01_done") == 1 and pr.stat_value("projects_done") == works_before, "all three, and not among the village's seven")
+	var gold_before: int = gs.gold
+	scenes.clear()
+	farm.go_to("ferry")
+	farm.go_to("town")
+	check(scenes[0] == STORY.EP01_THANKS and gs.gold == gold_before + STORY.EP01_GOLD, "two villages at one table")
+
+	print("[EP02: the deep reef]")
+	pr.story.reef = 5
+	var rng_deep := RandomNumberGenerator.new()
+	var deep := {}
+	for i in 3000:
+		deep[DB.roll_fish(rng_deep, 1.0, "surf", "fall", "rain", 20.0, 1.0, 10).id] = true
+	var shallow := {}
+	for i in 3000:
+		shallow[DB.roll_fish(rng_deep, 1.0, "surf", "fall", "rain", 20.0, 1.0, 5).id] = true
+	check(deep.has("fish_mu_vang") and deep.has("fish_chinh_bong_sau") and not shallow.has("fish_mu_vang"),
+		"the variants bite only on the deep reef")
+	check(pr.reef_max() == STORY.REEF_DEEP_MAX, "after the story the reef grows to ten")
+	pr.story.ending = ""
+	check(pr.reef_max() == STORY.REEF_MAX, "during it, five")
+	pr.story.ending = "gieo_hat"
+
+	print("[EP03: the heritage mine]")
+	pr.story.bien_vang = "C"
+	check(not farm.story3.tours_open(), "no tours without choice B")
+	pr.story.bien_vang = "B"
+	var anh_bay0: int = pr.friendship.get("anh_bay", 0)
+	var tours: int = STORY.TOUR_TALES.size()
+	for i in tours:
+		_at(gt, STORY.EP01_DAY + 1 + i, 14)
+		scenes.clear()
+		farm.story3.lead_tour()
+		farm.story3.lead_tour() # once a day
+		check(scenes.size() == 1 and scenes[0] == STORY.TOUR_TALES[i], "tour %d: a tale of ông Bảy" % (i + 1))
+	check(pr.stat_value("tours_led") == tours and pr.stat_value("ep03_done") == 1 and not farm.story3.tours_open()
+		and pr.friendship.get("anh_bay", 0) >= anh_bay0, "the heritage mine is the village's")
 
 	print("[saving]")
 	pr.story.views = ["hai"]

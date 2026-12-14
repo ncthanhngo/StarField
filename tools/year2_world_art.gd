@@ -44,6 +44,8 @@ func make_all() -> void:
 	w._save(_house_props(), "house_props.png")
 	w._save(_market_stall(), "market_stall.png")
 	w._save(_pagoda(), "chua_nui.png")
+	w._save(_pagoda_restored(), "chua_nui_restored.png")
+	w._save(_painting(), "tranh_khue.png")
 	w._save(_kiln(), "lo_gom.png")
 	w._save(_phi_lao(), "phi_lao.png")
 	w._save(_whale_calf(), "whale_calf.png")
@@ -329,6 +331,85 @@ func _pagoda() -> Image:
 	g._ellipse(img, 89, 59, 3, 4, Color("c8a040"))
 	w.outline(img)
 	w.bake_shadow(img, Vector2i(4, 2))
+	return img
+
+
+## Lăng Ông after the restoration (project lang_ong, MQ34): the same 96x80 frame and door as
+## chua_nui.png, the roofs relaid in glazed green tiles with gold ridges and curled dragon ends,
+## fresh lime-washed walls on red lacquered columns, red lanterns at the eaves, new stone steps.
+func _pagoda_restored() -> Image:
+	var img: Image = w._img(96, 80)
+	var roof: Array = P.ROOF_GREEN
+	g._rect(img, 12, 68, 72, 10, P.STONE)
+	g._rect(img, 12, 68, 72, 2, P.STONE_HI)
+	for x in range(14, 82, 8):
+		g._rect(img, x, 71, 7, 1, P.STONE_DARK.lightened(0.2))
+	g._rect(img, 20, 42, 56, 26, P.PLASTER_CREAM)
+	g._rect(img, 20, 42, 56, 2, P.PLASTER_WHITE)
+	for x in [20, 44, 72]:
+		g._rect(img, x, 42, 4, 26, P.BARN_RED)
+		g._rect(img, x, 42, 1, 26, P.LANTERN_RED)
+	g._rect(img, 40, 50, 16, 18, P.LANTERN_RED)
+	g._rect(img, 40, 50, 16, 2, P.GOLD)
+	g._rect(img, 47, 52, 2, 16, P.BARN_RED)
+	for cx in [32, 64]: # round windows with gold frames
+		g._disc(img, cx, 54, 4, P.GOLD)
+		g._disc(img, cx, 54, 3, P.GLASS_DARK)
+		g._rect(img, cx - 3, 54, 7, 1, P.GOLD)
+	for tier in 2:
+		var top := 26 - tier * 20
+		var half := 40 - tier * 12
+		for y in range(top, top + 16):
+			var hw := half - (top + 16 - y) * 2 / 3
+			g._rect(img, 48 - hw, y, hw * 2, 1, roof[2] if y % 3 else roof[1])
+			g._px(img, 48 - hw, y, roof[3])
+		g._rect(img, 48 - half - 2, top + 14, half * 2 + 4, 3, roof[0])
+		g._rect(img, 48 - half - 2, top + 14, half * 2 + 4, 1, P.GOLD)
+		for s in [-1, 1]: # the curled dragon ends of the eaves
+			var ex: int = 48 + s * (half + 2)
+			g._rect(img, ex - 2, top + 8, 4, 7, P.GOLD)
+			g._px(img, ex + s * 2, top + 7, P.GOLD)
+			g._px(img, ex + s * 3, top + 6, P.GOLD)
+		if tier == 1:
+			g._rect(img, 30, top + 16, 36, 6, P.PLASTER_CREAM)
+			g._rect(img, 40, top + 17, 16, 4, P.LANTERN_RED) # the name board
+			g._rect(img, 42, top + 18, 12, 2, P.GOLD)
+	g._rect(img, 44, 0, 8, 3, P.GOLD) # the pearl on the ridge
+	g._disc(img, 48, 3, 3, P.GOLD)
+	for lx in [26, 70]: # lanterns at the lower eave
+		g._rect(img, lx, 43, 1, 3, P.WOOD_DARK)
+		g._ellipse(img, lx, 48, 2.5, 3, P.LANTERN_RED)
+		g._rect(img, lx - 1, 51, 3, 1, P.GOLD)
+	g._rect(img, 84, 52, 2, 16, P.WOOD_DARK)
+	g._rect(img, 92, 52, 2, 16, P.WOOD_DARK)
+	g._rect(img, 83, 52, 12, 2, P.WOOD_DARK)
+	g._ellipse(img, 89, 59, 3, 4, P.GOLD)
+	w.outline(img)
+	w.bake_shadow(img, Vector2i(4, 2))
+	return img
+
+
+## Khuê's painting of the day the whales came back (MQ38), 24x32 on a wooden easel: the sea, the
+## mother whale's back and spout, the calf beside her, the village's red lanterns along the shore.
+func _painting() -> Image:
+	var img: Image = w._img(24, 32)
+	g._line(img, 5, 31, 9, 12, P.WOOD_DARK) # easel legs
+	g._line(img, 18, 31, 14, 12, P.WOOD_DARK)
+	g._line(img, 12, 31, 12, 20, P.WOOD)
+	g._rect(img, 2, 2, 20, 16, P.WOOD)
+	g._rect(img, 3, 3, 18, 14, P.SEA[2])
+	g._rect(img, 3, 3, 18, 5, P.GLASS[2]) # the sky
+	g._rect(img, 3, 8, 18, 1, P.SEA[3])
+	g._ellipse(img, 10, 12, 5, 2, P.STONE_DARK) # the mother's back
+	g._ellipse(img, 17, 13, 2.5, 1.2, P.STONE_DARK) # the calf
+	g._rect(img, 9, 5, 1, 5, P.PLASTER_WHITE) # the spout
+	g._px(img, 8, 5, P.PLASTER_WHITE)
+	g._px(img, 10, 5, P.PLASTER_WHITE)
+	for x in [4, 7, 13, 16, 19]: # lanterns along the shore
+		g._px(img, x, 16, P.LANTERN_RED)
+	g._rect(img, 1, 18, 22, 2, P.WOOD_DARK) # the ledge
+	w.outline(img)
+	w.bake_shadow(img, Vector2i(2, 1))
 	return img
 
 

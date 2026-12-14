@@ -56,6 +56,9 @@ var _sprite := Sprite2D.new()
 var _tween: Tween
 var _hand := HAND
 var _end_on := false # the sprite is an end-on tool (head up) rather than an icon
+## facing -> where the body's raised hands are against CHOP_RAISED (a sheet character's own
+## chop pose; empty for the chibi the swing is drawn for).
+var raise_shift: Dictionary = {}
 
 
 func _ready() -> void:
@@ -146,7 +149,7 @@ func play(id: String, facing: Vector2i) -> float:
 ## from CHOP_RAISED to CHOP_DOWN and the tool turns from `lift` to `hit` around them.
 func _chop(t: float, facing: Vector2i, lift: float, hit: float, side: float) -> void:
 	var k := clampf(t, 0.0, 1.0)
-	_hand = CHOP_RAISED[facing].lerp(CHOP_DOWN[facing], k)
+	_hand = (CHOP_RAISED[facing] + raise_shift.get(facing, Vector2.ZERO)).lerp(CHOP_DOWN[facing], k)
 	# Raised, the tool is behind the head; brought down it is in front (facing up it stays
 	# behind the back).
 	get_parent().move_child(self, 0 if k < 0.5 or facing == Vector2i.UP else -1)

@@ -32,6 +32,8 @@ class FakeNakama:
 		if down:
 			return {"error": "network", "result": 4}
 		var data: Variant = JSON.parse_string(body) if body != "" else {}
+		if method == "GET" and path == "/api/farm/session":
+			return _ok({"token": "erp-tok", "nakama": "https://lab.example/nakama"})
 		if path.begins_with("/v2/account/authenticate/device"):
 			return _ok({"token": "tok123", "refresh_token": "r", "created": true})
 		if method == "GET" and path == "/v2/account":
@@ -176,6 +178,23 @@ func _run() -> void:
 	check(be.online and res.get("winner", "") == "remote" and be.load_data(SLOT).get("day", 0) == 7,
 		"before the title: a fresh machine takes the cloud save")
 	be.cloud_sync = false
+
+	print("[hosted in the ERP]")
+	var hc: NakamaClient = be.net
+	hc.use_base("https://lab.example/nakama")
+	check(hc.base_url() == "https://lab.example:443/nakama", "a proxied base keeps its path and default port")
+	var relay := NakamaRelay.new(hc)
+	check(relay.url.begins_with("wss://lab.example:443/nakama/ws?"), "the relay socket goes through the same proxy path")
+	relay.free()
+	hc.use_base("http://127.0.0.1:7350")
+	res = await hc.host_session("http://127.0.0.1:3000/api/farm/session")
+	check(not res.has("error") and hc.token == "erp-tok", "the hosting page's session route gives the token")
+	check(hc.base_url() == "https://lab.example:443/nakama", "and names the Nakama base to use")
+	fake.down = true
+	hc.use_base("http://127.0.0.1:7350")
+	res = await hc.host_session("http://127.0.0.1:3000/api/farm/session")
+	check(res.has("error") and hc.base_url() == "http://127.0.0.1:7350", "a failed session route leaves the client as it was")
+	fake.down = false
 	_cleanup(be)
 	print("RESULT: ", "PASS" if fails == 0 else "FAIL (%d)" % fails)
 	quit(fails)

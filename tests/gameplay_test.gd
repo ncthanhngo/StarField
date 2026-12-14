@@ -235,6 +235,46 @@ func _run() -> void:
 	await create_timer(1.5).timeout
 	check(fishing.state == 0, "missing the bite window loses the fish")
 
+	print("[fishing grows with the level]")
+	var FDB = load("res://scripts/data/fishing_db.gd")
+	var fish_rng := RandomNumberGenerator.new()
+	fish_rng.seed = 77
+	var wait_lv0 := 0.0
+	var wait_lv10 := 0.0
+	var wait_min := 99.0
+	for i in 300:
+		var one_wait: float = FDB.wait_time(fish_rng, 0, 0.0)
+		wait_min = minf(wait_min, one_wait)
+		wait_lv0 += one_wait
+		wait_lv10 += FDB.wait_time(fish_rng, 10, 0.0)
+	check(wait_min >= FDB.WAIT_LOW.x and wait_lv0 > wait_lv10 * 2.5, "a beginner waits long for a bite, a master little (%.1f s / %.1f s)" % [wait_lv0 / 300.0, wait_lv10 / 300.0])
+	check(FDB.wait_time(fish_rng, 5, 1.0) > 0.0 and FDB.wait_time(RandomNumberGenerator.new(), 5, 1.0, true, true) < FDB.WAIT_LOW.y,
+		"bait and rain bring the fish sooner")
+	check(FDB.strike_window(0) < FDB.strike_window(5) and FDB.strike_window(5) < FDB.strike_window(10), "more time to strike with every level")
+	var nibbles_lv0 := 99
+	var nibbles_lv10 := 0
+	for i in 100:
+		nibbles_lv0 = mini(nibbles_lv0, FDB.nibbles(fish_rng, 0))
+		nibbles_lv10 = maxi(nibbles_lv10, FDB.nibbles(fish_rng, 10))
+	check(nibbles_lv0 >= 2 and nibbles_lv10 <= 1, "a beginner sees false bites, a master hardly any")
+	var nibble_at: Array = FDB.nibble_times(fish_rng, 4, 10.0)
+	check(nibble_at.size() == 4 and nibble_at.all(func(t: float) -> bool: return t < 9.0) and nibble_at[0] <= nibble_at[3], "nibbles never come right before the bite")
+	var hard_fish := {"weight": 10, "difficulty": 0.95}
+	check(FDB.weight(hard_fish, 0) < FDB.weight(hard_fish, 10) and FDB.weight({"weight": 10, "difficulty": 0.2}, 0) == 10.0,
+		"hard fish bite rarely until the level reaches them")
+	var legends_lv0 := 0
+	var legends_lv10 := 0
+	for i in 2000:
+		if DB.roll_fish(fish_rng, 0.0, "river", "", "", -1.0, 1.0, 0, 0).rarity == 2: legends_lv0 += 1
+		if DB.roll_fish(fish_rng, 0.0, "river", "", "", -1.0, 1.0, 0, 10).rarity == 2: legends_lv10 += 1
+	check(legends_lv0 > 0 and legends_lv0 < legends_lv10, "legends are possible for a beginner, rarely (%d / %d)" % [legends_lv0, legends_lv10])
+	fishing.try_cast()
+	await create_timer(0.8).timeout
+	check(fishing.state == 2 and fishing._wait >= FDB.WAIT_HIGH.x, "the cast waits by the level")
+	fishing._dip = 0.2 # the bobber dipped on a nibble
+	fishing.on_action()
+	check(fishing.state == 0, "striking on a nibble pulls the line in empty")
+
 	player.global_position = farm.cell_center(farm.map.garden_cleared.position)
 	player.face(Vector2i.DOWN) # the pool lies just north of the field
 	await frames(2)
@@ -496,8 +536,20 @@ func _test_seasons_and_skills(main: Node, farm, gs, gt, spot: Vector2i) -> void:
 	await process_frame
 	check(hud._modal == hud._choice and gt.paused, "the title screen waits for a choice")
 	hud._choice.chosen.emit("new")
+	for i in 30: # the opening's first lines, in the flat in Hà Nội
+		await process_frame
+		if hud._modal == hud._dialogue:
+			hud.dialogue_closed.emit()
+			hud._close_modal()
+	check(farm.zone == "apartment" and gt.paused and hud._modal == null, "a new game opens in the flat in Hà Nội")
+	farm.apartment.done = true
+	farm.apartment.applied.emit()
 	await process_frame
-	check(hud._modal == hud._creator and gt.paused, "a new game opens the character screen")
+	check(hud._modal == hud._form and gt.paused and hud._form._next.disabled, "applying opens the form; a name is needed")
+	hud._form.type_name("  Minh  ")
+	hud._form.submit()
+	await process_frame
+	check(gs.player_name == "Minh" and hud._modal == hud._creator and gt.paused, "then the character screen")
 	var cc = hud._creator
 	var before_frames = cc._preview.sprite_frames
 	cc.step("hair_color", 1)
@@ -506,8 +558,16 @@ func _test_seasons_and_skills(main: Node, farm, gs, gt, spot: Vector2i) -> void:
 	check(cc.look.outfit == 24 and cc.look.outfit_color == 1, "the next outfit, in its first colour")
 	cc.step("acc", 1)
 	cc.done.emit(cc.look.duplicate())
-	await process_frame
-	check(not gs.ui_open and not gt.paused, "new game starts playing")
+	var rode := [false]
+	for i in 400: # sent without a word to mother, then the coach ride along the coast
+		await process_frame
+		rode[0] = rode[0] or hud._bus.visible
+		if hud._modal == hud._dialogue:
+			hud._close_modal()
+		if not gs.ui_open and not gt.paused:
+			break
+	check(rode[0] and not hud._bus.visible, "the coach ride plays, then the village")
+	check(not gs.ui_open and not gt.paused and farm.zone == "farm", "new game starts playing, on the farm")
 	check(gs.look.outfit == 24 and gs.look.acc == "snapback", "the picked look is the player's")
 	await _test_looks(farm, gs)
 
@@ -2866,7 +2926,7 @@ func _test_quality(gs) -> void:
 
 func _test_fish_kinds(farm) -> void:
 	print("[fish kinds]")
-	check(DB.FISH.size() == 58, "58 kinds of fish (%d)" % DB.FISH.size())
+	check(DB.FISH.size() == 63, "63 kinds of fish (%d)" % DB.FISH.size())
 	var sheet: Texture2D = load("res://assets/sprites/items.png")
 	var ok := true
 	for f: Dictionary in DB.FISH:

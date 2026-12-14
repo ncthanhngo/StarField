@@ -84,7 +84,8 @@ static func summary() -> String:
 		return ""
 	var day: int = state.day
 	var per_year := GameTime.DAYS_PER_SEASON * GameTime.SEASONS.size()
-	return "%s %d, năm %d · %dG" % [GameTime.season_name(GameTime.season(day)),
+	var who: String = state.player.get("name", "")
+	return "%s%s %d, năm %d · %dG" % ["%s · " % who if who != "" else "", GameTime.season_name(GameTime.season(day)),
 		(day - 1) % GameTime.DAYS_PER_SEASON + 1, (day - 1) / per_year + 1, state.player.gold]
 
 
@@ -142,6 +143,7 @@ static func apply(farm: Farm, state: Dictionary) -> void:
 	farm.drops.load_state(state.get("ground", []))
 	farm.refresh_house()
 	farm.refresh_greenhouse()
+	farm.refresh_story_world()
 	farm.windbreak.refresh()
 
 

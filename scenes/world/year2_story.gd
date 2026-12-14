@@ -235,6 +235,14 @@ func knock(shop: String) -> bool:
 func talked(v: Villager) -> bool:
 	if _guest():
 		return false
+	_first_footing(v)
+	if v.id == "ba_sau" and _is_tet() and GameTime.year() == 2 and Progress.stats.get("tet_banh", 0) == 0:
+		Progress.talk(v.id)
+		Progress.add_stat("tet_banh")
+		farm.scene_requested.emit(StoryDB.TET_BANH_SCENE)
+		GameState.add_item("banh_tet", StoryDB.TET_BANH)
+		GameState.notify("+%d Bánh tét" % StoryDB.TET_BANH)
+		return true
 	if Progress.call_for_whale(v.id):
 		Progress.talk(v.id)
 		farm.dialogue_requested.emit(v.data.name, StoryDB.WHALE_CALLED + " (%d/%d)" % [
@@ -244,7 +252,7 @@ func talked(v: Villager) -> bool:
 		Progress.talk(v.id)
 		_miners()
 		return true
-	if v.id == "be_na" and TownDB.festival(GameTime.day).get("id", "") == "tet" and GameTime.year() == 2 \
+	if v.id == "be_na" and _is_tet() and GameTime.year() == 2 \
 			and Progress.stats.get("tet_lixi", 0) == 0:
 		Progress.talk(v.id)
 		if GameState.gold < StoryDB.TET_LIXI:
@@ -255,6 +263,21 @@ func talked(v: Villager) -> bool:
 		farm.dialogue_requested.emit(v.data.name, StoryDB.TET_NA)
 		return true
 	return false
+
+
+func _is_tet() -> bool:
+	return TownDB.festival(GameTime.day).get("id", "") == "tet"
+
+
+## Xông đất: on Tết from year 2, the first villager greeted gains a heart (once a year). Does not
+## end the talk: their usual greeting and lucky money follow.
+func _first_footing(v: Villager) -> void:
+	if not _is_tet() or GameTime.year() < 2 or Progress.story.get("xong_dat", 0) >= GameTime.year():
+		return
+	Progress.story["xong_dat"] = GameTime.year()
+	Progress.add_stat("xong_dat")
+	Progress.add_friendship(v.id, TownDB.POINTS_PER_HEART)
+	GameState.notify(StoryDB.XONG_DAT % v.data.name)
 
 
 func _miners() -> void:
@@ -280,7 +303,7 @@ func reef_used() -> void:
 	if _guest():
 		return
 	var text := "Rạn cấp %d/%d. Mỗi mùa thả %d đá + %d quặng sắt thì mùa sau rạn lên một cấp." % [Progress.story.reef,
-		StoryDB.REEF_MAX, StoryDB.REEF_SEASON.stone, StoryDB.REEF_SEASON.iron_ore]
+		Progress.reef_max(), StoryDB.REEF_SEASON.stone, StoryDB.REEF_SEASON.iron_ore]
 	farm.choice_requested.emit("Rạn nhân tạo", text, [["drop", "Thả đá xuống rạn", ""], ["", "Thôi", ""]],
 		func(k: String) -> void:
 			if k != "drop":

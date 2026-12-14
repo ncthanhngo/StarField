@@ -43,6 +43,7 @@ const CAN_CAPACITY := 40 # waterings per full basic watering can (times its tier
 var gold := START_GOLD
 ## Picked on the character screen of a new game (LookDB; the default is the sheet as drawn).
 var look: Dictionary = LookDB.DEFAULT.duplicate()
+var player_name := "" # from the "Về Làng" application in the opening (MQ00)
 var energy := MAX_ENERGY
 var health := MAX_HEALTH
 ## Health ran out (not energy): the night's collapse also costs some items (lose_items).
@@ -67,8 +68,9 @@ var hens := WorldDB.START_CHICKENS
 var _tool_power: Dictionary = {}
 ## Worn gear, out of the bag: armour and two rings (item id or "").
 var equipment := {"armor": "", "ring1": "", "ring2": ""}
-## Food buffs: kind (ItemDB.BUFFS) -> {"amount", "until"}; until in absolute game hours
-## (day x 24 + hour). Eating another of the same kind replaces it; sleeping clears them.
+## Food buffs: kind (ItemDB.BUFFS) -> {"amount", "until", "keep"}; until in absolute game hours
+## (day x 24 + hour). Eating another of the same kind replaces it; sleeping clears them, except
+## a "keep" one (bánh tét: the whole week) that runs until its time is up.
 var buffs: Dictionary = {}
 var backpack := false # bought the backpack (bag_size)
 
@@ -86,7 +88,8 @@ func _ready() -> void:
 func save_state() -> Dictionary:
 	return {"gold": gold, "energy": energy, "selected": selected, "slots": slots.duplicate(true),
 		"hens": hens, "tool_power": _tool_power.duplicate(), "can_water": can_water,
-		"equipment": equipment.duplicate(), "buffs": buffs.duplicate(true), "backpack": backpack, "look": look.duplicate()}
+		"equipment": equipment.duplicate(), "buffs": buffs.duplicate(true), "backpack": backpack, "look": look.duplicate(),
+		"name": player_name}
 
 
 func load_state(s: Dictionary) -> void:
@@ -102,6 +105,7 @@ func load_state(s: Dictionary) -> void:
 	buffs = s.get("buffs", {}).duplicate(true)
 	backpack = s.get("backpack", slots.size() >= BACKPACK_SIZE) # older saves had 27 slots from the start
 	set_look(s.get("look", {}))
+	player_name = s.get("name", "")
 	shipped.clear()
 	gold_changed.emit(gold)
 	energy_changed.emit(energy, MAX_ENERGY)
@@ -394,8 +398,8 @@ func now_hours() -> float:
 
 
 ## Eating a buff food: `kind` +amount for `minutes` game minutes (replaces the same kind).
-func add_buff(kind: String, amount: int, minutes: int) -> void:
-	buffs[kind] = {"amount": amount, "until": now_hours() + minutes / 60.0}
+func add_buff(kind: String, amount: int, minutes: int, keep := false) -> void:
+	buffs[kind] = {"amount": amount, "until": now_hours() + minutes / 60.0, "keep": keep}
 	inventory_changed.emit()
 
 
@@ -415,7 +419,9 @@ func buff_minutes_left(kind: String) -> int:
 
 
 func clear_buffs() -> void:
-	buffs.clear()
+	for kind: String in buffs.keys():
+		if not buffs[kind].get("keep", false) or now_hours() >= buffs[kind].until:
+			buffs.erase(kind)
 
 
 ## After a knock-out: up to KNOCKOUT_STACKS random non-tool stacks lose half (rounded up).

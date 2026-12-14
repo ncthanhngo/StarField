@@ -29,11 +29,18 @@ var net: NakamaClient:
 		return net
 var user_id := ""
 var username := ""
+## The player's name on the server (in the ERP: their ERP name), "" when unknown.
+var display_name := ""
 ## The player's "Về Làng" group (the first one they are in), "" when none.
 var group_id := ""
+## On the web the game runs inside the EVSELab ERP (/campus), which signs the player in: the
+## page's own session route answers a Nakama session for its user (one ERP account = one player).
+const HOST_SESSION := "/api/farm/session"
+var hosted := OS.has_feature("web")
 ## Cloud sync in the game loop (sync_down before the title, sync_up after each night's save)
-## runs only when user://net.cfg names a server; without it play stays fully offline.
-var cloud_sync := FileAccess.file_exists(NakamaClient.CONFIG_PATH)
+## runs only when user://net.cfg names a server or a hosting page signs the player in; without
+## either, play stays fully offline.
+var cloud_sync := FileAccess.file_exists(NakamaClient.CONFIG_PATH) or hosted
 var _online := false
 
 
@@ -66,7 +73,9 @@ func login(device_id := "") -> Dictionary:
 	if not enabled:
 		return {"error": "disabled"}
 	var res: Dictionary
-	if device_id == "" and net.account != "":
+	if hosted and device_id == "":
+		res = await net.host_session(_page_origin() + HOST_SESSION)
+	elif device_id == "" and net.account != "":
 		res = await net.authenticate_custom(net.account) # one account on every machine (net.cfg)
 	else:
 		res = await net.authenticate_device(device_id if device_id != "" else _device_id())
@@ -78,8 +87,10 @@ func login(device_id := "") -> Dictionary:
 	var user: Dictionary = res.get("user", {})
 	user_id = str(user.get("id", ""))
 	username = str(user.get("username", ""))
+	display_name = str(user.get("display_name", ""))
 	_set_online(user_id != "")
 	if online:
+		print("Backend: online as %s (%s)" % [username, display_name])
 		await refresh_group()
 	return res if online else {"error": "no user id"}
 
@@ -252,6 +263,10 @@ func _take_remote(slot: String, version: int, data: String) -> Dictionary:
 	return {"winner": "remote", "version": version}
 
 
+func _page_origin() -> String:
+	return str(JavaScriptBridge.eval("window.location.origin", true))
+
+
 func _device_id() -> String:
 	var id := str(load_data(DEVICE_SLOT).get("id", ""))
 	if id == "":
@@ -276,6 +291,8 @@ func _write_raw(slot: String, text: String) -> void:
 
 
 func _prune_backups() -> void:
+	if not DirAccess.dir_exists_absolute(SAVE_DIR):
+		return # a first run: nothing saved yet
 	var cutoff := int(Time.get_unix_time_from_system()) - BACKUP_DAYS * 86400
 	for f in DirAccess.get_files_at(SAVE_DIR):
 		var path := "%s/%s" % [SAVE_DIR, f]

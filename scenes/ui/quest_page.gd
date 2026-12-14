@@ -81,7 +81,7 @@ func _tracking() -> void:
 		_story.add_child(_label("Minh oan cho ông Bảy: " + clue + ".", UiSkin.WOOD_DARK))
 	if Progress.stat_value("ca_ong_seen") > 0:
 		_story.add_child(_label("Biển sống lại: rạn cấp %d/%d · %s cá heo · %s Con của Ông về biển" % [
-			Progress.story.reef, StoryDB.REEF_MAX, "●" if Progress.stat_value("dolphins_seen") > 0 else "○",
+			Progress.story.reef, Progress.reef_max(), "●" if Progress.stat_value("dolphins_seen") > 0 else "○",
 			"●" if Progress.stat_value("whale_saved") > 0 else "○"], UiSkin.WOOD_DARK))
 		if Progress.projects.has("ran"):
 			var season := (GameTime.day - 1) / GameTime.DAYS_PER_SEASON
