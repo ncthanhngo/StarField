@@ -16,6 +16,8 @@ mkdir -p "$OUT/loading"
 cp web/loading/farm.png "$OUT/loading/farm.png"
 cp assets/sprites/crops.png "$OUT/loading/crops.png"
 cp assets/fonts/be_vietnam_pro_medium.ttf "$OUT/loading/be-vietnam-pro.ttf"
+# The release's name: games already open poll it and reload when it changes (main._watch_release).
+md5 -q "$OUT/index.pck" 2>/dev/null > "$OUT/version.txt" || md5sum "$OUT/index.pck" | cut -d" " -f1 > "$OUT/version.txt"
 echo "exported to $OUT"
 [ "${1:-}" = "--dry-run" ] && exit 0
 

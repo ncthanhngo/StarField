@@ -53,6 +53,13 @@ var _synced := -1 # cloud version this session is in step with (pulled or pushed
 var stale := false # superseded: nothing more is sent up from this session
 
 
+
+
+## Network calls (the HTTP client is a child) go on while the game is paused: hidden in the ERP
+## it still sends its last save up (main._erp_says).
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+
 func save_data(slot: String, data: Dictionary) -> Error:
 	DirAccess.make_dir_recursive_absolute(save_dir)
 	var file := FileAccess.open(_slot_path(slot), FileAccess.WRITE)

@@ -12,9 +12,13 @@ var _sleeping := false
 ## sent up) every AUTOSAVE_SECS of play and whenever the page is hidden. A day saved this way
 ## loads at its morning, with everything done so far kept.
 const AUTOSAVE_SECS := 60.0
+const RELEASE_CHECK_SECS := 300.0 # how often an open game looks for a new release
 var _autosave_left := AUTOSAVE_SECS
 var _on_page_hidden: JavaScriptObject # kept: the browser holds only a weak link to it
 var _on_page_message: JavaScriptObject # the same
+var _on_release: JavaScriptObject # the same
+var _release := "" # version.txt when this page loaded (tools/deploy_web.sh writes it)
+var _update_asked := false
 const SETTINGS := "settings" # Backend slot: window preferences kept between runs
 
 
@@ -185,6 +189,47 @@ func _follow_erp_page() -> void:
 		if ev.origin == window.location.origin and ev.data is JavaScriptObject:
 			_erp_says(str(ev.data.farm)))
 	window.addEventListener("message", _on_page_message)
+	_watch_release(window)
+
+
+## A game left open must not go on with an old release (it could not save any more, see
+## Backend.push_save): every few minutes it reads version.txt next to the page, and when a new
+## one is out it saves and loads again: at once while hidden in the ERP, after asking otherwise.
+## Run from a browser timer, so it goes on while the tree is paused.
+func _watch_release(window: JavaScriptObject) -> void:
+	_on_release = JavaScriptBridge.create_callback(func(args: Array) -> void: _release_seen(str(args[0]).strip_edges()))
+	window.farmRelease = _on_release
+	JavaScriptBridge.eval("""(() => {
+		const check = () => fetch("version.txt", {cache: "no-store"}).then(r => r.ok ? r.text() : "")
+			.then(t => window.farmRelease(t)).catch(() => {});
+		check();
+		setInterval(check, %d);
+	})()""" % int(RELEASE_CHECK_SECS * 1000), true)
+
+
+func _release_seen(release: String) -> void:
+	if release == "":
+		return
+	if _release == "":
+		_release = release
+		return
+	if release == _release or _update_asked:
+		return
+	if get_tree().paused: # out of sight in the ERP
+		_update_asked = true
+		_save_and_reload()
+	elif not GameState.ui_open: # not over a dialogue or a menu: asked again at the next check
+		_update_asked = true
+		hud.confirm("Có bản game mới. Lưu và tải lại ngay? (Mất chừng nửa phút, tiến độ được giữ.)", _save_and_reload)
+
+
+func _save_and_reload() -> void:
+	if _playing and not _sleeping and not Backend.stale:
+		SaveGame.save(farm)
+		while Backend._uploading:
+			await get_tree().create_timer(0.2).timeout
+		await Backend.sync_up(SaveGame.SLOT)
+	JavaScriptBridge.eval("location.reload()")
 
 
 ## Another tab or machine saved this farm after this session loaded it: going on here would
