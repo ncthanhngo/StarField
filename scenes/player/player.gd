@@ -35,6 +35,9 @@ const ICE_GRIP := 3.0
 ## on screen: every character sprite is drawn at 1 / VIEW_ZOOM (CHAR_SCALE).
 const VIEW_ZOOM := 2.0
 const CHAR_SCALE := Vector2.ONE / VIEW_ZOOM
+## Players with a LimeZu look (the player and friends visiting) are drawn twice CHAR_SCALE:
+## as tall as the whole-sheet characters, two tiles high in the world.
+const LIMEZU_SCALE := CHAR_SCALE * 2.0
 const LIMEZU_OFFSET := Vector2(0, -15)
 ## Holding "run" (Shift): this many times the walking speed, the steps quicker.
 const RUN_SPEED := 1.6
@@ -68,7 +71,7 @@ func _ready() -> void:
 	sprite.physics_interpolation_mode = PHYSICS_INTERPOLATION_MODE_OFF
 	_apply_look()
 	GameState.look_changed.connect(_apply_look)
-	FxTextures.add_shadow(self, 14.0 / VIEW_ZOOM)
+	FxTextures.add_shadow(self, 14.0 * LIMEZU_SCALE.x)
 	_tool = ToolSwing.new()
 	_tool.scale = _scale
 	var id: String = GameState.look.get("char", "")
@@ -307,7 +310,7 @@ func _apply_look() -> void:
 	else:
 		sprite.sprite_frames = build_frames(PlayerLook.sheet(GameState.look))
 		sprite.offset = LIMEZU_OFFSET
-		_scale = CHAR_SCALE
+		_scale = LIMEZU_SCALE
 	sprite.scale = _scale
 	if _tool != null:
 		_tool.scale = _scale # tools are drawn for the chibi body, sized like the sprite

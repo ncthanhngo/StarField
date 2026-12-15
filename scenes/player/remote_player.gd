@@ -25,9 +25,9 @@ func setup(id: String, who: String, look: Dictionary) -> void:
 	_sprite = AnimatedSprite2D.new()
 	_sprite.sprite_frames = Player.build_frames(PlayerLook.sheet(look))
 	_sprite.offset = Vector2(0, -16)
-	_sprite.scale = Player.CHAR_SCALE # characters keep their on-screen size (Player.VIEW_ZOOM)
+	_sprite.scale = Player.LIMEZU_SCALE # as big as the local player's LimeZu look
 	add_child(_sprite)
-	FxTextures.add_shadow(self, 14.0)
+	FxTextures.add_shadow(self, 14.0 * Player.LIMEZU_SCALE.x)
 	_name = _label(who, Color("fff2a8"))
 	_name.position = Vector2(-40, -44)
 	add_child(_name)
