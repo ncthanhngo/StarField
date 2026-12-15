@@ -35,9 +35,9 @@ const ICE_GRIP := 3.0
 ## on screen: every character sprite is drawn at 1 / VIEW_ZOOM (CHAR_SCALE).
 const VIEW_ZOOM := 2.0
 const CHAR_SCALE := Vector2.ONE / VIEW_ZOOM
-## Players with a LimeZu look (the player and friends visiting) are drawn twice CHAR_SCALE:
-## as tall as the whole-sheet characters, two tiles high in the world.
-const LIMEZU_SCALE := CHAR_SCALE * 2.0
+## Players with a LimeZu look (the player and friends visiting) are drawn at 1.5 x CHAR_SCALE:
+## a head taller than the villagers, one and a half tiles high in the world.
+const LIMEZU_SCALE := CHAR_SCALE * 1.5
 const LIMEZU_OFFSET := Vector2(0, -15)
 ## Holding "run" (Shift): this many times the walking speed, the steps quicker.
 const RUN_SPEED := 1.6
