@@ -14,6 +14,7 @@ var _sleeping := false
 const AUTOSAVE_SECS := 60.0
 var _autosave_left := AUTOSAVE_SECS
 var _on_page_hidden: JavaScriptObject # kept: the browser holds only a weak link to it
+var _on_page_message: JavaScriptObject # the same
 const SETTINGS := "settings" # Backend slot: window preferences kept between runs
 
 
@@ -106,6 +107,7 @@ func _title() -> void:
 	GameTime.paused = true
 	await Backend.sync_down(SaveGame.SLOT) # a newer save from another machine, if cloud sync is set up
 	if Backend.hosted:
+		_follow_erp_page()
 		await _quick_start()
 		return
 	var resume := await hud.show_title(SaveGame.summary())
@@ -167,6 +169,31 @@ func _save_when_page_hidden() -> void:
 		if JavaScriptBridge.eval("document.hidden", true):
 			autosave())
 	JavaScriptBridge.get_interface("document").addEventListener("visibilitychange", _on_page_hidden)
+
+
+## Inside the ERP the game frame lives as long as the browser tab (the ERP keeps it when the
+## player goes to another page) and is hidden there: the page says "farm-pause" then, and
+## "farm-resume" on coming back. Paused, the game saves, stands still and draws a few frames a
+## second; it goes on where it was, without loading again.
+func _follow_erp_page() -> void:
+	if not OS.has_feature("web"):
+		return
+	var window := JavaScriptBridge.get_interface("window")
+	_on_page_message = JavaScriptBridge.create_callback(func(args: Array) -> void:
+		var ev: JavaScriptObject = args[0]
+		if ev.origin == window.location.origin and ev.data is JavaScriptObject:
+			_erp_says(str(ev.data.farm)))
+	window.addEventListener("message", _on_page_message)
+
+
+func _erp_says(what: String) -> void:
+	if what == "pause":
+		autosave()
+		get_tree().paused = true
+		Engine.max_fps = 4
+	elif what == "resume":
+		get_tree().paused = false
+		Engine.max_fps = 0
 
 
 ## MQ00: the flat in Hà Nội (ApartmentInterior, time stands still), the application with the
