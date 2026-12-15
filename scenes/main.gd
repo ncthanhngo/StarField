@@ -61,6 +61,10 @@ func _set_fullscreen(on: bool) -> void:
 
 
 func _ready() -> void:
+	hud.locate = func() -> Array: # for the map (M): the zone and where in it, as a fraction
+		var origin: Vector2 = WorldDB.ZONE_ORIGINS.get(farm.zone, Vector2.ZERO)
+		var size := WorldMapPanel.cells_of(farm.zone) * 16.0
+		return [farm.zone, (farm.player.global_position - origin) / size]
 	# Physics interpolation is on only for the player (Player._ready): everything else moves
 	# in _process or by tweens and must not lag a physics tick behind.
 	get_tree().root.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF

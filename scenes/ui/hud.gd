@@ -47,6 +47,9 @@ var _lift: MineLiftPanel
 var _ba_trao: BaTraoPanel
 var _form: ApplicationForm # the opening's application (MQ00)
 var _picture: PicturePanel
+var _map: WorldMapPanel
+## Where the player is for the map (M): set by main, returns [zone, fraction of the zone].
+var locate: Callable
 var _bus: BusRide
 var _boss_bar: HudWidgets.BossBar
 var _buff_row: HBoxContainer
@@ -101,6 +104,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event.is_action_pressed("ui_cancel") or (_modal == _menu and event.is_action_pressed("inventory")) \
 				or (_modal == _menu and event.is_action_pressed("journal")) \
 				or (_modal == _menu and event.is_action_pressed("quests")) \
+				or (_modal == _map and event.is_action_pressed("world_map")) \
 				or (_modal == _chest and event.is_action_pressed("interact")):
 			_close_modal()
 			get_viewport().set_input_as_handled()
@@ -129,6 +133,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		open_journal()
 	elif event.is_action_pressed("quests"):
 		open_menu("quests")
+	elif event.is_action_pressed("world_map"):
+		open_map()
 	else:
 		return
 	get_viewport().set_input_as_handled()
@@ -250,6 +256,13 @@ func open_bundles() -> void:
 func open_chest(placeables: Placeables, cell: Vector2i) -> void:
 	_open_modal(_chest)
 	_chest.open(placeables, cell)
+
+
+## The valley map with the player's place on it (M).
+func open_map() -> void:
+	var where: Array = locate.call() if locate.is_valid() else ["", Vector2(0.5, 0.5)]
+	_map.open(where[0], where[1])
+	_open_modal(_map)
 
 
 func open_journal() -> void:
@@ -522,6 +535,7 @@ func _build_panels() -> void:
 		lift_chosen.emit(n))
 	_form = ApplicationForm.new()
 	_picture = PicturePanel.new()
+	_map = WorldMapPanel.new()
 	_bus = BusRide.new()
 	_root.add_child(_bus) # under the panels: the lines play over the ride
 	_ba_trao = BaTraoPanel.new()
@@ -547,7 +561,7 @@ func _build_panels() -> void:
 	no.pressed.connect(_close_modal)
 	buttons.add_child(no)
 
-	for panel: Control in [_menu, _shop, _confirm, _choice, _creator, _dialogue, _chest, _bundles, _lift, _ba_trao, _form, _picture]:
+	for panel: Control in [_menu, _shop, _confirm, _choice, _creator, _dialogue, _chest, _bundles, _lift, _ba_trao, _form, _picture, _map]:
 		var center := CenterContainer.new()
 		center.set_anchors_preset(Control.PRESET_FULL_RECT)
 		center.mouse_filter = Control.MOUSE_FILTER_IGNORE

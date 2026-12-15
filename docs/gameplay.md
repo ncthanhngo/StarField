@@ -10,6 +10,7 @@
 | E / I / Tab | Mở **menu** (giống Stardew): Túi đồ · Trang bị · Chế tạo · Kỹ năng · Dân làng · Bộ sưu tập · Nhiệm vụ |
 | Q | Mở thẳng **bảng nhiệm vụ** (trang Nhiệm vụ); bấm Q lần nữa để đóng |
 | K | Mở menu ở trang Kỹ năng |
+| M | Mở **bản đồ** cả vùng (giống Stardew): mỗi vùng vẽ thu nhỏ từ ảnh mặt đất của nó, đường đi và đường thuyền/xe buýt (nét đứt) nối các vùng, chấm đỏ nhấp nháy là chỗ bạn đang đứng (trong nhà, tiệm, mỏ thì chấm ở vùng chứa nó); vùng chưa mở tối và ghi "???". Bấm M hoặc Esc để đóng. Bố cục ở `scenes/ui/world_map_panel.gd` (`PLACES`, `LINKS`) |
 | 1–9 / lăn chuột / click ô | Chọn ô trên thanh công cụ |
 | Esc | Đóng bảng |
 | F11 / Alt+Enter | Bật/tắt toàn màn hình (nhớ cho lần sau). Như Stardew, màn hình lớn thấy được nhiều bản đồ hơn chứ không phóng to (1280×720 thấy 640×360 điểm ảnh, 1920×1080 thấy 960×540, 2560×1440 thấy 853×480), không kéo giãn, không viền đen; phòng nhỏ nằm giữa nền đen |

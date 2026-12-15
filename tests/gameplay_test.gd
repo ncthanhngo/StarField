@@ -591,6 +591,7 @@ func _test_seasons_and_skills(main: Node, farm, gs, gt, spot: Vector2i) -> void:
 		"skills, professions and achievements are saved")
 	pr.load_state(saved_progress)
 	await _test_weather_and_villagers(main, farm, gs, gt, spot)
+	await _test_world_map(main)
 
 	print("RESULT: %s (%d failures)" % ["PASS" if fails == 0 else "FAIL", fails])
 	quit(fails)
@@ -3302,3 +3303,26 @@ func _test_looks(farm, gs) -> void:
 	old.erase("look")
 	gs.load_state(old)
 	check(gs.look == LDB.DEFAULT, "an old save without a look gets the default look")
+
+
+func _test_world_map(main) -> void:
+	print("[world map]")
+	var WM = load("res://scenes/ui/world_map_panel.gd")
+	var WDB = load("res://scripts/data/world_db.gd")
+	var named := true
+	for z: String in WM.PLACES:
+		named = named and WDB.ZONE_NAMES.has(z)
+	check(named, "every zone on the map has a name")
+	var linked := true
+	for link: Array in WM.LINKS:
+		linked = linked and WM.PLACES.has(link[0]) and WM.PLACES.has(link[1])
+	check(linked, "every way on the map joins two zones on it")
+	check(WM.cells_of("farm") == Vector2(64, 44), "a zone's size on the map comes from its ground picture")
+	check(WM.place_of("house") == "farm" and WM.place_of("mine") == "thac" and WM.place_of("apartment") == "",
+		"indoor places show on the zone they are in")
+	var hud = main.hud
+	hud.open_map()
+	check(hud._modal == hud._map and hud._map._cards.has("farm"), "M opens the map with every zone on it")
+	check(hud._map._here == main.farm.zone or WM.place_of(main.farm.zone) == hud._map._here, "the marker is on the player's zone")
+	hud._close_modal()
+	check(not hud._map.visible, "the map closes")
