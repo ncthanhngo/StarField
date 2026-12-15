@@ -415,14 +415,17 @@ func _build_top_bar() -> void:
 	_boss_bar.visible = false
 	_root.add_child(_boss_bar)
 
+	# Inside the ERP its chat button sits over the page's bottom-right corner: the gauges
+	# stand clear above it there.
+	var above_chat := 64.0 if Backend.hosted else 0.0
 	_energy = HudWidgets.EnergyGauge.new()
 	_energy.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	_energy.position = Vector2(-22, -82)
+	_energy.position = Vector2(-22, -82 - above_chat)
 	_root.add_child(_energy)
 	_health = HudWidgets.EnergyGauge.new()
 	_health.health = true
 	_health.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	_health.position = Vector2(-40, -82)
+	_health.position = Vector2(-40, -82 - above_chat)
 	_health.visible = false
 	_root.add_child(_health)
 
