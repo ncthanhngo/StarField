@@ -3,26 +3,16 @@ class_name SheetCharacters
 ## GameState.look.char ("" = the LimeZu look). Their files live outside git; a character
 ## whose files are missing is not offered.
 
-const FARMER_DIR := "res://assets/stardew_farm_assets/character/"
 const ADVENTURER_DIR := "res://assets/The Female Adventurer - Free/"
-## The same pack's boy, laid out like the girl (Idle/, Walk/, Actions/).
-const MALE_ADVENTURER_DIR := "res://assets/The Male Adventurer/"
-## A boy built from a generated sheet by tools/gemini_character.py: <idle|walk|run>_<dir>.png.
-const BOY_DIR := "res://assets/Farmer Boy/"
 
 ## id -> name, the file that must exist, sprite offset (feet at the node), scale in the world,
 ## "hand": where its hands are against the chibi's the tools are drawn for (facing right), and
 ## "arms": the colours of the arms drawn with the fishing rod (outline, sleeve, skin).
 const CHARS := {
-	"farmer": {"name": "Nông dân", "probe": FARMER_DIR + "character_idle.png", "offset": Vector2(0, -20), "scale": 0.5},
 	"adventurer": {"name": "Nữ phiêu lưu", "probe": ADVENTURER_DIR + "Walk/walk_Down.png", "offset": Vector2(0, -11), "scale": 1.0,
 		"hand": Vector2(-2, -3), "arms": [Color("000000"), Color("8f8f8f"), Color("e5959f")],
 		# Where its raised hands are in the chop poses against the chibi's (ToolSwing.raise_shift).
 		"raise": {Vector2i.RIGHT: Vector2(1, 3), Vector2i.LEFT: Vector2(-1, 3)}},
-	"male_adventurer": {"name": "Nam phiêu lưu", "probe": MALE_ADVENTURER_DIR + "Walk/walk_Down.png", "offset": Vector2(0, -11), "scale": 1.0,
-		"hand": Vector2(-2, -3), "arms": [Color("000000"), Color("d13e34"), Color("f2af7f")]},
-	"boy": {"name": "Chàng nông dân", "probe": BOY_DIR + "walk_Down.png", "offset": Vector2(0, -11), "scale": 1.0,
-		"hand": Vector2(-2, -3), "arms": [Color("30191c"), Color("9b1b1d"), Color("f2af7f")]},
 }
 ## DIR_INDEX (right, up, left, down) -> the adventurer's file suffix (no plain left/right).
 const ADVENTURER_DIRS := ["Right_Down", "Up", "Left_Down", "Down"]
@@ -45,25 +35,8 @@ static func has(id: String) -> bool:
 	return id != "" and id in available()
 
 
-static func frames(id: String) -> SpriteFrames:
-	if id == "boy":
-		return _strips(BOY_DIR)
-	if id == "farmer":
-		return _farmer()
-	return _adventurer(MALE_ADVENTURER_DIR if id == "male_adventurer" else ADVENTURER_DIR)
-
-
-## 64x64 frames, columns up, right, down, left; idle 3 rows, walk 4 rows.
-static func _farmer() -> SpriteFrames:
-	var frames := _empty()
-	var col_of := {0: 1, 1: 0, 2: 3, 3: 2}
-	for kind: String in ["idle", "walk"]:
-		var sheet: Texture2D = load(FARMER_DIR + ("character_idle.png" if kind == "idle" else "character_walking.png"))
-		for dir in 4:
-			var anim := _add(frames, kind, dir, 8.0 if kind == "walk" else 3.0)
-			for row in sheet.get_height() / 64:
-				frames.add_frame(anim, _cut(sheet, Rect2(col_of[dir] * 64, row * 64, 64, 64)))
-	return frames
+static func frames(_id: String) -> SpriteFrames:
+	return _adventurer(ADVENTURER_DIR)
 
 
 ## One strip per direction, 48x64 frames: Idle/Idle_<dir>.png, Walk/walk_<dir>.png, and optional Run/run_<dir>.png.
@@ -80,21 +53,6 @@ static func _adventurer(dir_path: String) -> SpriteFrames:
 			for i in sheet.get_width() / 48:
 				frames.add_frame(anim, _cut(sheet, Rect2(i * 48, 0, 48, 64)))
 	_add_actions(frames, dir_path + "Actions/")
-	return frames
-
-
-## idle, walk and (when present) run from <base><kind>_<dir>.png strips of 48x64 frames.
-static func _strips(base: String) -> SpriteFrames:
-	var frames := _empty()
-	for kind: String in ["idle", "walk", "run"]:
-		for dir in 4:
-			var path := base + "%s_%s.png" % [kind, ADVENTURER_DIRS[dir]]
-			if not ResourceLoader.exists(path):
-				continue
-			var sheet: Texture2D = load(path)
-			var anim := _add(frames, kind, dir, {"idle": 4.0, "walk": 8.0, "run": 10.0}[kind])
-			for i in sheet.get_width() / 48:
-				frames.add_frame(anim, _cut(sheet, Rect2(i * 48, 0, 48, 64)))
 	return frames
 
 

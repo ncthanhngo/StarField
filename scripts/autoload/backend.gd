@@ -37,15 +37,19 @@ var group_id := ""
 ## page's own session route answers a Nakama session for its user (one ERP account = one player).
 const HOST_SESSION := "/api/farm/session"
 var hosted := OS.has_feature("web")
+## Where this player's files live. Hosted, the browser is shared by whoever signs in to the ERP
+## on it, so each account gets its own folder (set at login, before any save is read).
+var save_dir := SAVE_DIR
 ## Cloud sync in the game loop (sync_down before the title, sync_up after each night's save)
 ## runs only when user://net.cfg names a server or a hosting page signs the player in; without
 ## either, play stays fully offline.
 var cloud_sync := FileAccess.file_exists(NakamaClient.CONFIG_PATH) or hosted
 var _online := false
+var _uploading := false
 
 
 func save_data(slot: String, data: Dictionary) -> Error:
-	DirAccess.make_dir_recursive_absolute(SAVE_DIR)
+	DirAccess.make_dir_recursive_absolute(save_dir)
 	var file := FileAccess.open(_slot_path(slot), FileAccess.WRITE)
 	if file == null:
 		return FileAccess.get_open_error()
@@ -66,7 +70,7 @@ func has_save(slot: String) -> bool:
 
 
 func _slot_path(slot: String) -> String:
-	return "%s/%s.json" % [SAVE_DIR, slot]
+	return "%s/%s.json" % [save_dir, slot]
 
 
 func login(device_id := "") -> Dictionary:
@@ -87,6 +91,8 @@ func login(device_id := "") -> Dictionary:
 	var user: Dictionary = res.get("user", {})
 	user_id = str(user.get("id", ""))
 	username = str(user.get("username", ""))
+	if hosted and user_id != "":
+		save_dir = "%s/%s" % [SAVE_DIR, user_id]
 	display_name = str(user.get("display_name", ""))
 	_set_online(user_id != "")
 	if online:
@@ -177,15 +183,23 @@ func sync_down(slot: String) -> Dictionary:
 	return await pull_save(slot)
 
 
-## After the night's save: sends it up (logging in again if the session was lost).
+## After a save: sends it up (logging in again if the session was lost). One upload at a time:
+## a call made while one is under way is dropped (the next save sends the newer file anyway).
 func sync_up(slot: String) -> Dictionary:
 	if not (enabled and cloud_sync):
 		return {"error": "cloud sync off"}
+	if _uploading:
+		return {"error": "upload under way"}
+	_uploading = true
+	var res := {}
 	if not online:
-		var res := await login()
-		if res.has("error"):
-			return res
-	return await push_save(slot)
+		res = await login()
+	if not res.has("error"):
+		res = await push_save(slot)
+	_uploading = false
+	if res.has("error"):
+		push_warning("Backend: save not sent up: %s" % res.error)
+	return res
 
 
 ## A new realtime relay on the logged-in session (Visit adds it to the tree), or null offline.
@@ -284,17 +298,17 @@ func _read_raw(slot: String) -> String:
 
 
 func _write_raw(slot: String, text: String) -> void:
-	DirAccess.make_dir_recursive_absolute(SAVE_DIR)
+	DirAccess.make_dir_recursive_absolute(save_dir)
 	var file := FileAccess.open(_slot_path(slot), FileAccess.WRITE)
 	if file != null:
 		file.store_string(text)
 
 
 func _prune_backups() -> void:
-	if not DirAccess.dir_exists_absolute(SAVE_DIR):
+	if not DirAccess.dir_exists_absolute(save_dir):
 		return # a first run: nothing saved yet
 	var cutoff := int(Time.get_unix_time_from_system()) - BACKUP_DAYS * 86400
-	for f in DirAccess.get_files_at(SAVE_DIR):
-		var path := "%s/%s" % [SAVE_DIR, f]
+	for f in DirAccess.get_files_at(save_dir):
+		var path := "%s/%s" % [save_dir, f]
 		if f.ends_with(".bak.json") and int(FileAccess.get_modified_time(path)) < cutoff:
 			DirAccess.remove_absolute(path)

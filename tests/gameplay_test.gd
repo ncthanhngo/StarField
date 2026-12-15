@@ -438,7 +438,7 @@ func _run() -> void:
 	check(str_to_var(stored.player).base.look == new_look and stored.world == "kept",
 		"only the look changes in the stored save")
 	check(not SG.store_look(new_look, "test_no_such_slot"), "no save, nothing to write the look into")
-	DirAccess.remove_absolute("%s/%s.json" % [be.SAVE_DIR, look_slot])
+	DirAccess.remove_absolute("%s/%s.json" % [be.save_dir, look_slot])
 	var old_layout: Dictionary = str_to_var(var_to_str(snap))
 	old_layout.erase("layout")
 	old_layout.placed.append([Vector2i(70, 50), "chest", [{"id": "stone", "count": 7}, null]])

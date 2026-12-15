@@ -44,7 +44,7 @@ const PROLOGUE_SENT := [
 ## Inside the EVSELab ERP (Backend.hosted) a new game skips the title and the opening: the
 ## player stands at their farm and reads this (%s = their ERP name).
 const QUICK_START := [
-	["", "Chào %s! Đây là nông trại ven sông của bạn ở Làng Vĩnh Hy. Dọn cỏ, cuốc đất, gieo hạt rồi tưới nước mỗi ngày; tối về nhà ngủ để sang ngày mới, game tự lưu lên máy chủ. Mỗi người trong lab có một nông trại riêng: mở menu (E) › Bạn bè để sang thăm đồng nghiệp."],
+	["", "Chào %s! Đây là nông trại ven sông của bạn ở Làng Vĩnh Hy. Dọn cỏ, cuốc đất, gieo hạt rồi tưới nước mỗi ngày; tối về nhà ngủ để sang ngày mới. Game tự lưu theo tài khoản ERP của bạn mỗi phút, đóng trang lúc nào cũng được. Mỗi người trong lab có một nông trại riêng: mở menu (E) › Bạn bè để sang thăm đồng nghiệp."],
 ]
 ## Over the coach ride (BusRide): along the coast at dawn, down at the crossroads.
 const PROLOGUE_BUS := [

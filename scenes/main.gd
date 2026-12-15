@@ -8,6 +8,12 @@ extends Node
 var show_title := true
 var _playing := false # a game is on (past the title): its real time is counted (Progress.playtime)
 var _sleeping := false
+## Inside the ERP a page is closed any time, so besides the night's save the game is saved (and
+## sent up) every AUTOSAVE_SECS of play and whenever the page is hidden. A day saved this way
+## loads at its morning, with everything done so far kept.
+const AUTOSAVE_SECS := 60.0
+var _autosave_left := AUTOSAVE_SECS
+var _on_page_hidden: JavaScriptObject # kept: the browser holds only a weak link to it
 const SETTINGS := "settings" # Backend slot: window preferences kept between runs
 
 
@@ -131,10 +137,32 @@ func _quick_start() -> void:
 	hud.show_farm_hud(true)
 	GameTime.paused = false
 	_greet(resume)
+	_save_when_page_hidden()
+	if not resume:
+		autosave() # a first visit is kept even if the page closes in the first minute
 	if not resume:
 		var intro: Array = StoryDB.QUICK_START.duplicate(true)
 		intro[0][1] = intro[0][1] % (GameState.player_name if GameState.player_name != "" else "bạn")
 		await play_scene(intro)
+
+
+## Saves the game as it is now and sends it up (not awaited). Skipped while the night's own save
+## is under way; a guest's world is never saved (SaveGame.save).
+func autosave() -> void:
+	_autosave_left = AUTOSAVE_SECS
+	if _sleeping or not _playing:
+		return
+	SaveGame.save(farm)
+	Backend.sync_up(SaveGame.SLOT)
+
+
+func _save_when_page_hidden() -> void:
+	if not OS.has_feature("web"):
+		return
+	_on_page_hidden = JavaScriptBridge.create_callback(func(_args: Array) -> void:
+		if JavaScriptBridge.eval("document.hidden", true):
+			autosave())
+	JavaScriptBridge.get_interface("document").addEventListener("visibilitychange", _on_page_hidden)
 
 
 ## MQ00: the flat in Hà Nội (ApartmentInterior, time stands still), the application with the
@@ -173,6 +201,10 @@ func _greet(resumed: bool) -> void:
 func _process(delta: float) -> void:
 	if _playing:
 		Progress.playtime += delta
+		if Backend.hosted:
+			_autosave_left -= delta
+			if _autosave_left <= 0.0:
+				autosave()
 	_fit_view() # the window's size_changed misses fullscreen switches, so check every frame
 	hud.set_prompt("" if GameState.is_input_locked() else farm.prompt_text())
 	var feet := farm.player.get_global_transform_with_canvas().origin
