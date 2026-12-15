@@ -188,7 +188,7 @@ func trade(i: int) -> String:
 		if GameState.count_of(id) < t[0][id]:
 			return "Cần %d %s." % [t[0][id], ItemDB.get_item_name(id).to_lower()]
 	if not GameState.can_fit(t[1][0]):
-		return "Túi đồ đã đầy!"
+		return GameState.bag_full_text()
 	for id: String in t[0]:
 		GameState.remove_item(id, t[0][id])
 	GameState.add_item(t[1][0], t[1][1])

@@ -50,7 +50,7 @@ func visit() -> void:
 				"Cháu là người mới về làm đất nhà ông Bảy à? Mai ghé lại đây, ông có cái này cho cháu.")
 			return
 		if GameState.slots.count(null) == 0:
-			GameState.notify("Túi đồ đã đầy!")
+			GameState.notify(GameState.bag_full_text())
 			return
 		GameState.add_item("fishing_rod", 1)
 		Progress.add_stat(OLD_ROD)

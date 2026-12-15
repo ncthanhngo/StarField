@@ -227,7 +227,7 @@ func open_chest() -> void:
 	var room := GameState.slots.count(null)
 	var stacks := (0 if GameState.count_of(ore) > 0 else 1) + (0 if GameState.count_of(gem) > 0 else 1)
 	if not GameState.can_fit(ore) or not GameState.can_fit(gem) or room < stacks:
-		GameState.notify("Túi đồ đã đầy!")
+		GameState.notify(GameState.bag_full_text())
 		return
 	GameState.add_item(ore, count)
 	GameState.add_item(gem, 1)

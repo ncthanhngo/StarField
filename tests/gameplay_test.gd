@@ -338,11 +338,13 @@ func _run() -> void:
 
 	print("[interact & sleep]")
 	farm.place_player_at_home()
-	player.face(Vector2i.UP)
+	check(player.in_bed and player.sprite.animation == "sleep" and player.get_facing_interactable() == null,
+		"the day starts asleep in bed")
+	player.get_up(Vector2i.UP)
 	for i in 5:
 		await physics_frame
 	var obj = player.get_facing_interactable()
-	check(obj != null and obj.prompt.begins_with("Giường"), "player wakes next to the bed and faces it")
+	check(not player.in_bed and obj != null and obj.prompt.begins_with("Giường"), "getting up: beside the bed, facing it")
 	gs.energy = 10
 	gt.total_minutes = 22 * 60
 	var day: int = gt.day
@@ -350,6 +352,7 @@ func _run() -> void:
 	var g_sleep: int = gs.gold
 	await main.sleep(false)
 	check(gt.day == day + 1 and gs.energy == gs.MAX_ENERGY and not gs.ui_open, "sleep -> next day, full energy")
+	check(player.in_bed and farm.zone == "house", "the morning finds them still in bed")
 	check(owed > 0 and gs.gold == g_sleep + owed and gs.shipped.is_empty(), "the shipping bin pays out overnight")
 
 	gt.total_minutes = 25 * 60
@@ -362,6 +365,8 @@ func _run() -> void:
 	await create_timer(2.0).timeout
 	check(gt.day == day + 3, "2:00 AM forces sleep into next day")
 	check(gs.energy == 250 and gs.gold == 1800, "passing out: half energy and a 10% fee")
+	check(player.in_bed and farm.zone == "house", "passing out: carried home to bed")
+	check(main._rescuer() != "" and main._rescuer() == main._rescuer(), "someone from the village carries them home")
 
 	print("[exhaustion]")
 	farm.go_to("farm")
@@ -521,8 +526,8 @@ func _test_seasons_and_skills(main: Node, farm, gs, gt, spot: Vector2i) -> void:
 	var base_sell: int = DB.ITEMS.turnip.sell
 	var day_s: int = gt.day
 	main.sleep(false)
-	for i in 300:
-		await process_frame
+	for i in 300: # up to 6 s: the lights go down slowly at bedtime
+		await create_timer(0.02).timeout
 		if hud._modal == hud._choice: break
 	check(hud._modal == hud._choice, "after sleeping, the profession choice shows")
 	hud._choice.chosen.emit("gardener")
@@ -2300,6 +2305,14 @@ func _test_full_bag(farm, gs) -> void:
 	var saved_player: Dictionary = gs.save_state()
 	gs.load_state(saved_player)
 	check(gs.backpack and gs.bag_size() == 24, "the backpack is saved")
+	check(gs.bag_full_text().contains("Ba lô da"), "a full bag points to the next backpack")
+	gs.add_gold(10000)
+	check(SDB.SHOPS.general.stock.has("big_backpack") and SDB.buy_service("big_backpack") and gs.slots.size() == gs.BIG_BAG_SIZE,
+		"after it, the general store sells a 36-slot leather backpack")
+	check(SDB.service_block("big_backpack") != "" and gs.bag_full_text() == "Túi đồ đã đầy!", "the biggest bag: nothing more to buy")
+	saved_player = gs.save_state()
+	gs.load_state(saved_player)
+	check(gs.big_backpack and gs.bag_size() == 36, "the leather backpack is saved")
 	for id in ["fiber", "sap", "copper_ore", "wood", "fish_rice"]:
 		gs.remove_item(id, gs.count_of(id))
 	gs.restore_energy()

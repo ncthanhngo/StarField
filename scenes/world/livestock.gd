@@ -131,12 +131,12 @@ func collect(cell: Vector2i) -> bool:
 	if not eggs.has(cell):
 		return false
 	if not GameState.can_fit("egg"):
-		GameState.notify("Túi đồ đã đầy!")
+		GameState.notify(GameState.bag_full_text())
 		Sfx.play("error")
 		return true
 	var id: String = egg_ids.get(cell, "egg")
 	if not GameState.can_fit(id):
-		GameState.notify("Túi đồ đã đầy!")
+		GameState.notify(GameState.bag_full_text())
 		Sfx.play("error")
 		return true
 	var s: Sprite2D = eggs[cell]

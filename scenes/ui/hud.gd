@@ -330,9 +330,9 @@ func choose_profession(skill: String, level: int) -> String:
 
 
 ## Fades the screen to black (true) or back (false). Await the returned signal.
-func fade(to_black: bool) -> Signal:
+func fade(to_black: bool, secs := 0.6) -> Signal:
 	var tw := create_tween()
-	tw.tween_property(_fade, "color:a", 1.0 if to_black else 0.0, 0.6)
+	tw.tween_property(_fade, "color:a", 1.0 if to_black else 0.0, secs)
 	return tw.finished
 
 

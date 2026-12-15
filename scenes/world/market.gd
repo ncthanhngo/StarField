@@ -147,7 +147,7 @@ func buy(m: int) -> String:
 	if Progress.market.bought.has(key):
 		why = "Món này đã bán rồi."
 	elif not GameState.can_fit(w[1]):
-		why = "Túi đồ đã đầy!"
+		why = GameState.bag_full_text()
 	elif not GameState.spend_gold(w[2]):
 		why = "Không đủ Gold!"
 	if why != "":

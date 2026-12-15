@@ -548,7 +548,7 @@ func harvest(cell: Vector2i) -> void:
 	var p: Dictionary = plots[cell]
 	var data: Dictionary = ItemDB.CROPS[p.crop]
 	if not GameState.can_fit(data.produce):
-		GameState.notify("Túi đồ đã đầy!")
+		GameState.notify(GameState.bag_full_text())
 		Sfx.play("error")
 		return
 	var amount: int = data.yield * (2 if Progress.double_harvest() else 1)
@@ -724,8 +724,10 @@ func cell_center(cell: Vector2i) -> Vector2:
 # --- day/night & sleep -----------------------------------------------------
 
 ## Wakes the player up next to the bed.
+## In bed at home, asleep: the night is over when they get up (Player.get_up).
 func place_player_at_home() -> void:
 	enter_house(interior.bed_spot, Vector2i.DOWN)
+	player.lie_down(interior.pillow_spot, interior.bed_spot)
 
 
 func enter_house(spot := Vector2.INF, facing := Vector2i.UP) -> void:
@@ -915,6 +917,7 @@ func _set_zone(target: String, spot: Vector2, facing: Vector2i) -> void:
 	inside = z != null and not z.outdoor
 	day_cycle.dark = z != null and z.dark
 	day_cycle.outdoor = not inside
+	player.leave_bed()
 	player.global_position = spot
 	player.reset_physics_interpolation() # a jump, not a walk: no sliding across the world
 	player.face(facing)

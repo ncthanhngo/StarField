@@ -382,8 +382,13 @@ func sleep(passed_out: bool) -> void:
 		farm.fishing.cancel()
 	GameState.ui_open = true
 	GameTime.paused = true
-	await hud.fade(true)
+	if not passed_out and farm.zone == "house":
+		farm.place_player_at_home() # into bed, then the lights go down slowly
+		await hud.fade(true, 2.0)
+	else:
+		await hud.fade(true)
 	var bedtime := GameTime.get_day_hour()
+	var rescuer := _rescuer() if passed_out else ""
 	farm.advance_day()
 	var earned := GameState.collect_shipping()
 	var fee := GameState.charge_pass_out_fee() if passed_out else 0
@@ -400,7 +405,7 @@ func sleep(passed_out: bool) -> void:
 	farm.place_player_at_home()
 	Progress.check_achievements()
 	await get_tree().create_timer(0.4).timeout
-	await hud.fade(false)
+	await hud.fade(false, 0.8)
 	while not Progress.pending.is_empty():
 		var p: Array = Progress.pending[0]
 		Progress.choose(p[0], p[1], await hud.choose_profession(p[0], p[1]))
@@ -413,7 +418,7 @@ func sleep(passed_out: bool) -> void:
 	if gifts > 0:
 		GameState.notify("Hộp thư có %d gói quà bạn bè gửi." % gifts)
 	Sfx.play("new_day")
-	var note := "Bạn ngất đi, được người qua đường đưa về nhà (tiền thuốc -%dG). " % fee if passed_out else ""
+	var note := "Bạn ngất đi, %s đã đưa bạn về tận giường (tiền thuốc -%dG). " % [rescuer, fee] if passed_out else ""
 	if not lost.is_empty():
 		note += "Lúc ngất trong mỏ bạn đánh rơi: %s. " % ", ".join(lost.map(func(l: Array) -> String:
 			return "%d %s" % [l[1], ItemDB.get_item_name(l[0])]))
@@ -422,6 +427,20 @@ func sleep(passed_out: bool) -> void:
 		wake, GameState.MAX_ENERGY]
 	hud.toast(note + sold + "%s bắt đầu. %s Đã lưu game." % [GameTime.date_text(), rest])
 	_announce_day()
+
+
+## Who carried the player home after they passed out: Bác Tám when it was in the mine,
+## else the village head Bà Thào, or on some nights another villager they know.
+func _rescuer() -> String:
+	if GameState.knocked_out:
+		return "Bác Tám ở sảnh mỏ"
+	var others := Progress.friends_here().filter(func(v: String) -> bool:
+		return v != "ong_ba" and TownDB.VILLAGERS.has(v) and not v in TownDB.TOWNSFOLK)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([GameTime.day, "rescue"])
+	var who: String = "ong_ba" if others.is_empty() or rng.randf() < 0.5 else others[rng.randi() % others.size()]
+	var v: Dictionary = TownDB.VILLAGERS[who]
+	return "%s (%s)" % [v.name, v.role] if v.has("role") else v.name
 
 
 ## Morning news: rain, a festival in town, a villager's birthday.

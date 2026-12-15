@@ -48,7 +48,7 @@ func use(cell: Vector2i) -> bool:
 			return true
 		var q := quality_of(id, j)
 		if not GameState.can_fit(j.out):
-			GameState.notify("Túi đồ đã đầy!")
+			GameState.notify(GameState.bag_full_text())
 			Sfx.play("error")
 			return true
 		GameState.add_item(j.out, 1, q)

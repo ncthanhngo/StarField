@@ -13,6 +13,10 @@ const ROWS := 3 # portrait, idle, walk
 ## copied in as row ROWS of the built sheet: Player's "chop" animation for digging tools.
 const THROW_ROW := 12
 const THROW_COLS := 56 # 14 frames x right, up, left, down
+## The pack's "sleep" row (the head on a pillow, eyes shut; the bed's quilt is the body),
+## copied in as row ROWS + 1: Player's "sleep" animation.
+const SLEEP_ROW := 3
+const SLEEP_COLS := 6
 const OUTLINE := Color("3a3a50")
 const STRAW := [Color("f2d890"), Color("dcb868"), Color("b88c44"), Color("8a6630")] # nón lá, light to dark
 const HAT_HEIGHT := 6
@@ -40,9 +44,10 @@ static func skin_color(look: Dictionary) -> Color:
 static func _layer(path: String) -> Image:
 	var src := (load(path) as Texture2D).get_image()
 	src.convert(Image.FORMAT_RGBA8)
-	var img := Image.create(W * THROW_COLS, H * (ROWS + 1), false, Image.FORMAT_RGBA8)
+	var img := Image.create(W * THROW_COLS, H * (ROWS + 2), false, Image.FORMAT_RGBA8)
 	img.blit_rect(src, Rect2i(0, 0, W * COLS, H * ROWS), Vector2i.ZERO)
 	img.blit_rect(src, Rect2i(0, H * THROW_ROW, W * THROW_COLS, H), Vector2i(0, H * ROWS))
+	img.blit_rect(src, Rect2i(0, H * SLEEP_ROW, W * SLEEP_COLS, H), Vector2i(0, H * (ROWS + 1)))
 	return img
 
 

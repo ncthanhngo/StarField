@@ -16,7 +16,7 @@ signal look_changed
 const HOTBAR_SIZE := 9
 const INVENTORY_SIZE := 12 # the bag a new farmer starts with
 const BACKPACK_SIZE := 24 # with the backpack from the general store (ShopDB "backpack")
-const BIG_BAG_SIZE := 36 # once the đình's Gian Quỹ Làng is restored (fit_bag)
+const BIG_BAG_SIZE := 36 # with the leather backpack (ShopDB "big_backpack"), or once the đình's Gian Quỹ Làng is restored
 const MAX_ENERGY := 500
 ## Health: only the mine's creatures take it (hurt). Full again every morning, so it is not
 ## saved; food and the clinic bring it back up. The maximum grows with the Mining level
@@ -73,6 +73,7 @@ var equipment := {"armor": "", "ring1": "", "ring2": ""}
 ## a "keep" one (bánh tét: the whole week) that runs until its time is up.
 var buffs: Dictionary = {}
 var backpack := false # bought the backpack (bag_size)
+var big_backpack := false # bought the leather backpack after it (bag_size)
 
 
 func _ready() -> void:
@@ -88,7 +89,7 @@ func _ready() -> void:
 func save_state() -> Dictionary:
 	return {"gold": gold, "energy": energy, "selected": selected, "slots": slots.duplicate(true),
 		"hens": hens, "tool_power": _tool_power.duplicate(), "can_water": can_water,
-		"equipment": equipment.duplicate(), "buffs": buffs.duplicate(true), "backpack": backpack, "look": look.duplicate(),
+		"equipment": equipment.duplicate(), "buffs": buffs.duplicate(true), "backpack": backpack, "big_backpack": big_backpack, "look": look.duplicate(),
 		"name": player_name}
 
 
@@ -104,6 +105,7 @@ func load_state(s: Dictionary) -> void:
 	equipment.merge(s.get("equipment", {}), true)
 	buffs = s.get("buffs", {}).duplicate(true)
 	backpack = s.get("backpack", slots.size() >= BACKPACK_SIZE) # older saves had 27 slots from the start
+	big_backpack = s.get("big_backpack", false)
 	set_look(s.get("look", {}))
 	player_name = s.get("name", "")
 	shipped.clear()
@@ -118,10 +120,10 @@ func set_look(new_look: Dictionary) -> void:
 	look_changed.emit()
 
 
-## Slots the bag should have now: 36 from the morning after the village fund is complete,
-## 24 with the backpack, else the starting 12.
+## Slots the bag should have now: 36 with the leather backpack or from the morning after the
+## village fund is complete, 24 with the backpack, else the starting 12.
 func bag_size() -> int:
-	if Progress.room_unlocked("quy_lang"):
+	if big_backpack or Progress.room_unlocked("quy_lang"):
 		return BIG_BAG_SIZE
 	return BACKPACK_SIZE if backpack else INVENTORY_SIZE
 
@@ -131,6 +133,15 @@ func fit_bag() -> void:
 	if slots.size() < bag_size():
 		slots.resize(bag_size())
 		inventory_changed.emit()
+
+
+## What to say when something does not fit: where a bigger backpack is sold, while there is one.
+func bag_full_text() -> String:
+	if slots.size() < BACKPACK_SIZE:
+		return "Túi đồ đã đầy! Mua Ba lô lớn (24 ô) ở Tạp hóa Cô Mai để có thêm ngăn."
+	if slots.size() < BIG_BAG_SIZE:
+		return "Túi đồ đã đầy! Mua Ba lô da (36 ô) ở Tạp hóa Cô Mai để có thêm ngăn."
+	return "Túi đồ đã đầy!"
 
 
 func is_input_locked() -> bool:

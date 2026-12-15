@@ -22,6 +22,9 @@ const CHOP_PER_DIR := 14
 const CHOP_FPS := 18.0
 ## The watering can held out in both hands: the throw row's arms-forward frames.
 const POUR_FRAMES := [3, 4]
+## Asleep in bed: the look sheet's last row (PlayerLook.SLEEP_ROW), slow breathing.
+const SLEEP_SHEET_ROW := CHOP_ROW + 1
+const SLEEP_FRAMES := 6
 const DIR_INDEX := {Vector2i.RIGHT: 0, Vector2i.UP: 1, Vector2i.LEFT: 2, Vector2i.DOWN: 3}
 const TILE := 16
 const STEP_DISTANCE := 15.0
@@ -58,6 +61,9 @@ var _acting := 0.0 # seconds the chop animation still owns the sprite
 var _pose := "" # a held action frame ("anim_dir:frame") that owns the sprite until cleared
 var _running := false
 var _scale := CHAR_SCALE # the sprite's resting scale (sheet characters differ)
+var in_bed := false # lying in bed (lie_down) until a move or an action gets them up
+var _bed_exit := Vector2.ZERO # where they stand up, beside the bed
+var _shadow: Sprite2D
 
 @onready var sprite: AnimatedSprite2D = $AnimatedSprite2D
 @onready var interact_area: Area2D = $InteractArea
@@ -71,7 +77,7 @@ func _ready() -> void:
 	sprite.physics_interpolation_mode = PHYSICS_INTERPOLATION_MODE_OFF
 	_apply_look()
 	GameState.look_changed.connect(_apply_look)
-	FxTextures.add_shadow(self, 14.0 * LIMEZU_SCALE.x)
+	_shadow = FxTextures.add_shadow(self, 14.0 * LIMEZU_SCALE.x)
 	_tool = ToolSwing.new()
 	_tool.scale = _scale
 	var id: String = GameState.look.get("char", "")
@@ -85,6 +91,10 @@ func _physics_process(delta: float) -> void:
 	var input := Vector2.ZERO
 	if not GameState.is_input_locked():
 		input = Input.get_vector("move_left", "move_right", "move_up", "move_down")
+	if in_bed: # no sliding out of the bed's collision: a move gets up beside it
+		if input != Vector2.ZERO:
+			get_up(_to_cardinal(input))
+		return
 	# Divided by VIEW_ZOOM: on screen the player walks as fast as before the world was zoomed.
 	_running = input != Vector2.ZERO and Input.is_action_pressed("run") and not GameState.is_exhausted()
 	var want := input * (speed + GameState.speed_bonus()) / VIEW_ZOOM * (0.6 if GameState.is_exhausted() else 1.0) \
@@ -108,6 +118,10 @@ func _physics_process(delta: float) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if GameState.ui_open:
+		return
+	if in_bed and (event.is_action_pressed("interact") or event.is_action_pressed("use_tool")):
+		get_viewport().set_input_as_handled()
+		get_up(Vector2i.DOWN)
 		return
 	if event.is_action_pressed("interact"):
 		get_viewport().set_input_as_handled()
@@ -133,7 +147,48 @@ func get_target_cell() -> Vector2i:
 	return Vector2i(floori(point.x / TILE), floori(point.y / TILE))
 
 
+## Lies down in bed with the head at `pillow` (the bed's quilt hides the body); getting up
+## puts them at `exit`. Looks without a sleep row (whole-sheet characters) lie on their side.
+func lie_down(pillow: Vector2, exit: Vector2) -> void:
+	in_bed = true
+	_bed_exit = exit
+	velocity = Vector2.ZERO
+	_acting = 0.0
+	_pose = ""
+	global_position = pillow
+	reset_physics_interpolation()
+	_shadow.hide()
+	facing = Vector2i.DOWN
+	if sprite.sprite_frames.has_animation("sleep"):
+		sprite.play("sleep")
+	else:
+		sprite.play("idle_3")
+		sprite.rotation = -PI / 2
+
+
+## Out of bed (if in it) without moving: for a jump to another place.
+func leave_bed() -> void:
+	if not in_bed:
+		return
+	in_bed = false
+	sprite.rotation = 0.0
+	_shadow.show()
+	_play_anim(false)
+
+
+## Gets out of bed and stands beside it, facing `dir`.
+func get_up(dir: Vector2i) -> void:
+	if not in_bed:
+		return
+	leave_bed()
+	global_position = _bed_exit
+	reset_physics_interpolation()
+	face(dir)
+
+
 func get_facing_interactable() -> Interactable:
+	if in_bed:
+		return null
 	if _pointed != null and is_instance_valid(_pointed):
 		var p := _pointed
 		_pointed = null
@@ -348,4 +403,12 @@ static func build_frames(sheet: Texture2D) -> SpriteFrames:
 					tex.atlas = sheet
 					tex.region = Rect2(Vector2(dir * CHOP_PER_DIR + i, CHOP_ROW) * Vector2(FRAME_SIZE), FRAME_SIZE)
 					frames.add_frame(anim, tex)
+	if sheet.get_height() >= (SLEEP_SHEET_ROW + 1) * FRAME_SIZE.y:
+		frames.add_animation("sleep")
+		frames.set_animation_speed("sleep", 2.0)
+		for i in SLEEP_FRAMES:
+			var tex := AtlasTexture.new()
+			tex.atlas = sheet
+			tex.region = Rect2(Vector2(i, SLEEP_SHEET_ROW) * Vector2(FRAME_SIZE), FRAME_SIZE)
+			frames.add_frame("sleep", tex)
 	return frames
