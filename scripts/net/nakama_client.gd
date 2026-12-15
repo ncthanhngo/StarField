@@ -96,13 +96,18 @@ func get_account() -> Dictionary:
 
 
 ## Stores `value` (a Dictionary) as the object saves/<slot>, readable and writable only by its owner.
-func write_save(slot: String, value: Dictionary) -> Dictionary:
+## `expect`: the stored object's version as read_save gave it; the server then refuses the write
+## if someone wrote it since (two sessions of one player). "" writes whatever is there.
+func write_save(slot: String, value: Dictionary, expect := "") -> Dictionary:
 	var obj := {"collection": SAVE_COLLECTION, "key": slot, "value": JSON.stringify(value),
 		"permission_read": 1, "permission_write": 1}
+	if expect != "":
+		obj["version"] = expect
 	return await _call("PUT", "/v2/storage", {"objects": [obj]})
 
 
-## {"value": Dictionary} when the object exists, {} when it does not, {"error"} on failure.
+## {"value": Dictionary, "object_version": String} when the object exists, {} when it does not,
+## {"error"} on failure.
 func read_save(slot: String, user_id: String) -> Dictionary:
 	var ids := [{"collection": SAVE_COLLECTION, "key": slot, "user_id": user_id}]
 	var res := await _call("POST", "/v2/storage", {"object_ids": ids})
@@ -112,7 +117,9 @@ func read_save(slot: String, user_id: String) -> Dictionary:
 	if objects.is_empty():
 		return {}
 	var value: Variant = JSON.parse_string(str(objects[0].get("value", "")))
-	return {"value": value} if value is Dictionary else {"error": "bad stored value"}
+	if not value is Dictionary:
+		return {"error": "bad stored value"}
+	return {"value": value, "object_version": str(objects[0].get("version", ""))}
 
 
 ## Stores a JSON object `collection/key` for this user; `public` lets everyone read it.

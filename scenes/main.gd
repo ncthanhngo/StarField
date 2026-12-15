@@ -108,6 +108,7 @@ func _title() -> void:
 	await Backend.sync_down(SaveGame.SLOT) # a newer save from another machine, if cloud sync is set up
 	if Backend.hosted:
 		_follow_erp_page()
+		Backend.superseded.connect(_superseded)
 		await _quick_start()
 		return
 	var resume := await hud.show_title(SaveGame.summary())
@@ -156,7 +157,7 @@ func _quick_start() -> void:
 ## is under way; a guest's world is never saved (SaveGame.save).
 func autosave() -> void:
 	_autosave_left = AUTOSAVE_SECS
-	if _sleeping or not _playing:
+	if _sleeping or not _playing or Backend.stale:
 		return
 	SaveGame.save(farm)
 	Backend.sync_up(SaveGame.SLOT)
@@ -184,6 +185,13 @@ func _follow_erp_page() -> void:
 		if ev.origin == window.location.origin and ev.data is JavaScriptObject:
 			_erp_says(str(ev.data.farm)))
 	window.addEventListener("message", _on_page_message)
+
+
+## Another tab or machine saved this farm after this session loaded it: going on here would
+## undo that play, so this session stops saving and offers to load the newer farm.
+func _superseded() -> void:
+	hud.confirm("Nông trại của bạn vừa được chơi và lưu ở một tab hoặc máy khác. Phiên này ngừng lưu để không ghi đè lên đó. Tải lại để chơi tiếp bản mới nhất?",
+		func() -> void: JavaScriptBridge.eval("location.reload()"))
 
 
 func _erp_says(what: String) -> void:

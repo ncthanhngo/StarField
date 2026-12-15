@@ -22,6 +22,7 @@ class FakeNakama:
 	extends RefCounted
 	var reqs: Array = []
 	var store := {} # key -> value string
+	var versions := {} # key -> object version (Nakama's own, for conditional writes)
 	var down := false
 
 	func last() -> Dictionary:
@@ -40,11 +41,14 @@ class FakeNakama:
 			return _ok({"user": {"id": "u1", "username": "nong_dan"}})
 		if method == "PUT" and path == "/v2/storage":
 			var obj: Dictionary = data.objects[0]
+			if obj.has("version") and obj.version != str(versions.get(obj.key, 0)):
+				return {"code": 400, "body": JSON.stringify({"message": "Storage write rejected - version check failed."})}
 			store[obj.key] = obj.value
-			return _ok({"acks": [{"collection": obj.collection, "key": obj.key, "version": "v"}]})
+			versions[obj.key] = versions.get(obj.key, 0) + 1
+			return _ok({"acks": [{"collection": obj.collection, "key": obj.key, "version": str(versions[obj.key])}]})
 		if method == "POST" and path == "/v2/storage":
 			var key: String = data.object_ids[0].key
-			return _ok({"objects": [{"key": key, "value": store[key]}] if store.has(key) else []})
+			return _ok({"objects": [{"key": key, "value": store[key], "version": str(versions.get(key, 0))}] if store.has(key) else []})
 		if method == "GET" and path.begins_with("/v2/friend"):
 			return _ok({"friends": [{"user": {"username": "ban_tu"}, "state": 0}]})
 		if method == "POST" and path.begins_with("/v2/friend?usernames=nobody"):
@@ -112,15 +116,39 @@ func _run() -> void:
 	check(be.load_data(SLOT + ".bak").get("day", 0) == 5, "older local copy kept as .bak")
 	be.save_data(SLOT, {"day": 12})
 	t = be._local_time(SLOT)
-	fake.store[SLOT] = JSON.stringify({"version": 8, "saved_at": t - 1000, "data": JSON.stringify({"day": 3})})
+	be.save_data(SLOT + ".sync", {"version": 7, "synced_at": t - 10}) # played since the last sync
+	fake.store[SLOT] = JSON.stringify({"version": 7, "saved_at": t - 1000, "data": JSON.stringify({"day": 3})})
 	res = await be.pull_save(SLOT)
-	check(res.get("winner", "") == "local" and be.load_data(SLOT).get("day", 0) == 12, "newer local copy wins")
+	check(res.get("winner", "") == "local" and be.load_data(SLOT).get("day", 0) == 12,
+		"local play on top of the cloud copy it last saw wins")
 	check(be.load_data(SLOT + ".bak").get("day", 0) == 3, "older cloud copy kept as .bak")
 	res = await be.push_save(SLOT)
-	check(res.get("version", 0) == 9, "push after a conflict continues past the cloud version")
-	fake.store[SLOT] = JSON.stringify({"version": 20, "saved_at": t + 1000, "data": "{}"})
+	check(res.get("version", 0) == 8, "push after a conflict continues past the cloud version")
+	be.save_data(SLOT, {"day": 1}) # a tab left open writes its old farm here, later than the cloud
+	fake.store[SLOT] = JSON.stringify({"version": 9, "saved_at": be._local_time(SLOT) - 500, "data": JSON.stringify({"day": 14})})
+	res = await be.pull_save(SLOT)
+	check(res.get("winner", "") == "remote" and be.load_data(SLOT).get("day", 0) == 14,
+		"a cloud version never seen here wins over a younger local file")
+
+	print("[two sessions]")
+	var stale_hits := [0]
+	be.superseded.connect(func() -> void: stale_hits[0] += 1)
+	fake.store[SLOT] = JSON.stringify({"version": 20, "saved_at": 0, "data": "{}"}) # the other tab saved
+	be.save_data(SLOT, {"day": 1})
 	res = await be.push_save(SLOT)
-	check(res.has("error") and JSON.parse_string(fake.store[SLOT]).version == 20, "push refuses to overwrite a newer cloud copy")
+	check(res.get("error", "") == "superseded" and JSON.parse_string(fake.store[SLOT]).version == 20,
+		"a session behind the cloud never overwrites it, whatever its save time")
+	check(be.stale and stale_hits[0] == 1, "it is told so once, and stops sending saves up")
+	res = await be.push_save(SLOT)
+	check(res.get("error", "") == "superseded" and stale_hits[0] == 1, "later saves stay local")
+	be.stale = false
+	be._synced = 20
+	fake.versions[SLOT] = 5
+	res = await be.net.write_save(SLOT, {"version": 1}, "4")
+	check(res.get("code", 0) == 400 and JSON.parse_string(fake.store[SLOT]).version == 20,
+		"the server refuses a write made against an older object version")
+	res = await be.push_save(SLOT)
+	check(res.get("version", 0) == 21, "in step again: saves go up")
 
 	print("[friends and groups]")
 	res = await be.friends()
@@ -142,8 +170,9 @@ func _run() -> void:
 	fake.down = true
 	res = await be.friends()
 	check(res.has("error"), "network down -> {error}, no crash")
+	var day_before: int = be.load_data(SLOT).get("day", 0)
 	res = await be.pull_save(SLOT)
-	check(res.has("error") and be.load_data(SLOT).get("day", 0) == 12, "failed pull leaves the local save alone")
+	check(res.has("error") and be.load_data(SLOT).get("day", 0) == day_before, "failed pull leaves the local save alone")
 	var calls: int = fake.reqs.size()
 	be.enabled = false
 	res = await be.my_groups()

@@ -79,3 +79,18 @@ end
 
 nk.register_req_before(refuse_on_erp, "AuthenticateCustom")
 nk.register_req_before(refuse_on_erp, "AuthenticateDevice")
+
+-- A farm save that exists is only overwritten by a write naming the version it was read at: a
+-- session left open (another tab, an older release of the game) never writes its old farm over
+-- the play saved since. The game sends that version (Backend.push_save); Nakama checks it.
+local function guard_saves(context, payload)
+  for _, obj in ipairs(payload.objects or {}) do
+    if obj.collection == "saves" and (obj.version == nil or obj.version == "") then
+      local found = nk.storage_read({{collection = "saves", key = obj.key, user_id = context.user_id}})
+      if #found > 0 then return nil end
+    end
+  end
+  return payload
+end
+
+nk.register_req_before(guard_saves, "WriteStorageObjects")
