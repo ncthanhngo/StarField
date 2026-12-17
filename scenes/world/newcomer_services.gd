@@ -9,6 +9,7 @@ const HERB_CELL := Vector2i(4, 34) # town-local cell of the herb stall, below th
 const STALL_TEX: Texture2D = preload("res://assets/sprites/market_stall.png")
 
 var residents: Array[Resident] = []
+var extras: Array[Resident] = [] # TownDB.EXTRAS
 var herb_stall: Interactable
 var _farm: Farm
 var _rng := RandomNumberGenerator.new()
@@ -36,11 +37,33 @@ func setup(farm: Farm) -> void:
 		Resident.new("su_tinh", "mountain", farm.mountain.door_cell, MountainArea.YARD, {}, map._entities),
 		Resident.new("hai", "ferry", ferry_origin + HAI_CELL, Rect2i(-3, -1, 7, 3), {}, map._entities),
 	]
+	# Biển Vàng B: at the mine's mouth on Thác Mây (they come only after that choice)
+	var thac: LayoutZone = farm.zones["thac"]
+	var mouth := Vector2i(thac.position / MapBuilder.TILE) + thac.layout.marker("cave")
+	residents.append(Resident.new("ong_quyen", "thac", mouth + Vector2i(-4, 2), Rect2i(-3, 0, 7, 3), {}, map._entities))
 	for r in residents:
 		r.villager.area.interacted.connect(farm.social.interact.bind(r.villager))
+	extras = [
+		Resident.new("tho_mo", "thac", mouth + Vector2i(-3, 1), Rect2i(0, 0, 1, 1), {}, map._entities),
+		Resident.new("khach_du_lich", "thac", mouth + Vector2i(2, 3), Rect2i(-1, -1, 3, 3), {}, map._entities),
+	]
+	for r in extras:
+		r.villager.area.interacted.connect(_extra_word.bind(r.villager))
+
+
+## A word from a face at the heritage mine (TownDB.EXTRAS): no gifts, no friendship.
+func _extra_word(v: Villager) -> void:
+	if _farm.zone != "thac":
+		return
+	v.look_at_point(_farm.player.global_position)
+	Sfx.play("talk")
+	var pool: Array = v.data.lines[0]
+	_farm.dialogue_requested.emit(v.data.name, pool[(GameTime.day + GameTime.total_minutes / 60) % pool.size()])
 
 
 func refresh(hour: float) -> void:
+	for r in extras:
+		r.refresh(hour, _farm.zone == r.zone_id)
 	for r in residents:
 		r.refresh(hour, _farm.zone == r.zone_id)
 
@@ -165,7 +188,7 @@ func trade(i: int) -> String:
 		if GameState.count_of(id) < t[0][id]:
 			return "Cần %d %s." % [t[0][id], ItemDB.get_item_name(id).to_lower()]
 	if not GameState.can_fit(t[1][0]):
-		return "Túi đồ đã đầy!"
+		return GameState.bag_full_text()
 	for id: String in t[0]:
 		GameState.remove_item(id, t[0][id])
 	GameState.add_item(t[1][0], t[1][1])

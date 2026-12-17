@@ -15,6 +15,9 @@ var _clock_panel: PanelContainer
 var _time_label: Label
 var _dial: HudWidgets.ClockDial
 var _gold_label: Label
+var _mail: HudWidgets.MailBadge
+var _mail_count := -1 # letters in the mailbox last frame; -1 until the HUD first shows
+var _toast_queue: Array[String] = [] # toasts waiting for the one on screen to go
 var _energy: HudWidgets.EnergyGauge
 var _health: HudWidgets.EnergyGauge
 var _hotbar: Array[ItemSlot] = []
@@ -44,11 +47,20 @@ var _menu: GameMenu
 var _chest: ChestPanel
 var _bundles: BundlePanel
 var _lift: MineLiftPanel
+var _ba_trao: BaTraoPanel
+var _form: ApplicationForm # the opening's application (MQ00)
+var _picture: PicturePanel
+var _map: WorldMapPanel
+## Where the player is for the map (M): set by main, returns [zone, fraction of the zone].
+var locate: Callable
+var _bus: BusRide
 var _boss_bar: HudWidgets.BossBar
 var _buff_row: HBoxContainer
 
 ## A floor was picked in the mine lift panel.
 signal lift_chosen(floor_n: int)
+## The bả trạo practice ended (finished or stopped): rounds passed in all.
+signal ba_trao_done(rounds_passed: int)
 
 ## A villager's line (say) was closed.
 signal dialogue_closed
@@ -87,18 +99,41 @@ func _ready() -> void:
 
 func _process(_delta: float) -> void:
 	_dial.queue_redraw()
+	_watch_mail()
+
+
+## New letters (a friend's parcel, a reward that did not fit, the morning's post) show on
+## the envelope by the gold; outside the night and the menus a toast says so too. The
+## morning's own letters are told with the day's news (main._announce_day).
+func _watch_mail() -> void:
+	var n: int = Progress.mailbox.size()
+	if n == _mail_count or not _clock_panel.visible:
+		return
+	if n > _mail_count and _mail_count >= 0 and not GameState.ui_open:
+		toast(mail_text())
+	_mail_count = n
+	_mail.set_count(n)
+
+
+## "Bạn có 2 thư mới trong hộp thư cạnh nhà." ("" when the mailbox is empty).
+static func mail_text() -> String:
+	var n: int = Progress.mailbox.size()
+	if n == 0:
+		return ""
+	return "Bạn có %s mới trong hộp thư cạnh nhà." % ("thư" if n == 1 else "%d thư" % n)
 
 func _unhandled_input(event: InputEvent) -> void:
-	if _modal == _choice or _modal == _creator:
+	if _modal == _choice or _modal == _creator or _modal == _form:
 		return # must pick an option
 	if _modal != null:
 		if event.is_action_pressed("ui_cancel") or (_modal == _menu and event.is_action_pressed("inventory")) \
 				or (_modal == _menu and event.is_action_pressed("journal")) \
 				or (_modal == _menu and event.is_action_pressed("quests")) \
+				or (_modal == _map and event.is_action_pressed("world_map")) \
 				or (_modal == _chest and event.is_action_pressed("interact")):
 			_close_modal()
 			get_viewport().set_input_as_handled()
-		elif _modal == _dialogue and (event.is_action_pressed("interact") or event.is_action_pressed("ui_accept")
+		elif (_modal == _dialogue or _modal == _picture) and (event.is_action_pressed("interact") or event.is_action_pressed("ui_accept")
 				or event.is_action_pressed("use_tool")):
 			_close_modal()
 			get_viewport().set_input_as_handled()
@@ -123,6 +158,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		open_journal()
 	elif event.is_action_pressed("quests"):
 		open_menu("quests")
+	elif event.is_action_pressed("world_map"):
+		open_map()
 	else:
 		return
 	get_viewport().set_input_as_handled()
@@ -130,7 +167,19 @@ func _unhandled_input(event: InputEvent) -> void:
 
 # --- public API ------------------------------------------------------------
 
+## Shows `text` at the top; one already on screen stays its time first (2.2 s, cut short
+## while more wait), so morning news and the like are read one after another.
 func toast(text: String) -> void:
+	if _toast_tween and _toast_tween.is_running() and _toast.modulate.a > 0.5:
+		if text != _toast_label.text and not text in _toast_queue:
+			_toast_queue.append(text)
+			if _toast_queue.size() > 3: # a burst of notes: keep the latest few
+				_toast_queue.pop_front()
+		return
+	_show_toast(text)
+
+
+func _show_toast(text: String) -> void:
 	_toast_label.text = text
 	_toast.reset_size()
 	_toast.position.x = roundf((_root.size.x - _toast.size.x) * 0.5)
@@ -141,8 +190,11 @@ func toast(text: String) -> void:
 		_toast_tween.kill()
 	_toast_tween = create_tween()
 	_toast_tween.tween_property(_toast, "scale", Vector2.ONE, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	_toast_tween.tween_interval(2.2)
-	_toast_tween.tween_property(_toast, "modulate:a", 0.0, 0.6)
+	_toast_tween.tween_interval(2.2 if _toast_queue.is_empty() else 1.6)
+	_toast_tween.tween_property(_toast, "modulate:a", 0.0, 0.3 if not _toast_queue.is_empty() else 0.6)
+	_toast_tween.finished.connect(func() -> void:
+		if not _toast_queue.is_empty():
+			_show_toast(_toast_queue.pop_front()))
 
 
 ## Celebration card for a landed fish.
@@ -202,6 +254,12 @@ func open_lift(here: int) -> void:
 	_lift.open(here)
 
 
+## The bả trạo practice (MQ37), from round `first_round`.
+func open_ba_trao(first_round: int) -> void:
+	_open_modal(_ba_trao)
+	_ba_trao.open(first_round)
+
+
 ## The boss health bar along the top (hp < 0 hides it).
 func set_boss_bar(boss_name: String, hp: int, max_hp: int) -> void:
 	_boss_bar.visible = hp >= 0
@@ -240,6 +298,13 @@ func open_chest(placeables: Placeables, cell: Vector2i) -> void:
 	_chest.open(placeables, cell)
 
 
+## The valley map with the player's place on it (M).
+func open_map() -> void:
+	var where: Array = locate.call() if locate.is_valid() else ["", Vector2(0.5, 0.5)]
+	_map.open(where[0], where[1])
+	_open_modal(_map)
+
+
 func open_journal() -> void:
 	open_menu("skills")
 
@@ -258,8 +323,34 @@ func show_title(save_info: String) -> bool:
 
 
 ## The character screen of a new game. Await: the picked look (LookDB).
-func create_character(start: Dictionary) -> Dictionary:
-	_creator.open(start)
+## The opening's application form (MQ00). Await: the player's name.
+func fill_application() -> String:
+	_form.open()
+	_open_modal(_form)
+	var picked: String = await _form.done
+	_close_modal()
+	return picked
+
+
+## A picture held up close (the postcard), closed like a dialogue line (dialogue_closed).
+func show_picture(tex: Texture2D, caption: String) -> void:
+	_picture.open(tex, caption)
+	_open_modal(_picture)
+
+
+## The farming HUD (clock and gold, buffs, energy, hotbar): hidden through the opening in Hà Nội.
+func show_farm_hud(on: bool) -> void:
+	for n: Control in [_clock_panel, _buff_row, _energy, _hotbar_panel]:
+		n.visible = on
+
+
+## The coach ride behind the opening's last lines.
+func show_bus_ride(on: bool) -> void:
+	_bus.visible = on
+
+
+func create_character(start: Dictionary, heading := "Tạo nhân vật") -> Dictionary:
+	_creator.open(start, heading)
 	_open_modal(_creator)
 	var picked: Dictionary = await _creator.done
 	_close_modal()
@@ -279,9 +370,9 @@ func choose_profession(skill: String, level: int) -> String:
 
 
 ## Fades the screen to black (true) or back (false). Await the returned signal.
-func fade(to_black: bool) -> Signal:
+func fade(to_black: bool, secs := 0.6) -> Signal:
 	var tw := create_tween()
-	tw.tween_property(_fade, "color:a", 1.0 if to_black else 0.0, 0.6)
+	tw.tween_property(_fade, "color:a", 1.0 if to_black else 0.0, secs)
 	return tw.finished
 
 
@@ -302,7 +393,7 @@ func _close_modal() -> void:
 	_modal.hide()
 	_modal = null
 	GameState.ui_open = false
-	if was == _dialogue:
+	if was == _dialogue or was == _picture:
 		dialogue_closed.emit()
 
 
@@ -353,6 +444,12 @@ func _build_top_bar() -> void:
 	_gold_label = Label.new()
 	_gold_label.add_theme_font_size_override("font_size", UiSkin.FONT_BIG)
 	gold_row.add_child(_gold_label)
+	var mail_row := HBoxContainer.new()
+	mail_row.alignment = BoxContainer.ALIGNMENT_END
+	box.add_child(mail_row)
+	_mail = HudWidgets.MailBadge.new()
+	_mail.visible = false
+	mail_row.add_child(_mail)
 	_buff_row = HBoxContainer.new()
 	_buff_row.alignment = BoxContainer.ALIGNMENT_END
 	_buff_row.add_theme_constant_override("separation", 1)
@@ -364,14 +461,17 @@ func _build_top_bar() -> void:
 	_boss_bar.visible = false
 	_root.add_child(_boss_bar)
 
+	# Inside the ERP its chat button sits over the page's bottom-right corner: the gauges
+	# stand clear above it there.
+	var above_chat := 64.0 if Backend.hosted else 0.0
 	_energy = HudWidgets.EnergyGauge.new()
 	_energy.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	_energy.position = Vector2(-22, -82)
+	_energy.position = Vector2(-22, -82 - above_chat)
 	_root.add_child(_energy)
 	_health = HudWidgets.EnergyGauge.new()
 	_health.health = true
 	_health.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	_health.position = Vector2(-40, -82)
+	_health.position = Vector2(-40, -82 - above_chat)
 	_health.visible = false
 	_root.add_child(_health)
 
@@ -482,6 +582,15 @@ func _build_panels() -> void:
 	_lift.chosen.connect(func(n: int) -> void:
 		_close_modal()
 		lift_chosen.emit(n))
+	_form = ApplicationForm.new()
+	_picture = PicturePanel.new()
+	_map = WorldMapPanel.new()
+	_bus = BusRide.new()
+	_root.add_child(_bus) # under the panels: the lines play over the ride
+	_ba_trao = BaTraoPanel.new()
+	_ba_trao.finished.connect(func(n: int) -> void:
+		_close_modal()
+		ba_trao_done.emit(n))
 	_shop = ShopPanel.new()
 	_shop.closed.connect(_close_modal)
 	_confirm = PanelContainer.new()
@@ -501,7 +610,7 @@ func _build_panels() -> void:
 	no.pressed.connect(_close_modal)
 	buttons.add_child(no)
 
-	for panel: Control in [_menu, _shop, _confirm, _choice, _creator, _dialogue, _chest, _bundles, _lift]:
+	for panel: Control in [_menu, _shop, _confirm, _choice, _creator, _dialogue, _chest, _bundles, _lift, _ba_trao, _form, _picture, _map]:
 		var center := CenterContainer.new()
 		center.set_anchors_preset(Control.PRESET_FULL_RECT)
 		center.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -608,6 +717,8 @@ func _show_tooltip_for(i: int, hide_after: float) -> void:
 	match ItemDB.get_type(id):
 		ItemDB.TYPE_TOOL:
 			var gear := ItemDB.gear_text(id)
+			if gear == "":
+				gear = ItemDB.tool_text(id)
 			_tooltip_info.text = gear if gear != "" else "Công cụ"
 		ItemDB.TYPE_FOOD:
 			_tooltip_info.text = ItemDB.food_text(id) + " · bán %d G" % price

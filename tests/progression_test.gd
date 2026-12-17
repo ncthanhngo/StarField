@@ -55,7 +55,7 @@ func _run() -> void:
 	var known := true
 	var ids := {}
 	for c: Dictionary in PDB.CHAPTERS:
-		tasks_ok = tasks_ok and c.tasks.size() >= 2 and c.tasks.size() <= 6
+		tasks_ok = tasks_ok and c.tasks.size() >= 2 and c.tasks.size() <= 7
 		for t: Dictionary in c.tasks:
 			known = known and not ids.has(t.id)
 			ids[t.id] = true
@@ -65,7 +65,7 @@ func _run() -> void:
 				known = known and t.has("stat") and t.goal > 0
 		for id: String in c.reward:
 			known = known and (id == "gold" or DB.ITEMS.has(id))
-	check(tasks_ok, "every chapter has 2–6 tasks, so a season always has goals")
+	check(tasks_ok, "every chapter has 2–7 tasks, so a season always has goals")
 	check(known, "task ids are unique, items and rewards exist")
 	check(PDB.SIDE_GOALS.size() >= 3, "at least three goals are open whatever the chapter")
 	check(pr.stat_value("fish_kinds") == 0 and pr.stat_value("friends_6") == 0 and pr.stat_value("skills_5") == 0
@@ -108,11 +108,16 @@ func _run() -> void:
 	pr.check_achievements()
 	check(pr.chapter_done.has(1) and gs.gold == gold0 + PDB.CHAPTERS[0].reward.gold + task_gold
 		and gs.count_of("strawberry_seed") >= 10, "the main tasks met: chapter done, reward handed over")
-	check(not pr.task_rewarded.has("phi_lao") and pr.side_tasks_left().size() == 1,
+	check(not pr.task_rewarded.has("phi_lao") and pr.side_tasks_left().size() == 2,
 		"the windbreak runs alongside: not needed to end the chapter, still on the list")
 	pr.projects["phi_lao"] = 5
 	pr.check_achievements()
-	check(pr.task_rewarded.has("phi_lao") and pr.side_tasks_left().is_empty(), "done later, it still gives its reward")
+	check(pr.task_rewarded.has("phi_lao") and pr.side_tasks_left().size() == 1, "done later, it still gives its reward")
+	gs.add_item("copper_ore", 15)
+	pr.give_to("chu_tu")
+	pr.check_achievements()
+	check(pr.chapter_given.has("cua_mo") and gs.count_of("lo_nung") == 1 and gs.count_of("copper_bar") == 1
+		and pr.side_tasks_left().is_empty(), "MQ04: fifteen copper ores to Ông Lực, the first bar and a lò nung")
 	gt.day = 10
 	pr.deliver_mail(10)
 	check(not pr.chapter_open.has(2), "the next chapter waits for its season (Hạ)")
@@ -132,12 +137,12 @@ func _run() -> void:
 	pr.chapter_done = {1: 1, 2: 30, 3: 60}
 	gt.day = 90
 	check(pr.current_chapter() == 4 and pr.pending_gives().is_empty(), "chapter 4's iron is not asked for at the đình")
-	gs.add_item("iron_ore", 10)
-	check(pr.give_to("chu_tu").is_empty() and gs.count_of("iron_ore") == 10, "not enough: nothing is handed over")
-	gs.add_item("iron_ore", 5)
+	gs.add_item("iron_bar", 7)
+	check(pr.give_to("chu_tu").is_empty() and gs.count_of("iron_bar") == 7, "not enough: nothing is handed over")
+	gs.add_item("iron_bar", 3)
 	check(pr.give_to("ong_ba").is_empty(), "only to the one who asked")
 	var given: Array = pr.give_to("chu_tu")
-	check(given.size() == 1 and pr.chapter_given.has("give_iron") and gs.count_of("iron_ore") == 0, "fifteen ores to Ông Lực")
+	check(given.size() == 1 and pr.chapter_given.has("give_iron") and gs.count_of("iron_bar") == 0, "ten iron bars to Ông Lực")
 	pr.chapter_open[7] = 169
 	pr.chapter_done.merge({4: 112, 5: 140, 6: 168})
 	gt.day = 170

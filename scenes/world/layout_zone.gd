@@ -12,6 +12,10 @@ signal travel_to(target: String)
 const EXIT_PREFIX := "exit_"
 const LEDGE := 4.0 # px thickness of the wall along a plateau edge (as on the farm)
 const MINE_MOUTH_TEX: Texture2D = preload("res://assets/sprites/cave_mouth.png")
+## Zones in the lush style: their woods are the round trees of tools/lush_tree_art.gd (the
+## same list as LUSH_ZONES in tools/farm_terrain_art.gd, which paints their ground).
+const LUSH_ZONES: Array[String] = ["thac"]
+const LUSH_TREES_PATH := "res://assets/sprites/lush_trees.png"
 
 var layout: FarmLayout
 var size := Vector2i.ZERO
@@ -178,11 +182,19 @@ func _add_woods(map: MapBuilder) -> void:
 		for x in size.x:
 			if layout.kind(Vector2i(x, y)) != FarmLayout.FOREST or (x + y) % 2 == 1 or rng.randf() > 0.8:
 				continue
-			var spec := DecorCatalog.pick_tree(rng)
-			var tex := DecorCatalog.tex(spec[0])
+			var tex := _lush_tree(rng) if zone_id in LUSH_ZONES and ResourceLoader.exists(LUSH_TREES_PATH) \
+				else DecorCatalog.tex(DecorCatalog.pick_tree(rng)[0])
 			var foot := position + Vector2(x * TILE + 8 + rng.randi_range(-3, 3), y * TILE + 14)
 			var tree := map.add_prop("Tree", tex, foot, Rect2(), Rect2(), tex.get_width() * 0.62)
 			(tree.get_node("Sprite") as Sprite2D).material = map.sway(1.2)
+
+
+## One of the lush trees (48x64 frames side by side), broadleaf twice as often as pine.
+func _lush_tree(rng: RandomNumberGenerator) -> Texture2D:
+	var tex := AtlasTexture.new()
+	tex.atlas = load(LUSH_TREES_PATH)
+	tex.region = Rect2([0, 0, 1, 1, 2][rng.randi() % 5] * 48, 0, 48, 64)
+	return tex
 
 
 ## An exit on the map edge nearest `cell`: walking onto it travels to `target`.

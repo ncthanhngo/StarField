@@ -21,6 +21,10 @@ const TYPE_ARTIFACT := "artifact" # old things for the Nhà truyền thống (He
 const MAX_STACK := 99
 ## Tool tiers (GameState.tool_power) by name: 1 plain .. 5 tinh kim.
 const TIER_NAMES := ["", "thường", "đồng", "sắt", "vàng", "tinh kim"]
+## Tier colours (copper, iron, gold, tinh kim) for the mark on an upgraded tool's slot.
+const TIER_COLORS := [Color("d9823b"), Color("c8d0d8"), Color("ffd447"), Color("7fe6ff")]
+## Tools the smith upgrades in place: their name and tooltip follow GameState.tool_power.
+const TIERED_TOOLS := ["hoe", "watering_can", "axe", "pickaxe"]
 ## Weapon kinds (an item's "weapon"): cooldown between swings (s), crit chance (double
 ## damage), knockback (px) and the cells it reaches (FarmTools.weapon_cells).
 const WEAPON_KINDS := {
@@ -325,6 +329,17 @@ const ITEMS := {
 		"info": "Khung sắt, mặt gỗ. Góp cho điểm trường ở đình."},
 	"day_thung": {"name": "Dây thừng", "type": TYPE_MATERIAL, "icon": 329, "price": 40, "sell": 10}, # MQ27: tie the roof down
 	"fish_mat_trang": {"name": "Cá Mặt Trăng", "type": TYPE_FISH, "icon": 330, "sell": 2500},
+	# Bars from the lò nung (MachineDB): MQ04 opens it, MQ16 and the boatyard ask for them.
+	"copper_bar": {"name": "Thỏi đồng", "type": TYPE_MATERIAL, "icon": 331, "sell": 60},
+	"iron_bar": {"name": "Thỏi sắt", "type": TYPE_MATERIAL, "icon": 332, "sell": 120},
+	"gold_bar": {"name": "Thỏi vàng", "type": TYPE_MATERIAL, "icon": 333, "sell": 300},
+	"lo_nung": {"name": "Lò nung", "type": TYPE_MATERIAL, "icon": 334, "sell": 50,
+		"info": "5 quặng đồng, sắt hoặc vàng và 1 than: sáng hôm sau có một thỏi."},
+	"den_long": {"name": "Đèn lồng", "type": TYPE_MATERIAL, "icon": 336, "sell": 15,
+		"info": "Đèn lồng giấy đỏ. Treo dọc bến ghe cho Lễ Cầu Ngư (MQ37)."},
+	# MQ19: wrapped with Cô Mai on Tết; its luck lasts the week, through the nights.
+	"banh_tet": {"name": "Bánh tét", "type": TYPE_FOOD, "icon": 335, "sell": 150, "energy": 250,
+		"buff": ["luck", 1, 7 * 24 * 60, true], "info": "Gói cùng Cô Mai ngày Tết. Ăn vào may mắn cả tuần."},
 	"hom_thanh_long": {"name": "Hom thanh long", "type": TYPE_SAPLING, "icon": 316, "price": 1500, "sell": 600, "tree": "thanh_long"},
 	"thanh_long": {"name": "Thanh long", "type": TYPE_CROP, "icon": 317, "sell": 110},
 	# Fish of Bãi Nam ("surf") and the river mouth ("estuary"), from Hạ 1 of year 1.
@@ -339,6 +354,11 @@ const ITEMS := {
 	"fish_bong_cat": {"name": "Cá bống cát", "type": TYPE_FISH, "icon": 326, "sell": 30},
 	"fish_chem": {"name": "Cá chẽm", "type": TYPE_FISH, "icon": 327, "sell": 180},
 	"fish_chinh_bong": {"name": "Cá Chình Bông", "type": TYPE_FISH, "icon": 328, "sell": 1500},
+	"fish_mu_vang": {"name": "Cá Mú Vàng Rạn Sâu", "type": TYPE_FISH, "icon": 337, "sell": 1200},
+	"fish_bop_bac": {"name": "Cá Bớp Bạc", "type": TYPE_FISH, "icon": 338, "sell": 1300},
+	"fish_tra_dau_bien": {"name": "Cá Tra Dầu Biển", "type": TYPE_FISH, "icon": 339, "sell": 1600},
+	"fish_mat_trang_ran": {"name": "Cá Mặt Trăng Rạn", "type": TYPE_FISH, "icon": 340, "sell": 1800},
+	"fish_chinh_bong_sau": {"name": "Cá Chình Bông Đáy Rạn", "type": TYPE_FISH, "icon": 341, "sell": 2200},
 	"dieu_giay": {"name": "Diều giấy", "type": TYPE_MATERIAL, "icon": 308, "sell": 1,
 		"info": "Giải Hội Diều Bãi Nam. Đặt ở nông trại làm đồ trang trí."},
 	"ban_ve_mo": {"name": "Bản vẽ mỏ gốc", "type": TYPE_KEEPSAKE, "icon": 306, "sell": 0,
@@ -644,12 +664,20 @@ const FISH := [
 	{"id": "fish_bong_cat", "weight": 40, "difficulty": 0.25, "motion": "smooth", "size": [6, 16], "rarity": 0, "where": ["estuary", "surf"]},
 	{"id": "fish_chem", "weight": 12, "difficulty": 0.7, "motion": "dart", "size": [40, 120], "rarity": 1, "where": ["estuary"], "seasons": ["summer", "fall", "winter"]},
 	{"id": "fish_chinh_bong", "weight": 2, "difficulty": 0.97, "motion": "sinker", "size": [120, 200], "rarity": 2, "where": ["estuary"], "seasons": ["summer"], "hours": [20, 26], "legend": true},
+	# EP02 "Rạn sâu": the deep reef off Bãi Nam (levels 6-10, after the story) brings variants
+	# of the legends back, one per level ("reef": the least reef level, "variant_of": the legend).
+	{"id": "fish_mu_vang", "weight": 3, "difficulty": 0.9, "motion": "dart", "size": [60, 140], "rarity": 2, "where": ["surf"], "reef": 6, "variant_of": "fish_mu"},
+	{"id": "fish_bop_bac", "weight": 3, "difficulty": 0.92, "motion": "dart", "size": [80, 170], "rarity": 2, "where": ["surf"], "reef": 7, "variant_of": "fish_bop", "weather": "rain"},
+	{"id": "fish_tra_dau_bien", "weight": 2, "difficulty": 0.94, "motion": "sinker", "size": [140, 300], "rarity": 2, "where": ["surf"], "reef": 8, "variant_of": "fish_tra_dau", "seasons": ["fall", "winter"]},
+	{"id": "fish_mat_trang_ran", "weight": 2, "difficulty": 0.97, "motion": "smooth", "size": [90, 200], "rarity": 2, "where": ["surf"], "reef": 9, "variant_of": "fish_mat_trang", "hours": [18, 26]},
+	{"id": "fish_chinh_bong_sau", "weight": 1, "difficulty": 0.98, "motion": "sinker", "size": [140, 240], "rarity": 2, "where": ["surf"], "reef": 10, "variant_of": "fish_chinh_bong", "hours": [20, 26]},
 ]
 ## "where": the waters a fish lives in: "river" (farm and ferry), "pond" (village pond),
 ## "falls" (the pool under the forest waterfall), "sea" (round Hòn Nghê, Bãi Đá), "islet" (round the islet; every river fish
 ## lives there too), "surf" (Bãi Nam), "estuary" (the river mouth), "whale_cave" (Hang Ông).
 ## Default: river and pond.
 ## "legend": one of the six legendary fish (story 6.4).
+## "reef": bites only once the Bãi Nam reef is at that level or more (EP02; roll_fish `reef`).
 ## The sword by tier (GameState.tool_power("kiem")): name, icon, damage per hit on the
 ## mine's creatures.
 const SWORD_TIERS := [["Kiếm rỉ", 74, 3], ["Kiếm đồng", 75, 5], ["Kiếm sắt", 76, 8], ["Kiếm vàng", 78, 12],
@@ -697,7 +725,25 @@ static func get_item(id: String) -> Dictionary:
 static func get_item_name(id: String) -> String:
 	if id == "kiem":
 		return _sword_tier()[0]
+	if id in TIERED_TOOLS and GameState.tool_power(id) >= 2:
+		return "%s %s" % [get_item(id).name, TIER_NAMES[mini(GameState.tool_power(id), TIER_NAMES.size() - 1)]]
 	return get_item(id).get("name", id)
+
+
+## What an upgraded hoe, can, axe or pickaxe does now, for its tooltip and the smith's
+## message ("" for the plain tool and anything else). Charged swings: FarmTools.line_length.
+static func tool_text(id: String) -> String:
+	var power := GameState.tool_power(id)
+	if not id in TIERED_TOOLS or power < 2:
+		return ""
+	var span := 1 + 2 * (power - 1)
+	match id:
+		"hoe":
+			return "Giữ nút dùng để cuốc tới %d ô một lần" % span
+		"watering_can":
+			return "Giữ nút dùng để tưới tới %s · chứa %d nước" % [
+				"vùng 3x3" if power >= 5 else "%d ô" % span, GameState.can_capacity()]
+	return "Mỗi nhát tính %d" % power
 
 
 ## Swords, daggers, hammers and the bow: what hits the mine's creatures.
@@ -735,6 +781,8 @@ static func food_text(id: String) -> String:
 
 
 static func _minutes_text(minutes: int) -> String:
+	if minutes >= 24 * 60 and minutes % (24 * 60) == 0:
+		return "%d ngày" % (minutes / (24 * 60))
 	return "%d giờ" % (minutes / 60) if minutes % 60 == 0 else "%d phút" % minutes
 
 
@@ -868,8 +916,8 @@ static func is_mineral(id: String) -> bool:
 ## season, weather ("rain": rain or snow, "sun") and hours [from, to) (to may pass 24).
 ## If nothing fits right now, any fish of the place bites, so no water is ever empty.
 static func roll_fish(rng: RandomNumberGenerator, reach := 0.0, place := "river", season := "", weather := "",
-		hour := -1.0, max_difficulty := 1.0) -> Dictionary:
-	var here := FISH.filter(func(f: Dictionary) -> bool: return lives_in(f, place))
+		hour := -1.0, max_difficulty := 1.0, reef := 0, level := FishingDB.MAX_LEVEL) -> Dictionary:
+	var here := FISH.filter(func(f: Dictionary) -> bool: return lives_in(f, place) and f.get("reef", 0) <= reef)
 	if max_difficulty < 1.0: # a beginner's rod: only the small, easy fish bite
 		var easy := here.filter(func(f: Dictionary) -> bool: return f.difficulty <= max_difficulty)
 		if easy.is_empty():
@@ -881,10 +929,10 @@ static func roll_fish(rng: RandomNumberGenerator, reach := 0.0, place := "river"
 		pool = here
 	var total := 0.0
 	for f in pool:
-		total += _fish_weight(f, reach)
+		total += _fish_weight(f, reach, level)
 	var roll := rng.randf() * total
 	for f in pool:
-		roll -= _fish_weight(f, reach)
+		roll -= _fish_weight(f, reach, level)
 		if roll <= 0.0:
 			return f
 	return pool[0]
@@ -922,8 +970,10 @@ static func fish_when(f: Dictionary) -> String:
 	return " · ".join(parts)
 
 
-static func _fish_weight(f: Dictionary, reach: float) -> float:
-	return f.weight * (1.0 + reach * f.rarity)
+## A fish's chance in the roll: its weight, less for fish beyond the Fishing `level`'s reach
+## (FishingDB.weight), more for the rarer ones on a long cast (`reach`).
+static func _fish_weight(f: Dictionary, reach: float, level := FishingDB.MAX_LEVEL) -> float:
+	return FishingDB.weight(f, level) * (1.0 + reach * f.rarity)
 
 
 static func get_fish(id: String) -> Dictionary:

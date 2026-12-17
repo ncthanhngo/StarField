@@ -27,6 +27,13 @@ const TEA_PRICE := 30
 const TEA_ENERGY := 50
 const FARE := 40
 const FERRY_HOURS := [6, 18] # the ferryman rows out between these hours
+const P_STRING := Color("5e3434") # the cord (art_palette WOOD_DARK)
+const LANTERN_TEX: Texture2D = preload("res://assets/sprites/lantern.png")
+## Lễ Cầu Ngư of year 3 (MQ37): StoryDB.LANTERNS paper lanterns on two strings along the water's
+## edge, either side of the pier, hung one by one (Year3Story.hang_lanterns).
+const LANTERN_ROW := 15
+const LANTERN_RUNS: Array[Vector2i] = [Vector2i(9, 18), Vector2i(22, 31)] # first and last column of each string
+const LANTERN_POST := Vector2i(8, 14) # where the strings are hung from
 
 var exit_hint: Array = []
 var shore_cells: Array[Vector2i] = [] # sand cells (world) where shells wash up
@@ -38,6 +45,10 @@ var boat: Interactable
 var pier_spot := Vector2.ZERO
 var east_spot := Vector2.ZERO # where the player comes back from Bãi Nam
 var east_hint: Array = []
+var lantern_post: Interactable
+var lanterns: Array[Sprite2D] = []
+var lantern_glows: Array[Node2D] = [] # set by Farm once the day cycle exists
+var _strings: Array[Line2D] = []
 var _taken: Dictionary = {}
 var _rng := RandomNumberGenerator.new()
 
@@ -95,6 +106,7 @@ func build(map: MapBuilder, ground: TileMapLayer) -> void:
 	_mark(mill_yard)
 	map.add_prop("Signpost", SIGN_TEX, _world(Vector2i(LANE_COL + 1, 5)) + Vector2(8, 15), Rect2(-3, -4, 6, 4), Rect2(), 8.0)
 	_mark(Rect2i(LANE_COL + 1, 5, 1, 1))
+	_add_lantern_strings(map)
 	_plant_trees(map)
 	for i in 60:
 		var c := Vector2i(_rng.randi_range(1, SIZE.x - 2), _rng.randi_range(1, SAND.position.y - 1))
@@ -103,6 +115,43 @@ func build(map: MapBuilder, ground: TileMapLayer) -> void:
 				_world(c) + Vector2(8, 14))
 	add_exit(Rect2((LANE_COL - 1) * TILE, 0, 32, 8))
 	exit_hint = [position + Vector2(LANE_COL * TILE, 16), "Lối về → Làng Vĩnh Hy (đi tiếp về phía Bắc)"]
+
+
+func _add_lantern_strings(map: MapBuilder) -> void:
+	var post := Node2D.new()
+	post.name = "LanternPost"
+	post.position = _world(LANTERN_POST) + Vector2(8, 14)
+	map._entities.add_child(post)
+	lantern_post = map._add_interactable(post, "Dây đèn dọc bến: treo đèn lồng", Vector2(0, -4), Vector2(16, 14))
+	lantern_post.needs_interact = true
+	for run in LANTERN_RUNS:
+		var line := Line2D.new()
+		line.width = 1.0
+		line.default_color = P_STRING
+		line.add_point(_world(Vector2i(run.x, LANTERN_ROW)) + Vector2(0, -10))
+		line.add_point(_world(Vector2i(run.y + 1, LANTERN_ROW)) + Vector2(0, -10))
+		line.visible = false
+		map._entities.add_child(line)
+		_strings.append(line)
+		for x in range(run.x, run.y + 1):
+			var s := Sprite2D.new()
+			s.texture = LANTERN_TEX
+			s.position = _world(Vector2i(x, LANTERN_ROW)) + Vector2(8, 0)
+			s.visible = false
+			map._entities.add_child(s)
+			lanterns.append(s)
+		_mark(Rect2i(run.x, LANTERN_ROW, run.y - run.x + 1, 1))
+	_mark(Rect2i(LANTERN_POST.x, LANTERN_POST.y, 1, 1))
+
+
+## Shows the first `hung` lanterns (and their glow, and the strings once any hangs).
+func refresh_lanterns(hung: int) -> void:
+	for i in lanterns.size():
+		lanterns[i].visible = i < hung
+		if i < lantern_glows.size():
+			lantern_glows[i].visible = i < hung
+	for line in _strings:
+		line.visible = hung > 0
 
 
 ## Sells a glass of iced tea for energy. Returns false without the money.

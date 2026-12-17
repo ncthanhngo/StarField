@@ -48,7 +48,7 @@ func use(cell: Vector2i) -> bool:
 			return true
 		var q := quality_of(id, j)
 		if not GameState.can_fit(j.out):
-			GameState.notify("Túi đồ đã đầy!")
+			GameState.notify(GameState.bag_full_text())
 			Sfx.play("error")
 			return true
 		GameState.add_item(j.out, 1, q)
@@ -75,11 +75,18 @@ func use(cell: Vector2i) -> bool:
 		GameState.notify("Cần %d %s cùng loại, cùng chất lượng." % [rule.count, ItemDB.get_item_name(held)])
 		Sfx.play("error")
 		return true
+	var fuel: Array = MachineDB.MACHINES.get(id, {}).get("fuel", [])
+	if not fuel.is_empty() and GameState.count_of(fuel[0]) < fuel[1]:
+		GameState.notify("Cần %d %s để đốt lò." % [fuel[1], ItemDB.get_item_name(fuel[0]).to_lower()])
+		Sfx.play("error")
+		return true
 	var q := GameState.q_of(slot)
 	if id == MachineDB.CASK and q >= MachineDB.BEST_Q:
 		GameState.notify("Đã là hảo hạng rồi, ủ thêm cũng vậy.")
 		return true
 	GameState.remove_at(GameState.selected, rule.count)
+	if not fuel.is_empty():
+		GameState.remove_item(fuel[0], fuel[1])
 	o.items.append({"out": rule.out, "q": q, "start": GameTime.day, "ready": GameTime.day + (0 if id == MachineDB.CASK else rule.days)})
 	Sfx.play("plant")
 	GameState.notify("%s: %s%s." % [ItemDB.get_item_name(id), ItemDB.get_item_name(rule.out),

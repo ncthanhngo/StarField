@@ -8,6 +8,17 @@ extends Node
 var show_title := true
 var _playing := false # a game is on (past the title): its real time is counted (Progress.playtime)
 var _sleeping := false
+## Inside the ERP a page is closed any time, so besides the night's save the game is saved (and
+## sent up) every AUTOSAVE_SECS of play and whenever the page is hidden. A day saved this way
+## loads at its morning, with everything done so far kept.
+const AUTOSAVE_SECS := 60.0
+const RELEASE_CHECK_SECS := 300.0 # how often an open game looks for a new release
+var _autosave_left := AUTOSAVE_SECS
+var _on_page_hidden: JavaScriptObject # kept: the browser holds only a weak link to it
+var _on_page_message: JavaScriptObject # the same
+var _on_release: JavaScriptObject # the same
+var _release := "" # version.txt when this page loaded (tools/deploy_web.sh writes it)
+var _update_asked := false
 const SETTINGS := "settings" # Backend slot: window preferences kept between runs
 
 
@@ -55,11 +66,19 @@ func _set_fullscreen(on: bool) -> void:
 
 
 func _ready() -> void:
+	hud.locate = func() -> Array: # for the map (M): the zone and where in it, as a fraction
+		var origin: Vector2 = WorldDB.ZONE_ORIGINS.get(farm.zone, Vector2.ZERO)
+		var size := WorldMapPanel.cells_of(farm.zone) * 16.0
+		return [farm.zone, (farm.player.global_position - origin) / size]
+	# Physics interpolation is on only for the player (Player._ready): everything else moves
+	# in _process or by tweens and must not lag a physics tick behind.
+	get_tree().root.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	farm.sleep_requested.connect(_ask_sleep)
 	farm.travel_requested.connect(_travel)
 	farm.shop_requested.connect(hud.open_shop)
 	farm.menu_requested.connect(hud.open_menu)
 	farm.dialogue_requested.connect(hud.say)
+	farm.confirm_requested.connect(hud.confirm)
 	farm.scene_requested.connect(play_scene)
 	Visit.notice.connect(hud.toast)
 	farm.fishing.fish_caught.connect(func(_id: String, size_cm: int, _q: int) -> void: VillageNet.report_catch(size_cm))
@@ -69,6 +88,9 @@ func _ready() -> void:
 	farm.bundles_requested.connect(hud.open_bundles)
 	farm.lift_requested.connect(func() -> void: hud.open_lift(farm.mine.level()))
 	hud.lift_chosen.connect(farm.mine.ride_lift)
+	farm.ba_trao_requested.connect(hud.open_ba_trao)
+	farm.picture_requested.connect(hud.show_picture)
+	hud.ba_trao_done.connect(func(n: int) -> void: farm.story3.ba_trao_done(n))
 	farm.mine.monsters.boss_changed.connect(hud.set_boss_bar)
 	farm.choice_requested.connect(func(title: String, text: String, options: Array, done: Callable) -> void:
 		done.call(await hud.ask(title, text, options)))
@@ -89,17 +111,169 @@ func _ready() -> void:
 func _title() -> void:
 	GameTime.paused = true
 	await Backend.sync_down(SaveGame.SLOT) # a newer save from another machine, if cloud sync is set up
+	if Backend.hosted:
+		_follow_erp_page()
+		Backend.superseded.connect(_superseded)
+		await _quick_start()
+		return
 	var resume := await hud.show_title(SaveGame.summary())
 	if resume and SaveGame.load_into(farm):
 		farm.place_player_at_home()
 	else:
 		resume = false
-		GameState.set_look(await hud.create_character(GameState.look))
+		await _prologue()
 		farm.leave_house() # a new game starts outside; the bed is where later days begin
 	GameTime.paused = false
 	_greet(resume)
 	if resume:
 		play_new_year()
+
+
+## Inside the ERP: no title and no opening. The player picks (or keeps) their look, then the
+## save goes on where it was, or a new game puts them at the farm under their ERP name with a
+## few lines on how to play.
+func _quick_start() -> void:
+	var resume := SaveGame.load_into(farm)
+	if not resume and Backend.display_name != "":
+		GameState.player_name = Backend.display_name
+	if resume:
+		farm.place_player_at_home()
+	else:
+		farm.leave_house() # the farm behind the character screen
+	hud.show_farm_hud(false)
+	var picked := await hud.create_character(GameState.look, "Chọn nhân vật") # every visit: keep or change
+	if picked != GameState.look:
+		GameState.set_look(picked)
+		if resume and SaveGame.store_look(picked):
+			Backend.sync_up(SaveGame.SLOT) # not awaited
+	hud.show_farm_hud(true)
+	GameTime.paused = false
+	_greet(resume)
+	_save_when_page_hidden()
+	if not resume:
+		autosave() # a first visit is kept even if the page closes in the first minute
+	if not resume:
+		var intro: Array = StoryDB.QUICK_START.duplicate(true)
+		intro[0][1] = intro[0][1] % (GameState.player_name if GameState.player_name != "" else "bạn")
+		await play_scene(intro)
+
+
+## Saves the game as it is now and sends it up (not awaited). Skipped while the night's own save
+## is under way; a guest's world is never saved (SaveGame.save).
+func autosave() -> void:
+	_autosave_left = AUTOSAVE_SECS
+	if _sleeping or not _playing or Backend.stale:
+		return
+	SaveGame.save(farm)
+	Backend.sync_up(SaveGame.SLOT)
+
+
+func _save_when_page_hidden() -> void:
+	if not OS.has_feature("web"):
+		return
+	_on_page_hidden = JavaScriptBridge.create_callback(func(_args: Array) -> void:
+		if JavaScriptBridge.eval("document.hidden", true):
+			autosave())
+	JavaScriptBridge.get_interface("document").addEventListener("visibilitychange", _on_page_hidden)
+
+
+## Inside the ERP the game frame lives as long as the browser tab (the ERP keeps it when the
+## player goes to another page) and is hidden there: the page says "farm-pause" then, and
+## "farm-resume" on coming back. Paused, the game saves, stands still and draws a few frames a
+## second; it goes on where it was, without loading again.
+func _follow_erp_page() -> void:
+	if not OS.has_feature("web"):
+		return
+	var window := JavaScriptBridge.get_interface("window")
+	_on_page_message = JavaScriptBridge.create_callback(func(args: Array) -> void:
+		var ev: JavaScriptObject = args[0]
+		if ev.origin == window.location.origin and ev.data is JavaScriptObject:
+			_erp_says(str(ev.data.farm)))
+	window.addEventListener("message", _on_page_message)
+	_watch_release(window)
+
+
+## A game left open must not go on with an old release (it could not save any more, see
+## Backend.push_save): every few minutes it reads version.txt next to the page, and when a new
+## one is out it saves and loads again: at once while hidden in the ERP, after asking otherwise.
+## Run from a browser timer, so it goes on while the tree is paused.
+func _watch_release(window: JavaScriptObject) -> void:
+	_on_release = JavaScriptBridge.create_callback(func(args: Array) -> void: _release_seen(str(args[0]).strip_edges()))
+	window.farmRelease = _on_release
+	JavaScriptBridge.eval("""(() => {
+		const check = () => fetch("version.txt", {cache: "no-store"}).then(r => r.ok ? r.text() : "")
+			.then(t => window.farmRelease(t)).catch(() => {});
+		check();
+		setInterval(check, %d);
+	})()""" % int(RELEASE_CHECK_SECS * 1000), true)
+
+
+func _release_seen(release: String) -> void:
+	if release == "":
+		return
+	if _release == "":
+		_release = release
+		return
+	if release == _release or _update_asked:
+		return
+	if get_tree().paused: # out of sight in the ERP
+		_update_asked = true
+		_save_and_reload()
+	elif not GameState.ui_open: # not over a dialogue or a menu: asked again at the next check
+		_update_asked = true
+		hud.confirm("Có bản game mới. Lưu và tải lại ngay? (Mất chừng nửa phút, tiến độ được giữ.)", _save_and_reload)
+
+
+func _save_and_reload() -> void:
+	if _playing and not _sleeping and not Backend.stale:
+		SaveGame.save(farm)
+		while Backend._uploading:
+			await get_tree().create_timer(0.2).timeout
+		await Backend.sync_up(SaveGame.SLOT)
+	JavaScriptBridge.eval("location.reload()")
+
+
+## Another tab or machine saved this farm after this session loaded it: going on here would
+## undo that play, so this session stops saving and offers to load the newer farm.
+func _superseded() -> void:
+	hud.confirm("Nông trại của bạn vừa được chơi và lưu ở một tab hoặc máy khác. Phiên này ngừng lưu để không ghi đè lên đó. Tải lại để chơi tiếp bản mới nhất?",
+		func() -> void: JavaScriptBridge.eval("location.reload()"))
+
+
+func _erp_says(what: String) -> void:
+	if what == "pause":
+		autosave()
+		get_tree().paused = true
+		Engine.max_fps = 4
+	elif what == "resume":
+		get_tree().paused = false
+		Engine.max_fps = 0
+
+
+## MQ00: the flat in Hà Nội (ApartmentInterior, time stands still), the application with the
+## character creator, then the coach ride along the coast to the village.
+func _prologue() -> void:
+	farm.apartment.start()
+	farm.go_to("apartment")
+	hud.show_farm_hud(false)
+	await play_scene(StoryDB.PROLOGUE_INTRO)
+	farm.apartment.mother_to_balcony()
+	if not farm.apartment.done:
+		await farm.apartment.applied
+	GameState.player_name = await hud.fill_application()
+	GameState.set_look(await hud.create_character(GameState.look))
+	var sent: Array = StoryDB.PROLOGUE_SENT.duplicate(true)
+	sent[1][1] = sent[1][1] % GameState.player_name
+	await play_scene(sent)
+	await hud.fade(true)
+	hud.show_bus_ride(true)
+	await hud.fade(false)
+	await play_scene(StoryDB.PROLOGUE_BUS)
+	await hud.fade(true)
+	hud.show_bus_ride(false)
+	hud.show_farm_hud(true)
+	farm.leave_house()
+	await hud.fade(false)
 
 
 func _greet(resumed: bool) -> void:
@@ -112,6 +286,10 @@ func _greet(resumed: bool) -> void:
 func _process(delta: float) -> void:
 	if _playing:
 		Progress.playtime += delta
+		if Backend.hosted:
+			_autosave_left -= delta
+			if _autosave_left <= 0.0:
+				autosave()
 	_fit_view() # the window's size_changed misses fullscreen switches, so check every frame
 	hud.set_prompt("" if GameState.is_input_locked() else farm.prompt_text())
 	var feet := farm.player.get_global_transform_with_canvas().origin
@@ -285,8 +463,13 @@ func sleep(passed_out: bool) -> void:
 		farm.fishing.cancel()
 	GameState.ui_open = true
 	GameTime.paused = true
-	await hud.fade(true)
+	if not passed_out and farm.zone == "house":
+		farm.place_player_at_home() # into bed, then the lights go down slowly
+		await hud.fade(true, 2.0)
+	else:
+		await hud.fade(true)
 	var bedtime := GameTime.get_day_hour()
+	var rescuer := _rescuer() if passed_out else ""
 	farm.advance_day()
 	var earned := GameState.collect_shipping()
 	var fee := GameState.charge_pass_out_fee() if passed_out else 0
@@ -303,7 +486,7 @@ func sleep(passed_out: bool) -> void:
 	farm.place_player_at_home()
 	Progress.check_achievements()
 	await get_tree().create_timer(0.4).timeout
-	await hud.fade(false)
+	await hud.fade(false, 0.8)
 	while not Progress.pending.is_empty():
 		var p: Array = Progress.pending[0]
 		Progress.choose(p[0], p[1], await hud.choose_profession(p[0], p[1]))
@@ -316,7 +499,7 @@ func sleep(passed_out: bool) -> void:
 	if gifts > 0:
 		GameState.notify("Hộp thư có %d gói quà bạn bè gửi." % gifts)
 	Sfx.play("new_day")
-	var note := "Bạn ngất đi, được người qua đường đưa về nhà (tiền thuốc -%dG). " % fee if passed_out else ""
+	var note := "Bạn ngất đi, %s đã đưa bạn về tận giường (tiền thuốc -%dG). " % [rescuer, fee] if passed_out else ""
 	if not lost.is_empty():
 		note += "Lúc ngất trong mỏ bạn đánh rơi: %s. " % ", ".join(lost.map(func(l: Array) -> String:
 			return "%d %s" % [l[1], ItemDB.get_item_name(l[0])]))
@@ -327,9 +510,26 @@ func sleep(passed_out: bool) -> void:
 	_announce_day()
 
 
+## Who carried the player home after they passed out: Bác Tám when it was in the mine,
+## else the village head Bà Thào, or on some nights another villager they know.
+func _rescuer() -> String:
+	if GameState.knocked_out:
+		return "Bác Tám ở sảnh mỏ"
+	var others := Progress.friends_here().filter(func(v: String) -> bool:
+		return v != "ong_ba" and TownDB.VILLAGERS.has(v) and not v in TownDB.TOWNSFOLK)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([GameTime.day, "rescue"])
+	var who: String = "ong_ba" if others.is_empty() or rng.randf() < 0.5 else others[rng.randi() % others.size()]
+	var v: Dictionary = TownDB.VILLAGERS[who]
+	return "%s (%s)" % [v.name, v.role] if v.has("role") else v.name
+
+
 ## Morning news: rain, a festival in town, a villager's birthday.
 func _announce_day() -> void:
 	var news: Array[String] = []
+	var mail := hud.mail_text()
+	if mail != "":
+		news.append(mail)
 	if GameTime.weather == "rain":
 		news.append("Trời mưa: cây ngoài trời đã được tưới.")
 	elif GameTime.weather == "snow":

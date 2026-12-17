@@ -12,7 +12,7 @@ const SEEDS := ["turnip_seed", "potato_seed", "strawberry_seed", "tomato_seed", 
 	"sugarcane_seed", "napa_cabbage_seed"]
 const SHOPS := {
 	"seeds": {"name": "Quầy hạt giống", "stock": SEEDS},
-	"general": {"name": "Tạp hóa Cô Mai", "hours": [9, 17], "stock": ["backpack"] + SEEDS + ["phi_lao_seed", "bread", "ginger_tea", "com_nam"]
+	"general": {"name": "Tạp hóa Cô Mai", "hours": [9, 17], "stock": ["backpack", "big_backpack"] + SEEDS + ["phi_lao_seed", "bread", "ginger_tea", "com_nam"]
 		+ OrchardDB.SAPLINGS + ["hom_thanh_long", "day_thung"]},
 	"blacksmith": {"name": "Lò rèn Ông Lực", "hours": [9, 16],
 		"stock": ["upgrade_axe", "upgrade_axe_iron", "upgrade_axe_gold", "upgrade_pickaxe", "upgrade_pickaxe_iron",
@@ -47,6 +47,7 @@ const TINH_KIM := {"price": 10000, "ore": 5, "ore_item": "tinh_kim_ore", "power"
 const SERVICES := {
 	"hen": {"name": "Gà mái", "icon": "egg", "price": 400, "info": "Về ở chuồng gà của bạn"},
 	"backpack": {"name": "Ba lô lớn", "icon": "fiber", "price": 2000, "info": "Túi đồ lên 24 ô"},
+	"big_backpack": {"name": "Ba lô da", "icon": "fiber", "price": 10000, "info": "Túi đồ lên 36 ô (sau Ba lô lớn)"},
 	# Animals (Progress.animals): ducks share the coop's nests, cows and goats need the big barn.
 	"duck": {"name": "Vịt", "icon": "trung_vit", "price": 800, "animal": "duck", "needs_building": "coop2",
 		"info": "Về chuồng gà đã nâng cấp; đẻ trứng vịt"},
@@ -177,7 +178,7 @@ static func buy_item(id: String, n: int, shop_id := "") -> String:
 	if GATED.has(id) and (n != 1 or Progress.stats.get("bought_" + id, 0) > 0):
 		return "Món này chỉ bán một chiếc."
 	if not GameState.can_fit(id) or ItemDB.get_type(id) == ItemDB.TYPE_TOOL and GameState.slots.count(null) < n:
-		return "Túi đồ đã đầy!"
+		return GameState.bag_full_text()
 	if not GameState.spend_gold(cost):
 		return "Không đủ Gold!"
 	GameState.add_item(id, n)
@@ -193,7 +194,7 @@ static func is_service(id: String) -> bool:
 ## Why a service cannot be bought right now, or "" if it can.
 static func service_block(id: String) -> String:
 	var s: Dictionary = SERVICES[id]
-	if Visit.is_guest() and not s.has("tool") and id != "backpack":
+	if Visit.is_guest() and not s.has("tool") and id != "backpack" and id != "big_backpack":
 		return "Khách không mua cho nhà chủ được"
 	if s.has("tool") and GameState.tool_power(s.tool) >= s.power:
 		return "Đã nâng cấp"
@@ -203,8 +204,12 @@ static func service_block(id: String) -> String:
 		return "Mang kiếm tới mới rèn được"
 	if id == "backpack" and GameState.slots.size() >= GameState.BACKPACK_SIZE:
 		return "Túi đã đủ rộng"
+	if id == "big_backpack" and GameState.slots.size() >= GameState.BIG_BAG_SIZE:
+		return "Túi đã đủ rộng"
+	if id == "big_backpack" and GameState.slots.size() < GameState.BACKPACK_SIZE:
+		return "Cần mua Ba lô lớn trước"
 	if s.has("gives") and not GameState.can_fit(s.gives):
-		return "Túi đồ đã đầy!"
+		return GameState.bag_full_text()
 	if s.has("needs_building") and not Progress.built(s.needs_building):
 		return {"barn": "Cần chuồng lớn (Xưởng Mộc)", "coop2": "Cần nâng cấp chuồng gà (Xưởng Mộc)",
 			"house1": "Cần nâng cấp nhà lần trước", "house2": "Cần nâng cấp nhà lần trước"}[s.needs_building]
@@ -251,12 +256,13 @@ static func buy_service(id: String) -> bool:
 			GameState.notify("Rèn xong %s: mỗi nhát trừ %d máu." % [ItemDB.get_item_name("kiem").to_lower(),
 				ItemDB.weapon_damage("kiem")])
 		else:
-			GameState.notify("%s xong! Mỗi nhát giờ tính %d." % [s.name, s.power])
+			GameState.notify("Ông Lực rèn xong %s! %s." % [ItemDB.get_item_name(s.tool).to_lower(), ItemDB.tool_text(s.tool)])
 	elif s.has("gives"):
 		GameState.add_item(s.gives, 1)
 		GameState.notify("Ông Lực rèn xong %s!" % ItemDB.get_item_name(s.gives))
-	elif id == "backpack":
+	elif id == "backpack" or id == "big_backpack":
 		GameState.backpack = true
+		GameState.big_backpack = GameState.big_backpack or id == "big_backpack"
 		GameState.fit_bag()
 		GameState.notify("Ba lô mới: túi đồ giờ có %d ô." % GameState.slots.size())
 	elif id == "hen":

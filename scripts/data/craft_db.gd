@@ -3,7 +3,7 @@ extends RefCounted
 ## Crafting recipes (game menu, "Chế tạo" tab) and what placeable items become on the
 ## ground (Placeables). Most recipes are known from the start; some wait for something
 ## (`known`): "chapter" (story chapter done), "building" (Progress.built), "heritage"
-## (artifacts given to the Nhà truyền thống).
+## (artifacts given to the Nhà truyền thống), "task" (a chapter task given, Progress.chapter_given).
 
 ## item id -> {"needs": {material: count}, "count": made}
 const RECIPES := {
@@ -27,6 +27,8 @@ const RECIPES := {
 	"vo_ruou": {"needs": {"wood": 20, "copper_ore": 1, "quartz": 1}, "count": 1, "chapter": 3},
 	"noi_duong": {"needs": {"stone": 40, "coal": 10}, "count": 1, "chapter": 3},
 	"lo_say": {"needs": {"wood": 30, "stone": 30, "coal": 5}, "count": 1, "heritage": 10},
+	"lo_nung": {"needs": {"stone": 25, "copper_ore": 10}, "count": 1, "task": "cua_mo"},
+	"den_long": {"needs": {"fiber": 3, "wood": 1}, "count": 2, "chapter": 9},
 	"may_pho_mai": {"needs": {"wood": 50, "gold_ore": 2}, "count": 1, "building": "barn"},
 	"thung_u": {"needs": {"wood": 20, "iron_ore": 1}, "count": 1, "building": "house2"},
 	# Dishes cooked in the kitchen of the upgraded house.
@@ -36,7 +38,7 @@ const RECIPES := {
 	"goi_buoi": {"needs": {"buoi": 1, "fish_tram": 1, "nuoc_mam": 1}, "count": 2, "building": "house1"},
 }
 const RECIPE_ORDER: Array[String] = ["chest", "torch", "wood_fence", "stone_path", "to_ong", "chum_mam", "vo_ruou", "noi_duong",
-	"lo_say", "may_pho_mai", "thung_u", "nhan_luc_bao", "banh_bap",
+	"lo_nung", "den_long", "lo_say", "may_pho_mai", "thung_u", "nhan_luc_bao", "banh_bap",
 	"canh_rau_ma", "ca_loc_nuong", "lau_ca_linh", "ga_nuong", "che_dau_xanh", "chao_linh_chi", "goi_ca_thu",
 	"ca_kho_to", "banh_flan", "che_nhan", "goi_buoi"]
 
@@ -57,6 +59,7 @@ const PLACEABLE := {
 	"chum_mam": {"solid": true, "machine": true},
 	"vo_ruou": {"solid": true, "machine": true},
 	"noi_duong": {"solid": true, "machine": true},
+	"lo_nung": {"solid": true, "machine": true},
 	"lo_say": {"solid": true, "machine": true},
 	"may_pho_mai": {"solid": true, "machine": true},
 	"thung_u": {"solid": true, "machine": true},
@@ -77,7 +80,8 @@ static func known(id: String) -> bool:
 	var r: Dictionary = RECIPES[id]
 	return (not r.has("chapter") or Progress.chapter_done.has(r.chapter)) \
 		and (not r.has("building") or Progress.built(r.building)) \
-		and Progress.heritage.size() >= r.get("heritage", 0)
+		and Progress.heritage.size() >= r.get("heritage", 0) \
+		and (not r.has("task") or Progress.chapter_given.has(r.task))
 
 
 ## What a recipe still waits for, for the menu ("" when known).
@@ -90,6 +94,8 @@ static func lock_text(id: String) -> String:
 			"house2": "Mở khi nhà có hầm (Xưởng Mộc)"}.get(r.building, "Cần thêm công trình")
 	if Progress.heritage.size() < r.get("heritage", 0):
 		return "Mở khi Nhà truyền thống có %d cổ vật" % r.heritage
+	if r.has("task") and not Progress.chapter_given.has(r.task):
+		return "Mở khi mang quặng đồng cho Ông Lực xem"
 	return ""
 
 

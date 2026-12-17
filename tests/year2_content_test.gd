@@ -247,6 +247,25 @@ func _run() -> void:
 		and MDB.rule_for("chum_mam", "corn").is_empty(), "each machine takes its own inputs")
 	check(DB.QUALITY_NAMES.size() == 4 and DB.sell_price("pho_mai", 3) == 2 * DB.sell_price("pho_mai", 0), "hảo hạng is worth double")
 	check(farm.placeables.pick_up(mspot), "an idle machine is picked back up")
+	print("[the lò nung]")
+	check(not CDB.known("lo_nung"), "the furnace waits for MQ04 (copper ore shown to Ông Lực)")
+	pr.chapter_given["cua_mo"] = true
+	check(CDB.known("lo_nung"), "then it can be made")
+	await frames(2) # the picked-up machine's body leaves the physics world
+	gs.slots[gs.selected] = {"id": "lo_nung", "count": 1, "q": 0}
+	check(farm.placeables.place_selected(mspot) and farm.placeables.at(mspot) == "lo_nung", "a furnace is set down")
+	gs.remove_item("coal", gs.count_of("coal"))
+	gs.slots[gs.selected] = {"id": "iron_ore", "count": 6, "q": 0}
+	check(mach.use(mspot) and mach.job(mspot).is_empty() and gs.slots[gs.selected].count == 6, "no coal: the ore stays in the bag")
+	gs.add_item("coal", 2)
+	check(mach.use(mspot) and gs.slots[gs.selected].count == 1 and gs.count_of("coal") == 1, "five ores and one coal go in")
+	gt.day += 1
+	mach.refresh()
+	var bars: int = gs.count_of("iron_bar")
+	check(mach.use(mspot) and gs.count_of("iron_bar") == bars + 1, "the next morning: an iron bar")
+	check(MDB.rule_for("lo_nung", "copper_ore").out == "copper_bar" and MDB.rule_for("lo_nung", "gold_ore").out == "gold_bar"
+		and MDB.rules_text("lo_nung").contains("than"), "copper and gold too; the tooltip asks for coal")
+	check(farm.placeables.pick_up(mspot), "the furnace is picked back up")
 	gs.slots[gs.selected] = {"id": "thung_u", "count": 1, "q": 0}
 	check(not farm.placeables.place_selected(mspot), "casks only go in the cellar")
 	gs.slots[gs.selected] = null

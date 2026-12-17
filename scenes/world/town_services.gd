@@ -40,6 +40,8 @@ func dinh() -> void:
 		options.append(["offer", "Dâng cá cúng Ông", ""])
 	if farm.story3.offering_open():
 		options.append(["prep", "Góp lễ vật Cầu Ngư", ""])
+	if farm.story3.guests_open():
+		options.append(["guests", "Mời người đứng cạnh trong lễ", ""])
 	if Progress.heritage_open():
 		options.append(["heritage", "Nhà truyền thống", ""])
 	if VillageNet.ready_to_use():
@@ -64,7 +66,9 @@ func dinh() -> void:
 			elif k == "offer":
 				offer_fish()
 			elif k == "prep":
-				farm.story3.give_offering())
+				farm.story3.give_offering()
+			elif k == "guests":
+				farm.story3.ask_guests())
 
 
 ## "Công trình chung" (ProjectDB): each open shared work, what it still needs; giving hands

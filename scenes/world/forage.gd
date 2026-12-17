@@ -77,13 +77,13 @@ func collect(cell: Vector2i) -> bool:
 		return false
 	var id: String = items[cell].id
 	if not GameState.can_fit(id):
-		GameState.notify("Túi đồ đã đầy!")
+		GameState.notify(GameState.bag_full_text())
 		Sfx.play("error")
 		return true
 	var count := 2 if Progress.double_forage() else 1
 	var q := ItemDB.forage_quality(_rng, Progress.level("foraging"), Progress.has("botanist"))
 	if GameState.add_item(id, count, q) > 0:
-		GameState.notify("Túi đồ đã đầy!")
+		GameState.notify(GameState.bag_full_text())
 	_farm.fx.fly_item(ItemDB.get_icon(id), _farm.cell_center(cell), _farm.player, "+%d %s" % [count,
 		ItemDB.quality_name(id, q)])
 	_take(cell)

@@ -45,6 +45,7 @@ func _init() -> void:
 	_make_items()
 	_make_props()
 	_world_art().make_all()
+	load("res://tools/lush_tree_art.gd").new().make_all()
 	print("Art generated.")
 	quit()
 

@@ -16,10 +16,9 @@ const ENERGY_CAST := 20
 const WIND_UP := 0.3 # s to bring the rod back over the shoulder once the button is held
 const FLICK_TIME := 0.22 # s for the rod to whip forward on release
 const SETTLE_TIME := 0.4 # s for the rod to come back up to the waiting pose after the flick
-const BITE_WINDOW := 1.0
+const NIBBLE_TIME := 0.35 # s the bobber stays dipped on a nibble
 ## A perfect catch (the fish never left the bar) earns this many times the usual XP.
 const PERFECT_XP := 2.4
-const WAIT_RANGE := Vector2(1.5, 5.0)
 const ALERT_REGION := Rect2(32, 128, 16, 16) # "!" bubble in objects.png
 
 var state := State.IDLE
@@ -32,6 +31,11 @@ var _cast_from := Vector2.ZERO
 var _cast_to := Vector2.ZERO
 var _target_cell := Vector2i.ZERO # water cell the bobber lands on
 var _timer := 0.0
+## The wait for a bite (FishingDB, by Fishing level): its length, and when the false bites come
+## (seconds into it, earliest first); _dip runs down while the bobber is dipped by one.
+var _wait := 0.0
+var _nibbles: Array[float] = []
+var _dip := 0.0
 var _anim_t := 0.0
 var _fish: Dictionary = {}
 var _tween: Tween
@@ -125,6 +129,8 @@ func _no_water() -> void:
 
 func _show_rod() -> void:
 	_rod.set_facing(player.facing)
+	_rod.scale = player.body_scale()
+	_rod.position = player.hand_shift()
 	_rod.toward = Vector2(player.facing)
 	_rod.pull = 0.0
 	_rod.visible = true
@@ -133,7 +139,8 @@ func _show_rod() -> void:
 func on_action() -> void:
 	match state:
 		State.WAITING:
-			_finish("Bạn thu cần lại.")
+			_finish("Cá mới rỉa mồi thôi, giật sớm quá! Đợi phao chìm hẳn và hiện \"!\"." if _dip > 0.0
+				else "Bạn thu cần lại.")
 		State.BITE:
 			alert.visible = false
 			state = State.MINIGAME
@@ -166,6 +173,10 @@ func _process(delta: float) -> void:
 				try_cast(_power)
 		State.WAITING:
 			_timer -= delta
+			_dip = maxf(0.0, _dip - delta)
+			while not _nibbles.is_empty() and _wait - _timer >= _nibbles[0]:
+				_nibbles.pop_front()
+				_nibble()
 			_ripple_timer -= delta
 			if _ripple_timer <= 0.0:
 				_ripple_timer = 1.1
@@ -189,8 +200,20 @@ func _process(delta: float) -> void:
 			_rod.pull = 0.0
 	if state != State.CHARGING:
 		_rod.toward = (_bobber - _rod.tip_global()).normalized()
+	_pose_body()
 	_rod.queue_redraw()
 	queue_redraw()
+
+
+## A body with action poses follows the rod: arms up while it is wound back, thrown forward
+## on the flick, held out while waiting and reeling. The rod then draws no arms of its own.
+func _pose_body() -> void:
+	if _rod.wind > 0.3:
+		_rod.body_posed = player.hold_pose("chop", 1)
+	elif _rod.wind < -0.05:
+		_rod.body_posed = player.hold_pose("chop", 2)
+	else:
+		_rod.body_posed = player.hold_pose("pour", -1)
 
 
 func _set_cast_progress(t: float) -> void:
@@ -200,11 +223,17 @@ func _set_cast_progress(t: float) -> void:
 
 func _on_landed() -> void:
 	state = State.WAITING
-	_timer = rng.randf_range(WAIT_RANGE.x, WAIT_RANGE.y)
 	_rod_id = GameState.selected_id() if ItemDB.is_rod(GameState.selected_id()) else "fishing_rod"
+	var level := Progress.level("fishing")
 	var reef: float = StoryDB.REEF_REACH * Progress.story.reef if water_place() in ["surf", "sea"] else 0.0
 	_fish = ItemDB.roll_fish(rng, _reach + Progress.rare_fish_bonus() + reef, water_place(), GameTime.season(),
-		GameTime.weather, GameTime.get_day_hour(), ItemDB.RODS[_rod_id].max_difficulty)
+		GameTime.weather, GameTime.get_day_hour(), ItemDB.RODS[_rod_id].max_difficulty,
+		Progress.story.reef if water_place() == "surf" else 0, level)
+	_wait = FishingDB.wait_time(rng, level, _fish.difficulty, GameState.count_of("moi_ra_khoi") > 0,
+		GameTime.weather in ["rain", "snow"])
+	_timer = _wait
+	_nibbles = FishingDB.nibble_times(rng, FishingDB.nibbles(rng, level), _wait)
+	_dip = 0.0
 	_ripple_timer = 0.4
 	Sfx.play("splash")
 	farm.fx.splash(_bobber)
@@ -219,9 +248,16 @@ func water_place() -> String:
 	return {"town": "pond", "forest": "falls", "islet": "islet", "sea_isle": "sea", "mountain": "mountain", "bai_da": "sea", "bai_nam": "surf", "cua_lach": "estuary", "hang_ong": "whale_cave"}.get(farm.zone, "river")
 
 
+## A fish only nibbles at the bait: the bobber dips and rings, no "!" (striking now loses it).
+func _nibble() -> void:
+	_dip = NIBBLE_TIME
+	farm.fx.ripple(_bobber + Vector2(0, 1), 6.0, 0.8)
+	Sfx.play("reel_tick")
+
+
 func _start_bite() -> void:
 	state = State.BITE
-	_timer = BITE_WINDOW
+	_timer = FishingDB.strike_window(Progress.level("fishing"))
 	alert.visible = true
 	Sfx.play("bite")
 	farm.fx.shake(player.get_node("Camera2D"), 1.5, 0.25)
@@ -272,6 +308,9 @@ func _reset() -> void:
 	alert.visible = false
 	_rod.visible = false
 	_rod.wind = 0.0
+	_rod.body_posed = false
+	if player:
+		player.hold_pose("")
 	if farm:
 		farm.water_fx.lure(Vector2.INF)
 	GameState.fishing = false
@@ -296,7 +335,7 @@ func _find_water_target(power := 1.0) -> Variant:
 func _bobber_offset() -> Vector2:
 	match state:
 		State.WAITING:
-			return Vector2(0, sin(_anim_t * 3.0) * 0.8)
+			return Vector2(0, sin(_anim_t * 3.0) * 0.8 + sin(_dip / NIBBLE_TIME * PI) * 2.5)
 		State.BITE:
 			return Vector2(sin(_anim_t * 40.0), absf(sin(_anim_t * 18.0)) * 3.0)
 		State.MINIGAME:

@@ -82,7 +82,7 @@ func collect(cell: Vector2i) -> bool:
 		var left := GameState.add_item(fruit, o.fruit, q)
 		var got: int = o.fruit - left
 		if got == 0:
-			GameState.notify("Túi đồ đã đầy!")
+			GameState.notify(GameState.bag_full_text())
 			Sfx.play("error")
 			return true
 		o.fruit = left
@@ -99,7 +99,7 @@ func collect(cell: Vector2i) -> bool:
 	else:
 		var n := 1 + mini(OrchardDB.HIVE_MAX_BONUS, _grown_trees_near(cell))
 		if GameState.add_item("mat_ong", n) == n:
-			GameState.notify("Túi đồ đã đầy!")
+			GameState.notify(GameState.bag_full_text())
 			Sfx.play("error")
 			return true
 		o.days = 0
@@ -122,7 +122,7 @@ func pick_up(cell: Vector2i) -> bool:
 		return true
 	var item: String = "to_ong" if o.kind == "hive" else "cay_" + o.id
 	if not GameState.can_fit(item):
-		GameState.notify("Túi đồ đã đầy!")
+		GameState.notify(GameState.bag_full_text())
 		return true
 	GameState.add_item(item, 1)
 	_remove(cell)

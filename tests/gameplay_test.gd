@@ -200,6 +200,7 @@ func _run() -> void:
 	mg.set_process(false)
 	var fish_id: String = mg.fish.id
 	var xp_before: int = root.get_node("Progress").xp.get("fishing", 0)
+	var level_before: int = root.get_node("Progress").level("fishing") # the catch may level up
 	for i in 600:
 		if not mg.active: break
 		mg.fish_y = mg.catch_y + mg.catch_h * 0.5
@@ -209,7 +210,7 @@ func _run() -> void:
 	var plain_xp: int = fishing.catch_xp(mg.fish.difficulty, false)
 	check(root.get_node("Progress").xp.get("fishing", 0) - xp_before == roundi(plain_xp * fishing.PERFECT_XP),
 		"a perfect catch earns 2.4x the fishing XP")
-	check(is_equal_approx(mg.catch_h, (42.0 + 2.4 * root.get_node("Progress").level("fishing")) * DB.RODS.fishing_rod.bar),
+	check(is_equal_approx(mg.catch_h, (42.0 + 2.4 * level_before) * DB.RODS.fishing_rod.bar),
 		"catch bar height follows the Fishing level")
 	var popup = main.get_node("HUD")._catch_popup
 	await create_timer(0.4).timeout
@@ -234,6 +235,46 @@ func _run() -> void:
 	await create_timer(1.5).timeout
 	check(fishing.state == 0, "missing the bite window loses the fish")
 
+	print("[fishing grows with the level]")
+	var FDB = load("res://scripts/data/fishing_db.gd")
+	var fish_rng := RandomNumberGenerator.new()
+	fish_rng.seed = 77
+	var wait_lv0 := 0.0
+	var wait_lv10 := 0.0
+	var wait_min := 99.0
+	for i in 300:
+		var one_wait: float = FDB.wait_time(fish_rng, 0, 0.0)
+		wait_min = minf(wait_min, one_wait)
+		wait_lv0 += one_wait
+		wait_lv10 += FDB.wait_time(fish_rng, 10, 0.0)
+	check(wait_min >= FDB.WAIT_LOW.x and wait_lv0 > wait_lv10 * 2.5, "a beginner waits long for a bite, a master little (%.1f s / %.1f s)" % [wait_lv0 / 300.0, wait_lv10 / 300.0])
+	check(FDB.wait_time(fish_rng, 5, 1.0) > 0.0 and FDB.wait_time(RandomNumberGenerator.new(), 5, 1.0, true, true) < FDB.WAIT_LOW.y,
+		"bait and rain bring the fish sooner")
+	check(FDB.strike_window(0) < FDB.strike_window(5) and FDB.strike_window(5) < FDB.strike_window(10), "more time to strike with every level")
+	var nibbles_lv0 := 99
+	var nibbles_lv10 := 0
+	for i in 100:
+		nibbles_lv0 = mini(nibbles_lv0, FDB.nibbles(fish_rng, 0))
+		nibbles_lv10 = maxi(nibbles_lv10, FDB.nibbles(fish_rng, 10))
+	check(nibbles_lv0 >= 2 and nibbles_lv10 <= 1, "a beginner sees false bites, a master hardly any")
+	var nibble_at: Array = FDB.nibble_times(fish_rng, 4, 10.0)
+	check(nibble_at.size() == 4 and nibble_at.all(func(t: float) -> bool: return t < 9.0) and nibble_at[0] <= nibble_at[3], "nibbles never come right before the bite")
+	var hard_fish := {"weight": 10, "difficulty": 0.95}
+	check(FDB.weight(hard_fish, 0) < FDB.weight(hard_fish, 10) and FDB.weight({"weight": 10, "difficulty": 0.2}, 0) == 10.0,
+		"hard fish bite rarely until the level reaches them")
+	var legends_lv0 := 0
+	var legends_lv10 := 0
+	for i in 2000:
+		if DB.roll_fish(fish_rng, 0.0, "river", "", "", -1.0, 1.0, 0, 0).rarity == 2: legends_lv0 += 1
+		if DB.roll_fish(fish_rng, 0.0, "river", "", "", -1.0, 1.0, 0, 10).rarity == 2: legends_lv10 += 1
+	check(legends_lv0 > 0 and legends_lv0 < legends_lv10, "legends are possible for a beginner, rarely (%d / %d)" % [legends_lv0, legends_lv10])
+	fishing.try_cast()
+	await create_timer(0.8).timeout
+	check(fishing.state == 2 and fishing._wait >= FDB.WAIT_HIGH.x, "the cast waits by the level")
+	fishing._dip = 0.2 # the bobber dipped on a nibble
+	fishing.on_action()
+	check(fishing.state == 0, "striking on a nibble pulls the line in empty")
+
 	player.global_position = farm.cell_center(farm.map.garden_cleared.position)
 	player.face(Vector2i.DOWN) # the pool lies just north of the field
 	await frames(2)
@@ -252,6 +293,11 @@ func _run() -> void:
 	farm._on_ship()
 	check(gs.gold == g0 and gs.count_of(fish_id) == 0 and gs.shipped_value() == DB.sell_price(fish_id, fish_q),
 		"the shipping bin takes the fish, pays later")
+	var bin_state: Dictionary = gs.save_state()
+	gs.shipped.clear()
+	gs.load_state(bin_state)
+	check(gs.shipped_value() == DB.sell_price(fish_id, fish_q) and gs.count_of(fish_id) == 0,
+		"what is in the bin is kept by a save made during the day (page closed, reloaded)")
 	var hud = main.get_node("HUD")
 	var g1: int = gs.gold
 	var tom: int = gs.count_of("tomato_seed")
@@ -297,11 +343,13 @@ func _run() -> void:
 
 	print("[interact & sleep]")
 	farm.place_player_at_home()
-	player.face(Vector2i.UP)
+	check(player.in_bed and player.sprite.animation == "sleep" and player.get_facing_interactable() == null,
+		"the day starts asleep in bed")
+	player.get_up(Vector2i.UP)
 	for i in 5:
 		await physics_frame
 	var obj = player.get_facing_interactable()
-	check(obj != null and obj.prompt.begins_with("Giường"), "player wakes next to the bed and faces it")
+	check(not player.in_bed and obj != null and obj.prompt.begins_with("Giường"), "getting up: beside the bed, facing it")
 	gs.energy = 10
 	gt.total_minutes = 22 * 60
 	var day: int = gt.day
@@ -309,6 +357,7 @@ func _run() -> void:
 	var g_sleep: int = gs.gold
 	await main.sleep(false)
 	check(gt.day == day + 1 and gs.energy == gs.MAX_ENERGY and not gs.ui_open, "sleep -> next day, full energy")
+	check(player.in_bed and farm.zone == "house", "the morning finds them still in bed")
 	check(owed > 0 and gs.gold == g_sleep + owed and gs.shipped.is_empty(), "the shipping bin pays out overnight")
 
 	gt.total_minutes = 25 * 60
@@ -321,6 +370,8 @@ func _run() -> void:
 	await create_timer(2.0).timeout
 	check(gt.day == day + 3, "2:00 AM forces sleep into next day")
 	check(gs.energy == 250 and gs.gold == 1800, "passing out: half energy and a 10% fee")
+	check(player.in_bed and farm.zone == "house", "passing out: carried home to bed")
+	check(main._rescuer() != "" and main._rescuer() == main._rescuer(), "someone from the village carries them home")
 
 	print("[exhaustion]")
 	farm.go_to("farm")
@@ -387,6 +438,17 @@ func _run() -> void:
 	check(farm.resources.at(tw) != null and farm.resources.save_state().standing.size() == res_s,
 		"loading brings back the trees and rocks that stood")
 	check(not farm.map.tillable.has(tw), "ground under a restored twig is not tillable")
+	var be = root.get_node("Backend")
+	var look_slot := "test_store_look"
+	var parts = SG.split(SG.capture(farm))
+	be.save_data(look_slot, {"version": SG.VERSION, "player": var_to_str(parts.player), "world": "kept"})
+	var new_look: Dictionary = load("res://scripts/data/look_db.gd").random(RandomNumberGenerator.new())
+	check(SG.store_look(new_look, look_slot), "a changed look is written into the stored save")
+	var stored: Dictionary = be.load_data(look_slot)
+	check(str_to_var(stored.player).base.look == new_look and stored.world == "kept",
+		"only the look changes in the stored save")
+	check(not SG.store_look(new_look, "test_no_such_slot"), "no save, nothing to write the look into")
+	DirAccess.remove_absolute("%s/%s.json" % [be.save_dir, look_slot])
 	var old_layout: Dictionary = str_to_var(var_to_str(snap))
 	old_layout.erase("layout")
 	old_layout.placed.append([Vector2i(70, 50), "chest", [{"id": "stone", "count": 7}, null]])
@@ -442,6 +504,17 @@ func _test_seasons_and_skills(main: Node, farm, gs, gt, spot: Vector2i) -> void:
 	farm.advance_day()
 	check(farm.plots[spot].crop == "" and farm.plots.has(spot), "spring crops wither outdoors when summer comes")
 	check(farm.plots[bed].crop == "tomato", "greenhouse crops survive the change of season")
+	var hud_c = main.get_node("HUD")
+	farm.tools.use("hoe", bed)
+	check(farm.plots[bed].crop == "tomato" and hud_c._modal == hud_c._confirm, "the hoe on a growing crop asks before pulling it up")
+	hud_c._confirm_yes()
+	check(farm.plots.has(bed) and farm.plots[bed].crop == "" and farm.plots[bed].sprite == null,
+		"pulling a greenhouse crop up frees the bed and keeps the soil")
+	farm.tools.use("tomato_seed", bed)
+	check(farm.plots[bed].crop == "tomato", "a freed bed takes a new seed")
+	farm.plots[bed].growth = DB.CROPS.tomato.days
+	farm.tools.use("hoe", bed)
+	check(farm.plots[bed].crop == "tomato" and hud_c._modal != hud_c._confirm, "a ripe crop is picked, not pulled up")
 	gt.day = 1
 
 	print("[forage]")
@@ -469,8 +542,8 @@ func _test_seasons_and_skills(main: Node, farm, gs, gt, spot: Vector2i) -> void:
 	var base_sell: int = DB.ITEMS.turnip.sell
 	var day_s: int = gt.day
 	main.sleep(false)
-	for i in 300:
-		await process_frame
+	for i in 300: # up to 6 s: the lights go down slowly at bedtime
+		await create_timer(0.02).timeout
 		if hud._modal == hud._choice: break
 	check(hud._modal == hud._choice, "after sleeping, the profession choice shows")
 	hud._choice.chosen.emit("gardener")
@@ -495,8 +568,20 @@ func _test_seasons_and_skills(main: Node, farm, gs, gt, spot: Vector2i) -> void:
 	await process_frame
 	check(hud._modal == hud._choice and gt.paused, "the title screen waits for a choice")
 	hud._choice.chosen.emit("new")
+	for i in 30: # the opening's first lines, in the flat in Hà Nội
+		await process_frame
+		if hud._modal == hud._dialogue:
+			hud.dialogue_closed.emit()
+			hud._close_modal()
+	check(farm.zone == "apartment" and gt.paused and hud._modal == null, "a new game opens in the flat in Hà Nội")
+	farm.apartment.done = true
+	farm.apartment.applied.emit()
 	await process_frame
-	check(hud._modal == hud._creator and gt.paused, "a new game opens the character screen")
+	check(hud._modal == hud._form and gt.paused and hud._form._next.disabled, "applying opens the form; a name is needed")
+	hud._form.type_name("  Minh  ")
+	hud._form.submit()
+	await process_frame
+	check(gs.player_name == "Minh" and hud._modal == hud._creator and gt.paused, "then the character screen")
 	var cc = hud._creator
 	var before_frames = cc._preview.sprite_frames
 	cc.step("hair_color", 1)
@@ -505,8 +590,16 @@ func _test_seasons_and_skills(main: Node, farm, gs, gt, spot: Vector2i) -> void:
 	check(cc.look.outfit == 24 and cc.look.outfit_color == 1, "the next outfit, in its first colour")
 	cc.step("acc", 1)
 	cc.done.emit(cc.look.duplicate())
-	await process_frame
-	check(not gs.ui_open and not gt.paused, "new game starts playing")
+	var rode := [false]
+	for i in 400: # sent without a word to mother, then the coach ride along the coast
+		await process_frame
+		rode[0] = rode[0] or hud._bus.visible
+		if hud._modal == hud._dialogue:
+			hud._close_modal()
+		if not gs.ui_open and not gt.paused:
+			break
+	check(rode[0] and not hud._bus.visible, "the coach ride plays, then the village")
+	check(not gs.ui_open and not gt.paused and farm.zone == "farm", "new game starts playing, on the farm")
 	check(gs.look.outfit == 24 and gs.look.acc == "snapback", "the picked look is the player's")
 	await _test_looks(farm, gs)
 
@@ -519,6 +612,7 @@ func _test_seasons_and_skills(main: Node, farm, gs, gt, spot: Vector2i) -> void:
 		"skills, professions and achievements are saved")
 	pr.load_state(saved_progress)
 	await _test_weather_and_villagers(main, farm, gs, gt, spot)
+	await _test_world_map(main)
 
 	print("RESULT: %s (%d failures)" % ["PASS" if fails == 0 else "FAIL", fails])
 	quit(fails)
@@ -1671,6 +1765,18 @@ func _test_click_aim(farm, gs) -> void:
 	check(farm.resources.at(rock) == null or node.hp < hp, "the click swings the pickaxe at that rock")
 	p.play_tool("pickaxe")
 	check(p.sprite.animation == "chop_%d" % p.DIR_INDEX[p.facing], "both hands bring the pickaxe down (chop frames)")
+	Input.action_press("move_down")
+	await physics_frame
+	await physics_frame
+	var walk_v: float = p.velocity.length()
+	Input.action_press("run")
+	await physics_frame
+	await physics_frame
+	var run_v: float = p.velocity.length()
+	Input.action_release("run")
+	Input.action_release("move_down")
+	await physics_frame
+	check(walk_v > 0.0 and is_equal_approx(run_v, walk_v * p.RUN_SPEED), "holding Shift runs %.1fx faster" % p.RUN_SPEED)
 
 
 # --- bến ghe --------------------------------------------------------------------------
@@ -1789,6 +1895,12 @@ func _test_hoe_and_can_tiers(farm, gs) -> void:
 	var stock: Array = SDB.stock_for("blacksmith", "spring")
 	check("upgrade_hoe" in stock and not "upgrade_hoe_iron" in stock and not "upgrade_axe" in stock,
 		"the smith offers only each tool's next tier")
+	var IDB2 = load("res://scripts/data/item_db.gd")
+	check(IDB2.get_item_name("hoe") == "Cuốc" and IDB2.tool_text("hoe") == "", "the plain hoe keeps its name")
+	gs.upgrade_tool("hoe", 2)
+	check(IDB2.get_item_name("hoe") == "Cuốc đồng" and "3 ô" in IDB2.tool_text("hoe"),
+		"an upgraded hoe shows its tier and what holding does: %s / %s" % [IDB2.get_item_name("hoe"), IDB2.tool_text("hoe")])
+	gs.upgrade_tool("hoe", 1)
 	farm.go_to("farm")
 	farm.player.face(Vector2i.RIGHT)
 	var start := Vector2i(-1, -1)
@@ -2205,7 +2317,25 @@ func _test_full_bag(farm, gs) -> void:
 	pr.read_letter()
 	check(gs.count_of("banh_chung") == 5 and pr.mailbox.is_empty() and pr.parcels.is_empty(),
 		"and comes once there is room")
+	var mhud = farm.get_parent().get_node("HUD")
+	await frames(1)
+	check(not mhud._mail.visible, "no envelope by the gold while the mailbox is empty")
+	if mhud._toast_tween:
+		mhud._toast_tween.kill()
+	mhud._toast_queue.clear()
+	pr.mailbox.append("dinh_thanks")
+	await frames(1)
+	check(mhud._mail.visible and mhud._mail.count == 1 and mhud._toast_label.text == "Bạn có thư mới trong hộp thư cạnh nhà.",
+		"a new letter: the envelope shows and a toast says so")
+	gs.notify("Một tin khác.")
+	check(mhud._toast_label.text.begins_with("Bạn có thư") and mhud._toast_queue == ["Một tin khác."],
+		"a second note waits for the first instead of hiding it")
+	pr.mailbox.clear()
+	await frames(1)
+	check(not mhud._mail.visible, "the envelope goes once the mail is read")
+	mhud._toast_queue.clear()
 	pr.mailbox.assign(mail_before)
+	await frames(1)
 	gs.remove_item("banh_chung", 5)
 	gs.spend_gold(5000) # the letter's money
 	gs.add_gold(2000)
@@ -2215,6 +2345,14 @@ func _test_full_bag(farm, gs) -> void:
 	var saved_player: Dictionary = gs.save_state()
 	gs.load_state(saved_player)
 	check(gs.backpack and gs.bag_size() == 24, "the backpack is saved")
+	check(gs.bag_full_text().contains("Ba lô da"), "a full bag points to the next backpack")
+	gs.add_gold(10000)
+	check(SDB.SHOPS.general.stock.has("big_backpack") and SDB.buy_service("big_backpack") and gs.slots.size() == gs.BIG_BAG_SIZE,
+		"after it, the general store sells a 36-slot leather backpack")
+	check(SDB.service_block("big_backpack") != "" and gs.bag_full_text() == "Túi đồ đã đầy!", "the biggest bag: nothing more to buy")
+	saved_player = gs.save_state()
+	gs.load_state(saved_player)
+	check(gs.big_backpack and gs.bag_size() == 36, "the leather backpack is saved")
 	for id in ["fiber", "sap", "copper_ore", "wood", "fish_rice"]:
 		gs.remove_item(id, gs.count_of(id))
 	gs.restore_energy()
@@ -2853,7 +2991,7 @@ func _test_quality(gs) -> void:
 
 func _test_fish_kinds(farm) -> void:
 	print("[fish kinds]")
-	check(DB.FISH.size() == 58, "58 kinds of fish (%d)" % DB.FISH.size())
+	check(DB.FISH.size() == 63, "63 kinds of fish (%d)" % DB.FISH.size())
 	var sheet: Texture2D = load("res://assets/sprites/items.png")
 	var ok := true
 	for f: Dictionary in DB.FISH:
@@ -3218,3 +3356,26 @@ func _test_looks(farm, gs) -> void:
 	old.erase("look")
 	gs.load_state(old)
 	check(gs.look == LDB.DEFAULT, "an old save without a look gets the default look")
+
+
+func _test_world_map(main) -> void:
+	print("[world map]")
+	var WM = load("res://scenes/ui/world_map_panel.gd")
+	var WDB = load("res://scripts/data/world_db.gd")
+	var named := true
+	for z: String in WM.PLACES:
+		named = named and WDB.ZONE_NAMES.has(z)
+	check(named, "every zone on the map has a name")
+	var linked := true
+	for link: Array in WM.LINKS:
+		linked = linked and WM.PLACES.has(link[0]) and WM.PLACES.has(link[1])
+	check(linked, "every way on the map joins two zones on it")
+	check(WM.cells_of("farm") == Vector2(64, 44), "a zone's size on the map comes from its ground picture")
+	check(WM.place_of("house") == "farm" and WM.place_of("mine") == "thac" and WM.place_of("apartment") == "",
+		"indoor places show on the zone they are in")
+	var hud = main.hud
+	hud.open_map()
+	check(hud._modal == hud._map and hud._map._cards.has("farm"), "M opens the map with every zone on it")
+	check(hud._map._here == main.farm.zone or WM.place_of(main.farm.zone) == hud._map._here, "the marker is on the player's zone")
+	hud._close_modal()
+	check(not hud._map.visible, "the map closes")

@@ -31,9 +31,9 @@ const PROJECTS := {
 		"kinds": [{"id": "minerals", "text": "loại khoáng vật từ mỏ", "count": 8, "of": "mineral"}],
 		"info": "Huyện tính sáp nhập điểm trường. Cô Hạnh cần 50 gỗ, 3 bộ bàn ghế (phụ kiện bán ở lò rèn Ông Lực) và tám loại khoáng vật cho góc học tập.",
 		"done": "Điểm trường còn lại; tủ trưng bày khoáng vật và cá mở ở lớp học."},
-	"xuong_ghe": {"name": "Xưởng đóng ghe", "open_day": 122, "items": {"wood": 200, "copper_ore": 30, "iron_ore": 20},
+	"xuong_ghe": {"name": "Xưởng đóng ghe", "open_day": 122, "items": {"wood": 200, "copper_bar": 30, "iron_bar": 20},
 		"gold": 15000, "npc": "chu_tu", "hearts": 5,
-		"info": "Ông Lực muốn dựng lại xưởng đóng ghe ở bến: 200 gỗ, 30 quặng đồng, 20 quặng sắt và 15.000G.",
+		"info": "Ông Lực muốn dựng lại xưởng đóng ghe ở bến: 200 gỗ, 30 thỏi đồng, 20 thỏi sắt và 15.000G.",
 		"done": "Xưởng ghe ở bến; ba ngày sau ghe riêng của bạn hạ thủy."},
 	"ran": {"name": "Rạn nhân tạo", "open_day": 141, "items": {"stone": 300, "iron_ore": 50}, "gold": 0,
 		"npc": "hai", "hearts": 4, "after": ["wreck_found", "Cần tìm xác ghe cũ ở Hòn Nghê trước."],
@@ -49,6 +49,22 @@ const PROJECTS := {
 			{"id": "rare", "text": "loài cá hiếm (huyền thoại hoặc cá quý nhất)", "count": 3, "of": "rare_fish"}],
 		"info": "Ông Từ Kha muốn trùng tu Lăng Ông trước Lễ Cầu Ngư: 50 gỗ lim, bốn loại đá quý, ba loài cá hiếm và 20.000G.",
 		"done": "Lăng Ông trùng tu xong: một trong ba điều kiện để Ông về."},
+}
+## EP01 "Làng bên" (after the story): the three works asked by Làng Bãi Cạn, given at the đình
+## like the village's own once its head has come (stat ep01_met); not among the seven.
+const NEIGHBOUR := {
+	"ran_bai_can": {"name": "Rạn cá cho Bãi Cạn", "open_day": 346, "items": {"stone": 300, "iron_ore": 40}, "gold": 0,
+		"npc": "hai", "hearts": 6, "after": ["ep01_met", "Chưa có ai từ Bãi Cạn sang nhờ."],
+		"info": "Hải dạy Bãi Cạn thả rạn như ở Bãi Nam: 300 đá và 40 quặng sắt.",
+		"done": "Rạn của Bãi Cạn nằm ngoài mũi đá; cá con kéo về hai bờ."},
+	"phi_lao_bai_can": {"name": "Hàng phi lao cho Bãi Cạn", "open_day": 346, "items": {"cay_phi_lao": 40}, "gold": 5000,
+		"npc": "chu_tu", "hearts": 6, "after": ["ep01_met", "Chưa có ai từ Bãi Cạn sang nhờ."],
+		"info": "Ươm 40 cây phi lao con và góp 5.000G để Bãi Cạn trồng hàng chắn cát.",
+		"done": "Hàng phi lao của Bãi Cạn đứng chắn gió cát cho cả hai làng."},
+	"ghe_bai_can": {"name": "Ghe chung cho Bãi Cạn", "open_day": 346, "items": {"wood": 150, "copper_bar": 20}, "gold": 10000,
+		"npc": "ong_nam", "hearts": 5, "after": ["ep01_met", "Chưa có ai từ Bãi Cạn sang nhờ."],
+		"info": "Ông Năm đóng cho Bãi Cạn một chiếc ghe chung: 150 gỗ, 20 thỏi đồng và 10.000G.",
+		"done": "Ghe chung của Bãi Cạn ra khơi, tên ghe là Vĩnh Hy."},
 }
 ## The village's seven works over the three years (story 6.1, TR4 "Bảy công trình").
 const TOTAL := 7
@@ -78,7 +94,7 @@ const PHI_LAO_SCENE := [
 
 
 static func project(id: String) -> Dictionary:
-	return PROJECTS.get(id, {})
+	return PROJECTS.get(id, NEIGHBOUR.get(id, {}))
 
 
 ## Whether gió cát blows on absolute day `d` (`windbreak_done`: the phi lao row stands).

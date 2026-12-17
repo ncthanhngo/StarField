@@ -34,7 +34,7 @@ const PERM_ORDER: Array[String] = ["view", "help", "own"]
 const PERM_OPS := {
 	"view": [],
 	"help": ["water", "cut_weed", "resource"],
-	"own": ["water", "cut_weed", "resource", "till", "plant", "harvest", "place", "fertilize"],
+	"own": ["water", "cut_weed", "resource", "till", "plant", "harvest", "place", "fertilize", "uproot"],
 }
 const HELP_TOOLS: Array[String] = ["watering_can", "scythe", "axe", "pickaxe"]
 const CHUNK := 2800 # characters of world data per packet (Nakama's default message cap is 4 KB)
@@ -544,6 +544,8 @@ func _clock() -> int:
 
 
 func _my_name() -> String:
+	if GameState.player_name != "":
+		return GameState.player_name
 	return Backend.username if Backend.username != "" else "Bạn nhà nông"
 
 

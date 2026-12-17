@@ -115,7 +115,7 @@ func collect(cell: Vector2i) -> bool:
 	if products.has(cell):
 		var p: Dictionary = products[cell]
 		if not GameState.can_fit(p.id):
-			GameState.notify("Túi đồ đã đầy!")
+			GameState.notify(GameState.bag_full_text())
 			Sfx.play("error")
 			return true
 		GameState.add_item(p.id, 1, p.q)

@@ -5,6 +5,54 @@ extends RefCounted
 ## it records lives with the code that plays it (Farm, Social, TownServices, main).
 
 ## MQ11 "Mười hai năm": Lễ Cầu Ngư, the first one is small and sad. Played after the offering.
+## MQ00, the opening (ApartmentInterior, main._prologue): mother's flat in Hà Nội, the
+## application, the coach ride. The player does not know who ông Bảy is yet (story day 1).
+const PROLOGUE_INTRO := [
+	["", "Hà Nội, cuối tháng Chạp. Mười một giờ đêm, căn hộ thuê trên tầng năm. Ba tháng nay bạn chưa về nhà lần nào trước nửa đêm."],
+	["Mẹ", "Hợp đồng nhà hết cuối tháng rồi con. Con xếp giúp mẹ sách, quần áo, bát đĩa vào ba thùng nhé."],
+	["", "Điện thoại của mẹ reo. Mẹ nhìn màn hình, ngập ngừng một chút, rồi ra ban công nghe."],
+	["", "(Nhặt đồ bằng X rồi mang tới đúng thùng, mỗi lần một món.)"],
+]
+## What each thing lying about is (ApartmentInterior.THINGS order).
+const PROLOGUE_THINGS: Array[String] = [
+	"Giáo trình kế toán, mép giấy quăn queo. Có những đêm bạn thức trắng vì nó.",
+	"Cuốn sổ tay mua từ đầu năm, hứa sẽ viết một cái gì đó. Vẫn trắng tinh.",
+	"Chiếc áo len mẹ đan, bạc màu ở khuỷu tay.",
+	"Áo vest đi làm, thẻ nhân viên vẫn kẹp ở túi ngực.",
+	"Chồng bát đĩa trắng mua ở siêu thị, chưa lần nào dùng hết.",
+	"Cái bát men lam cũ của mẹ. Đáy bát vẽ một con cá nhỏ, nét vẽ đã mờ.",
+]
+const PROLOGUE_HANDS_FULL := "Tay đang cầm %s. Bỏ vào thùng trước đã."
+const PROLOGUE_WRONG_BOX := "%s không để vào %s."
+const PROLOGUE_BOX := "%s: %d/%d. Nhặt đồ quanh phòng rồi mang tới đây."
+const PROLOGUE_PACKED_ALL := "Ba thùng đã dán băng keo. Mẹ dặn với vào: \"Con dọn nốt cái ngăn kéo tủ của mẹ giúp mẹ nhé.\""
+const PROLOGUE_NOT_YET := "Ngăn kéo tủ của mẹ. Xếp xong ba thùng đồ đã."
+const PROLOGUE_POSTCARD := "Dưới xấp hóa đơn cũ là một tấm bưu thiếp đã ngả vàng: một làng chài nằm dưới mỏm đá nhô ra biển, ghe thuyền nằm kín bãi. Dòng chữ in: \"Làng Vĩnh Hy\". Mặt sau, nét chữ run run: \"Con gái, gió cát năm nay đỡ rồi. Khi nào mỏi thì về. Ba.\" Mẹ chưa từng kể với bạn về nơi này."
+const PROLOGUE_LAPTOP_IDLE := "Laptop: 41 email chưa đọc. Tin nhắn của sếp lúc 23:40: \"Mai em vào sớm nhé.\" Bạn gập máy lại, thấy mệt rã rời."
+const PROLOGUE_NOTICE := "Bạn gõ \"Làng Vĩnh Hy\" vào ô tìm kiếm. Kết quả đầu tiên là trang của xã: chương trình \"Về Làng\" nhận người trẻ về sống và làm nông, khoán ba năm một mảnh nông trại bỏ hoang trên đồi sau làng. Có đất, có căn nhà cũ để sửa, có bà con giúp. Hạn nộp đơn: hết tháng Chạp."
+## Overheard at the balcony door, a line each time (mother on the phone).
+const PROLOGUE_MOTHER: Array[String] = [
+	"(Nói nhỏ ngoài ban công) \"Dạ... con biết rồi. Để con tính đã...\"",
+	"(Quay lưng lại, giọng nghèn nghẹn) \"Hai năm rồi, đất bỏ hoang hết cả...\"",
+	"(Cười gượng) \"Không, nó không biết gì đâu. Con chưa kể.\"",
+]
+## After the form and the character screen: sent without a word to mother (%s: the name).
+const PROLOGUE_SENT := [
+	["", "Bạn bấm Gửi. Không nói với mẹ."],
+	["", "Một tuần sau, thư của xã về: \"Đơn của %s đã được duyệt.\" Bạn để lại cho mẹ mảnh giấy trên bàn: \"Con đi làm xa một thời gian. Con sẽ gọi.\""],
+]
+## Inside the EVSELab ERP (Backend.hosted) a new game skips the title and the opening: the
+## player stands at their farm and reads this (%s = their ERP name).
+const QUICK_START := [
+	["", "Chào %s! Đây là nông trại ven sông của bạn ở Làng Vĩnh Hy. Dọn cỏ, cuốc đất, gieo hạt rồi tưới nước mỗi ngày; tối về nhà ngủ để sang ngày mới. Game tự lưu theo tài khoản ERP của bạn mỗi phút, đóng trang lúc nào cũng được. Mỗi người trong lab có một nông trại riêng: mở menu (E) › Bạn bè để sang thăm đồng nghiệp."],
+]
+## Over the coach ride (BusRide): along the coast at dawn, down at the crossroads.
+const PROLOGUE_BUS := [
+	["", "Xe khách chạy suốt đêm. Gần sáng, đường men theo bờ biển: cát trắng, hàng phi lao thưa, ghe thúng nằm phơi dưới nắng sớm."],
+	["Bác tài", "Vĩnh Hy đây! Ai xuống ngã ba thì chuẩn bị nghe!"],
+	["", "Xe dừng ở ngã ba trong gió cát. Tấm biển gỗ bên đường ghi: \"Làng Vĩnh Hy\"."],
+]
+
 const CAU_NGU_DAY := [1, 16] # Hạ 16 (TownDB festival "cau_ngu")
 const CAU_NGU := [
 	["", "Mâm cá đặt trước sân đình. Mấy ông già hát bả trạo, tiếng mái chèo gõ nhịp xuống sân gạch."],
@@ -64,6 +112,18 @@ const TAT_NIEN := [
 const TET_DAY := 113 # Xuân 1, year 2
 const TET_LIXI := 50
 const TET_NA := "Bé Na hai tay nhận bao lì xì đỏ, cúi đầu thật sâu: \"Em chúc anh chị năm mới trồng gì được nấy, câu con nào cũng to!\""
+## Wrapping bánh tét with Cô Mai on Tết (talk to her): the scene, then TET_BANH bánh tét.
+const TET_BANH := 3
+const TET_BANH_SCENE := [
+	["ba_sau", "Vô đây phụ cô một tay. Lá chuối cô lau sạch rồi, nếp ngâm từ tối qua."],
+	["", "Hai cô cháu ngồi xếp bằng trên chiếu. Một lớp nếp, một lớp đậu xanh, miếng mỡ ở giữa, rồi lại nếp."],
+	["ba_sau", "Cuốn cho chặt, cột ba sợi lạt, đừng thắt mạnh quá kẻo bánh nứt. Đó, khéo tay ghê."],
+	["", "Nồi bánh đặt trên bếp củi sau nhà. Lửa canh cả đêm, mùi lá chuối thơm khắp xóm."],
+	["ba_sau", "Cháu cầm ba đòn về. Ăn bánh tét đầu năm thì cả tuần làm gì cũng thuận."],
+]
+## Xông đất: the first villager the player greets on Tết (from year 2) takes them as the year's
+## first visitor: +1 heart.
+const XONG_DAT := "%s mừng rỡ: \"Cháu là người xông đất nhà mình năm nay đó! Năm mới chắc chắn hên.\" (+1 tim)"
 
 ## MQ21 "Hai người thợ mỏ": from MINERS_DAY, Đạt tells of the quarrel; the player picks a side
 ## (Progress.story "mine_choice"). Whatever the choice, the hand pump opens floors 81 and below.
@@ -104,6 +164,9 @@ const WRECK := [["", "Sau đảo, giữa mấy tảng đá ngầm, xác một ch
 ## when REEF_SEASON was dropped at the reef sign in Bãi Nam during the one before, up to REEF_MAX.
 ## Each level gives the coast's rarer fish a better chance (REEF_REACH added to the cast reach).
 const REEF_MAX := 5
+## EP02 "Rạn sâu": once the story is over (Progress.story.ending) the reef grows on to
+## REEF_DEEP_MAX the same way, each level from 6 bringing one variant of a legend (ItemDB "reef").
+const REEF_DEEP_MAX := 10
 const REEF_SEASON := {"stone": 50, "iron_ore": 10}
 const REEF_REACH := 0.08
 const REEF_DROP := [["hai", "Thả từ từ thôi... Rồi! Mùa sau anh chị ra lặn coi, cá con kéo về ở cho coi."]]
@@ -255,6 +318,29 @@ const CORAL := [["hai", "Đeo kính vô, hít sâu, theo em!"],
 ## gold quality (q 2 or better) and a fish of the rarer kinds (rarity 1 or 2).
 const PREP_DAY := 253 # Hạ 1, year 3
 const OFFER_CROPS := 5
+const FESTIVAL_DAY := 268 # Hạ 16, year 3: Lễ Cầu Ngư; the preparations run from PREP_DAY to here
+## The bả trạo practice (BaTrao): talk to Bé Na in the preparation days.
+const BA_TRAO_ASK := "Tụi em tập hát bả trạo cho Lễ Cầu Ngư. Anh chị hát cái, tụi em hò dô ta nha?"
+const BA_TRAO_READY := "Lũ trẻ hò dô ta đều tăm tắp. Bé Na reo: \"Hạ 16 tụi em hát ở đình cho Ông nghe!\""
+## Paper lanterns (den_long) hung along the ferry landing (FerryArea), LANTERNS in all.
+const LANTERNS := 20
+## Three of the player's closest friends asked to stand beside them at the festival (GUESTS);
+## asked at the đình, chosen from the friends with GUEST_HEARTS hearts or more.
+const GUESTS := 3
+const GUEST_HEARTS := 4
+const GUEST_ASK := "Lễ Cầu Ngư năm nay, cháu muốn mời ai đứng cạnh mình ở đầu cầu tàu? (đã mời %d/%d)"
+## What a guest says beside the player when the whales come (a villager not listed says GUEST_WORD).
+const GUEST_WORDS := {
+	"chu_tu": "Ông Bảy mà thấy cảnh này... Ông đứng đây thay ông ấy, cháu à.",
+	"ong_ba": "Bà làm trưởng thôn hai chục năm, chưa bữa nào mừng như bữa nay.",
+	"ba_sau": "Trời đất ơi, Ông về thiệt rồi! Cô phải kể cho cả chợ nghe.",
+	"be_na": "Anh chị ơi, nó vẫy đuôi chào mình kìa!",
+	"hai": "Em lặn ba năm ngoài rạn. Đáng lắm.",
+	"anh_bay": "Mỏ với biển, rốt cuộc cũng sống chung được.",
+	"co_hanh": "Mai lên lớp, cô cho tụi nhỏ vẽ cảnh này.",
+	"co_lan": "Lần đầu tiên tôi thấy cả làng cùng im lặng như vậy.",
+}
+const GUEST_WORD := "Cảm ơn đã cho tôi đứng ở đây, ngay lúc này."
 
 ## MQ38 "Ông Về": at Lễ Cầu Ngư from year 3, with the offering made and the sea alive again
 ## (reef at CORAL_REEF, Lăng Ông restored, the calf saved), the fish offered at the đình brings
@@ -334,6 +420,42 @@ const FINALE := {
 const FINALE_CREDITS := [["chi_thoa", "Ba năm, em quay được bốn trăm cuốn phim về làng. Anh chị coi thử nè."],
 	["", "Từng tấm ảnh hiện lên: bãi cát trống, hàng phi lao non, chợ cá, ghe hạ thủy, đêm bão, cá voi con, mẹ ở ngã ba, ngày Ông về."],
 	["", "Làng Vĩnh Hy. Hết mạch chính. Mùa vẫn tiếp tục."]]
+
+## After the story (story 6, from year 4), EP01 "Làng bên": from Xuân 10 of year 4, the head
+## of the neighbouring Làng Bãi Cạn comes to the village (in the village, EP01_HOURS) to ask
+## for help; ProjectDB.NEIGHBOUR's three works open at the đình (after stat ep01_met). All three
+## done: the thanks (EP01_THANKS) and stat ep01_done.
+const EP01_DAY := 346 # Xuân 10, year 4
+const EP01_HOURS := [8, 17]
+const EP01_MEET := [["", "Một ông già áo nâu đứng chờ trước đình, tay cầm mũ cối, chân còn dính cát."],
+	["Ông Tư Lành", "Tôi là trưởng thôn Bãi Cạn, làng bên kia mũi đá. Nghe tiếng rạn cá với hàng phi lao của Vĩnh Hy, tôi sang xin học."],
+	["ong_ba", "Làng mình cũng từng đi xin như vậy. Cháu giúp được gì thì giúp, việc ghi ở đình nhé."],
+	["Ông Tư Lành", "Bãi Cạn cần một cái rạn, một hàng phi lao và một chiếc ghe chung. Làng tôi góp công, chỉ thiếu người biết cách."]]
+const EP01_THANKS := [["Ông Tư Lành", "Rạn thả xong, phi lao lên xanh, ghe chung ra khơi rồi. Bãi Cạn nợ Vĩnh Hy một lần."],
+	["ong_ba", "Không nợ gì đâu. Ông Bảy ngày xưa cũng chèo ghe sang Bãi Cạn cứu người trong bão."],
+	["", "Hai làng ăn chung một mâm cơm ngoài bến. Trên cây cột mới của cầu tàu, ai đó khắc tên cả hai làng."]]
+const EP01_GOLD := 5000
+
+## EP03 "Mỏ di sản" (choice B on Biển Vàng, after the story): Ông Quyền at the mine's mouth asks
+## the player to lead the tour, once a day; Đạt guides, the player tells of ông Bảy (TOUR_TALES
+## in turn). Each tour pays TOUR_PAY and brings Đạt TOUR_POINTS; after the last tale, the
+## heritage mine is the village's (stat ep03_done).
+const TOUR_PAY := 600
+const TOUR_POINTS := 40
+const TOUR_ASK := "Đoàn khách chiều nay muốn nghe chuyện ông Bảy. Cháu dẫn cùng Đạt nhé?"
+const TOUR_TALES := [
+	[["anh_bay", "Mọi người đội mũ, bật đèn. Đi theo vạch vàng, đừng chạm vào vì chống."],
+		["", "Bạn kể: ông Bảy xuống lò năm mười sáu tuổi, mỗi sáng mang theo một nắm cơm muối mè."]],
+	[["", "Ở khúc lò số ba, bạn chỉ vết đục trên vách: chữ B.T. ông khắc để đánh dấu đường về."],
+		["Khách du lịch", "Ông khắc để không bị lạc ạ?"], ["anh_bay", "Để người sau không bị lạc."]],
+	[["", "Bạn kể đêm sập lò: ông Bảy quay lại kéo được ba người ra, rồi một tảng đá đè lên chân ông."],
+		["", "Cả đoàn im lặng. Có tiếng nước nhỏ giọt ở đâu đó trong vách."]],
+	[["anh_bay", "Sau vụ sập, ông Bảy không xuống mỏ nữa. Ông ra biển, rồi trồng cây trên đồi."],
+		["", "Bạn đưa khách xem cuốn sổ tay cũ của ông: \"Đất cho mình ăn thì mình trả đất cây.\""]],
+	[["", "Tour cuối mùa. Ông Quyền đứng ở cửa lò, đọc tên những người thợ năm ấy, có cả tên cha ông và ông Bảy."],
+		["ong_quyen", "Mỏ này giờ là của làng. Nó nhớ, để người ta khỏi quên."],
+		["anh_bay", "Từ mai, em dẫn tour một mình được rồi. Anh chị cứ về làm vườn."]],
+]
 
 ## After the story (story 6, from year 4): EP04 "Ông già đứng mũi ghe": with every fish caught,
 ## a foggy morning at the landing (from FOG_HOURS).

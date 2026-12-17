@@ -26,7 +26,7 @@ func give(id: String, n: int, pos: Vector2, q := 0) -> int:
 	var left := GameState.add_item(id, n, q)
 	if left > 0:
 		drop(id, left, pos, q)
-		GameState.notify("Túi đồ đã đầy! %d %s nằm lại trên đất." % [left, ItemDB.get_item_name(id)])
+		GameState.notify("%s %d %s nằm lại trên đất." % [GameState.bag_full_text(), left, ItemDB.get_item_name(id)])
 	return n - left
 
 

@@ -203,6 +203,22 @@ static func has_lift(floor_n: int) -> bool:
 
 
 ## The lift's stops once the deepest floor reached is `depth`: 5, 10 ... up to it.
+## Biển Vàng choice C: the company's industrial lift reaches INDUSTRIAL_REACH floors past the
+## deepest the player has walked to (never past a floor still dark or flooded for them).
+const INDUSTRIAL_REACH := 20
+
+
+## The deepest floor the lift goes to now.
+static func lift_reach() -> int:
+	var depth: int = Progress.stats.get("mine_depth", 1)
+	if Progress.story.get("bien_vang", "") != "C":
+		return depth
+	var reach := mini(depth + INDUSTRIAL_REACH, FLOORS)
+	while reach > depth and reach_block(reach) != "":
+		reach -= 1
+	return reach
+
+
 static func lift_stops(depth: int) -> Array:
 	return range(LIFT_STEP, mini(depth, FLOORS) + 1, LIFT_STEP)
 

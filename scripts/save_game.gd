@@ -28,6 +28,18 @@ static func save(farm: Farm) -> void:
 			"world": var_to_str(parts.world)})
 
 
+## Writes `look` into the stored save at once (the rest of it is left as it was), so a look
+## changed in the morning outlasts a page closed before bedtime. False when there is no save.
+static func store_look(look: Dictionary, slot := SLOT) -> bool:
+	var raw := Backend.load_data(slot)
+	var player: Variant = str_to_var(str(raw.get("player", "")))
+	if not (player is Dictionary and player.get("base") is Dictionary):
+		return false
+	player.base.look = look.duplicate()
+	raw.player = var_to_str(player)
+	return Backend.save_data(slot, raw) == OK
+
+
 ## The whole state as two parts: "player" (GameState and the player's share of Progress) and
 ## "world" (everything else, with the rest of Progress).
 static func split(state: Dictionary) -> Dictionary:
@@ -84,7 +96,8 @@ static func summary() -> String:
 		return ""
 	var day: int = state.day
 	var per_year := GameTime.DAYS_PER_SEASON * GameTime.SEASONS.size()
-	return "%s %d, năm %d · %dG" % [GameTime.season_name(GameTime.season(day)),
+	var who: String = state.player.get("name", "")
+	return "%s%s %d, năm %d · %dG" % ["%s · " % who if who != "" else "", GameTime.season_name(GameTime.season(day)),
 		(day - 1) % GameTime.DAYS_PER_SEASON + 1, (day - 1) / per_year + 1, state.player.gold]
 
 
@@ -142,6 +155,7 @@ static func apply(farm: Farm, state: Dictionary) -> void:
 	farm.drops.load_state(state.get("ground", []))
 	farm.refresh_house()
 	farm.refresh_greenhouse()
+	farm.refresh_story_world()
 	farm.windbreak.refresh()
 
 

@@ -10,6 +10,7 @@
 | E / I / Tab | Mở **menu** (giống Stardew): Túi đồ · Trang bị · Chế tạo · Kỹ năng · Dân làng · Bộ sưu tập · Nhiệm vụ |
 | Q | Mở thẳng **bảng nhiệm vụ** (trang Nhiệm vụ); bấm Q lần nữa để đóng |
 | K | Mở menu ở trang Kỹ năng |
+| M | Mở **bản đồ** cả vùng (giống Stardew): mỗi vùng vẽ thu nhỏ từ ảnh mặt đất của nó, đường đi và đường thuyền/xe buýt (nét đứt) nối các vùng, chấm đỏ nhấp nháy là chỗ bạn đang đứng (trong nhà, tiệm, mỏ thì chấm ở vùng chứa nó); vùng chưa mở tối và ghi "???". Bấm M hoặc Esc để đóng. Bố cục ở `scenes/ui/world_map_panel.gd` (`PLACES`, `LINKS`) |
 | 1–9 / lăn chuột / click ô | Chọn ô trên thanh công cụ |
 | Esc | Đóng bảng |
 | F11 / Alt+Enter | Bật/tắt toàn màn hình (nhớ cho lần sau). Như Stardew, màn hình lớn thấy được nhiều bản đồ hơn chứ không phóng to (1280×720 thấy 640×360 điểm ảnh, 1920×1080 thấy 960×540, 2560×1440 thấy 853×480), không kéo giãn, không viền đen; phòng nhỏ nằm giữa nền đen |
@@ -99,7 +100,7 @@ Bố cục kiểu "trang trại châu thổ": hai con sông từ rừng đổ ra
 
 ## Điểm nhấn trên trang trại
 
-- **Hộp thư** (cạnh lối vào nhà): cờ đỏ dựng lên khi có thư. Bấm X để đọc từng lá. Thư đến theo ngày, có lá gửi kèm quà (hạt củ cải, gỗ, cơm nắm), và Bà Thào gửi thư nhắc vào hôm trước mỗi lễ hội. Dữ liệu ở `scripts/data/mail_db.gd`.
+- **Hộp thư** (cạnh lối vào nhà): cờ đỏ dựng lên khi có thư. Dưới số vàng ở góc phải trên có phong bì kèm số thư chưa đọc. Thư tới buổi sáng được báo cùng tin đầu ngày ("Bạn có 2 thư mới trong hộp thư cạnh nhà."); thư tới giữa ngày (quà bạn bè, quà không vừa túi) thì báo ngay. Các thông báo hiện lần lượt, cái sau chờ cái trước. Bấm X để đọc từng lá. Thư đến theo ngày, có lá gửi kèm quà (hạt củ cải, gỗ, cơm nắm), và Bà Thào gửi thư nhắc vào hôm trước mỗi lễ hội. Dữ liệu ở `scripts/data/mail_db.gd`.
 - **Giếng nước** (cạnh sân trước nhà): bấm vào để múc đầy bình tưới, khỏi phải ra sông.
 - **Cây đa** (bờ nam, cạnh đường lớn): ngồi nghỉ dưới gốc hồi 60 thể lực, mỗi ngày một lần.
 - Trang trại lúc đầu đầy đá, cành khô, gốc cây, cây non và cỏ dại để dọn và khai thác.
@@ -260,6 +261,7 @@ Khi ngủ, cây được tưới hôm đó lớn thêm 1 ngày, sau đó mọi �
 - Một năm có 4 mùa Xuân, Hạ, Thu, Đông, mỗi mùa 28 ngày. Đồng hồ hiện "Xuân 5 · Sáng"; thông báo sáng sớm ghi "Xuân 5, năm 1".
 - Mỗi loại cây chỉ gieo ngoài trời được trong mùa của nó (xem bảng). Nhà kính trồng được mọi cây, mọi mùa.
 - Đêm cuối mùa, cây trái mùa ngoài trời héo chết (đất cuốc vẫn còn); cây trong nhà kính không sao.
+- **Nhổ cây:** cầm cuốc bấm vào ô đang có cây (ngoài ruộng hay trong nhà kính) để nhổ bỏ. Game hỏi xác nhận trước, vì cây mất luôn và không được gì; luống đất vẫn giữ để gieo hạt khác ngay. Cây đã chín thì phải hái trước rồi mới nhổ. Khách sang thăm chỉ nhổ được khi chủ nhà cho toàn quyền (`WorldCommand` op `uproot`).
 - Cửa hàng chỉ bán hạt của mùa hiện tại; mùa Đông không có hạt nào.
 - Ánh sáng ngoài trời đổi màu theo mùa: Hạ hơi vàng, Thu ấm cam, Đông lạnh xanh.
 - **Mùa Đông:** tuyết phủ cỏ, cỏ dại và tán cây (shader `snow.gdshaderinc`: điểm ảnh xanh lá thành tuyết; đất, gỗ, đá giữ màu). Các con suối đóng băng: không câu cá, không múc nước ở suối; sông lớn vẫn chảy.
@@ -395,7 +397,7 @@ Số liệu ở `WorldDB` (`BARN_MAX`, `GROWN_DAYS`, `LOVE_*`), logic ở `scene
 | Tiệm | Giờ mở | Bán |
 |---|---|---|
 | Tạp hóa Cô Mai | 9:00–17:00 | Hạt giống của mùa (7 loại mỗi mùa Xuân, Hạ, Thu), bánh mì, trà gừng; cây ăn quả non sau chương 4 |
-| Lò rèn Ông Lực | 9:00–16:00 | Nâng cấp lần lượt từng bậc, quầy chỉ bày bậc kế tiếp của mỗi món: đồng (500G + 5 quặng đồng) → sắt (1500G + 5 quặng sắt) → vàng (4000G + 5 quặng vàng). Rìu, cuốc chim: mỗi nhát tính 2 / 3 / 4. Cuốc và bình tưới (bình chứa gấp 2 / 3 / 4 lần nước): **giữ phím dùng công cụ để gom lực**, mỗi 0,35 giây lên một nấc tới đúng bậc của công cụ (1 / 3 / 5 / 7 ô thẳng hàng phía trước, ô ngắm kéo dài theo), thả ra thì cuốc / tưới cả hàng. Bấm nhanh = 1 ô. Thể lực: thêm nửa mức cơ bản mỗi nấc (cuốc 10 / 15 / 20 / 25). Đứng yên khi đang gom. Rèn kiếm: đồng 800G + 5 quặng đồng, sắt 2000G + 5 quặng sắt, vàng 5000G + 5 quặng vàng (cần mang kiếm theo). Bán kiếm thép 2500G, kiếm lam 8000G (từ tầng 40), kiếm hắc thiết 18000G (từ tầng 70), mỗi loại một chiếc. Than 60G, quặng đồng 40G |
+| Lò rèn Ông Lực | 9:00–16:00 | Nâng cấp lần lượt từng bậc, quầy chỉ bày bậc kế tiếp của mỗi món: đồng (500G + 5 quặng đồng) → sắt (1500G + 5 quặng sắt) → vàng (4000G + 5 quặng vàng). Rìu, cuốc chim: mỗi nhát tính 2 / 3 / 4. Cuốc và bình tưới (bình chứa gấp 2 / 3 / 4 lần nước): **giữ phím dùng công cụ để gom lực**, mỗi 0,35 giây lên một nấc tới đúng bậc của công cụ (1 / 3 / 5 / 7 ô thẳng hàng phía trước, ô ngắm kéo dài theo), thả ra thì cuốc / tưới cả hàng. Bấm nhanh = 1 ô. Công cụ đã nâng cấp mang tên theo bậc (Cuốc đồng, Rìu sắt…), ô trong túi có viên đá nhỏ màu của bậc ở góc phải trên, và dòng mô tả nói tác dụng (cuốc tới mấy ô khi giữ, bình chứa bao nhiêu nước). Thể lực: thêm nửa mức cơ bản mỗi nấc (cuốc 10 / 15 / 20 / 25). Đứng yên khi đang gom. Rèn kiếm: đồng 800G + 5 quặng đồng, sắt 2000G + 5 quặng sắt, vàng 5000G + 5 quặng vàng (cần mang kiếm theo). Bán kiếm thép 2500G, kiếm lam 8000G (từ tầng 40), kiếm hắc thiết 18000G (từ tầng 70), mỗi loại một chiếc. Than 60G, quặng đồng 40G |
 | Xưởng mộc nhà Đạt | 9:00–17:00 | Gỗ 10G, đá 10G, nhựa cây 15G; nâng cấp chuồng gà (sau chương 1), xây chuồng lớn (sau chương 2) |
 | Trại gà Bà Thào | 9:00–16:00 | Gà mái 400G, vịt 800G (mỗi ổ một con, 4 ổ hoặc 8 ổ sau nâng cấp), bò 1.500G, dê 2.000G (cần chuồng lớn), xơ cỏ 5G |
 | Quán Tùng | 10:00–23:00 | Trà gừng 30G (+75 thể lực), bánh mì 60G (+150), cơm cá kho 150G (+350) |
@@ -500,7 +502,33 @@ Số liệu ở `scripts/data/progression_db.gd`, trạng thái ở `Progress` (
 
 Xong chương mở thêm: chương 1 nâng cấp chuồng gà và bảng đơn hàng, chương 2 chuồng lớn và gian bếp, chương 3 chum mắm / vò rượu / nồi đường, chương 4 cây ăn quả và chợ phiên, chương 5 Nhà truyền thống, chương 6 hầm nhà, chương 8 nhà ngói. Chương mở ra cũng đưa người mới tới làng: chương 1 Lan Anh, chương 7 Khuê và Ông Từ Kha (Hải tới Xuân 12); góp đủ ba việc "góp" của chương 7 thì đường lên Lăng Ông thông.
 
-Chương 8 mở sớm nhất vào Đông 1 năm 2, nên không ai xong câu chuyện trước mùa Đông năm 2. `tests/progression_test.gd` kiểm điều này (`ProgressionDB.earliest_days`). Thành tựu mới: Tròn năm đầu (4 chương), Tám mùa ở Làng Vĩnh Hy (8 chương), Tri âm (10 tim với 5 người), Đủ mặt sông nước (đủ 46 loài cá), Hai năm ở Làng Vĩnh Hy (cảnh Tết năm 3), Nông hộ tiêu biểu (bốn bông lúa), Người mới, bạn mới (6 tim với cả ba người mới), Lộc chùa (dâng lễ 10 lần).
+Chương 8 mở sớm nhất vào Đông 1 năm 2, nên không ai xong câu chuyện trước mùa Đông năm 2. `tests/progression_test.gd` kiểm điều này (`ProgressionDB.earliest_days`). Thành tựu mới: Tròn năm đầu (4 chương), Tám mùa ở Làng Vĩnh Hy (8 chương), Tri âm (10 tim với 5 người), Đủ mặt sông nước (đủ 63 loài cá, cả năm loài của rạn sâu), Hai năm ở Làng Vĩnh Hy (cảnh Tết năm 3), Nông hộ tiêu biểu (bốn bông lúa), Người mới, bạn mới (6 tim với cả ba người mới), Lộc chùa (dâng lễ 10 lần).
+
+### Mở đầu, các mốc truyện bổ sung và hậu truyện
+
+- **MQ00, căn hộ ở Hà Nội** (`scenes/world/apartment_interior.gd`, vùng `apartment`, lời thoại `StoryDB.PROLOGUE_*`, luồng `main._prologue`):
+  - Chơi mới bắt đầu trong căn hộ thuê của mẹ. Thời gian không chạy, HUD làm nông ẩn.
+  - Mẹ nhờ xếp đồ rồi ra ban công nghe điện thoại. Mẹ đi lại ngoài đó; đứng ở cửa kính sẽ nghe được vài câu.
+  - Dọn đồ: nhặt từng món (2 chồng sách, 2 bộ quần áo, 2 chồng bát đĩa), mỗi lần một món, rồi bỏ vào đúng thùng. Thùng đủ thì tự dán băng keo.
+  - Ngăn kéo tủ của mẹ chỉ mở được khi xong ba thùng. Trong đó là tấm bưu thiếp Làng Vĩnh Hy, hiện thành tranh kèm mặt sau.
+  - Laptop: trước khi tìm thấy bưu thiếp thì chỉ có hộp thư công việc. Sau đó máy tìm ra thông báo "Về Làng" và có nút **Nộp đơn**.
+  - Nộp đơn: điền họ tên (`GameState.player_name`, có lưu, hiện ở màn tiêu đề và khi sang thăm nhau), rồi tới màn chọn ngoại hình. Đơn gửi đi mà không nói với mẹ.
+  - Cuối cùng là cảnh xe khách chạy dọc bờ biển lúc rạng sáng (`scenes/ui/bus_ride.gd`) và dừng ở ngã ba làng. Ông Bảy chưa được nhắc tới tên.
+- **Lò nung** (`lo_nung`, MQ04 "Cửa mỏ"): là việc phụ của chương 1, mang 15 quặng đồng cho Ông Lực. Xong việc thì mở công thức lò (25 đá, 10 quặng đồng). Mỗi mẻ cần 5 quặng và 1 than, ra 1 thỏi đồng, sắt hoặc vàng sau một ngày. MQ16 nộp 10 thỏi sắt. Xưởng ghe cần 200 gỗ, 30 thỏi đồng, 20 thỏi sắt và 15.000G. Rạn nhân tạo vẫn nhận quặng sắt.
+- **Tết năm 2 (MQ19)**: nói chuyện với người đầu tiên trong ngày Tết là xông đất (+1 tim, mỗi năm một lần). Cô Mai rủ gói bánh tét, được 3 chiếc. Bánh tét cho +1 may mắn trong 7 ngày, hiệu ứng còn sau khi ngủ.
+- **MQ37, chuẩn bị Lễ Cầu Ngư** (Hạ 1–16 năm 3):
+  - *Hát bả trạo*: nói chuyện với Bé Na để tập. Đây là minigame nhịp (`scripts/ba_trao.gd`, `scenes/ui/ba_trao_panel.gd`) gồm 3 lượt, mỗi lượt 8 nhịp và cần trúng 6. Bấm C khi mái chèo chạm vạch. Lượt nào đã qua thì giữ nguyên.
+  - *Đèn lồng*: chế tạo đèn lồng (3 sợi cỏ + 1 gỗ được 2 chiếc, mở từ chương 9) rồi treo ở cây cột cạnh bến ghe, đủ 20 chiếc. Đèn sáng khi trời tối.
+  - *Mời người đứng cạnh*: ở đình, mời 3 người từ 4 tim. Họ có mặt trong cảnh Ông Về, mỗi người nói một câu.
+- **Lăng Ông** đổi sang hình đã trùng tu khi công trình `lang_ong` xong. Sau MQ38, sân lăng có giá vẽ với bức tranh Khuê vẽ cảnh Ông về.
+- **Hệ quả họp Biển Vàng**:
+  - A: Ông Quyền ra về.
+  - B: Ông Quyền ở lại cửa mỏ trên Thác Mây (kết bạn được tới 8 tim, không có cảnh tim). Cùng ở đó có anh thợ mỏ và khách du lịch; hai người này chỉ nói chuyện, không tặng quà được.
+  - C: phía Đông Bãi Nam bị rào làm công trường hút cát, vùng biển trước đó không câu được nữa. Sảnh mỏ có thang máy công nghiệp, đi sâu hơn tầng đã tới 20 tầng (vẫn chặn ở tầng tối hoặc ngập khi chưa có đèn, máy bơm).
+- **Hậu truyện (năm 4)**:
+  - *EP01 Làng bên*: từ Xuân 10, trưởng thôn Bãi Cạn tới đình nhờ giúp. Ba công trình mới (rạn, hàng phi lao, ghe chung) góp ở mục Công trình chung, không tính vào bảy công trình của làng. Xong cả ba thì có bữa cơm hai làng và 5.000G.
+  - *EP02 Rạn sâu*: sau khi truyện kết thúc, rạn Bãi Nam lớn tiếp tới cấp 10. Từ cấp 6 trở đi, mỗi cấp thêm một loài cá biến thể của cá huyền thoại ở Bãi Nam.
+  - *EP03 Mỏ di sản* (chỉ khi đã chọn B): nói chuyện với Ông Quyền để dẫn tour cùng Đạt, mỗi ngày một lần, mỗi lần kể một chuyện về ông Bảy (600G, thêm tình bạn với Đạt). Đủ 5 tour thì mỏ di sản thuộc về làng.
 
 ## Máy chế biến và hầm ủ
 
@@ -563,7 +591,11 @@ Bốn người tới làng theo chương hoặc theo ngày (`TownDB.NEWCOMERS`, 
 
 1. Cầm cần câu, quay mặt về phía sông hoặc suối (trong vòng 6 ô). Giữ nút hành động: nhân vật cầm cần bằng hai tay và vung cần ra sau, một thanh lực bên cạnh nhấp nhô lên xuống. Thả nút để quăng (tốn 20 thể lực). Lực càng cao thì phao bay càng xa, từ 1 đến 6 ô, dừng ở ô nước xa nhất trong tầm.
    - Quăng càng xa thì cá hiếm càng dễ cắn câu: ở tầm xa nhất, tỉ lệ cá hiếm vừa gấp 2, cá rất hiếm gấp 3. Cá câu được ở xa cũng thường dài và nặng hơn. Popup bắt cá hiện chiều dài và cân nặng.
-2. Sau 1,5–5 giây, phao giật và hiện "!" kèm âm thanh. Bấm hành động trong **1 giây** để giật câu; bấm sớm sẽ thu cần.
+2. Chờ cá cắn. Nhịp này đi theo **cấp Câu cá** (`scripts/data/fishing_db.gd`, sổ tay K ghi số liệu của cấp hiện tại):
+   - **Thời gian chờ:** cấp 0 chờ 8–16 giây, cấp 10 chỉ 2,5–6 giây. Cá càng khó thì tới càng chậm (tối đa +35%). Có mồi tôm Ra Khơi trong túi thì nhanh hơn 25%, trời mưa nhanh hơn 15%.
+   - **Rỉa mồi:** trước khi cắn thật, cá rỉa mồi vài lần. Phao chỉ nhấp và kêu tách, không hiện "!". Cấp 0 có 2–4 lần rỉa, cấp 10 có 0–1 lần. Giật lúc cá đang rỉa thì cá sợ bỏ đi; lần rỉa cuối luôn cách cú cắn thật ít nhất 1 giây.
+   - **Cắn thật:** phao chìm, hiện "!" kèm âm thanh. Thời gian để giật câu là 0,7 giây ở cấp 0 và tăng dần tới 1,3 giây ở cấp 10. Bấm lúc chưa có gì thì thu cần.
+   - **Cá khó:** cá có độ khó vượt tầm của cấp (0,35 + 0,065 mỗi cấp) chỉ cắn với tỉ lệ 1/4 so với bình thường. Người mới vẫn có thể gặp cá huyền thoại, nhưng hiếm.
 3. Mini-game: giữ nút để thanh xanh nổi lên, thả để chìm. Cá trong thanh thì tiến độ tăng, ra ngoài thì giảm (0,09–0,18 mỗi giây theo độ khó). Đạt 100% bắt được cá, về 0% cá thoát. Cá bơi lướt với tốc độ và gia tốc có giới hạn (32–88 px/s), không nhảy giật. Một trận kéo mất khoảng 4 giây với cá dễ và 6 giây với cá khó nhất.
    - **Thanh bắt dài theo cấp Câu cá:** 42 px ở cấp 0, thêm 2,4 px mỗi cấp (66 px ở cấp 10). Đầu game khó, lên cấp thì dễ dần.
    - **Kéo hoàn hảo:** cá không lần nào ra khỏi thanh. Thông báo bắt cá ghi "Kéo hoàn hảo!", cá dễ đạt chất lượng cao hơn và kinh nghiệm Câu cá nhân 2,4 lần (`Fishing.PERFECT_XP`).
@@ -624,13 +656,13 @@ Bốn người tới làng theo chương hoặc theo ngày (`TownDB.NEWCOMERS`, 
 ## Ngày và kinh tế
 
 - Ngày bắt đầu 6:00, mỗi 7 giây thật = 10 phút. Giai đoạn: Sáng, Trưa, Chiều, Tối, Đêm; trời tối dần từ 17:00.
-- **Lưu game:** mỗi lần ngủ (kể cả ngất) game tự lưu vào `user://saves/farm.json` (`scripts/save_game.gd` qua Backend), sau khi chọn nghề nếu có: túi đồ, vàng, thể lực, nước trong bình, công cụ nâng cấp, số gà, ngày (mùa, năm), ô đất và cây trồng, cỏ dại, cây/đá còn đứng, máng ăn, cửa chuồng, trứng, đồ hái lượm, kỹ năng, nghề, thống kê, thành tựu. Màn hình tiêu đề cho chơi tiếp từ sáng hôm đó. Bản lưu từ bố cục bản đồ cũ giữ mọi thứ, trừ mặt đất trang trại (ruộng, cỏ, cây/đá, đồ hái, đồ rơi, đồ đặt ngoài trời) được dựng lại theo bản đồ mới. Rương (cùng đồ bên trong), máy, đồ trang trí, tổ ong và cây ăn quả (thành cây giống) đã đặt trên trang trại cũ được gửi trả qua hộp thư.
-- Đi ngủ ở giường trong nhà: sang ngày mới. Ngủ trước 0:00 thì hồi đầy thể lực; mỗi giờ thức quá 0:00 hồi ít đi 25% (ngủ lúc 1:00 → 75%).
+- **Lưu game:** mỗi lần ngủ (kể cả ngất) game tự lưu vào `user://saves/farm.json` (`scripts/save_game.gd` qua Backend), sau khi chọn nghề nếu có: túi đồ, đồ đã bỏ vào hòm bán (chưa trả tiền), vàng, thể lực, nước trong bình, công cụ nâng cấp, số gà, ngày (mùa, năm), ô đất và cây trồng, cỏ dại, cây/đá còn đứng, máng ăn, cửa chuồng, trứng, đồ hái lượm, kỹ năng, nghề, thống kê, thành tựu. Màn hình tiêu đề cho chơi tiếp từ sáng hôm đó. Bản lưu từ bố cục bản đồ cũ giữ mọi thứ, trừ mặt đất trang trại (ruộng, cỏ, cây/đá, đồ hái, đồ rơi, đồ đặt ngoài trời) được dựng lại theo bản đồ mới. Rương (cùng đồ bên trong), máy, đồ trang trí, tổ ong và cây ăn quả (thành cây giống) đã đặt trên trang trại cũ được gửi trả qua hộp thư.
+- Đi ngủ ở giường trong nhà: nhân vật nằm lên giường (đầu trên gối, chăn che người), đèn tắt dần rồi sang ngày mới; sáng ra vẫn nằm trên giường, bấm phím di chuyển hoặc chuột / C / X để ngồi dậy cạnh giường. Ngủ trước 0:00 thì hồi đầy thể lực; mỗi giờ thức quá 0:00 hồi ít đi 25% (ngủ lúc 1:00 → 75%).
 - **Kiệt sức:** thể lực về 0 trở xuống thì vẫn làm việc tiếp được nhưng đi chậm (60%). Thể lực xuống tới −75 thì ngất.
-- **Ngất** (làm tới −75 thể lực, hoặc thức tới 2:00): tỉnh dậy ở nhà với 50% thể lực, mất 10% Gold (tối đa 1000G) tiền thuốc. Đi ngủ khi đang kiệt sức cũng chỉ hồi 50%.
+- **Ngất** (làm tới −75 thể lực, hoặc thức tới 2:00): tỉnh dậy trên giường ở nhà, kèm dòng báo ai đã đưa bạn về (thường là trưởng thôn Bà Thào, có đêm là một người quen trong làng; ngất trong mỏ thì Bác Tám), với 50% thể lực, mất 10% Gold (tối đa 1000G) tiền thuốc. Đi ngủ khi đang kiệt sức cũng chỉ hồi 50%.
 - Thùng bán hàng: bỏ cả chồng vật phẩm đang chọn vào thùng (thông báo giá trị trong thùng). Tiền được cộng khi ngủ (kể cả ngủ gục), báo "Thùng bán: +NG" sáng hôm sau.
 - Bắt đầu với 500 Gold, 500 thể lực (thanh thể lực tối đa 500), năm công cụ cơ bản (cuốc, bình tưới, rìu, cuốc chim, liềm) và 15 hạt củ cải. Cần câu đến sau: sáng ngày 2 có thư của Ông Năm mời ra bến ghe. Ông bày sạp cá (Tiệm cá Ông Năm) cạnh cầu tàu từ 6:00 tới 12:00, lần đầu gặp ông tặng **cần trúc cũ** (thanh kéo cá chỉ còn 70%, rất khó, nhưng cá gì cũng cắn). Sạp bán **cần tập sự** 25G (thanh kéo bình thường nhưng chỉ cá nhỏ, độ khó ≤ 0,45, cắn câu), cần trúc 500G, **cần sợi thủy tinh** 1.800G từ cấp câu cá 2 và **cần tinh kim** 7.500G từ cấp 6 (thanh kéo to hơn, dễ kéo hơn) (`ItemDB.RODS`, `scenes/world/fish_shop.gd`). Buổi chiều ông mới ra làng.
-- **Túi đồ** lúc đầu 12 ô. Tiệm tạp hóa bán **Ba lô lớn** (2.000G) nâng lên 24 ô; Quỹ Làng ở đình nâng lên 36 ô. Muốn cất bớt đồ thì chặt cây lấy gỗ, chế **Rương gỗ** (50 gỗ) và đặt ở đâu tùy ý.
+- **Túi đồ** lúc đầu 12 ô. Tiệm tạp hóa Cô Mai bán **Ba lô lớn** (2.000G) nâng lên 24 ô, rồi **Ba lô da** (10.000G, cần Ba lô lớn trước) nâng lên 36 ô; hoàn thành Quỹ Làng ở đình cũng nâng lên 36 ô. Túi đầy thì dòng báo chỉ chỗ mua ba lô kế tiếp (`GameState.bag_full_text`). Muốn cất bớt đồ thì chặt cây lấy gỗ, chế **Rương gỗ** (50 gỗ) và đặt ở đâu tùy ý.
 - **Túi đầy** thì không nhận thêm loại đồ mới. Đồ rơi ra lúc túi đầy (chặt cây, đập đá, thu hoạch, đánh quái, đào đất) nằm lại dưới đất, nhấp nhô chờ nhặt; còn chỗ trong túi thì đi ngang qua là tự nhặt. Đồ rơi trên trang trại được lưu, ở nơi khác thì mất khi sang ngày mới. Quà trong thư không vừa túi thì phần còn lại chờ trong hộp thư.
 - **Chất lượng:** cá, nông sản và đồ hái lượm có ba mức: thường, **bạc** (ngôi sao bạc ở góc ô, bán ×1,25) và **vàng** (sao vàng, ×1,5), cộng thêm phần thưởng nghề. Cùng loại khác chất lượng thì nằm thành chồng riêng. Chế tạo, tặng quà và nộp đồ lấy hàng chất lượng thấp trước. Tooltip ghi tên kèm chất lượng và giá theo chất lượng.
 - Giá bán vật liệu: gỗ 2, đá 2, xơ cỏ 1, nhựa cây 3, quả thông 8, quặng đồng 6, than 15, trứng gà 50; đồ ăn: trà gừng 10, bánh mì 20, cơm cá kho 50.

@@ -103,6 +103,9 @@ func _use_hoe(cell: Vector2i, level := 1) -> void:
 		farm.player.play_tool("hoe")
 		WorldCommand.apply(farm, {"op": "cut_weed", "cell": cell})
 		return
+	if farm.plots.has(cell) and farm.plots[cell].crop != "":
+		_ask_uproot(cell)
+		return
 	var cells := line_cells(cell, level).filter(farm.can_till)
 	if cells.is_empty():
 		if not farm.plots.has(cell):
@@ -115,6 +118,21 @@ func _use_hoe(cell: Vector2i, level := 1) -> void:
 	for c: Vector2i in cells:
 		WorldCommand.apply(farm, {"op": "till", "cell": c})
 		farm.after(0.14, farm.hoe_impact.bind(c))
+
+
+## The hoe on a crop: ask first (the crop is lost), then pull it up and keep the soil.
+## A ripe crop is picked by hand first.
+func _ask_uproot(cell: Vector2i) -> void:
+	var p: Dictionary = farm.plots[cell]
+	var name := ItemDB.get_item_name(ItemDB.CROPS[p.crop].produce)
+	if farm.is_ripe(cell):
+		GameState.notify("%s đã chín: hái trước (nút tương tác), rồi mới cuốc nhổ gốc." % name)
+		return
+	farm.confirm_requested.emit("Nhổ bỏ cây %s đang trồng? Cây sẽ mất, luống đất vẫn giữ để gieo hạt khác." % name,
+		func() -> void:
+			if WorldCommand.apply(farm, {"op": "uproot", "cell": cell}):
+				farm.player.play_tool("hoe")
+				GameState.notify("Đã nhổ cây %s. Luống trống, gieo hạt khác được rồi." % name))
 
 
 ## The cells a swing charged to `level` works: `cell` and the next ones straight ahead,
@@ -345,7 +363,7 @@ func eat_selected() -> void:
 	var note := ""
 	if data.has("buff"):
 		var b: Array = data.buff
-		GameState.add_buff(b[0], b[1], b[2])
+		GameState.add_buff(b[0], b[1], b[2], b.size() > 3 and b[3])
 		note = " %s +%d%s trong %s." % [ItemDB.BUFFS[b[0]].name, b[1], ItemDB.BUFFS[b[0]].unit, ItemDB._minutes_text(b[2])]
 	GameState.notify("Đã ăn %s: +%d thể lực%s.%s" % [ItemDB.get_item_name(id), gained,
 		", +%d máu" % healed if healed > 0 else "", note])

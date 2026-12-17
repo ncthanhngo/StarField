@@ -125,7 +125,7 @@ func pick_up(cell: Vector2i) -> bool:
 		Sfx.play("error")
 		return true
 	if not GameState.can_fit(o.id):
-		GameState.notify("Túi đồ đã đầy!")
+		GameState.notify(GameState.bag_full_text())
 		return true
 	GameState.add_item(o.id, 1)
 	_remove(cell)

@@ -135,6 +135,17 @@ const ICONS := [
 	["fish", "4a5a2a", "e8d870", {"shape": "eel", "len": 14}], # fish_chinh_bong
 	["rope", "c8a868", "8a6a44"], # day_thung
 	["fish", "c8ccd8", "f4f2e8", {"rx": 5.5, "ry": 5.0, "marks": ["dorsal"]}], # fish_mat_trang
+	["ingot", "c87a3a", "f0b070"], # copper_bar
+	["ingot", "8a96a4", "d8e0e8"], # iron_bar
+	["ingot", "d8a830", "fff0a0"], # gold_bar
+	["kiln", "6a6a78", "f86020"], # lo_nung
+	["banh_tet", "3f8a52", "e8dca0"], # banh_tet
+	["paper_lantern", "d83a2a", "f2c230"], # den_long
+	["fish", "e8c050", "f8e8a0", {"rx": 6.5, "ry": 3.0, "marks": ["spots"]}], # fish_mu_vang
+	["fish", "c8d0d8", "f4f0e6", {"rx": 7.0, "ry": 2.4, "marks": ["stripes"]}], # fish_bop_bac
+	["fish", "4a5a6a", "a6dcec", {"rx": 7.0, "ry": 2.8, "marks": ["whiskers"]}], # fish_tra_dau_bien
+	["fish", "a6dcec", "f4f0e6", {"rx": 5.0, "ry": 4.0, "marks": ["dorsal"]}], # fish_mat_trang_ran
+	["fish", "2a3a58", "e8c050", {"rx": 7.5, "ry": 1.8, "marks": ["spots"]}], # fish_chinh_bong_sau
 ]
 
 var g # the generator (tools/generate_art.gd)
@@ -634,6 +645,29 @@ func draw(c: Image, i: int) -> void:
 			g._rect(c, 3, 12, 2, 2, P.STONE)
 			g._rect(c, 11, 12, 2, 2, P.STONE)
 			g._rect(c, 6, 12, 4, 2, Color("f8a020"))
+		"paper_lantern": # a round red lantern on a cord, gold caps and a tassel
+			g._rect(c, 7, 1, 2, 3, d)
+			g._rect(c, 5, 4, 6, 1, b)
+			g._ellipse(c, 8, 8.5, 5, 4.5, a)
+			g._ellipse(c, 7, 7.5, 2, 2, a.lightened(0.3))
+			for x in [5, 8, 11]:
+				g._rect(c, x, 5, 1, 8, d)
+			g._rect(c, 5, 12, 6, 1, b)
+			g._rect(c, 8, 13, 1, 3, b)
+		"banh_tet": # a log of sticky rice in banana leaf, tied with three strings, one end cut
+			g._rect(c, 2, 6, 11, 6, a)
+			g._rect(c, 2, 6, 11, 1, a.lightened(0.25))
+			g._rect(c, 2, 11, 11, 1, d)
+			g._ellipse(c, 13, 9, 2, 3, b)
+			g._disc(c, 13, 9, 1, Color("c8a050"))
+			for x in [4, 7, 10]:
+				g._rect(c, x, 5, 1, 8, P.TRIM)
+		"ingot": # a cast bar seen from the front, its top face lit
+			g._rect(c, 2, 8, 12, 5, d)
+			g._rect(c, 3, 6, 10, 3, a)
+			g._rect(c, 3, 6, 10, 1, b)
+			g._rect(c, 2, 9, 12, 3, a)
+			g._rect(c, 3, 10, 4, 1, b)
 		"kiln": # a brick dome with a glowing mouth
 			g._ellipse(c, 8, 9, 6, 6, a)
 			g._rect(c, 2, 9, 12, 6, a)

@@ -145,6 +145,34 @@ const VILLAGERS := {
 			"San hô lớn một năm chưa được một đốt ngón tay. Phá thì một buổi sáng."],
 			6: ["Hôm nay nước trong. Tôi thấy một đàn cá con nấp dưới khối đá mình thả.",
 			"Bạn kiên nhẫn hơn tôi tưởng. Làm rạn cần đúng thứ đó."]}},
+	# Biển Vàng choice B (Progress.story.bien_vang, "arrive_story"): Ông Quyền stays to run the
+	# heritage mine with the cooperative (STAYERS, a friend without heart scenes, like the
+	# townsfolk), and with him a miner and the tour's visitors (EXTRAS: a word, no friendship).
+	# They wait at the mine's mouth on Thác Mây (NewcomerServices).
+	"ong_quyen": {"name": "Ông Quyền", "role": "giám đốc Biển Vàng, quản lý mỏ di sản", "house": "", "near": true, "arrive_story": "B", "place": "thac",
+		"schedule": [[7, Vector2i(0, 0)], [10, Vector2i(-3, 1)], [13, Vector2i(2, 1)], [17, Vector2i(0, 0)], [20, "home"]],
+		"look": [Color("3a3a3a"), Color("f4f0e6"), Color("2a3a58")], "birthday": ["summer", 27],
+		"love": ["iron_bar", "gold_bar"], "like": ["coal", "copper_bar", "ginger_tea", "com_nam", "bread"], "hate": ["fiber", "nuoc_mam"],
+		"lines": {0: ["Tôi ở lại, nhưng làm theo cách của làng: mỏ nhỏ, hợp tác xã quản, không hút cát.",
+			"Khách tour đội mũ, đeo đèn, đi theo Đạt. Ai vượt vạch vàng là tôi mời về."],
+			3: ["Cha tôi bị đá đè gãy chân trong vụ sập năm ấy. Ông ra đi mà vẫn nhắc cái lò số ba.",
+			"Tôi lớn lên tin rằng chỉ có công nghiệp mới cứu được làng nghèo. Giờ tôi không chắc nữa."],
+			6: ["Hôm qua tôi dẫn một đoàn học sinh xuống lò. Một đứa hỏi: \"Ông của cháu đào ở đây hả?\" Tôi phải đứng lại một lúc.",
+			"Cảm ơn cháu đã nói câu ấy ở đình. Không có điều kiện của làng, tôi đã làm hỏng thêm một vùng biển."]}},
+	"tho_mo": {"name": "Anh Sơn", "role": "thợ mỏ hợp tác xã", "house": "", "near": true, "arrive_story": "B", "place": "thac",
+		"schedule": [[6, Vector2i(0, 0)], [19, "home"]],
+		"look": [Color("2a1a14"), Color("e07830"), Color("3a3a48")], "birthday": ["", 0],
+		"love": [], "like": [], "hate": [],
+		"lines": {0: ["Hợp tác xã chia ca, ai cũng có mũ, có đèn, có người canh khí. Hồi xưa đâu có vậy.",
+			"Tour chiều nay kín chỗ rồi. Mai bạn ghé sớm nhé.",
+			"Anh Đạt dặn: lò nào chưa chống xong thì dây vàng chăng ngang, không ai được qua."]}},
+	"khach_du_lich": {"name": "Khách du lịch", "role": "khách tour mỏ di sản", "house": "", "near": true, "arrive_story": "B", "place": "thac",
+		"schedule": [[9, Vector2i(0, 0)], [11, Vector2i(1, 1)], [15, Vector2i(-1, 0)], [17, "home"]],
+		"look": [Color("c8a040"), Color("5aabde"), Color("f2e2b8")], "birthday": ["", 0],
+		"love": [], "like": [], "hate": [],
+		"lines": {0: ["Tụi mình đi xe từ Sài Gòn ra, nghe nói ở đây có mỏ cổ với cá Ông về!",
+			"Hướng dẫn viên kể vụ sập năm xưa, cả đoàn im phăng phắc.",
+			"Bạn ở làng này hả? Chỗ nào bán nước mắm ngon chỉ mình với."]}},
 	# Townsfolk (TOWNSFOLK): the people of Thị trấn Long Hải, in town from story chapter 2 like the
 	# bus. Same mechanism as the newcomers (Resident, schedule cells relative to their door), but
 	# no heart scenes: friendship stops at GATE_HEARTS.
@@ -195,6 +223,10 @@ const NEWCOMERS: Array[String] = ["thay_luc", "chi_thoa", "su_tinh", "hai"]
 ## with no heart scenes (they are not NEWCOMERS, which must each have five), so their friendship
 ## stops at GATE_HEARTS.
 const TOWNSFOLK: Array[String] = ["tai_xe_hung", "chi_ngoc", "anh_phat", "co_thu"]
+## Who stays after the village's choice on Biển Vàng (a friend, no heart scenes).
+const STAYERS: Array[String] = ["ong_quyen"]
+## Faces at the heritage mine after choice B: a word when spoken to, nothing more.
+const EXTRAS: Array[String] = ["tho_mo", "khach_du_lich"]
 const VILLAGER_ORDER: Array[String] = ["ong_ba", "ba_sau", "chu_tu", "co_lan", "anh_bay", "be_na", "ong_nam", "co_hanh"]
 
 ## What the 6-heart scenes hand over (put in the bag when the scene starts).
@@ -528,6 +560,7 @@ static func friends() -> Array[String]:
 	var out := VILLAGER_ORDER.duplicate()
 	out.append_array(NEWCOMERS)
 	out.append_array(TOWNSFOLK)
+	out.append_array(STAYERS)
 	return out
 
 

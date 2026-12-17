@@ -82,6 +82,42 @@ class EnergyGauge:
 
 
 ## The mine boss's health along the top of the screen: its name over a red bar.
+## Envelope beside the gold while letters wait in the mailbox (Progress.mailbox), with how
+## many; it bobs for a few seconds when new ones come.
+class MailBadge:
+	extends Control
+
+	var count := 0
+	var _bob := 0.0
+
+	func _init() -> void:
+		custom_minimum_size = Vector2(26, 12)
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func set_count(n: int) -> void:
+		if n > count:
+			_bob = 3.0
+		count = n
+		visible = n > 0
+		queue_redraw()
+
+	func _process(delta: float) -> void:
+		if _bob > 0.0:
+			_bob = maxf(_bob - delta, 0.0)
+			queue_redraw()
+
+	func _draw() -> void:
+		var r := Rect2(1, 2 - absf(sin(_bob * TAU)) * 2.0, 13, 9)
+		draw_rect(r.grow(1), UiSkin.OUTLINE)
+		draw_rect(r, Color("f4ead2"))
+		draw_polyline([r.position, r.position + Vector2(r.size.x * 0.5, 5), Vector2(r.end.x, r.position.y)], Color("a0522d"), 1.0)
+		draw_rect(Rect2(r.position + Vector2(5, 4), Vector2(3, 2)), Color("d13b3b"))
+		var font := get_theme_default_font()
+		var pos := Vector2(17, 10)
+		draw_string_outline(font, pos, str(count), HORIZONTAL_ALIGNMENT_LEFT, -1, UiSkin.FONT, 3, UiSkin.OUTLINE)
+		draw_string(font, pos, str(count), HORIZONTAL_ALIGNMENT_LEFT, -1, UiSkin.FONT, Color.WHITE)
+
+
 class BossBar:
 	extends Control
 

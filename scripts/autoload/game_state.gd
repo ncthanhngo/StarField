@@ -16,7 +16,7 @@ signal look_changed
 const HOTBAR_SIZE := 9
 const INVENTORY_SIZE := 12 # the bag a new farmer starts with
 const BACKPACK_SIZE := 24 # with the backpack from the general store (ShopDB "backpack")
-const BIG_BAG_SIZE := 36 # once the đình's Gian Quỹ Làng is restored (fit_bag)
+const BIG_BAG_SIZE := 36 # with the leather backpack (ShopDB "big_backpack"), or once the đình's Gian Quỹ Làng is restored
 const MAX_ENERGY := 500
 ## Health: only the mine's creatures take it (hurt). Full again every morning, so it is not
 ## saved; food and the clinic bring it back up. The maximum grows with the Mining level
@@ -43,6 +43,7 @@ const CAN_CAPACITY := 40 # waterings per full basic watering can (times its tier
 var gold := START_GOLD
 ## Picked on the character screen of a new game (LookDB; the default is the sheet as drawn).
 var look: Dictionary = LookDB.DEFAULT.duplicate()
+var player_name := "" # from the "Về Làng" application in the opening (MQ00)
 var energy := MAX_ENERGY
 var health := MAX_HEALTH
 ## Health ran out (not energy): the night's collapse also costs some items (lose_items).
@@ -67,10 +68,12 @@ var hens := WorldDB.START_CHICKENS
 var _tool_power: Dictionary = {}
 ## Worn gear, out of the bag: armour and two rings (item id or "").
 var equipment := {"armor": "", "ring1": "", "ring2": ""}
-## Food buffs: kind (ItemDB.BUFFS) -> {"amount", "until"}; until in absolute game hours
-## (day x 24 + hour). Eating another of the same kind replaces it; sleeping clears them.
+## Food buffs: kind (ItemDB.BUFFS) -> {"amount", "until", "keep"}; until in absolute game hours
+## (day x 24 + hour). Eating another of the same kind replaces it; sleeping clears them, except
+## a "keep" one (bánh tét: the whole week) that runs until its time is up.
 var buffs: Dictionary = {}
 var backpack := false # bought the backpack (bag_size)
+var big_backpack := false # bought the leather backpack after it (bag_size)
 
 
 func _ready() -> void:
@@ -86,7 +89,8 @@ func _ready() -> void:
 func save_state() -> Dictionary:
 	return {"gold": gold, "energy": energy, "selected": selected, "slots": slots.duplicate(true),
 		"hens": hens, "tool_power": _tool_power.duplicate(), "can_water": can_water,
-		"equipment": equipment.duplicate(), "buffs": buffs.duplicate(true), "backpack": backpack, "look": look.duplicate()}
+		"equipment": equipment.duplicate(), "buffs": buffs.duplicate(true), "backpack": backpack, "big_backpack": big_backpack, "look": look.duplicate(),
+		"name": player_name, "shipped": shipped.duplicate(true)}
 
 
 func load_state(s: Dictionary) -> void:
@@ -101,8 +105,12 @@ func load_state(s: Dictionary) -> void:
 	equipment.merge(s.get("equipment", {}), true)
 	buffs = s.get("buffs", {}).duplicate(true)
 	backpack = s.get("backpack", slots.size() >= BACKPACK_SIZE) # older saves had 27 slots from the start
+	big_backpack = s.get("big_backpack", false)
 	set_look(s.get("look", {}))
-	shipped.clear()
+	player_name = s.get("name", "")
+	# The bin's contents until the night pays for them: a save made during the day (autosave,
+	# the page closing) keeps them, since they already left the bag.
+	shipped.assign(s.get("shipped", []).duplicate(true))
 	gold_changed.emit(gold)
 	energy_changed.emit(energy, MAX_ENERGY)
 	inventory_changed.emit()
@@ -114,10 +122,10 @@ func set_look(new_look: Dictionary) -> void:
 	look_changed.emit()
 
 
-## Slots the bag should have now: 36 from the morning after the village fund is complete,
-## 24 with the backpack, else the starting 12.
+## Slots the bag should have now: 36 with the leather backpack or from the morning after the
+## village fund is complete, 24 with the backpack, else the starting 12.
 func bag_size() -> int:
-	if Progress.room_unlocked("quy_lang"):
+	if big_backpack or Progress.room_unlocked("quy_lang"):
 		return BIG_BAG_SIZE
 	return BACKPACK_SIZE if backpack else INVENTORY_SIZE
 
@@ -127,6 +135,15 @@ func fit_bag() -> void:
 	if slots.size() < bag_size():
 		slots.resize(bag_size())
 		inventory_changed.emit()
+
+
+## What to say when something does not fit: where a bigger backpack is sold, while there is one.
+func bag_full_text() -> String:
+	if slots.size() < BACKPACK_SIZE:
+		return "Túi đồ đã đầy! Mua Ba lô lớn (24 ô) ở Tạp hóa Cô Mai để có thêm ngăn."
+	if slots.size() < BIG_BAG_SIZE:
+		return "Túi đồ đã đầy! Mua Ba lô da (36 ô) ở Tạp hóa Cô Mai để có thêm ngăn."
+	return "Túi đồ đã đầy!"
 
 
 func is_input_locked() -> bool:
@@ -394,8 +411,8 @@ func now_hours() -> float:
 
 
 ## Eating a buff food: `kind` +amount for `minutes` game minutes (replaces the same kind).
-func add_buff(kind: String, amount: int, minutes: int) -> void:
-	buffs[kind] = {"amount": amount, "until": now_hours() + minutes / 60.0}
+func add_buff(kind: String, amount: int, minutes: int, keep := false) -> void:
+	buffs[kind] = {"amount": amount, "until": now_hours() + minutes / 60.0, "keep": keep}
 	inventory_changed.emit()
 
 
@@ -415,7 +432,9 @@ func buff_minutes_left(kind: String) -> int:
 
 
 func clear_buffs() -> void:
-	buffs.clear()
+	for kind: String in buffs.keys():
+		if not buffs[kind].get("keep", false) or now_hours() >= buffs[kind].until:
+			buffs.erase(kind)
 
 
 ## After a knock-out: up to KNOCKOUT_STACKS random non-tool stacks lose half (rounded up).

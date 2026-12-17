@@ -51,6 +51,46 @@ func _run() -> void:
 	var said := [""]
 	farm.dialogue_requested.connect(func(_who: String, text: String) -> void: said[0] = text)
 
+	print("[the opening: the flat in Hà Nội (MQ00)]")
+	var flat = farm.apartment
+	flat.start()
+	farm.go_to("apartment")
+	var applied := [false]
+	flat.applied.connect(func() -> void: applied[0] = true)
+	var pictures := []
+	farm.picture_requested.connect(func(_tex: Texture2D, caption: String) -> void: pictures.append(caption))
+	check(farm.zone == "apartment" and flat.bounds.has_point(farm.player.global_position) and flat.mother.visible,
+		"a new game opens in mother's flat, mother there")
+	flat.open_drawer()
+	check(said[0] == STORY.PROLOGUE_NOT_YET and not flat.postcard, "mother's drawer: the boxes first")
+	flat.open_laptop()
+	check(said[0] == STORY.PROLOGUE_LAPTOP_IDLE, "the laptop: only the work mail for now")
+	flat.pick(0)
+	check(flat.carrying == 0 and said[0] == STORY.PROLOGUE_THINGS[0] and not flat._thing_sprites[0].visible, "the books picked up")
+	flat.pick(2)
+	check(flat.carrying == 0 and flat._thing_sprites[2].visible, "one thing at a time")
+	flat.put(1)
+	check(flat.carrying == 0 and flat.packed == [0, 0, 0], "books do not go in the clothes box")
+	flat.put(0)
+	check(flat.carrying == -1 and flat.packed[0] == 1 and flat.boxes[0].prompt.contains("1/2"), "into the books box")
+	for i in range(1, flat.THINGS.size()):
+		flat.pick(i)
+		flat.put(flat.THINGS[i][0])
+	check(flat.boxes_done() and said[0] == STORY.PROLOGUE_PACKED_ALL, "three boxes taped shut")
+	flat.mother_to_balcony()
+	flat.listen()
+	check(said[0] == STORY.PROLOGUE_MOTHER[0], "mother on the phone, out on the balcony")
+	flat.open_drawer()
+	check(flat.postcard and pictures.size() == 1 and pictures[0] == STORY.PROLOGUE_POSTCARD, "the postcard of Làng Vĩnh Hy")
+	check(not STORY.PROLOGUE_POSTCARD.contains("Bảy") and not STORY.PROLOGUE_NOTICE.contains("Bảy"), "ông Bảy is not named yet")
+	farm.choice_requested.connect(func(_t: String, _x: String, _o: Array, done: Callable) -> void: done.call(""), CONNECT_ONE_SHOT)
+	flat.open_laptop()
+	check(flat.read_notice and not applied[0], "the notice can wait")
+	farm.choice_requested.connect(func(_t: String, _x: String, _o: Array, done: Callable) -> void: done.call("apply"), CONNECT_ONE_SHOT)
+	flat.open_laptop()
+	check(applied[0] and flat.done, "applied to \"Về Làng\"")
+	farm.leave_house()
+
 	print("[pacing]")
 	var mqs := {}
 	for n in range(2, 5):
@@ -290,13 +330,13 @@ func _run() -> void:
 	check(pr.current_chapter() == 4, "chapter 4 (Mùa gió) is being played")
 	gs.slots.fill(null)
 	gs.selected = 0
-	gs.add_item("iron_ore", 10)
-	check(pr.give_to("chu_tu").is_empty(), "ten iron ores are not enough")
-	gs.add_item("iron_ore", 5)
+	gs.add_item("iron_bar", 7)
+	check(pr.give_to("chu_tu").is_empty(), "seven iron bars are not enough")
+	gs.add_item("iron_bar", 3)
 	gs.upgrade_tool("pickaxe", 1)
 	farm.social.interact(luc)
-	check(pr.chapter_given.has("give_iron") and gs.count_of("iron_ore") == 0 and gs.tool_power("pickaxe") == 2,
-		"fifteen iron ores to Ông Lực when talking to him: the pickaxe reforged (MQ16)")
+	check(pr.chapter_given.has("give_iron") and gs.count_of("iron_bar") == 0 and gs.tool_power("pickaxe") == 2,
+		"ten iron bars to Ông Lực when talking to him: the pickaxe reforged (MQ16)")
 	check(pr.pending_gives().is_empty(), "nothing of it is asked at the đình")
 	var dry: int = STORY.BONES_DAY
 	while gt.weather_for(dry) in ["rain", "snow"]:

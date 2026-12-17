@@ -252,6 +252,7 @@ func _make_buildings() -> void:
 	house = add_prop("House", HOUSE_TEX, house_foot, HOUSE_BODY, Rect2(), 0.0)
 	door = _add_interactable(house, "Cửa nhà: Vào nhà (chuột phải)", Vector2(0, -12), Vector2(18, 8))
 	door.needs_interact = true
+	_sort_from(house, -HOUSE_BODY.end.y) # someone on the step stands in front of the wall
 	home_spot = door_pos + Vector2(0, 14) # on the step, in front of the door
 	doors["house"] = door
 	return_spots["house"] = home_spot
@@ -499,6 +500,15 @@ func add_prop(prop_name: String, tex: Texture2D, foot: Vector2, body: Rect2, reg
 		FxTextures.add_shadow(prop, sw)
 	_entities.add_child(prop)
 	return prop
+
+
+## Moves where `prop` is sorted against walkers up by `lift` px (to the bottom of its solid body)
+## while everything it holds stays where it was on screen. Without it, a walker between the
+## body and the sprite's foot (a door step) counts as behind the building and is drawn under it.
+func _sort_from(prop: Node2D, lift: float) -> void:
+	prop.position.y -= lift
+	for c: Node in prop.get_children():
+		(c as Node2D).position.y += lift
 
 
 func _add_shape(body: StaticBody2D, r: Rect2) -> void:

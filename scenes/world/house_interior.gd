@@ -27,7 +27,8 @@ const TRAPDOOR := {"frame": 2, "at": Vector2(16, 76), "level": 2}
 const AWARD_AT := Vector2(42, 0) # on the wall between the TV and the plant
 
 var bed: Interactable
-var bed_spot := Vector2.ZERO
+var bed_spot := Vector2.ZERO # beside the bed, where the player gets up
+var pillow_spot := Vector2.ZERO # the player's feet while asleep: the head on the left pillow
 var stove: Interactable
 var altar: Interactable
 var trapdoor: Interactable
@@ -42,6 +43,7 @@ func _init() -> void:
 	super("house")
 	entry_spot = position + Vector2(104, 176)
 	bed_spot = position + Vector2(172, 92)
+	pillow_spot = position + Vector2(164, 57)
 	trapdoor_spot = position + Vector2(32, 108)
 
 

@@ -68,6 +68,13 @@ func _draw() -> void:
 			draw_rect(well, UiSkin.OUTLINE)
 			var share := float(GameState.can_water) / GameState.can_capacity()
 			draw_rect(Rect2(well.position + Vector2.ONE, Vector2((well.size.x - 2) * share, 1)), Color("4fb0ff"))
+		if s.id in ItemDB.TIERED_TOOLS and GameState.tool_power(s.id) >= 2:
+			# Upgraded tool: a corner gem in the tier's colour (copper, iron, gold, tinh kim).
+			var col: Color = ItemDB.TIER_COLORS[clampi(GameState.tool_power(s.id) - 2, 0, ItemDB.TIER_COLORS.size() - 1)]
+			var at := Vector2(size.x - 6, 2 + lift)
+			draw_rect(Rect2(at - Vector2.ONE, Vector2(5, 5)), UiSkin.OUTLINE)
+			draw_rect(Rect2(at, Vector2(3, 3)), col)
+			draw_rect(Rect2(at, Vector2.ONE), col.lightened(0.5))
 		var q: int = s.get("q", 0)
 		if q > 0:
 			_draw_star(Vector2(3, size.y - 8 + lift), ItemDB.QUALITY_COLORS[q])

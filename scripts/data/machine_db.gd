@@ -10,13 +10,16 @@ extends RefCounted
 const FRUIT: Array[String] = ["vai", "nhan", "xoai", "buoi", "hong", "quat", "strawberry", "melon", "wild_berry", "sim_rung"]
 const MUSHROOMS: Array[String] = ["forest_mushroom", "nam_meo", "moc_nhi", "nam_linh_chi"]
 
-## machine -> {"days", "rules": [[inputs: Array (item ids, or "fish" for any fish), count, product]]}
+## machine -> {"days", "rules": [[inputs: Array (item ids, or "fish" for any fish), count, product]],
+## optional "fuel": [item, count] taken from the bag with each load}
 const MACHINES := {
 	"chum_mam": {"days": 7, "rules": [[["fish"], 3, "nuoc_mam"]]},
 	"vo_ruou": {"days": 5, "rules": [[FRUIT, 2, "ruou_trai"], [["corn"], 2, "ruou_bap"]]},
 	"noi_duong": {"days": 2, "rules": [[["sugarcane"], 3, "duong_thot_not"]]},
 	"lo_say": {"days": 1, "rules": [[["fish"], 3, "ca_kho"], [FRUIT, 3, "trai_say"], [MUSHROOMS, 3, "nam_say"]]},
 	"may_pho_mai": {"days": 3, "rules": [[["sua_bo"], 1, "pho_mai"], [["sua_de"], 1, "pho_mai_de"]]},
+	"lo_nung": {"days": 1, "fuel": ["coal", 1],
+		"rules": [[["copper_ore"], 5, "copper_bar"], [["iron_ore"], 5, "iron_bar"], [["gold_ore"], 5, "gold_bar"]]},
 }
 const CASK := "thung_u"
 const AGEABLE: Array[String] = ["ruou_trai", "ruou_bap", "pho_mai", "pho_mai_de", "nuoc_mam"]
@@ -47,4 +50,6 @@ static func rules_text(machine: String) -> String:
 		var what := "cá" if "fish" in r[0] else "trái cây" if r[0] == FRUIT else "nấm" if r[0] == MUSHROOMS \
 			else ItemDB.get_item_name(r[0][0]).to_lower()
 		parts.append("%d %s → %s" % [r[1], what, ItemDB.get_item_name(r[2])])
-	return "%s (%d ngày)." % [", ".join(parts), MACHINES[machine].days]
+	var fuel: Array = MACHINES[machine].get("fuel", [])
+	var plus := " (+%d %s)" % [fuel[1], ItemDB.get_item_name(fuel[0]).to_lower()] if not fuel.is_empty() else ""
+	return "%s%s (%d ngày)." % [", ".join(parts), plus, MACHINES[machine].days]

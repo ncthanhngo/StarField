@@ -13,10 +13,19 @@ const SIZE := Vector2i(32, 24) # = the layout pictures' size
 const PATH_COL := 16 # the path runs in columns 15 and 16
 const TEMPLE_CELL := Vector2i(16, 7) # bottom-centre of the pagoda (its door)
 const TEMPLE_TEX: Texture2D = preload("res://assets/sprites/chua_nui.png")
+## After the restoration (project lang_ong): the same frame, new roofs and paint.
+const RESTORED_TEX: Texture2D = preload("res://assets/sprites/chua_nui_restored.png")
+## Khuê's painting of Ông Về (MQ38) on an easel in the yard, right of the door.
+const PAINTING_TEX: Texture2D = preload("res://assets/sprites/tranh_khue.png")
+const PAINTING_CELL := Vector2i(19, 9)
+const PAINTING_TEXT := "Bức tranh Khuê vẽ ngày Ông về: cá voi mẹ phun nước, con nhỏ bơi sát bên, dọc bờ là hàng đèn lồng đỏ. Góc tranh ghi: \"Lễ Cầu Ngư, năm thứ mười lăm.\""
 const SIGN_TEX: Texture2D = preload("res://assets/sprites/signpost.png")
 const YARD := Rect2i(-5, 0, 11, 5) # Sư Tịnh's yard, relative to the cell before the pagoda door
 
 var altar: Interactable
+var painting: Interactable
+var _temple_sprite: Sprite2D
+var _painting_prop: Node2D
 var free_cells: Array[Vector2i] = [] # open grass for forage
 var exit_hint: Array = []
 var door_cell := Vector2i.ZERO # world cell in front of the pagoda door
@@ -45,6 +54,11 @@ func build(map: MapBuilder, ground: TileMapLayer) -> void:
 	var temple := map.add_prop("Pagoda", TEMPLE_TEX, _world(TEMPLE_CELL) + Vector2(0, 15), Rect2(-36, -14, 72, 13), Rect2(), 80.0)
 	altar = map._add_interactable(temple, "Bàn thờ trước lăng: dâng lễ, đổi đồ", Vector2(0, 4), Vector2(40, 10))
 	altar.needs_interact = true
+	_temple_sprite = temple.get_node("Sprite")
+	_painting_prop = map.add_prop("KhuePainting", PAINTING_TEX, _world(PAINTING_CELL) + Vector2(8, 15), Rect2(-6, -4, 12, 4), Rect2(), 14.0)
+	painting = map._add_interactable(_painting_prop, "Bức tranh của Khuê", Vector2(0, -4), Vector2(16, 12))
+	painting.needs_interact = true
+	_mark(Rect2i(PAINTING_CELL.x, PAINTING_CELL.y, 1, 1))
 	door_cell = origin + TEMPLE_CELL + Vector2i(0, 1)
 	_mark(Rect2i(TEMPLE_CELL.x - 6, 0, 12, TEMPLE_CELL.y + 1))
 	_mark(Rect2i(TEMPLE_CELL.x + YARD.position.x, TEMPLE_CELL.y + 1 + YARD.position.y, YARD.size.x, YARD.size.y))
@@ -86,6 +100,15 @@ func _plant_trees(map: MapBuilder) -> void:
 			Rect2(), tex.get_width() * 0.62)
 		(tree.get_node("Sprite") as Sprite2D).material = map.sway(1.4 if h >= 4 else 0.9)
 		_mark(base)
+
+
+## The shrine as the story left it: restored once lang_ong is built; Khuê's painting once Ông về.
+func refresh() -> void:
+	_temple_sprite.texture = RESTORED_TEX if Progress.projects.has("lang_ong") else TEMPLE_TEX
+	var shown := Progress.stat_value("ong_ve") > 0
+	_painting_prop.visible = shown
+	painting.collision_layer = 4 if shown else 0 # no prompt while there is nothing there
+	(_painting_prop as StaticBody2D).collision_layer = 1 if shown else 0
 
 
 func _world(local: Vector2i) -> Vector2:

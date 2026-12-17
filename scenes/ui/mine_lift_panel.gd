@@ -47,7 +47,7 @@ func _ready() -> void:
 
 ## Rebuilds the stops for the deepest floor reached; `here` is the floor the lift is on.
 func open(here: int) -> void:
-	var depth: int = Progress.stats.get("mine_depth", 1)
+	var depth: int = MineDB.lift_reach()
 	_title.text = "Thang máy mỏ · đang ở tầng %d · %s" % [here, MineDB.region_of(here).name]
 	_title.add_theme_color_override("font_color", REGION_COLORS[MineDB.region_index(here)])
 	for n: int in buttons:
