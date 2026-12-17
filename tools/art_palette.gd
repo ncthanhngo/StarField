@@ -67,3 +67,14 @@ const BARN_RED := Color("a84432")
 const LANTERN_RED := Color("d83a2a")
 const GOLD := Color("e8c050")
 const HERB_GREEN := Color("2aa050")
+
+## Lush style (Thác Mây first): bright sky-blue water with white foam, red-brown cliffs,
+## warm brown dirt, fresh grass painted into the ground art, and wildflowers in it.
+const LUSH_WATER: Array[Color] = [Color("4a98d0"), Color("5aabde"), Color("84c8ef"), Color("a8dcf6"), Color("f4fcfe")]
+const LUSH_CLIFF: Array[Color] = [Color("2e1c1e"), Color("523534"), Color("674c40"), Color("896551"), Color("a8866a")]
+const LUSH_DIRT: Array[Color] = [Color("7a5440"), Color("8f6c4e"), Color("a77658"), Color("bd8c68")]
+const LUSH_GRASS: Array[Color] = [Color("44702f"), Color("5e8f3e"), Color("70a542"), Color("80b44a"), Color("9cc95c")]
+const LUSH_FLOWERS: Array[Color] = [Color("fbfbf4"), Color("b08ee0"), Color("f2a0c8"), Color("f6d860")]
+## Lush trees (tools/lush_tree_art.gd): leaves dark to light, bark dark to light.
+const LUSH_LEAF: Array[Color] = [Color("163a22"), Color("1d4d2e"), Color("285f31"), Color("3f7a38"), Color("568841"), Color("739e47"), Color("9cbc5a")]
+const LUSH_BARK: Array[Color] = [Color("3a2a22"), Color("5c4232"), Color("7a5a3e"), Color("937e52")]

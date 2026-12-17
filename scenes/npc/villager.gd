@@ -49,6 +49,7 @@ func setup(villager_id: String, owner_town) -> void:
 	add_child(_shape)
 	_sprite.sprite_frames = Player.build_frames(_sheet(id, data.look))
 	_sprite.offset = Vector2(0, -16)
+	_sprite.scale = Player.CHAR_SCALE # characters keep their on-screen size (Player.VIEW_ZOOM)
 	add_child(_sprite)
 	FxTextures.add_shadow(self, 12.0)
 	area.prompt = "Nói chuyện với %s (%s)" % [data.name, data.role]

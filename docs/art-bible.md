@@ -127,6 +127,7 @@ Mỗi vật liệu có một dải 3–5 bậc, từ tối đến sáng. Asset m
 | Vách đất bờ nước (5 px, sáng → ướt) | `#c08a55` `#a8703f` `#8a5a34` `#6e4526` `#4a3040`, mép cỏ `#8cc96a` | `tools/farm_terrain_art.gd` |
 | Vách đất các bậc trang trại, bậc thang cắt vào vách (chân tối → đỉnh nắng) | `#2e1c06` `#5a4214` `#7f6420` `#a8862c` `#d0a83c` (`CLIFF`, nâu vàng ô liu) | `tools/art_palette.gd`, `tools/farm_terrain_art.gd` |
 | Cát bãi biển, đường đất vẽ pixel | cát `#c8a868` `#d8b870` `#e8cf8a` `#f4e0a8`; đất `#9a6038` `#b87a48` `#ca8854` `#dca068` | `tools/farm_terrain_art.gd` |
+| Phong cách "tươi" (`LUSH_*`, hiện chỉ vùng Thác Mây, danh sách `LUSH_ZONES`): nước xanh trời + viền bọt trắng, vách nâu đỏ, đường đất nâu ấm, cỏ vẽ thẳng vào ảnh mặt đất kèm khóm hoa, cây tán tròn/thông | nước `#4a98d0`→`#f4fcfe`; vách `#2e1c1e`→`#a8866a`; đất `#7a5440`→`#bd8c68`; cỏ `#44702f`→`#9cc95c`; lá `#163a22`→`#9cbc5a`; vỏ cây `#3a2a22`→`#937e52` | `tools/art_palette.gd`, `tools/farm_terrain_art.gd`, `tools/lush_tree_art.gd`, `scenes/world/layout_zone.gd`, `scenes/fx/water_shimmer.gdshader` (dải `LUSH`) |
 | Mái đá đen (cối xay nước ở bến đò) | `#2e3048` `#44506e` `#5a6a8a` `#7a8aa8` | `tools/art_palette.gd` |
 | Mái nhà đỏ | `#5e2430` `#9a3634` `#c44a3a` `#e0704c`, viền kem `#f0e0c0` | `tools/art_palette.gd` |
 | Nước ao/bến ở vùng khác | `#3ca3b2` (nền), bọt/ánh `#d8f4f2` | water.png |

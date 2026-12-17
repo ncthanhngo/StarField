@@ -31,6 +31,14 @@ var img: Image
 var noise := FastNoiseLite.new()
 var rng := RandomNumberGenerator.new()
 var bank_top := PackedInt32Array() # per water pixel under an earth bank: y of the dry pixel above
+## Zones painted in the lush style (P.LUSH_*): grass painted in, foam shores, no earth banks.
+const LUSH_ZONES: Array[String] = ["thac"]
+var lush := false
+var water: Array[Color] = P.WATER
+var cliff: Array[Color] = P.CLIFF
+var dirt: Array[Color] = P.DIRT
+var earth: Array[Color] = P.EARTH
+var grass: Array[Color] = P.GRASS
 
 
 func make_all() -> void:
@@ -42,6 +50,12 @@ func make_all() -> void:
 func make_zone(zone: String) -> void:
 	L = load("res://scripts/data/farm_layout.gd")
 	lay = L.load_zone(zone)
+	lush = zone in LUSH_ZONES
+	water = P.LUSH_WATER if lush else P.WATER
+	cliff = P.LUSH_CLIFF if lush else P.CLIFF
+	dirt = P.LUSH_DIRT if lush else P.DIRT
+	earth = P.LUSH_CLIFF if lush else P.EARTH
+	grass = P.LUSH_GRASS if lush else P.GRASS
 	w = lay.size.x * TILE
 	h = lay.size.y * TILE
 	noise.seed = 11
@@ -59,15 +73,21 @@ func make_zone(zone: String) -> void:
 				STAIRS:
 					_stairs(x, y)
 				SAND:
-					_sand(x, y)
+					if lush:
+						_path(x, y) # a dirt track, not a beach
+					else:
+						_sand(x, y)
 				PATH:
 					_path(x, y)
 				RED:
 					_red_soil(x, y)
+	if lush:
+		_grass()
 	_faces()
 	_water()
-	_shore_distance()
-	_rims()
+	if not lush:
+		_shore_distance() # lush shores are dirt and grass: no surf rolls in
+		_rims()
 	_ledges()
 	_coast_tint()
 	img.save_png(OUT if zone == "farm" else "res://assets/sprites/%s_terrain.png" % zone)
@@ -186,14 +206,14 @@ func _coast_tint() -> void:
 			var k: int = lay.kind(Vector2i(x / TILE, y / TILE))
 			var c := _cls(x, y)
 			if c == WATER and k in [L.SEA, L.REEF]:
-				var i := _nearest(P.WATER, img.get_pixel(x, y))
+				var i := _nearest(water, img.get_pixel(x, y))
 				if i < 4: # keep the foam
 					var shade: int = i
 					if k == L.REEF and noise.get_noise_2d(x * 1.7, y * 1.7 + 300.0) > 0.25:
 						shade = maxi(i - 1, 0) # rock heads under the water
 					img.set_pixel(x, y, P.SEA[shade])
 			elif c == ROCK and k == L.ROCK:
-				img.set_pixel(x, y, P.HEADLAND[mini(_nearest(P.CLIFF, img.get_pixel(x, y)), 3)])
+				img.set_pixel(x, y, P.HEADLAND[mini(_nearest(cliff, img.get_pixel(x, y)), 3)])
 
 
 func _nearest(colors: Array, c: Color) -> int:
@@ -210,15 +230,15 @@ func _nearest(colors: Array, c: Color) -> int:
 
 func _path(x: int, y: int) -> void:
 	var v := noise.get_noise_2d(x * 2.3 + 40.0, y * 2.3)
-	var c: Color = P.DIRT[2]
+	var c: Color = dirt[2]
 	if v > 0.4:
-		c = P.DIRT[3]
+		c = dirt[3]
 	elif v < -0.45:
-		c = P.DIRT[1]
+		c = dirt[1]
 	# Darker rim where the path meets grass, lighter where it is trodden in the middle.
 	for d in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
 		if _cls(x + d.x, y + d.y) == CLEAR:
-			c = P.DIRT[0]
+			c = dirt[0]
 			break
 	if rng.randf() < 0.01:
 		c = P.STONE_HI
@@ -228,14 +248,14 @@ func _path(x: int, y: int) -> void:
 func _stairs(x: int, y: int) -> void:
 	var lx := x % TILE
 	var ly := y % TILE
-	var c: Color = P.CLIFF[3]
+	var c: Color = cliff[3]
 	match ly % 4:
-		0: c = P.CLIFF[4]
-		3: c = P.CLIFF[1]
+		0: c = cliff[4]
+		3: c = cliff[1]
 	var left: bool = _cls(x - lx - 1, y) != STAIRS
 	var right: bool = _cls(x - lx + TILE, y) != STAIRS
 	if (left and lx < 2) or (right and lx > TILE - 3):
-		c = P.CLIFF[0]
+		c = cliff[0]
 	if (left and lx == 0) or (right and lx == TILE - 1):
 		c = P.OUTLINE
 	img.set_pixel(x, y, c)
@@ -275,15 +295,15 @@ func _rock_run(x: int, top: int, bottom: int) -> void:
 		var fy := y - top
 		var c: Color
 		if fy < lip:
-			c = P.GRASS[3] if fy == 0 else P.GRASS[2]
+			c = grass[3] if fy == 0 else grass[2]
 		elif fy == lip:
-			c = P.GRASS[0]
+			c = grass[0]
 		else:
 			c = _rock_px(x, y, fy - lip - 1)
 			var depth := clampf(float(fy - lip) / maxf(1.0, run - lip), 0.0, 1.0)
-			c = c.lerp(P.CLIFF[0], depth * 0.45)
+			c = c.lerp(cliff[0], depth * 0.45)
 		if to_end <= 1 and fy > lip:
-			c = P.CLIFF[0] if _rock_reach(x, mid, 1) <= 1 else c.lerp(P.CLIFF[4], 0.25)
+			c = cliff[0] if _rock_reach(x, mid, 1) <= 1 else c.lerp(cliff[4], 0.25)
 		img.set_pixel(x, y, c)
 	# Contact shadow, then loose pebbles and crumbs of earth on the ground below the foot.
 	for k in 4:
@@ -291,9 +311,9 @@ func _rock_run(x: int, top: int, bottom: int) -> void:
 		if yy >= h or _cls(x, yy) not in [CLEAR, SAND, PATH]:
 			break
 		if k == 0:
-			img.set_pixel(x, yy, Color(P.OUTLINE, 0.4))
+			_shade(x, yy, Color(P.OUTLINE, 0.4))
 		elif _hash(x, yy) % (3 + k * 2) == 0:
-			img.set_pixel(x, yy, P.CLIFF[1] if _hash(yy, x) % 2 == 0 else P.CLIFF[3])
+			img.set_pixel(x, yy, cliff[1] if _hash(yy, x) % 2 == 0 else cliff[3])
 
 
 ## Rock of a cliff or bank: rows of rounded boulders, big flat-topped ones along the top
@@ -302,7 +322,7 @@ func _rock_run(x: int, top: int, bottom: int) -> void:
 ## and moss on a few lower ones.
 func _rock_px(x: int, y: int, ry: int, rows: Array = CLIFF_ROWS) -> Color:
 	if ry < 0:
-		return P.CLIFF[4]
+		return cliff[4]
 	var band := 0
 	var top := 0
 	while band < rows.size() - 1 and ry >= top + rows[band].y:
@@ -334,15 +354,15 @@ func _rock_px(x: int, y: int, ry: int, rows: Array = CLIFF_ROWS) -> Color:
 		elif d < second:
 			second = d
 	if second - best < 0.16 or best > 1.0:
-		return P.CLIFF[0] # gap between boulders
+		return cliff[0] # gap between boulders
 	var t := 2.0 + lit * 1.7 + (id % 3 - 1) * 0.3 - best * 0.4 - band * 0.25
-	var c: Color = P.CLIFF[clampi(roundi(t), 1, 4)]
+	var c: Color = cliff[clampi(roundi(t), 1, 4)]
 	if second - best < 0.3 or best > 0.86:
-		c = c.lerp(P.CLIFF[0], 0.45) # rounded edge
+		c = c.lerp(cliff[0], 0.45) # rounded edge
 	if band == 0 and lit > 0.55 and best < 0.8:
-		c = P.CLIFF[4].lerp(P.RIM_LIGHT, 0.2) # sun on the top of a big boulder
+		c = cliff[4].lerp(P.RIM_LIGHT, 0.2) # sun on the top of a big boulder
 	if band > 0 and id % 4 == 0 and lit < -0.1:
-		c = c.lerp(P.GRASS[0], 0.3) # moss
+		c = c.lerp(grass[0], 0.3) # moss
 	return c
 
 
@@ -360,14 +380,113 @@ func _rock_reach(x: int, y: int, dx: int) -> int:
 
 
 func _falls_run(x: int, top: int, bottom: int) -> void:
+	if lush:
+		_lush_falls_run(x, top, bottom)
+		return
 	for y in range(top, bottom):
 		var streak := (x * 7 + int(y * 0.25) * 3) % 5
-		var c: Color = [P.WATER[4], P.WATER[3], P.WATER[2], P.WATER[3], P.WATER[2]][streak]
+		var c: Color = [water[4], water[3], water[2], water[3], water[2]][streak]
 		if y >= bottom - 3:
-			c = P.WATER[4] if (x + y) % 2 == 0 else Color.WHITE
+			c = water[4] if (x + y) % 2 == 0 else Color.WHITE
 		if _cls(x - 1, y) not in [FALLS] or _cls(x + 1, y) not in [FALLS]:
-			c = P.WATER[1]
+			c = water[1]
 		img.set_pixel(x, y, c)
+
+
+## Lush waterfall, one column: tiers of scalloped white crests sliding down over bright
+## blue, darker at the rock on either side, a wide white curtain of foam at the foot.
+func _lush_falls_run(x: int, top: int, bottom: int) -> void:
+	var edge := mini(_falls_reach(x, top, -1), _falls_reach(x, top, 1))
+	for y in range(top, bottom):
+		var ry := y - top + int(round(sin(x * 0.55) * 1.6))
+		var tier := posmod(ry, 11)
+		var c: Color = water[2] if (x / 2) % 3 else water[3]
+		if tier == 0:
+			c = water[4]
+		elif tier == 1:
+			c = water[3] if x % 2 else water[4]
+		elif tier >= 9:
+			c = water[1]
+		if y >= bottom - 5:
+			c = water[4] if (y >= bottom - 3 or _hash(x, y) % 3 != 0) else water[3]
+		if edge <= 1:
+			c = water[0]
+		elif edge == 2 and y < bottom - 5:
+			c = water[1]
+		img.set_pixel(x, y, c)
+
+
+## Px of water from (x, y) to the shore going `dx`, up to 8.
+func _water_reach(x: int, y: int, dx: int) -> int:
+	for k in range(1, 8):
+		if _cls(x + dx * k, y) != WATER:
+			return k
+	return 8
+
+
+func _falls_reach(x: int, y: int, dx: int) -> int:
+	for k in range(1, 4):
+		if _cls(x + dx * k, y) != FALLS:
+			return k
+	return 4
+
+
+## Fresh grass painted over the whole zone (lush style): soft light and dark patches, little
+## tufts (a dark blade under a light one), a dark edge along water and cliffs, and clusters
+## of wildflowers.
+func _grass() -> void:
+	var patch := FastNoiseLite.new()
+	patch.seed = 23
+	patch.frequency = 0.035
+	for y in h:
+		for x in w:
+			if px[y * w + x] != CLEAR:
+				continue
+			var n := patch.get_noise_2d(x, y) + noise.get_noise_2d(x * 3.0, y * 3.0) * 0.25
+			var c: Color = grass[2]
+			if n > 0.32:
+				c = grass[3]
+			elif n < -0.3:
+				c = grass[1]
+			var r := _hash(x, y)
+			if r % 29 == 0:
+				c = grass[4] if n > -0.1 else grass[3] # the light tip of a tuft
+			elif _hash(x, y - 1) % 29 == 0 or _hash(x - 1, y - 1) % 29 == 0:
+				c = grass[0] if n < 0.3 else grass[1] # its shaded blade below
+			for d in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.UP]:
+				var k := _cls(x + d.x, y + d.y)
+				if k == WATER or k == FALLS or k == ROCK:
+					c = grass[0]
+			img.set_pixel(x, y, c)
+	# Wildflowers: a few clusters of 3 to 5 blooms, each a petal cross round a yellow eye.
+	var frng := RandomNumberGenerator.new()
+	frng.seed = 31
+	for i in w * h / 2600:
+		var cx := frng.randi_range(10, w - 11)
+		var cy := frng.randi_range(10, h - 11)
+		var petal: Color = P.LUSH_FLOWERS[frng.randi() % 3]
+		for b in frng.randi_range(3, 5):
+			var fx := cx + frng.randi_range(-5, 5)
+			var fy := cy + frng.randi_range(-4, 4)
+			if not _all_clear(fx, fy):
+				continue
+			for d in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+				img.set_pixel(fx + d.x, fy + d.y, petal)
+			img.set_pixel(fx, fy, P.LUSH_FLOWERS[3])
+			img.set_pixel(fx, fy + 2, grass[0])
+
+
+func _all_clear(x: int, y: int) -> bool:
+	for dy in range(-2, 3):
+		for dx in range(-2, 3):
+			if _cls(x + dx, y + dy) != CLEAR:
+				return false
+	return true
+
+
+## Darkens a pixel with a see-through shade over whatever is painted there.
+func _shade(x: int, y: int, c: Color) -> void:
+	img.set_pixel(x, y, img.get_pixel(x, y).blend(c))
 
 
 # --- water ------------------------------------------------------------------------
@@ -414,8 +533,11 @@ func _water() -> void:
 
 
 func _water_px(x: int, y: int, up: int, down: int, above: int) -> void:
-	var earth := above == CLEAR or above == PATH
-	if earth and up <= BANK + SUNK:
+	if lush:
+		_lush_water_px(x, y, up, down, above)
+		return
+	var banked := above == CLEAR or above == PATH
+	if banked and up <= BANK + SUNK:
 		# A light river bank: a thin lip of rounded earth lumps under the grass, then the
 		# bank's foot showing grey through the shallow water, fading out with depth.
 		# The bank changes slowly along its length: thick dark earth in places, a thin light
@@ -431,29 +553,51 @@ func _water_px(x: int, y: int, up: int, down: int, above: int) -> void:
 			return
 		var sy := up - lip
 		if sy <= 3 + roundi((t * 0.6 + _tone(x, top, 1) * 0.4) * 5.0):
-			img.set_pixel(x, y, _sunk_px(x, y, dd - 1, sy).lerp(P.WATER[2], (1.0 - t) * 0.35))
+			img.set_pixel(x, y, _sunk_px(x, y, dd - 1, sy).lerp(water[2], (1.0 - t) * 0.35))
 			return
-	var shore := up - ((BANK + SUNK) if earth else 0)
+	var shore := up - ((BANK + SUNK) if banked else 0)
 	var side_earth := mini(_side_earth(x, y, -1), _side_earth(x, y, 1))
 	if side_earth <= SIDE_SUNK and shore > 0:
 		# The same submerged stones along a bank's sides, lined up down the bank.
 		img.set_pixel(x, y, _sunk_px(y, x, side_earth + 1, side_earth + 1))
 		return
 	var side := mini(_side(x, y, -1), _side(x, y, 1))
-	var c: Color = P.WATER[2]
+	var c: Color = water[2]
 	if shore == 1:
-		c = P.WATER[3] if earth or (x + y) % 3 == 0 else P.WATER[4] # foam line, none off a bank
+		c = water[3] if banked or (x + y) % 3 == 0 else water[4] # foam line, none off a bank
 	elif down == 1 or side == 1:
-		c = P.WATER[4].lerp(P.WATER[3], 0.4)
+		c = water[4].lerp(water[3], 0.4)
 	elif down <= 3 or side <= 2 or shore <= 3:
-		c = P.WATER[3]
+		c = water[3]
 	elif shore > 40 and down > 24:
-		c = P.WATER[0] if shore > 44 or (x + y) % 2 == 0 else P.WATER[1]
+		c = water[0] if shore > 44 or (x + y) % 2 == 0 else water[1]
 	elif shore > 14 and down > 10:
-		c = P.WATER[1] if shore > 16 or (x + y) % 2 == 0 else P.WATER[2]
+		c = water[1] if shore > 16 or (x + y) % 2 == 0 else water[2]
 	img.set_pixel(x, y, c)
 	if down == 1 and y + 1 < h and px[(y + 1) * w + x] == CLEAR:
-		img.set_pixel(x, y + 1, Color(P.OUTLINE, 0.45))
+		_shade(x, y + 1, Color(P.OUTLINE, 0.45))
+
+
+## Lush water: flat sky blue, a white foam line hugging every shore, a churning band of foam
+## under a waterfall, a pale band near the shore and short light dashes out in the open.
+func _lush_water_px(x: int, y: int, up: int, down: int, above: int) -> void:
+	var side := mini(_water_reach(x, y, -1), _water_reach(x, y, 1))
+	var near := mini(mini(up, down), side)
+	var wob := _hash(x / 3, y / 3) % 3
+	var c: Color = water[2]
+	if above == FALLS and up <= 5 + wob:
+		c = water[4] if up <= 2 + wob or _hash(x, y) % 3 == 0 else water[3]
+	elif near <= 1:
+		c = water[4]
+	elif near == 2:
+		c = water[1] # a thin blue shadow line under the foam
+	elif near <= 5:
+		c = water[3] if (x + y * 3) % 7 != 0 else water[2]
+	elif (x + y * 11) % 53 < 4 and y % 6 == 0:
+		c = water[3] # a dash of light on the open water
+	img.set_pixel(x, y, c)
+	if down == 1 and y + 1 < h and px[(y + 1) * w + x] == CLEAR:
+		_shade(x, y + 1, Color(P.OUTLINE, 0.35))
 
 
 ## The bank's foot seen through shallow water: rounded grey stones (the boulder pattern,
@@ -461,11 +605,11 @@ func _water_px(x: int, y: int, up: int, down: int, above: int) -> void:
 ## water `sy` px out.
 func _sunk_px(along: int, across: int, depth: int, sy: int) -> Color:
 	if sy <= 1:
-		return P.STONE_DARK.lerp(P.WATER[1], 0.35)
-	var seam := _rock_px(along, across, depth, BANK_ROWS) == P.CLIFF[0]
-	var lit := not seam and _rock_px(along, across, depth - 1, BANK_ROWS) == P.CLIFF[0]
+		return P.STONE_DARK.lerp(water[1], 0.35)
+	var seam := _rock_px(along, across, depth, BANK_ROWS) == cliff[0]
+	var lit := not seam and _rock_px(along, across, depth - 1, BANK_ROWS) == cliff[0]
 	var c: Color = P.STONE_DARK if seam else (P.STONE_HI if lit else P.STONE)
-	return c.lerp(P.WATER[2], 0.3 + 0.07 * sy)
+	return c.lerp(water[2], 0.3 + 0.07 * sy)
 
 
 ## Water px from (x, y) to the nearest grass or path in direction `dx`, up to SIDE_SUNK + 1.
@@ -497,13 +641,13 @@ func _lip(x: int, t: float) -> int:
 ## Earth of a bank's lip, `d` px down a lip `lip` px tall: lit on top, shaded underneath;
 ## browner and deeper where the bank is dark (`t`), paler where it is light.
 func _earth_px(d: int, lip: int, t: float) -> Color:
-	var c: Color = P.DIRT[2].lerp(P.EARTH[2], t * 0.8)
+	var c: Color = dirt[2].lerp(earth[2], t * 0.8)
 	if d == lip:
-		c = P.DIRT[0].lerp(P.EARTH[1], 0.1 + 0.8 * t)
+		c = dirt[0].lerp(earth[1], 0.1 + 0.8 * t)
 	elif d == lip - 1:
-		c = P.DIRT[1].lerp(P.EARTH[1], t * 0.6)
+		c = dirt[1].lerp(earth[1], t * 0.6)
 	elif d <= 2:
-		c = P.DIRT[3].lerp(P.EARTH[3], t * 0.6)
+		c = dirt[3].lerp(earth[3], t * 0.6)
 	return c.lerp(P.SAND[3], (1.0 - t) * 0.35)
 
 
@@ -534,7 +678,7 @@ func _shore_distance() -> void:
 			var i := y * w + x
 			if px[i] == SAND:
 				kind[i] = 2
-			elif px[i] == WATER and img.get_pixel(x, y) in P.WATER:
+			elif px[i] == WATER and img.get_pixel(x, y) in water:
 				kind[i] = 1
 	var d := DF.chamfer(kind, w, h)
 	for y in h:
@@ -600,5 +744,5 @@ func _ledges() -> void:
 				var edge: int = cx * TILE + (0 if d < 0 else TILE - 1)
 				for y in range(cy * TILE, cy * TILE + TILE):
 					for k in 3:
-						var c: Color = [P.OUTLINE, P.CLIFF[0], P.CLIFF[2]][k] if d > 0 else [P.OUTLINE, P.CLIFF[2], P.CLIFF[4]][k]
+						var c: Color = [P.OUTLINE, cliff[0], cliff[2]][k] if d > 0 else [P.OUTLINE, cliff[2], cliff[4]][k]
 						img.set_pixel(edge - d * k, y, c)

@@ -17,23 +17,25 @@ var _rows: Array[Dictionary] = [] # {key, value Label, name Label}
 var _preview: AnimatedSprite2D
 var _turn := 0.0
 var _start: Button
+var _title: Label
 
 
 func _ready() -> void:
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 4)
 	add_child(box)
-	var title := Label.new()
-	title.text = "Tạo nhân vật"
-	title.add_theme_font_size_override("font_size", UiSkin.FONT_BIG)
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	box.add_child(title)
+	_title = Label.new()
+	_title.text = "Tạo nhân vật"
+	_title.add_theme_font_size_override("font_size", UiSkin.FONT_BIG)
+	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(_title)
 	var body := HBoxContainer.new()
 	body.add_theme_constant_override("separation", 8)
 	box.add_child(body)
 
 	var stage := Control.new() # the preview, scaled up, standing on a patch of grass
 	stage.custom_minimum_size = Vector2(16 * PREVIEW_SCALE + 16, 32 * PREVIEW_SCALE + 8)
+	stage.clip_contents = true # sheet characters have wide transparent frames
 	body.add_child(stage)
 	var grass := ColorRect.new()
 	grass.color = Color("6a9a5a")
@@ -86,8 +88,9 @@ func _ready() -> void:
 	_refresh()
 
 
-## Shows the screen starting from `start` (normally the default look).
-func open(start: Dictionary) -> void:
+## Shows the screen starting from `start` (normally the default look) under `heading`.
+func open(start: Dictionary, heading := "Tạo nhân vật") -> void:
+	_title.text = heading
 	look = LookDB.normalized(start)
 	_row = 0
 	_turn = 0.0
@@ -138,7 +141,14 @@ func _refresh() -> void:
 	if _preview == null:
 		return
 	var anim := _preview.animation
-	_preview.sprite_frames = Player.build_frames(PlayerLook.sheet(look))
+	if SheetCharacters.has(look.char):
+		_preview.sprite_frames = SheetCharacters.frames(look.char)
+		_preview.offset = SheetCharacters.CHARS[look.char].offset
+		_preview.scale = Vector2.ONE * PREVIEW_SCALE * SheetCharacters.CHARS[look.char].scale
+	else:
+		_preview.sprite_frames = Player.build_frames(PlayerLook.sheet(look))
+		_preview.offset = Vector2(0, -16)
+		_preview.scale = Vector2.ONE * PREVIEW_SCALE
 	_preview.play(anim if _preview.sprite_frames.has_animation(anim) else &"idle_3")
 	for i in _rows.size():
 		var r: Dictionary = _rows[i]

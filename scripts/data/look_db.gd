@@ -22,17 +22,19 @@ const ACCESSORIES := {"": ["Không", 1], "non_la": ["Nón lá", 1], "snapback": 
 	"detective_hat": ["Mũ phớt", 3], "beanie": ["Mũ len", 5], "glasses": ["Kính", 6],
 	"backpack": ["Ba lô", 10], "mustache": ["Ria mép", 5], "beard": ["Râu quai nón", 5]}
 
-const DEFAULT := {"skin": 2, "eyes": 1, "hair": 4, "hair_color": 2, "outfit": 23, "outfit_color": 1, "acc": "non_la",
+const DEFAULT := {"char": "", "skin": 2, "eyes": 1, "hair": 4, "hair_color": 2, "outfit": 23, "outfit_color": 1, "acc": "non_la",
 	"acc_color": 1}
 
 ## The rows of the character screen: key in the look, label.
-const ROWS := [["skin", "Màu da"], ["eyes", "Màu mắt"], ["hair", "Kiểu tóc"], ["hair_color", "Màu tóc"],
+const ROWS := [["char", "Nhân vật"], ["skin", "Màu da"], ["eyes", "Màu mắt"], ["hair", "Kiểu tóc"], ["hair_color", "Màu tóc"],
 	["outfit", "Bộ đồ"], ["outfit_color", "Màu đồ"], ["acc", "Phụ kiện"], ["acc_color", "Màu phụ kiện"]]
 
 
 ## What row `key` picks from for this look (numbers, or accessory ids).
 static func choices(look: Dictionary, key: String) -> Array:
 	match key:
+		"char": # "" = built from the layers below; else a whole-sheet character (TRIAL)
+			return SheetCharacters.available()
 		"skin":
 			return SKINS
 		"eyes":
@@ -82,6 +84,8 @@ static func random(rng: RandomNumberGenerator) -> Dictionary:
 static func label(look: Dictionary, key: String) -> String:
 	if key == "acc":
 		return ACCESSORIES[look.acc][0]
+	if key == "char":
+		return SheetCharacters.CHARS[look.char].name if SheetCharacters.has(look.char) else "Tùy chỉnh"
 	var list := choices(look, key)
 	if list.size() == 1:
 		return "-"
