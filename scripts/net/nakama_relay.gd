@@ -15,7 +15,8 @@ var _pending := "" # "create" or the match id to join, sent once the socket open
 func _init(client: NakamaClient = null) -> void:
 	if client != null:
 		var ws_scheme := "wss" if client.scheme == "https" else "ws"
-		url = "%s://%s:%d/ws?lang=en&status=true&token=%s" % [ws_scheme, client.host, client.port, client.token.uri_encode()]
+		url = "%s://%s:%d%s/ws?lang=en&status=true&token=%s" % [ws_scheme, client.host, client.port, client.path,
+			client.token.uri_encode()]
 
 
 func create() -> void:

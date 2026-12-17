@@ -8,6 +8,9 @@ const SAVE_DIR := "user://saves"
 ## never needs it: the user:// save stays the source of truth, the cloud copy is a sync target.
 
 signal online_changed(online: bool)
+## Another session of this player (a second browser tab, another machine) saved after this one
+## last synced: this session's saves would undo that play, so they are no longer sent up.
+signal superseded
 
 const DEVICE_SLOT := "net_device"
 const DOOR_COLLECTION := "visits"
@@ -29,16 +32,36 @@ var net: NakamaClient:
 		return net
 var user_id := ""
 var username := ""
+## The player's name on the server (in the ERP: their ERP name), "" when unknown.
+var display_name := ""
 ## The player's "Về Làng" group (the first one they are in), "" when none.
 var group_id := ""
+## On the web the game runs inside the EVSELab ERP (/campus), which signs the player in: the
+## page's own session route answers a Nakama session for its user (one ERP account = one player).
+const HOST_SESSION := "/api/farm/session"
+var hosted := OS.has_feature("web")
+## Where this player's files live. Hosted, the browser is shared by whoever signs in to the ERP
+## on it, so each account gets its own folder (set at login, before any save is read).
+var save_dir := SAVE_DIR
 ## Cloud sync in the game loop (sync_down before the title, sync_up after each night's save)
-## runs only when user://net.cfg names a server; without it play stays fully offline.
-var cloud_sync := FileAccess.file_exists(NakamaClient.CONFIG_PATH)
+## runs only when user://net.cfg names a server or a hosting page signs the player in; without
+## either, play stays fully offline.
+var cloud_sync := FileAccess.file_exists(NakamaClient.CONFIG_PATH) or hosted
 var _online := false
+var _uploading := false
+var _synced := -1 # cloud version this session is in step with (pulled or pushed); -1: none yet
+var stale := false # superseded: nothing more is sent up from this session
 
+
+
+
+## Network calls (the HTTP client is a child) go on while the game is paused: hidden in the ERP
+## it still sends its last save up (main._erp_says).
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
 
 func save_data(slot: String, data: Dictionary) -> Error:
-	DirAccess.make_dir_recursive_absolute(SAVE_DIR)
+	DirAccess.make_dir_recursive_absolute(save_dir)
 	var file := FileAccess.open(_slot_path(slot), FileAccess.WRITE)
 	if file == null:
 		return FileAccess.get_open_error()
@@ -59,14 +82,16 @@ func has_save(slot: String) -> bool:
 
 
 func _slot_path(slot: String) -> String:
-	return "%s/%s.json" % [SAVE_DIR, slot]
+	return "%s/%s.json" % [save_dir, slot]
 
 
 func login(device_id := "") -> Dictionary:
 	if not enabled:
 		return {"error": "disabled"}
 	var res: Dictionary
-	if device_id == "" and net.account != "":
+	if hosted and device_id == "":
+		res = await net.host_session(_page_origin() + HOST_SESSION)
+	elif device_id == "" and net.account != "":
 		res = await net.authenticate_custom(net.account) # one account on every machine (net.cfg)
 	else:
 		res = await net.authenticate_device(device_id if device_id != "" else _device_id())
@@ -78,8 +103,12 @@ func login(device_id := "") -> Dictionary:
 	var user: Dictionary = res.get("user", {})
 	user_id = str(user.get("id", ""))
 	username = str(user.get("username", ""))
+	if hosted and user_id != "":
+		save_dir = "%s/%s" % [SAVE_DIR, user_id]
+	display_name = str(user.get("display_name", ""))
 	_set_online(user_id != "")
 	if online:
+		print("Backend: online as %s (%s)" % [username, display_name])
 		await refresh_group()
 	return res if online else {"error": "no user id"}
 
@@ -110,20 +139,31 @@ func push_save(slot: String) -> Dictionary:
 	var remote := await net.read_save(slot, user_id)
 	if remote.has("error"):
 		return remote
+	if stale:
+		return {"error": "superseded"}
 	var meta := load_data(slot + ".sync")
 	var saved_at := _local_time(slot)
-	var version := int(meta.get("version", 0))
+	var version := _synced if _synced >= 0 else int(meta.get("version", 0))
 	if remote.has("value"):
-		var r_version := int(remote.value.get("version", 0))
-		if r_version != version and int(remote.value.get("saved_at", 0)) > saved_at:
-			return {"error": "cloud save is newer, pull first"}
-		version = maxi(version, r_version)
+		# Version, not save time, decides: a session left open in another tab saves "now" too,
+		# and must not write its old farm over the play saved since.
+		if int(remote.value.get("version", 0)) > version:
+			return _supersede()
 	version += 1
-	var res := await net.write_save(slot, {"version": version, "saved_at": saved_at, "data": _read_raw(slot)})
+	var res := await net.write_save(slot, {"version": version, "saved_at": saved_at, "data": _read_raw(slot)},
+		str(remote.get("object_version", "")))
 	if res.has("error"):
-		return res
+		return _supersede() if int(res.get("code", 0)) == 400 and remote.has("value") else res
+	_synced = version
 	save_data(slot + ".sync", {"version": version, "synced_at": saved_at})
 	return {"version": version, "saved_at": saved_at}
+
+
+func _supersede() -> Dictionary:
+	if not stale:
+		stale = true
+		superseded.emit()
+	return {"error": "superseded"}
 
 
 ## Downloads the cloud copy. The newer save time wins; the older copy is kept as <slot>.bak.json
@@ -137,17 +177,23 @@ func pull_save(slot: String) -> Dictionary:
 		return res
 	_prune_backups()
 	if not res.has("value"):
+		_synced = 0
 		return {"winner": "local"}
 	var remote: Dictionary = res.value
 	var r_version := int(remote.get("version", 0))
 	var r_data := str(remote.get("data", ""))
+	_synced = r_version
 	if not has_save(slot):
 		return _take_remote(slot, r_version, r_data)
 	var meta := load_data(slot + ".sync")
+	var l_version := int(meta.get("version", -1))
 	var l_time := _local_time(slot)
-	if r_version == int(meta.get("version", -1)) and l_time <= int(meta.get("synced_at", 0)):
+	if r_version == l_version and l_time <= int(meta.get("synced_at", 0)):
 		return {"winner": "same", "version": r_version}
-	if int(remote.get("saved_at", 0)) > l_time:
+	# The local copy wins only with play not sent up yet on top of the cloud copy it last saw.
+	# A cloud version it never saw came from another session (tab, machine): that one wins, even
+	# when the local file is younger (a tab left open keeps saving its old farm here).
+	if r_version > l_version or int(remote.get("saved_at", 0)) > l_time:
 		_write_raw(slot + ".bak", _read_raw(slot))
 		return _take_remote(slot, r_version, r_data)
 	_write_raw(slot + ".bak", r_data)
@@ -166,15 +212,23 @@ func sync_down(slot: String) -> Dictionary:
 	return await pull_save(slot)
 
 
-## After the night's save: sends it up (logging in again if the session was lost).
+## After a save: sends it up (logging in again if the session was lost). One upload at a time:
+## a call made while one is under way is dropped (the next save sends the newer file anyway).
 func sync_up(slot: String) -> Dictionary:
 	if not (enabled and cloud_sync):
 		return {"error": "cloud sync off"}
+	if _uploading:
+		return {"error": "upload under way"}
+	_uploading = true
+	var res := {}
 	if not online:
-		var res := await login()
-		if res.has("error"):
-			return res
-	return await push_save(slot)
+		res = await login()
+	if not res.has("error"):
+		res = await push_save(slot)
+	_uploading = false
+	if res.has("error"):
+		push_warning("Backend: save not sent up: %s" % res.error)
+	return res
 
 
 ## A new realtime relay on the logged-in session (Visit adds it to the tree), or null offline.
@@ -252,6 +306,10 @@ func _take_remote(slot: String, version: int, data: String) -> Dictionary:
 	return {"winner": "remote", "version": version}
 
 
+func _page_origin() -> String:
+	return str(JavaScriptBridge.eval("window.location.origin", true))
+
+
 func _device_id() -> String:
 	var id := str(load_data(DEVICE_SLOT).get("id", ""))
 	if id == "":
@@ -269,15 +327,17 @@ func _read_raw(slot: String) -> String:
 
 
 func _write_raw(slot: String, text: String) -> void:
-	DirAccess.make_dir_recursive_absolute(SAVE_DIR)
+	DirAccess.make_dir_recursive_absolute(save_dir)
 	var file := FileAccess.open(_slot_path(slot), FileAccess.WRITE)
 	if file != null:
 		file.store_string(text)
 
 
 func _prune_backups() -> void:
+	if not DirAccess.dir_exists_absolute(save_dir):
+		return # a first run: nothing saved yet
 	var cutoff := int(Time.get_unix_time_from_system()) - BACKUP_DAYS * 86400
-	for f in DirAccess.get_files_at(SAVE_DIR):
-		var path := "%s/%s" % [SAVE_DIR, f]
+	for f in DirAccess.get_files_at(save_dir):
+		var path := "%s/%s" % [save_dir, f]
 		if f.ends_with(".bak.json") and int(FileAccess.get_modified_time(path)) < cutoff:
 			DirAccess.remove_absolute(path)

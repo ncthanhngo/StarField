@@ -158,20 +158,23 @@ func _run() -> void:
 	var week: int = NDB.week_now()
 	var wq: Dictionary = NDB.weekly(week)
 	var key: String = NDB.weekly_key(week)
-	var give_item: String = wq.item if wq.has("item") else ("ca_com" if wq.type == DB.TYPE_FISH else "")
+	var give_item: String = wq.get("item", "") # a typed quest takes any item of its type: the first one
 	if give_item == "":
 		for id in DB.ITEMS:
 			if DB.ITEMS[id].type == wq.type:
 				give_item = id
 				break
 	var goal: int = wq.goal
+	# each carries a third of the goal and a little more (over PER_CALL for every weekly goal), so
+	# all three give, each in more than one call, and the third reaches the goal, whatever the week
+	var bag := ceili(goal / 3.0) + 10
 	var gold_before := {}
 	for i in 3:
 		var user := "u%d" % (i + 1)
 		_as(be, user)
 		gs.slots.fill(null)
-		gs.add_item(give_item, 99)
-		gs.add_item(give_item, 99)
+		for n in range(bag, 0, -99):
+			gs.add_item(give_item, mini(n, 99))
 		gold_before[user] = gs.gold
 		await VN.refresh()
 		var before: int = VN.entries()[0].total
@@ -179,7 +182,7 @@ func _run() -> void:
 		while VN.can_give(VN.entries()[0]) > 0:
 			said = await VN.give(key)
 		var e: Dictionary = VN.entries()[0]
-		check(e.total > before and e.mine == e.total - before and gs.count_of(give_item) == 198 - e.mine,
+		check(e.total > before and e.mine == e.total - before and (e.mine > NDB.PER_CALL or e.total == goal) and gs.count_of(give_item) == bag - e.mine,
 			"%s gives %d from their bag, a hundred at a time: %s" % [user, e.mine, said])
 		var due: Array = VN.claimable().map(func(c: Array) -> int: return c[1])
 		var reached := 0

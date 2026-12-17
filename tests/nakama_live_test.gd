@@ -138,6 +138,17 @@ func _run() -> void:
 	await m1.write_save("farm", {"version": 3, "saved_at": 100, "data": "{\"day\": 12}"})
 	r = await m2.read_save("farm", id2)
 	check(r.get("value", {}).get("data", "") == "{\"day\": 12}", "a save pushed on one is read on the other")
+	var seen: String = r.get("object_version", "")
+	var r1: Dictionary = await m1.read_save("farm", id1)
+	var w1: Dictionary = await m1.write_save("farm", {"version": 4, "saved_at": 200, "data": "{\"day\": 13}"}, r1.object_version)
+	check(not w1.has("error") and seen != "", "a write against the version just read goes through")
+	var w2: Dictionary = await m2.write_save("farm", {"version": 4, "saved_at": 300, "data": "{\"day\": 1}"}, seen)
+	r = await m1.read_save("farm", id1)
+	check(w2.get("code", 0) == 400 and r.value.data == "{\"day\": 13}",
+		"the other machine, behind it, is refused (code 400) and the newer farm stays")
+	var w3: Dictionary = await m2.write_save("farm", {"version": 9, "saved_at": 900, "data": "{\"day\": 1}"})
+	r = await m1.read_save("farm", id1)
+	check(w3.has("error") and r.value.data == "{\"day\": 13}", "a write naming no version (an older release) cannot overwrite a save")
 
 	print("[realtime room]")
 	var NR = load("res://scripts/net/nakama_relay.gd")
