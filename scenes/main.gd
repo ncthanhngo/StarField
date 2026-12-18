@@ -8,17 +8,14 @@ extends Node
 var show_title := true
 var _playing := false # a game is on (past the title): its real time is counted (Progress.playtime)
 var _sleeping := false
-## Inside the ERP a page is closed any time, so besides the night's save the game is saved (and
-## sent up) every AUTOSAVE_SECS of play and whenever the page is hidden. A day saved this way
-## loads at its morning, with everything done so far kept.
-const AUTOSAVE_SECS := 60.0
+## The game is saved only when the player goes to bed (or passes out): as in Stardew Valley, a
+## day not slept through is lost when the page closes, and the next visit starts the morning of
+## the last night saved.
 const RELEASE_CHECK_SECS := 300.0 # how often an open game looks for a new release
-var _autosave_left := AUTOSAVE_SECS
-var _on_page_hidden: JavaScriptObject # kept: the browser holds only a weak link to it
-var _on_page_message: JavaScriptObject # the same
+var _on_page_message: JavaScriptObject # kept: the browser holds only a weak link to it
 var _on_release: JavaScriptObject # the same
 var _release := "" # version.txt when this page loaded (tools/deploy_web.sh writes it)
-var _update_asked := false
+var _update_waiting := false # a new release is out: the game loads it after the night's save
 const SETTINGS := "settings" # Backend slot: window preferences kept between runs
 
 
@@ -155,38 +152,16 @@ func _quick_start() -> void:
 	hud.show_farm_hud(true)
 	GameTime.paused = false
 	_greet(resume)
-	_save_when_page_hidden()
-	if not resume:
-		autosave() # a first visit is kept even if the page closes in the first minute
 	if not resume:
 		var intro: Array = StoryDB.QUICK_START.duplicate(true)
 		intro[0][1] = intro[0][1] % (GameState.player_name if GameState.player_name != "" else "bạn")
 		await play_scene(intro)
 
 
-## Saves the game as it is now and sends it up (not awaited). Skipped while the night's own save
-## is under way; a guest's world is never saved (SaveGame.save).
-func autosave() -> void:
-	_autosave_left = AUTOSAVE_SECS
-	if _sleeping or not _playing or Backend.stale:
-		return
-	SaveGame.save(farm)
-	Backend.sync_up(SaveGame.SLOT)
-
-
-func _save_when_page_hidden() -> void:
-	if not OS.has_feature("web"):
-		return
-	_on_page_hidden = JavaScriptBridge.create_callback(func(_args: Array) -> void:
-		if JavaScriptBridge.eval("document.hidden", true):
-			autosave())
-	JavaScriptBridge.get_interface("document").addEventListener("visibilitychange", _on_page_hidden)
-
-
 ## Inside the ERP the game frame lives as long as the browser tab (the ERP keeps it when the
 ## player goes to another page) and is hidden there: the page says "farm-pause" then, and
-## "farm-resume" on coming back. Paused, the game saves, stands still and draws a few frames a
-## second; it goes on where it was, without loading again.
+## "farm-resume" on coming back. Paused, the game stands still and draws a few frames a second;
+## it goes on where it was, without loading again (nothing is saved: only a night is).
 func _follow_erp_page() -> void:
 	if not OS.has_feature("web"):
 		return
@@ -199,9 +174,9 @@ func _follow_erp_page() -> void:
 	_watch_release(window)
 
 
-## A game left open must not go on with an old release (it could not save any more, see
-## Backend.push_save): every few minutes it reads version.txt next to the page, and when a new
-## one is out it saves and loads again: at once while hidden in the ERP, after asking otherwise.
+## A game left open must not go on with an old release for long: every few minutes it reads
+## version.txt next to the page, and when a new one is out it says so and loads it right after
+## the next night's save (the day so far is never thrown away for an update).
 ## Run from a browser timer, so it goes on while the tree is paused.
 func _watch_release(window: JavaScriptObject) -> void:
 	_on_release = JavaScriptBridge.create_callback(func(args: Array) -> void: _release_seen(str(args[0]).strip_edges()))
@@ -220,22 +195,19 @@ func _release_seen(release: String) -> void:
 	if _release == "":
 		_release = release
 		return
-	if release == _release or _update_asked:
+	if release == _release or _update_waiting:
 		return
-	if get_tree().paused: # out of sight in the ERP
-		_update_asked = true
-		_save_and_reload()
-	elif not GameState.ui_open: # not over a dialogue or a menu: asked again at the next check
-		_update_asked = true
-		hud.confirm("Có bản game mới. Lưu và tải lại ngay? (Mất chừng nửa phút, tiến độ được giữ.)", _save_and_reload)
+	_update_waiting = true
+	if not _playing: # still at the character screen: nothing to keep yet
+		JavaScriptBridge.eval("location.reload()")
+		return
+	hud.toast("Có bản game mới: game sẽ cập nhật ngay sau khi bạn đi ngủ.")
 
 
-func _save_and_reload() -> void:
-	if _playing and not _sleeping and not Backend.stale:
-		SaveGame.save(farm)
-		while Backend._uploading:
-			await get_tree().create_timer(0.2).timeout
-		await Backend.sync_up(SaveGame.SLOT)
+## After the night's save: a new release waiting is loaded once the save is up.
+func _reload_for_update() -> void:
+	while Backend._uploading:
+		await get_tree().create_timer(0.2).timeout
 	JavaScriptBridge.eval("location.reload()")
 
 
@@ -248,7 +220,6 @@ func _superseded() -> void:
 
 func _erp_says(what: String) -> void:
 	if what == "pause":
-		autosave()
 		get_tree().paused = true
 		Engine.max_fps = 4
 	elif what == "resume":
@@ -292,10 +263,6 @@ func _greet(resumed: bool) -> void:
 func _process(delta: float) -> void:
 	if _playing:
 		Progress.playtime += delta
-		if Backend.hosted:
-			_autosave_left -= delta
-			if _autosave_left <= 0.0:
-				autosave()
 	_fit_view() # the window's size_changed misses fullscreen switches, so check every frame
 	hud.set_prompt("" if GameState.is_input_locked() else farm.prompt_text())
 	var feet := farm.player.get_global_transform_with_canvas().origin
@@ -500,6 +467,10 @@ func sleep(passed_out: bool) -> void:
 	var gifts := await VillageNet.collect_gifts() # into the mailbox before the save
 	SaveGame.save(farm)
 	Backend.sync_up(SaveGame.SLOT) # not awaited: the upload finishes in the background
+	if _update_waiting:
+		hud.toast("Đã lưu game. Đang cập nhật bản game mới...")
+		await _reload_for_update()
+		return
 	GameState.ui_open = false
 	_sleeping = false
 	if gifts > 0:

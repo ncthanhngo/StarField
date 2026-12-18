@@ -398,7 +398,6 @@ func _arrive() -> void:
 		_end()
 		notice.emit("Không đọc được thế giới của chủ nhà.")
 		return
-	SaveGame.save(farm) # the guest's own day so far, safe on disk
 	var own := SaveGame.split(SaveGame.capture(farm))
 	_home_world = own.world
 	_home_minutes = GameTime.total_minutes
