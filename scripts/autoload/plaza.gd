@@ -139,7 +139,7 @@ func befriend(peer: String) -> void:
 		return
 	var agreed: bool = friends.get(p.uid, -1) == Backend.ASKED_ME
 	if is_on():
-		relay.send(OP_FRIEND, {"name": _my_name(), "agreed": agreed}, [peer])
+		relay.send(OP_FRIEND, {"name": my_name(), "agreed": agreed}, [peer])
 	notice.emit("Bạn và %s đã là bạn bè!" % p.name if agreed else "Đã gửi lời kết bạn tới %s." % p.name)
 	await refresh_friends()
 
@@ -153,7 +153,7 @@ func invite(peer: String) -> void:
 	if code == "":
 		return
 	if relay != null:
-		relay.send(OP_INVITE, {"code": code, "name": _my_name()}, [peer])
+		relay.send(OP_INVITE, {"code": code, "name": my_name()}, [peer])
 	notice.emit("Đã mời %s sang nhà. Về trang trại đón khách nhé!" % to)
 
 
@@ -275,7 +275,7 @@ func _invited(key: String, code: String) -> void:
 
 
 func _hi(reply: bool) -> Dictionary:
-	return {"uid": Backend.user_id, "name": _my_name(), "look": GameState.look, "re": reply}
+	return {"uid": Backend.user_id, "name": my_name(), "look": GameState.look, "re": reply}
 
 
 func _spawn(peer: String) -> void:
@@ -310,7 +310,8 @@ func _drop() -> void:
 	changed.emit()
 
 
-func _my_name() -> String:
+## The name this player goes by with others (from the opening, else their ERP name).
+func my_name() -> String:
 	if GameState.player_name != "":
 		return GameState.player_name
 	if Backend.display_name != "":

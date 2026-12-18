@@ -69,6 +69,9 @@ var _shadow: Sprite2D
 @onready var interact_area: Area2D = $InteractArea
 
 
+var _name_tag: Label
+
+
 func _ready() -> void:
 	# The body moves on physics ticks (60 Hz) but the screen may draw at 144 Hz: interpolate
 	# the player and its camera between ticks, or it judders against the smooth world.
@@ -78,6 +81,8 @@ func _ready() -> void:
 	_apply_look()
 	GameState.look_changed.connect(_apply_look)
 	_shadow = FxTextures.add_shadow(self, 14.0 * LIMEZU_SCALE.x)
+	_name_tag = RemotePlayer.own_tag()
+	add_child(_name_tag)
 	_tool = ToolSwing.new()
 	_tool.scale = _scale
 	var id: String = GameState.look.get("char", "")
@@ -87,7 +92,17 @@ func _ready() -> void:
 	$Camera2D.zoom = Vector2.ONE * VIEW_ZOOM
 
 
+## Online, the player's own name shows over their head, as the others' do.
+func _update_name_tag() -> void:
+	_name_tag.visible = Backend.online
+	if _name_tag.visible:
+		var shown := RemotePlayer.short_name(Plaza.my_name())
+		if _name_tag.text != shown:
+			_name_tag.text = shown
+
+
 func _physics_process(delta: float) -> void:
+	_update_name_tag()
 	var input := Vector2.ZERO
 	if not GameState.is_input_locked():
 		input = Input.get_vector("move_left", "move_right", "move_up", "move_down")

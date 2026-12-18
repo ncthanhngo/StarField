@@ -547,11 +547,7 @@ func _clock() -> int:
 
 
 func _my_name() -> String:
-	if GameState.player_name != "":
-		return GameState.player_name
-	if Backend.display_name != "":
-		return Backend.display_name
-	return Backend.username if Backend.username != "" else "Bạn nhà nông"
+	return Plaza.my_name()
 
 
 ## A placed-object cell from the wire: JSON made every number a float, slots are ints again.

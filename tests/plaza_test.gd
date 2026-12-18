@@ -201,6 +201,12 @@ func _run() -> void:
 	await frames(3)
 	var peer: String = p2.relay.self_id
 	check(plaza.people.has(peer) and plaza.people[peer].uid == "u2" and plaza.avatars.has(peer), "the other player is known, with a figure")
+	var RP = load("res://scenes/player/remote_player.gd")
+	check(RP.short_name("Vũ Bá Chiến") == "Bá Chiến" and RP.short_name("Tư") == "Tư" and RP.short_name(" Nguyễn  Thị Thu Hà ") == "Thu Hà",
+		"names over heads keep the last two words")
+	gs.player_name = "Vũ Bá Chiến"
+	await frames(2)
+	check(farm.player._name_tag.visible and farm.player._name_tag.text == "Bá Chiến", "online: our own name over our head, short")
 	farm.go_to("farm")
 	await frames(3)
 	check(plaza.my_zone() == "" and p2.last(POS).get("z", "x") == "", "on the farm: shows nowhere")

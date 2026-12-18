@@ -29,7 +29,7 @@ func setup(id: String, who: String, look: Dictionary) -> void:
 	_sprite.scale = Player.LIMEZU_SCALE # as big as the local player's LimeZu look
 	add_child(_sprite)
 	FxTextures.add_shadow(self, 14.0 * Player.LIMEZU_SCALE.x)
-	_name = _label(who, Color("fff2a8"))
+	_name = _label(short_name(who), Color("fff2a8"))
 	_name.position = Vector2(-40, -44)
 	add_child(_name)
 	_play()
@@ -84,6 +84,19 @@ func _play() -> void:
 	var anim := "%s_%d" % ["walk" if moving else "idle", Player.DIR_INDEX[facing]]
 	if _sprite.animation != anim:
 		_sprite.play(anim)
+
+
+## The name over a head: the last two words ("Vũ Bá Chiến" shows "Bá Chiến").
+static func short_name(full: String) -> String:
+	var words := full.strip_edges().split(" ", false)
+	return " ".join(words.slice(maxi(words.size() - 2, 0)))
+
+
+## The player's own name over their head (white; the others' are yellow).
+static func own_tag() -> Label:
+	var l := _label("", Color.WHITE)
+	l.position = Vector2(-40, -44)
+	return l
 
 
 static func _label(text: String, color: Color) -> Label:

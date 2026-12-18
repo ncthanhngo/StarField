@@ -722,7 +722,7 @@ Cần máy chủ Nakama (`user://net.cfg`) và đăng nhập. Không có mạng 
 - **Của ai về nấy:** đồ khách thu (cá, quặng, nông sản khách hái, sợi cỏ) và kinh nghiệm là của khách. Làng, cây trồng, công trình, thư, tình cảm với dân làng vẫn là của chủ nhà. Khách không mở hộp thư, sổ công đức, đơn hàng, công trình, không mua công trình hay vật nuôi cho chủ, không ngủ giường chủ; dân làng chỉ chào khách, không nhận quà, không mở cảnh tim. Đồ rơi dưới đất của ai người nấy nhặt.
 - **Giờ giấc:** ở nhà chủ, khách theo đồng hồ của chủ; thế giới của khách dừng. Về nhà thì giờ ở nhà cộng thêm thời gian đã ở bên chủ (quá 2:00 thì ngất ở nhà như thường).
 - **Về nhà an toàn:** bấm "Về nhà"; chủ đi ngủ thì một phút sau khách tự về; mất mạng hay chủ thoát thì khách về ngay, đứng trước cửa nhà mình, không mất gì. Ngất ở làng chủ thì tỉnh ở nhà mình sáng hôm sau.
-- **Trên bản đồ:** tên người chơi trên đầu; vẫy tay, cười (trang Bạn bè). Dòng "Làng Vĩnh Hy của <tên>" ở đầu màn hình khi đang thăm.
+- **Trên bản đồ:** tên người chơi trên đầu (hai chữ cuối, "Vũ Bá Chiến" hiện "Bá Chiến"; tên mình chữ trắng, hiện khi online, tên người khác chữ vàng); vẫy tay, cười (trang Bạn bè). Dòng "Làng Vĩnh Hy của <tên>" ở đầu màn hình khi đang thăm.
 - **Chăm cây hộ:** cây khách gieo hoặc tưới thì luống nhớ tên người giúp (có lưu). Lúc chủ thu hoạch, món chất lượng được thêm một bậc (tối đa vàng) và một phần nông sản được gửi tới hộp thư người giúp vào sáng hôm sau (máy chủ giới hạn 40 phần mỗi ngày mỗi chủ). Gieo cây mới hay thu xong thì luống quên người giúp.
 
 ## Gặp nhau ngoài trại (chơi mạng)
