@@ -142,6 +142,16 @@ static func send_gift(user_id: String, slot: int) -> String:
 	return "Đã gửi %d %s. Hôm nay còn gửi được %d lần." % [n, ItemDB.get_item_name(id), int(res.get("left", 0))]
 
 
+## A friend's share of a crop they helped grow (Farm.harvest): one `item`, in their mailbox the
+## next morning. Not awaited; offline it is simply not sent.
+static func help_share(user_id: String, item: String, count := 1) -> void:
+	if user_id == "" or not Backend.online or Visit.is_guest():
+		return
+	var res := await Backend.server("vl_help_share", {"to": user_id, "item": item, "count": count})
+	if res.has("error"):
+		push_warning("VillageNet: share not sent: %s" % res.error)
+
+
 ## Gifts waiting on the server become parcels in the mailbox. Returns how many came.
 static func collect_gifts() -> int:
 	if not Backend.online or Visit.is_guest():

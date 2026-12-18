@@ -260,6 +260,16 @@ func open_ba_trao(first_round: int) -> void:
 	_ba_trao.open(first_round)
 
 
+## The seine net pulled together (CoopNet): one round of the stroke lane. Await: strokes hit.
+func pull_seine() -> int:
+	_open_modal(_ba_trao)
+	_ba_trao.open_once("Kéo lưới rùng cùng bạn", "Dô ta! Kéo lưới vào bờ, dô ta! Cá đầy khoang, dô ta!")
+	var hits: int = await _ba_trao.pulled
+	if _modal == _ba_trao:
+		_close_modal()
+	return hits
+
+
 ## The boss health bar along the top (hp < 0 hides it).
 func set_boss_bar(boss_name: String, hp: int, max_hp: int) -> void:
 	_boss_bar.visible = hp >= 0

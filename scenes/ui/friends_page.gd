@@ -15,6 +15,7 @@ func _ready() -> void:
 	_list.add_theme_constant_override("separation", 3)
 	add_child(_list)
 	Visit.changed.connect(func() -> void: if is_visible_in_tree(): open())
+	Plaza.changed.connect(func() -> void: if is_visible_in_tree(): open())
 
 
 func open() -> void:
@@ -42,6 +43,7 @@ func _offline() -> void:
 
 
 func _alone() -> void:
+	_nearby()
 	_title("Nhà mình")
 	_row([_button("Mở cửa đón khách", func() -> void:
 		await Visit.open_door()
@@ -52,12 +54,62 @@ func _alone() -> void:
 	var friends := VBoxContainer.new()
 	_list.add_child(friends)
 	_load_friends(friends)
+	var asks := VBoxContainer.new()
+	_list.add_child(asks)
+	_load_requests(asks)
 	_group()
 	var who := _edit("Tên bạn")
 	_row([who, _button("Kết bạn", func() -> void:
 		var res := await Backend.add_friend(who.text.strip_edges())
 		GameState.notify("Đã gửi lời kết bạn." if not res.has("error") else "Không kết bạn được: %s" % res.error)
 		open())])
+
+
+## Players standing in the same place out of the farm (Plaza): greet, befriend, ask over.
+func _nearby() -> void:
+	if not Plaza.is_on():
+		return
+	var here := Plaza.here()
+	_title("Quanh đây (%d)" % here.size())
+	if Plaza.my_zone() == "":
+		_line("Ra khỏi trang trại (làng, bến ghe, bãi biển, chợ...) để gặp những người đang chơi.", DIM)
+		return
+	if here.is_empty():
+		_line("Chưa có ai ở đây lúc này.", DIM)
+		return
+	for peer: String in here:
+		var p: Dictionary = Plaza.people[peer]
+		var state: int = Plaza.friends.get(p.uid, -1)
+		var row: Array = [_label(p.name + (" · bạn bè" if state == Backend.FRIEND else ""), UiSkin.WOOD_DARK),
+			_button("Chào", Plaza.say.bind("hello"))]
+		if state == -1 or state == Backend.ASKED_ME:
+			row.append(_button("Kết bạn" if state == -1 else "Đồng ý kết bạn", Plaza.befriend.bind(peer)))
+		row.append(_button("Mời sang nhà", func() -> void:
+			_close()
+			Plaza.invite(peer)))
+		_row(row)
+
+
+## Friend requests waiting for this player's answer.
+func _load_requests(box: VBoxContainer) -> void:
+	var res := await Backend.friend_list()
+	if not is_instance_valid(box) or res.has("error"):
+		return
+	var asks: Array = res.friends.filter(func(f: Dictionary) -> bool: return f.state == Backend.ASKED_ME)
+	if asks.is_empty():
+		return
+	_line("Lời mời kết bạn", UiSkin.WOOD_DARK, box)
+	for f: Dictionary in asks:
+		_row([_label(f.name, UiSkin.WOOD_DARK),
+			_button("Đồng ý", func() -> void:
+				await Backend.add_friend_id(f.user_id)
+				await Plaza.refresh_friends()
+				GameState.notify("Bạn và %s đã là bạn bè!" % f.name)
+				open()),
+			_button("Từ chối", func() -> void:
+				await Backend.remove_friend_id(f.user_id)
+				await Plaza.refresh_friends()
+				open())], box)
 
 
 func _load_friends(box: VBoxContainer) -> void:

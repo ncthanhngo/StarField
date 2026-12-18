@@ -105,7 +105,7 @@ static func capture(farm: Farm) -> Dictionary:
 	var plots: Array = []
 	for cell: Vector2i in farm.plots:
 		var p: Dictionary = farm.plots[cell]
-		plots.append([cell, p.crop, p.growth, p.watered, p.idle])
+		plots.append([cell, p.crop, p.growth, p.watered, p.idle, p.get("helper", {})])
 	return {
 		"player": GameState.save_state(),
 		"day": GameTime.day,
@@ -140,7 +140,7 @@ static func apply(farm: Farm, state: Dictionary) -> void:
 	for cell: Vector2i in state.weeds:
 		farm.spawn_weed(cell)
 	for p: Array in state.plots:
-		farm.restore_plot(p[0], p[1], p[2], p[3], p[4])
+		farm.restore_plot(p[0], p[1], p[2], p[3], p[4], p[5] if p.size() > 5 and p[5] is Dictionary else {})
 	farm.apply_weather()
 	farm.livestock.load_state(state.livestock)
 	farm.forage.load_state(state.forage)

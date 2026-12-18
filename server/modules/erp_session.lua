@@ -3,8 +3,9 @@ EVSELab ERP sign-in: one ERP account = one player.
 The ERP's own server (Next route /api/farm/session) calls this RPC with the runtime http_key,
 after checking the user's ERP session cookie, so the browser never picks its account:
   erp_session {erp_id, name}  -> {token, user_id, username, created}
-The player's account is the custom id "erp:<erp_id>"; every lab player is a friend of every
-other one (so they can visit each other) and a member of the lab's group (shared quests).
+The player's account is the custom id "erp:<erp_id>" and a member of the lab's group (shared
+quests). Friends are made in the game (meeting out of the farm, a request the other agrees to);
+friendships made before stay as they are.
 With the runtime env ERP_ONLY=1 (the ERP's server), clients cannot log in by themselves:
 custom and device logins from the game are refused, so no one can claim "erp:<id>" with the
 public server key.
@@ -32,17 +33,11 @@ local function write_lab(lab)
     permission_read = 0, permission_write = 0}})
 end
 
--- A newcomer befriends every lab player both ways and joins the lab group (made on first use).
+-- A newcomer joins the lab group (made on first use).
 local function join_lab(user_id, username)
   local lab = read_lab()
   for _, id in ipairs(lab.members) do
     if id == user_id then return end
-  end
-  if #lab.members > 0 then
-    nk.friends_add(user_id, username, lab.members, nil)
-    for _, u in ipairs(nk.users_get_id(lab.members)) do
-      nk.friends_add(u.user_id, u.username, {user_id}, nil) -- accepting makes it two-way
-    end
   end
   if lab.group_id == "" then
     local group = nk.group_create(user_id, GROUP_NAME, user_id, "", "Cả lab EVSELab", "", true, {}, 200)

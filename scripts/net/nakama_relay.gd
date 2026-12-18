@@ -9,6 +9,7 @@ var _ws := WebSocketPeer.new()
 var _was_open := false
 var _cid := 0
 var _pending := "" # "create" or the match id to join, sent once the socket opens
+var _room_name := "" # a named match: the same name always gives the same match
 
 
 ## `client` gives the server address and session token (log in first).
@@ -19,7 +20,8 @@ func _init(client: NakamaClient = null) -> void:
 			client.token.uri_encode()]
 
 
-func create() -> void:
+func create(room_name := "") -> void:
+	_room_name = room_name
 	_start("create")
 
 
@@ -54,7 +56,7 @@ func _start(what: String) -> void:
 
 func _request() -> void:
 	if _pending == "create":
-		_send({"match_create": {}})
+		_send({"match_create": {"name": _room_name} if _room_name != "" else {}})
 	elif _pending != "":
 		_send({"match_join": {"match_id": _pending}})
 	_pending = ""

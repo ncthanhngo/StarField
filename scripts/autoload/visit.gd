@@ -33,7 +33,7 @@ const PERM_ORDER: Array[String] = ["view", "help", "own"]
 ## World changes a guest may make at each level ("resource": break rocks, fell trees).
 const PERM_OPS := {
 	"view": [],
-	"help": ["water", "cut_weed", "resource"],
+	"help": ["water", "cut_weed", "resource", "plant"],
 	"own": ["water", "cut_weed", "resource", "till", "plant", "harvest", "place", "fertilize", "uproot"],
 }
 const HELP_TOOLS: Array[String] = ["watering_can", "scythe", "axe", "pickaxe"]
@@ -86,7 +86,9 @@ func can_use(id: String) -> bool:
 	if mode != "guest" or perm == "own":
 		return true
 	var t := ItemDB.get_type(id)
-	if t in [ItemDB.TYPE_SEED, ItemDB.TYPE_SAPLING] or CraftDB.PLACEABLE.has(id) or id in ["hoe", "to_ong"]:
+	if t == ItemDB.TYPE_SEED:
+		return perm == "help" # sow the host's free soil with your own seeds
+	if t == ItemDB.TYPE_SAPLING or CraftDB.PLACEABLE.has(id) or id in ["hoe", "to_ong"]:
 		return false
 	if HELP_TOOLS.has(id):
 		return perm == "help"
@@ -188,7 +190,7 @@ func visit(room: String, r: NetRelay = null) -> bool:
 		return false
 	mode = "joining"
 	_welcome = {}
-	relay.send(OP_HELLO, {"name": _my_name(), "look": GameState.look})
+	relay.send(OP_HELLO, {"name": _my_name(), "look": GameState.look, "uid": Backend.user_id})
 	get_tree().create_timer(JOIN_TIMEOUT).timeout.connect(func() -> void:
 		if mode == "joining": _settled.emit(false))
 	if not await _settled:
@@ -258,6 +260,8 @@ func _host_packet(op: int, d: Dictionary, sender: String) -> void:
 			var cell: Vector2i = cmd.cell
 			if not (PERM_OPS[perm].has(cmd.op) and WorldCommand.apply(farm, cmd, true)):
 				relay.send(OP_CELL, {"c": _vec(cell), "s": farm.cell_state(cell)}, [sender])
+			elif cmd.op in ["water", "plant"] and farm.plots.has(cell) and farm.plots[cell].crop != "":
+				farm.plots[cell].helper = {"id": guests[sender].uid, "name": guests[sender].name} # Farm.harvest thanks them
 		OP_RES:
 			if PERM_OPS[perm].has("resource") and _same_floor(d):
 				farm.resources.remove_at(_cell(d.c))
@@ -363,7 +367,7 @@ func _greet(peer: String, d: Dictionary) -> void:
 	for id: String in guests:
 		peers.append({"id": id, "name": guests[id].name, "look": guests[id].look})
 		relay.send(OP_PEER, {"id": peer, "name": who, "look": look}, [id])
-	guests[peer] = {"name": who, "look": look}
+	guests[peer] = {"name": who, "look": look, "uid": str(d.get("uid", ""))}
 	_spawn(peer, who, look)
 	var world := _world_text()
 	var parts := ceili(world.length() / float(CHUNK))
@@ -545,6 +549,8 @@ func _clock() -> int:
 func _my_name() -> String:
 	if GameState.player_name != "":
 		return GameState.player_name
+	if Backend.display_name != "":
+		return Backend.display_name
 	return Backend.username if Backend.username != "" else "Bạn nhà nông"
 
 

@@ -204,6 +204,7 @@ func _ready() -> void:
 	add_child(placeables)
 	placeables.setup(self)
 	Visit.register(self)
+	Plaza.register(self)
 	machines = Machines.new()
 	machines.name = "Machines"
 	add_child(machines)
@@ -267,6 +268,11 @@ func _ready() -> void:
 	long_hai_services.setup(self)
 	fish_shop.setup(self)
 	story3.build_sites()
+	var seine := SeineNet.put(zones[CoopDB.SEINE_ZONE])
+	seine.spot.interacted.connect(func() -> void:
+		var said: String = Plaza.coop.use_net()
+		if said != "":
+			GameState.notify(said))
 	apartment.said.connect(func(who: String, text: String) -> void: dialogue_requested.emit(who, text))
 	apartment.picture.connect(func(tex: Texture2D, caption: String) -> void: picture_requested.emit(tex, caption))
 	apartment.follow = player
@@ -418,7 +424,7 @@ func can_till(cell: Vector2i) -> bool:
 
 
 func till(cell: Vector2i) -> void:
-	plots[cell] = {"watered": false, "crop": "", "growth": 0, "idle": 0, "sprite": null}
+	plots[cell] = {"watered": false, "crop": "", "growth": 0, "idle": 0, "sprite": null, "helper": {}}
 	_set_decals_visible(cell, false)
 	_refresh_plot(cell)
 
@@ -461,8 +467,8 @@ func clear_plot(cell: Vector2i) -> void:
 	revert_to_grass(cell)
 
 
-## Puts back a saved plot.
-func restore_plot(cell: Vector2i, crop: String, growth: int, watered: bool, idle: int) -> void:
+## Puts back a saved plot (`helper`: the friend who sowed or watered it, see harvest).
+func restore_plot(cell: Vector2i, crop: String, growth: int, watered: bool, idle: int, helper := {}) -> void:
 	till(cell)
 	if crop != "":
 		plant(cell, crop)
@@ -470,6 +476,7 @@ func restore_plot(cell: Vector2i, crop: String, growth: int, watered: bool, idle
 	p.growth = growth
 	p.watered = watered
 	p.idle = idle
+	p.helper = helper
 	_refresh_plot(cell)
 
 
@@ -488,6 +495,7 @@ func plant(cell: Vector2i, crop: String) -> void:
 	var p: Dictionary = plots[cell]
 	p.crop = crop
 	p.growth = 0
+	p.helper = {}
 	var s := Sprite2D.new()
 	s.texture = AtlasTexture.new()
 	s.texture.atlas = CROPS_TEX
@@ -507,6 +515,7 @@ func uproot(cell: Vector2i) -> void:
 	p.sprite = null
 	p.crop = ""
 	p.growth = 0
+	p.helper = {}
 	_refresh_plot(cell)
 
 
@@ -546,6 +555,7 @@ func apply_cell_state(cell: Vector2i, s: Array) -> void:
 func take_crop(cell: Vector2i) -> void:
 	var p: Dictionary = plots[cell]
 	var data: Dictionary = ItemDB.CROPS[p.crop]
+	p.helper = {}
 	if data.regrow > 0:
 		p.growth = data.days - data.regrow
 		_refresh_plot(cell)
@@ -567,6 +577,12 @@ func harvest(cell: Vector2i) -> void:
 	var amount: int = data.yield * (2 if Progress.double_harvest() else 1)
 	# One crop of rolled quality; the extra yield is normal (as in Stardew).
 	var q := ItemDB.crop_quality(_rng, Progress.level("farming"))
+	var helper: Dictionary = p.get("helper", {})
+	if not helper.is_empty(): # a friend sowed or watered it: one quality up, and a share for them
+		q = mini(q + 1, 2)
+		p.helper = {}
+		VillageNet.help_share(str(helper.get("id", "")), data.produce)
+		GameState.notify("%s đã chăm cây này: chất lượng +1 bậc, gửi %s một phần cảm ơn." % [helper.get("name", "Bạn"), helper.get("name", "bạn")])
 	var lost := amount - drops.give(data.produce, 1, cell_center(cell), q) - drops.give(data.produce, amount - 1, cell_center(cell))
 	if lost == 0:
 		GameState.notify("+%d %s" % [amount, ItemDB.quality_name(data.produce, q)])

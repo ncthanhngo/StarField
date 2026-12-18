@@ -716,13 +716,23 @@ Cần máy chủ Nakama (`user://net.cfg`) và đăng nhập. Không có mạng 
 | Mức | Khách được |
 |---|---|
 | Chỉ xem | Đi lại, nói chuyện, câu cá, đánh quái |
-| Giúp việc (mặc định) | Thêm tưới, cắt cỏ dại, chặt cây và đập đá (bình tưới, liềm, rìu, cuốc chim) |
+| Giúp việc (mặc định) | Thêm tưới, gieo hạt của mình vào luống trống, cắt cỏ dại, chặt cây và đập đá (bình tưới, hạt giống, liềm, rìu, cuốc chim) |
 | Như nhà mình | Thêm cuốc đất, gieo, thu hoạch, đặt đồ và mở rương |
 
 - **Của ai về nấy:** đồ khách thu (cá, quặng, nông sản khách hái, sợi cỏ) và kinh nghiệm là của khách. Làng, cây trồng, công trình, thư, tình cảm với dân làng vẫn là của chủ nhà. Khách không mở hộp thư, sổ công đức, đơn hàng, công trình, không mua công trình hay vật nuôi cho chủ, không ngủ giường chủ; dân làng chỉ chào khách, không nhận quà, không mở cảnh tim. Đồ rơi dưới đất của ai người nấy nhặt.
 - **Giờ giấc:** ở nhà chủ, khách theo đồng hồ của chủ; thế giới của khách dừng. Về nhà thì giờ ở nhà cộng thêm thời gian đã ở bên chủ (quá 2:00 thì ngất ở nhà như thường).
 - **Về nhà an toàn:** bấm "Về nhà"; chủ đi ngủ thì một phút sau khách tự về; mất mạng hay chủ thoát thì khách về ngay, đứng trước cửa nhà mình, không mất gì. Ngất ở làng chủ thì tỉnh ở nhà mình sáng hôm sau.
 - **Trên bản đồ:** tên người chơi trên đầu; vẫy tay, cười (trang Bạn bè). Dòng "Làng Vĩnh Hy của <tên>" ở đầu màn hình khi đang thăm.
+- **Chăm cây hộ:** cây khách gieo hoặc tưới thì luống nhớ tên người giúp (có lưu). Lúc chủ thu hoạch, món chất lượng được thêm một bậc (tối đa vàng) và một phần nông sản được gửi tới hộp thư người giúp vào sáng hôm sau (máy chủ giới hạn 40 phần mỗi ngày mỗi chủ). Gieo cây mới hay thu xong thì luống quên người giúp.
+
+## Gặp nhau ngoài trại (chơi mạng)
+Đăng nhập là vào "chợ chung" (`Plaza`). Ra khỏi trại mình (làng, bến ghe, các bãi biển, tiệm, Lăng Ông…) thì những người cũng đang đứng ở cùng vùng sẽ hiện ra. Mỗi người vẫn chơi trong làng của mình, chỉ có hình người là dùng chung. Ở trang trại, trong nhà, chuồng, hầm, mỏ thì không ai thấy ai. Đang làm khách ở nhà người khác thì rời chợ; chủ nhà đang mở cửa vẫn ở chợ.
+
+- **Gặp:** đứng trước mặt người kia bấm X: Kết bạn, Mời sang nhà chơi, Chào. Trang Bạn bè có mục "Quanh đây" làm được những việc này.
+- **Kết bạn bằng lời mời:** người kia phải đồng ý (bấm X trước mặt bạn, hoặc nút Đồng ý trong mục "Lời mời kết bạn" ở trang Bạn bè). Từ chối thì lời mời biến mất. Đăng nhập qua ERP không còn tự kết bạn với cả lab; những người đã là bạn trước đây vẫn giữ nguyên.
+- **Mời sang nhà:** game mở cửa (nếu chưa mở) rồi gửi mã. Người kia nhận câu hỏi "Sang chơi / Để sau".
+- **Kéo lưới rùng (Bãi Nam, 2–4 người):** tấm lưới nằm ở bãi cát ướt phía Tây. Người tới đầu tiên bấm X để trải lưới và làm trưởng đội. Người khác ở Bãi Nam bấm X để vào đội. Khi đủ từ 2 người, trưởng đội bấm X lần nữa để hô kéo: mỗi người chơi một lượt bả trạo (8 nhịp). Mỗi người được `round(tổng nhịp trúng × (1 + 0,25 × (số người − 1)) / số người / 2)` con cá sóng bãi (từ 1 tới 12, chỉ loại dễ) và 80G. Mỗi người kéo một lần mỗi ngày (theo ngày trong game của mình). Trưởng đội rời Bãi Nam thì lưới được thu lại.
+- **Việc làng hôm nay (đình, mục "Việc làng hôm nay"):** mỗi ngày thật có một việc (xoay vòng: Lán chợ phiên 80 gỗ, Kè đá 80 đá, Bện lưới 60 xơ cỏ, Mâm cơm 30 nông sản, Chuông đình 40 quặng đồng). Chỉ góp được khi có ít nhất một người chơi khác cũng đang ở làng. Mỗi lần góp tối đa 100 món. Việc xong khi đủ số và có từ 2 người góp; khi đó mỗi người đã góp nhận công một lần (250–350G).
 
 ## Mạng lưới Về Làng (nhiệm vụ chung)
 Nhóm "Về Làng" (2–8 người) lập hoặc vào ở menu E, trang Bạn bè. Mỗi người chơi trong làng mình; phần góp dồn về máy chủ, không cần online cùng lúc. Bảng ở đình làng, mục "Mạng lưới Về Làng"; bảng Q có nhóm "Nhiệm vụ chung". Không việc nào của mạch truyện cần tới nhóm: chơi một mình offline vẫn xong mọi thứ.

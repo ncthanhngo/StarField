@@ -6,6 +6,7 @@ Each player plays in their own world; these RPCs keep the group's sums on the se
   vl_claim      {group_id, key, step}         -> {ok}               (each player once per step)
   vl_gift_send  {to, item, count}             -> {ok, left}         (friends only, daily cap)
   vl_gift_take  {}                            -> {gifts[]}          (and they are gone)
+  vl_help_share {to, item, count}             -> {ok}               (a crop a friend helped grow; daily cap)
   vl_fish_report{group_id, grams}             -> {total}            (the fishing contest)
   vl_fish_board {}                            -> {groups[]}
 Quest goals and rewards live in the game (NetworkDB); the server only sums, caps and remembers.
@@ -21,6 +22,8 @@ local FISH_BOARD = "vl_fish_contest"
 local PER_CALL = 100       -- at most this much in one contribution
 local PER_DAY = 300        -- per player, per quest, per real day
 local GIFTS_PER_DAY = 5    -- gift parcels a player may send a day
+local SHARES_PER_DAY = 40  -- crop shares a player may send helpers a day
+local SHARE_MAX_COUNT = 3
 local GIFT_MAX_COUNT = 99
 local FISH_MAX_GRAMS = 50000 -- one report (a whole catch) can't weigh more
 
@@ -151,10 +154,31 @@ local function are_friends(a, b)
   return false
 end
 
+-- The name a parcel is signed with: the player's display name (their ERP name), else username.
+local function sender_name(context)
+  local users = nk.users_get_id({context.user_id})
+  if users[1] ~= nil and users[1].display_name ~= nil and users[1].display_name ~= "" then
+    return users[1].display_name
+  end
+  return context.username or ""
+end
+
+local function post(to, from, item, count)
+  update(GIFTS, "inbox", to, function(v)
+    v.gifts = v.gifts or {}
+    table.insert(v.gifts, {from = from, item = item, count = count})
+    return v
+  end)
+end
+
+local function check_item(item)
+  if type(item) ~= "string" or #item > 40 or not item:match("^[%w_]+$") then error({"bad item", 3}) end
+end
+
 local function gift_send(context, payload)
   local p = decode(payload)
   local count = math.floor(tonumber(p.count) or 0)
-  if type(p.item) ~= "string" or #p.item > 40 or not p.item:match("^[%w_]+$") then error({"bad item", 3}) end
+  check_item(p.item)
   if count < 1 or count > GIFT_MAX_COUNT then error({"bad count", 3}) end
   if type(p.to) ~= "string" or not are_friends(context.user_id, p.to) then error({"not friends", 7}) end
   local today = day_now()
@@ -163,12 +187,26 @@ local function gift_send(context, payload)
     if used >= GIFTS_PER_DAY then error({"daily limit reached", 8}) end
     return {day = today, used = used + 1}
   end)
-  update(GIFTS, "inbox", p.to, function(v)
-    v.gifts = v.gifts or {}
-    table.insert(v.gifts, {from = context.username or "", item = p.item, count = count})
-    return v
-  end)
+  post(p.to, sender_name(context), p.item, count)
   return nk.json_encode({ok = true, left = GIFTS_PER_DAY - sent.used})
+end
+
+-- A host thanks the friend who sowed or watered a crop with a share of it (no friendship needed:
+-- a code was enough to come and help). Capped a day, so it cannot become a free item pump.
+local function help_share(context, payload)
+  local p = decode(payload)
+  local count = math.floor(tonumber(p.count) or 0)
+  check_item(p.item)
+  if count < 1 or count > SHARE_MAX_COUNT then error({"bad count", 3}) end
+  if type(p.to) ~= "string" or p.to == "" or p.to == context.user_id then error({"bad helper", 3}) end
+  local today = day_now()
+  update(CAPS, "shares", context.user_id, function(v)
+    local used = (v.day == today) and (v.used or 0) or 0
+    if used >= SHARES_PER_DAY then error({"daily limit reached", 8}) end
+    return {day = today, used = used + 1}
+  end)
+  post(p.to, sender_name(context), p.item, count)
+  return nk.json_encode({ok = true})
 end
 
 local function gift_take(context, _)
@@ -204,5 +242,6 @@ nk.register_rpc(contribute, "vl_contribute")
 nk.register_rpc(claim, "vl_claim")
 nk.register_rpc(gift_send, "vl_gift_send")
 nk.register_rpc(gift_take, "vl_gift_take")
+nk.register_rpc(help_share, "vl_help_share")
 nk.register_rpc(fish_report, "vl_fish_report")
 nk.register_rpc(fish_board, "vl_fish_board")

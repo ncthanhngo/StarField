@@ -162,6 +162,16 @@ func add_friend(username: String) -> Dictionary:
 	return await _call("POST", "/v2/friend?usernames=" + username.uri_encode())
 
 
+## Sends a friend request to (or accepts one from) the account `user_id`.
+func add_friend_id(user_id: String) -> Dictionary:
+	return await _call("POST", "/v2/friend?ids=" + user_id.uri_encode())
+
+
+## Turns down a request, takes one back, or ends a friendship.
+func remove_friend_id(user_id: String) -> Dictionary:
+	return await _call("DELETE", "/v2/friend?ids=" + user_id.uri_encode())
+
+
 func create_group(group_name: String, max_count := GROUP_MAX) -> Dictionary:
 	return await _call("POST", "/v2/group", {"name": group_name, "open": true, "max_count": max_count})
 

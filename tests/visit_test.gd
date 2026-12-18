@@ -104,7 +104,7 @@ func _host_side(farm, gs) -> void:
 	var g := Peer.new(root)
 	g.relay.join(code)
 	await frames(3)
-	g.relay.send(HELLO, {"name": "Tư", "look": gs.look})
+	g.relay.send(HELLO, {"name": "Tư", "look": gs.look, "uid": "u-tu"})
 	await frames(4)
 	check(visit.guests.size() == 1 and visit.avatars.size() == 1, "a visitor knocks: a guest and their figure")
 	var w: Dictionary = g.last(WELCOME)
@@ -146,6 +146,23 @@ func _host_side(farm, gs) -> void:
 	g.relay.send(RES, {"c": [rc.x, rc.y], "l": 0})
 	await frames(3)
 	check(farm.resources.at(rc) == null, "a rock or tree the guest broke is gone from the host's world")
+
+	var sc: Vector2i = cells[4]
+	farm.till(sc)
+	var help_crop := ""
+	for id in DB.CROPS:
+		if DB.in_season(id, root.get_node("GameTime").season()):
+			help_crop = id
+			break
+	g.relay.send(CMD, {"op": "plant", "cell": [sc.x, sc.y], "crop": help_crop})
+	await frames(3)
+	check(farm.plots[sc].crop == help_crop and farm.plots[sc].helper.get("id", "") == "u-tu",
+		"the guest sows their own seed (Giúp việc): the plot remembers who helped")
+	farm.plots[sc].helper = {}
+	g.relay.send(CMD, {"op": "water", "cell": [sc.x, sc.y]})
+	await frames(3)
+	check(farm.plots[sc].watered and farm.plots[sc].helper.get("name", "") == "Tư", "watering a crop counts as help too")
+	farm.clear_plot(sc)
 
 	print("[host: as at home]")
 	visit.set_perm("own")
@@ -269,7 +286,7 @@ func _guest_side(farm, gs) -> void:
 	check(visit.avatars.size() == 1, "the host stands there too")
 
 	print("[guest: what a guest may do]")
-	check(visit.can_use("watering_can") and not visit.can_use("hoe") and not visit.can_use("chest"),
+	check(visit.can_use("watering_can") and visit.can_use("turnip_seed") and not visit.can_use("hoe") and not visit.can_use("chest"),
 		"Giúp việc: the can yes, the hoe and placing no")
 	check(not WC.apply(farm, {"op": "till", "cell": _free_cells(farm, 1)[0]}), "tilling the host's grass is refused")
 	check(WC.apply(farm, {"op": "water", "cell": hc}), "watering the host's plot is allowed")

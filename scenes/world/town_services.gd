@@ -46,6 +46,8 @@ func dinh() -> void:
 		options.append(["heritage", "Nhà truyền thống", ""])
 	if VillageNet.ready_to_use():
 		options.append(["net", "Mạng lưới Về Làng", ""])
+	if Backend.online:
+		options.append(["coop", "Việc làng hôm nay (làm chung)", ""])
 	options.append(["", "Thôi", ""])
 	farm.choice_requested.emit("Đình làng", "Đình đang góp công đức để trùng tu.", options,
 		func(k: String) -> void:
@@ -61,6 +63,8 @@ func dinh() -> void:
 				order_board()
 			elif k == "net":
 				network_board()
+			elif k == "coop":
+				coop_board()
 			elif k == "works":
 				works()
 			elif k == "offer":
@@ -125,6 +129,34 @@ func offer_fish() -> void:
 	Progress.check_achievements()
 	Sfx.play("splash")
 	farm.scene_requested.emit(farm.story3.after_offering(["", "Bạn đặt %s lên mâm cúng trước sân đình." % ItemDB.get_item_name(fish).to_lower()]))
+
+
+## "Việc làng hôm nay" (CoopDB.TASKS, CoopNet): one job a day for players in the village
+## together; given from the bag while another player is here, paid once the goal is in.
+func coop_board() -> void:
+	var b: Dictionary = await Plaza.coop.board()
+	if b.has("error"):
+		farm.dialogue_requested.emit("Việc làng hôm nay", "Chưa đọc được bảng việc (%s)." % b.error)
+		return
+	var task: Dictionary = b.task
+	var lines: Array[String] = ["%s: %s" % [task.name, task.info],
+		"Cần %d %s · đã góp %d · công %dG mỗi người góp." % [int(task.goal), NetworkDB.what(task), b.total, int(task.gold)]]
+	if not b.givers.is_empty():
+		lines.append("Người góp: %s." % ", ".join(b.givers.values()))
+	var others: int = Plaza.coop.others_here()
+	lines.append("Ở làng cùng bạn lúc này: %d người chơi khác." % others if others > 0
+		else "Việc này làm chung: cần ít nhất một người chơi khác đang ở làng.")
+	var options: Array = []
+	if b.total < int(task.goal):
+		options.append(["give", "Góp từ túi", ""])
+	if CoopNet.can_claim(b):
+		options.append(["claim", "Nhận công", ""])
+	options.append(["", "Thôi", ""])
+	farm.choice_requested.emit("Việc làng hôm nay", "\n".join(lines), options, func(k: String) -> void:
+		if k == "give":
+			farm.dialogue_requested.emit("Việc làng hôm nay", await Plaza.coop.give(b))
+		elif k == "claim":
+			farm.dialogue_requested.emit("Việc làng hôm nay", await Plaza.coop.claim(b)))
 
 
 ## "Mạng lưới Về Làng" (NetworkDB): the group's weekly quest and shared projects, giving from the

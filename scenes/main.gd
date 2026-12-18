@@ -78,6 +78,8 @@ func _ready() -> void:
 	farm.confirm_requested.connect(hud.confirm)
 	farm.scene_requested.connect(play_scene)
 	Visit.notice.connect(hud.toast)
+	Plaza.notice.connect(hud.toast)
+	Plaza.coop.puller = hud.pull_seine
 	farm.fishing.fish_caught.connect(func(_id: String, size_cm: int, _q: int) -> void: VillageNet.report_catch(size_cm))
 	Visit.changed.connect(func() -> void: hud.set_visit_banner(Visit.banner()))
 	farm.neighbour_scene_ready.connect(func(person: String) -> void: if not GameState.ui_open: play_heart_event(true, person))

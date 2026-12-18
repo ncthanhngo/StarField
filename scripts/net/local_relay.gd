@@ -7,7 +7,10 @@ static var _rooms: Dictionary = {} # match id -> Array[LocalRelay]
 static var _next := 0
 
 
-func create() -> void:
+func create(room_name := "") -> void:
+	if room_name != "":
+		_open(room_name)
+		return
 	_next += 1
 	_open("room%d" % _next)
 

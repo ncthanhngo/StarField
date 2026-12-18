@@ -4,7 +4,8 @@ extends Node2D
 ## head, walking toward the last position received (packets come about 10 times a second,
 ## so the figure eases there instead of jumping). Shown only while in the same zone.
 
-const EMOTES := {"wave": "Chào!", "smile": "Hihi"}
+const EMOTES := {"wave": "Chào!", "smile": "Hihi", "hello": "Xin chào!", "thanks": "Cảm ơn nhé!",
+	"bye": "Hẹn gặp lại!", "pull": "Dô ta!"}
 const CATCH_UP := 12.0 # how fast the figure closes on the received position (1/s)
 const SNAP := 64.0 # farther than this (a door, a zone change) jumps at once
 
@@ -46,13 +47,33 @@ func update(at: Vector2, face: Vector2i, walking: bool, in_zone: String) -> void
 
 
 func emote(kind: String) -> void:
-	var l := _label(EMOTES.get(kind, "!"), Color.WHITE)
+	float_text(self, EMOTES.get(kind, "!"))
+
+
+## Words rising over `node`'s head (a remote figure, or the local player saying hello).
+static func float_text(node: Node2D, text: String) -> void:
+	var l := _label(text, Color.WHITE)
 	l.position = Vector2(-40, -58)
-	add_child(l)
+	node.add_child(l)
 	var tw := l.create_tween()
 	tw.tween_property(l, "position:y", l.position.y - 8, 1.2).set_ease(Tween.EASE_OUT)
 	tw.tween_property(l, "modulate:a", 0.0, 0.4)
 	tw.tween_callback(l.queue_free)
+
+
+## Lets the local player face this figure and press X: `on_meet` runs (Plaza.meet).
+func make_meetable(on_meet: Callable) -> void:
+	var area := Interactable.new()
+	area.prompt = "Gặp %s" % display_name
+	area.needs_interact = true
+	var shape := CollisionShape2D.new()
+	var rect := RectangleShape2D.new()
+	rect.size = Vector2(14, 16)
+	shape.shape = rect
+	shape.position = Vector2(0, -6)
+	area.add_child(shape)
+	area.interacted.connect(on_meet)
+	add_child(area)
 
 
 func _process(delta: float) -> void:
@@ -65,7 +86,7 @@ func _play() -> void:
 		_sprite.play(anim)
 
 
-func _label(text: String, color: Color) -> Label:
+static func _label(text: String, color: Color) -> Label:
 	var l := Label.new()
 	l.text = text
 	l.add_theme_font_size_override("font_size", UiSkin.FONT)

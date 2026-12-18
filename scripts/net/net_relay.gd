@@ -18,8 +18,9 @@ var match_id := ""
 var self_id := ""
 
 
-## Opens a new room; `opened` follows (or `closed` on failure).
-func create() -> void:
+## Opens a new room; `opened` follows (or `closed` on failure). With `room_name` everyone who
+## creates that name lands in the same room (the public meeting place, Plaza).
+func create(_room_name := "") -> void:
 	pass
 
 

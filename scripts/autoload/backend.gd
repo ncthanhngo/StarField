@@ -249,15 +249,15 @@ func publish_door(code: String, who: String) -> Dictionary:
 	return await net.write_object(DOOR_COLLECTION, DOOR_KEY, {"code": code, "name": who}, true)
 
 
-## Friends with their open door: [{"user_id", "name", "code"}] ("code" "" when closed).
+## Friends (both agreed) with their open door: [{"user_id", "name", "code"}] ("code" "" when closed).
 func friend_doors() -> Dictionary:
-	var res := await friends()
+	var res := await friend_list()
 	if res.has("error"):
 		return res
 	var list: Array = []
-	for f: Dictionary in res.get("friends", []):
-		var u: Dictionary = f.get("user", {})
-		list.append({"user_id": str(u.get("id", "")), "name": str(u.get("username", "")), "code": ""})
+	for f: Dictionary in res.friends:
+		if f.state == FRIEND:
+			list.append({"user_id": f.user_id, "name": f.name, "code": ""})
 	if list.is_empty():
 		return {"friends": list}
 	var doors := await net.read_objects(DOOR_COLLECTION, DOOR_KEY, list.map(func(f: Dictionary) -> String: return f.user_id))
@@ -276,6 +276,36 @@ func friends() -> Dictionary:
 func add_friend(name: String) -> Dictionary:
 	var guard := _guard()
 	return guard if not guard.is_empty() else await net.add_friend(name)
+
+
+## A friend request to the player `id` (accepts theirs when they asked first).
+func add_friend_id(id: String) -> Dictionary:
+	var guard := _guard()
+	return guard if not guard.is_empty() else await net.add_friend_id(id)
+
+
+func remove_friend_id(id: String) -> Dictionary:
+	var guard := _guard()
+	return guard if not guard.is_empty() else await net.remove_friend_id(id)
+
+
+## Everyone on this player's friend list: [{"user_id", "name", "state"}], state FRIEND (both
+## agreed), ASKED (this player asked, waiting) or ASKED_ME (they asked, waiting for us).
+const FRIEND := 0
+const ASKED := 1
+const ASKED_ME := 2
+func friend_list() -> Dictionary:
+	var res := await friends()
+	if res.has("error"):
+		return res
+	var list: Array = []
+	for f: Dictionary in res.get("friends", []):
+		var u: Dictionary = f.get("user", {})
+		var state := int(f.get("state", 3))
+		if state <= ASKED_ME:
+			list.append({"user_id": str(u.get("id", "")), "state": state,
+				"name": str(u.get("display_name", "")) if str(u.get("display_name", "")) != "" else str(u.get("username", ""))})
+	return {"friends": list}
 
 
 func group_create(name: String) -> Dictionary:

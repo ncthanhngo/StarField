@@ -25,6 +25,7 @@ GameState="*res://scripts/autoload/game_state.gd"
 Sfx="*res://scripts/autoload/sfx.gd"
 Progress="*res://scripts/autoload/progress.gd"
 Visit="*res://scripts/autoload/visit.gd"
+Plaza="*res://scripts/autoload/plaza.gd"
 
 [display]
 

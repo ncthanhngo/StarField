@@ -6,6 +6,8 @@ extends PanelContainer
 ## round, or the same one again if it was not passed. Esc stops (rounds passed stay passed).
 
 signal finished(rounds_passed: int) # the round index reached: how many rounds are passed in all
+## One round only (open_once, the seine net pulled together): the strokes hit.
+signal pulled(hits: int)
 
 const LANE := Vector2(220, 24)
 const SPEED := 70.0 # px per second the strokes slide
@@ -24,17 +26,19 @@ var _results: Array[int] = [] # per stroke: 0 waiting, 1 hit, -1 missed
 var _verse: Label
 var _status: Label
 var _lane: Control
+var _title: Label
+var _once := false
+var _once_verse := ""
 
 
 func _ready() -> void:
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 4)
 	add_child(box)
-	var title := Label.new()
-	title.text = "Tập hát bả trạo cùng lũ trẻ"
-	title.add_theme_font_size_override("font_size", UiSkin.FONT)
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	box.add_child(title)
+	_title = Label.new()
+	_title.add_theme_font_size_override("font_size", UiSkin.FONT)
+	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(_title)
 	_verse = Label.new()
 	_verse.add_theme_font_size_override("font_size", UiSkin.FONT)
 	_verse.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -56,7 +60,19 @@ func _ready() -> void:
 
 ## Starts at round `first_round` (the rounds already passed).
 func open(first_round: int) -> void:
+	_once = false
+	_title.text = "Tập hát bả trạo cùng lũ trẻ"
 	song = BaTrao.new(first_round)
+	_start_round()
+	set_process(true)
+
+
+## A single round under `title` with `verse` (the seine net): `pulled` gives the strokes hit.
+func open_once(title: String, verse: String) -> void:
+	_once = true
+	_once_verse = verse
+	_title.text = title
+	song = BaTrao.new(0)
 	_start_round()
 	set_process(true)
 
@@ -67,7 +83,7 @@ func _start_round() -> void:
 	_results.clear()
 	_results.resize(BaTrao.BEATS)
 	_results.fill(0)
-	_verse.text = BaTrao.VERSES[song.round_index]
+	_verse.text = _once_verse if _once else BaTrao.VERSES[song.round_index]
 	_show_status()
 
 
@@ -75,7 +91,9 @@ func _process(delta: float) -> void:
 	if _pause > 0.0:
 		_pause -= delta
 		if _pause <= 0.0:
-			if song.next_round():
+			if _once:
+				_stop()
+			elif song.next_round():
 				_start_round()
 			else:
 				_stop()
@@ -106,12 +124,18 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _end_round() -> void:
 	_pause = PAUSE
-	_status.text = "Lượt %d: %d/%d nhịp. %s" % [song.round_index + 1, song.hits, BaTrao.BEATS,
-		"Đạt! Lũ trẻ hò theo rộn ràng." if song.passed() else "Chưa đều, hát lại lượt này nhé."]
+	if _once:
+		_status.text = "Trúng %d/%d nhịp kéo." % [song.hits, BaTrao.BEATS]
+	else:
+		_status.text = "Lượt %d: %d/%d nhịp. %s" % [song.round_index + 1, song.hits, BaTrao.BEATS,
+			"Đạt! Lũ trẻ hò theo rộn ràng." if song.passed() else "Chưa đều, hát lại lượt này nhé."]
 	Sfx.play("coin" if song.passed() else "error")
 
 
 func _show_status() -> void:
+	if _once:
+		_status.text = "Trúng %d/%d nhịp kéo" % [song.hits, BaTrao.BEATS]
+		return
 	_status.text = "Lượt %d/%d · trúng %d/%d nhịp (cần %d)" % [song.round_index + 1, BaTrao.ROUNDS, song.hits,
 		BaTrao.BEATS, BaTrao.PASS]
 
@@ -119,12 +143,20 @@ func _show_status() -> void:
 ## Closing early (Esc, through the HUD) or after the last round: reports the rounds passed.
 func _stop() -> void:
 	set_process(false)
-	finished.emit(song.round_index)
+	_report()
 
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_VISIBILITY_CHANGED and not visible and is_processing():
 		set_process(false)
+		_report()
+
+
+func _report() -> void:
+	if _once:
+		_once = false
+		pulled.emit(song.hits if song != null else 0)
+	else:
 		finished.emit(song.round_index if song != null else 0)
 
 
