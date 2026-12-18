@@ -110,7 +110,13 @@ func _ready() -> void:
 
 func _title() -> void:
 	GameTime.paused = true
-	await Backend.sync_down(SaveGame.SLOT) # a newer save from another machine, if cloud sync is set up
+	var synced := await Backend.sync_down(SaveGame.SLOT) # a newer save from another machine, if cloud sync is set up
+	# In the ERP the farm lives on the server: without it (no sign-in, no read) there is no game
+	# to go on with, and a new one would be saved over the real farm. Ask and try again.
+	while Backend.hosted and synced.has("error"):
+		await hud.ask("Chưa kết nối được máy chủ", "Không tải được nông trại của bạn (%s). Kiểm tra mạng rồi thử lại: game không mở ván mới, để tiến độ của bạn không bị ghi đè." % synced.error,
+			[["retry", "Thử lại", ""]])
+		synced = await Backend.sync_down(SaveGame.SLOT)
 	if Backend.hosted:
 		_follow_erp_page()
 		Backend.superseded.connect(_superseded)

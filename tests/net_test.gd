@@ -149,6 +149,11 @@ func _run() -> void:
 		"the server refuses a write made against an older object version")
 	res = await be.push_save(SLOT)
 	check(res.get("version", 0) == 21, "in step again: saves go up")
+	be._synced = -1 # this session's first pull failed (no sign-in when the game opened)
+	be.save_data(SLOT, {"day": 1}) # the new farm it started without the cloud copy
+	res = await be.push_save(SLOT)
+	check(res.get("error", "") == "not pulled" and JSON.parse_string(fake.store[SLOT]).version == 21,
+		"a session that never read the cloud copy never writes over it")
 
 	print("[friends and groups]")
 	res = await be.friends()

@@ -129,7 +129,8 @@ func server(id: String, payload: Dictionary) -> Dictionary:
 
 
 ## Uploads the local save file as-is with a version number and its save time. Refuses when the
-## cloud holds a newer copy from another machine (pull first).
+## cloud holds a newer copy from another machine, or when this session has not read the cloud
+## copy yet (pull first).
 func push_save(slot: String) -> Dictionary:
 	var guard := _guard()
 	if not guard.is_empty():
@@ -141,6 +142,10 @@ func push_save(slot: String) -> Dictionary:
 		return remote
 	if stale:
 		return {"error": "superseded"}
+	if _synced < 0 and remote.has("value"):
+		# This session never read the cloud copy (its first pull failed): what it holds may be a
+		# farm started without it, and must not replace the one up there.
+		return {"error": "not pulled"}
 	var meta := load_data(slot + ".sync")
 	var saved_at := _local_time(slot)
 	var version := _synced if _synced >= 0 else int(meta.get("version", 0))
