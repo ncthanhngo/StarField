@@ -17,6 +17,9 @@ var moving := false
 var target := Vector2.ZERO
 
 var _sprite: AnimatedSprite2D
+## Where the name sits over a head (a label 12 high, its foot a little above the hair).
+const NAME_Y := -36.0
+
 var _name: Label
 
 
@@ -30,7 +33,7 @@ func setup(id: String, who: String, look: Dictionary) -> void:
 	add_child(_sprite)
 	FxTextures.add_shadow(self, 14.0 * Player.LIMEZU_SCALE.x)
 	_name = _label(short_name(who), Color("fff2a8"))
-	_name.position = Vector2(-40, -44)
+	_name.position = Vector2(-40, NAME_Y)
 	add_child(_name)
 	_play()
 
@@ -53,7 +56,7 @@ func emote(kind: String) -> void:
 ## Words rising over `node`'s head (a remote figure, or the local player saying hello).
 static func float_text(node: Node2D, text: String) -> void:
 	var l := _label(text, Color.WHITE)
-	l.position = Vector2(-40, -58)
+	l.position = Vector2(-40, NAME_Y - 14)
 	node.add_child(l)
 	var tw := l.create_tween()
 	tw.tween_property(l, "position:y", l.position.y - 8, 1.2).set_ease(Tween.EASE_OUT)
@@ -95,7 +98,7 @@ static func short_name(full: String) -> String:
 ## The player's own name over their head (white; the others' are yellow).
 static func own_tag() -> Label:
 	var l := _label("", Color.WHITE)
-	l.position = Vector2(-40, -44)
+	l.position = Vector2(-40, NAME_Y)
 	return l
 
 
