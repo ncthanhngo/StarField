@@ -112,7 +112,7 @@ Bố cục kiểu "trang trại châu thổ": hai con sông từ rừng đổ ra
 - Mỗi sáng sóng đánh **vỏ sò** (25G) và **con hến** (35G) lên bãi bến ghe, quanh cồn, trên bãi cát trang trại: 5 món mỗi sáng, tối đa 14, có quanh năm.
 - **Quán nước**: trà đá 30G, hồi 50 thể lực.
 - **Người lái đò** ngồi trên con đò cạnh cầu tàu: đứng cuối cầu tàu bấm X, trả 40G để sang **Cồn Giữa Sông** (`scenes/world/islet_area.gd`). Đò chạy 6:00–18:00; chiều về miễn phí, giờ nào cũng được (lên đò ở bờ Bắc của cồn, về tới cuối cầu tàu).
-- Cồn: bãi cát viền quanh, cỏ và vài cây ở giữa, sông bao quanh. Câu được mọi loại cá sông và **cá bông lau** (hiếm, 120G) chỉ có quanh cồn.
+- Cồn: bãi cát viền quanh, cỏ và vài cây ở giữa, sông bao quanh. Câu được mọi loại cá sông và **cá bông lau** (hiếm, 65G) chỉ có quanh cồn.
 - **Miếu Cồn** giữa đảo: thắp nhang (X) mỗi ngày một lần, cả ngày hôm đó dễ câu cá hiếm hơn (cộng như ném câu xa thêm 30%), ở mọi nơi.
 
 ## Mỏ 100 tầng
@@ -385,7 +385,7 @@ Số liệu ở `WorldDB` (`BARN_MAX`, `GROWN_DAYS`, `LOVE_*`), logic ở `scene
 - Đi theo đường chính về phía Tây tới mép bản đồ (sau khi đập tảng đá chắn lối): hiện hộp "Đi tới Rừng Thông?". Đồng ý thì màn hình mờ đi và chuyển sang rừng.
 - Rừng 40×26 ô, có lối mòn từ phía Đông qua cầu ván bắc trên con suối chảy từ hồ xuống phía Nam, viền cây dày không chặt được, một gờ đá phủ cây ở góc Đông Bắc và mỏm đá rêu ở góc Tây Nam. Bên trong nhiều cây và đá, gốc cây để khai thác.
 - Mỗi đêm, mỗi cây rừng đã bị chặt có 50% khả năng mọc lại chỗ cũ.
-- **Thác nước** phía Bắc rừng (điểm nhấn): suối trên đồi cây đổ qua vách đá xuống hồ. Rẽ khỏi lối mòn theo nhánh đường lên hồ. Hồ câu được cá rô, **cá bống suối** (40G) và **cá anh vũ** (huyền thoại, 260G), hai loại sau chỉ có ở đây. Biển chỉ đường ở đầu lối mòn.
+- **Thác nước** phía Bắc rừng (điểm nhấn): suối trên đồi cây đổ qua vách đá xuống hồ. Rẽ khỏi lối mòn theo nhánh đường lên hồ. Hồ câu được cá rô, **cá bống suối** (25G) và **cá anh vũ** (huyền thoại, 130G), hai loại sau chỉ có ở đây. Biển chỉ đường ở đầu lối mòn.
 - Đi về mép Tây theo lối mòn để quay lại nông trại (cũng có xác nhận), xuất hiện ở cuối đường phía Tây.
 
 ## Làng Vĩnh Hy (thị trấn)
@@ -422,7 +422,7 @@ Số liệu ở `WorldDB` (`BARN_MAX`, `GROWN_DAYS`, `LOVE_*`), logic ở `scene
 | Ông Năm (ngư dân già) | Xưởng Mộc | 6 câu cá trên bến ao · 11 ghế quảng trường · 13 bến ao · 18 về | Thu 24 | cá tầm vàng, cá lóc | cúc dại, xơ cỏ |
 | Cô Hạnh (cô giáo điểm trường) | Tạp Hóa | 7 trước tiệm · 8 quảng trường · 12 ghé tạp hóa · 14 phố Nam · 17 quảng trường · 20 về | Đông 5 | cúc dại, bánh trung thu | than, cá trê |
 
-**Ao làng:** bên trái quảng trường, dưới phố Bắc, có bến gỗ chạy xuống ao. Câu cá, múc nước tưới và thả đèn hoa đăng ở ao như ở sông; mùa Đông ao đóng băng. Cá ở ao khác sông: ao có cá rô, **cá diếc** (35G), **cá trắm** (80G, hiếm), cá trê, cá lóc; không có cá chép và cá tầm vàng (chỉ ở sông).
+**Ao làng:** bên trái quảng trường, dưới phố Bắc, có bến gỗ chạy xuống ao. Câu cá, múc nước tưới và thả đèn hoa đăng ở ao như ở sông; mùa Đông ao đóng băng. Cá ở ao khác sông: ao có cá rô, **cá diếc** (20G), **cá trắm** (45G, hiếm), cá trê, cá lóc; không có cá chép và cá tầm vàng (chỉ ở sông).
 
 **Sự kiện theo tim:** đạt 3, 6, 8, 9 và 10 tim với một người, lần sau bước vào làng sẽ xem một đoạn chuyện ngắn với họ (mỗi đoạn một lần, lưu trong `Progress.heart_events`). Nội dung ở `TownDB.HEART_EVENTS`; lời dẫn truyện hiện chữ nghiêng, không có tên. Cảnh 6 tim tặng quà thật vào túi (`TownDB.HEART_GIFTS`): Bà Thào nón lá, Cô Mai 5 kẹo lạc (+60 thể lực), Ông Lực 5 quặng đồng, Tùng 3 canh chua (+250), Đạt hộp gỗ khắc cá, Bé Na bức tranh, Ông Năm **lưỡi câu đồng** (để trong túi: dễ câu cá hiếm hơn), Cô Hạnh sổ tay hoa cúc.
 
@@ -590,12 +590,14 @@ Bốn người tới làng theo chương hoặc theo ngày (`TownDB.NEWCOMERS`, 
 ## Câu cá
 
 1. Cầm cần câu, quay mặt về phía sông hoặc suối (trong vòng 6 ô). Giữ nút hành động: nhân vật cầm cần bằng hai tay và vung cần ra sau, một thanh lực bên cạnh nhấp nhô lên xuống. Thả nút để quăng (tốn 20 thể lực). Lực càng cao thì phao bay càng xa, từ 1 đến 6 ô, dừng ở ô nước xa nhất trong tầm.
-   - Quăng càng xa thì cá hiếm càng dễ cắn câu: ở tầm xa nhất, tỉ lệ cá hiếm vừa gấp 2, cá rất hiếm gấp 3. Cá câu được ở xa cũng thường dài và nặng hơn. Popup bắt cá hiện chiều dài và cân nặng.
+   - Quăng càng xa thì cá hiếm càng dễ cắn câu: ở tầm xa nhất, tỉ lệ cá hiếm vừa gấp 1,5, cá rất hiếm gấp 2 (`FishingDB.RARE_PULL`; Săn cá hiếm, lưỡi câu đồng, mồi tôm, thắp hương ở miếu cồn cộng thêm theo cùng cách). Cá câu được ở xa cũng thường dài và nặng hơn. Popup bắt cá hiện chiều dài và cân nặng.
 2. Chờ cá cắn. Nhịp này đi theo **cấp Câu cá** (`scripts/data/fishing_db.gd`, sổ tay K ghi số liệu của cấp hiện tại):
    - **Thời gian chờ:** cấp 0 chờ 8–16 giây, cấp 10 chỉ 2,5–6 giây. Cá càng khó thì tới càng chậm (tối đa +35%). Có mồi tôm Ra Khơi trong túi thì nhanh hơn 25%, trời mưa nhanh hơn 15%.
    - **Rỉa mồi:** trước khi cắn thật, cá rỉa mồi vài lần. Phao chỉ nhấp và kêu tách, không hiện "!". Cấp 0 có 2–4 lần rỉa, cấp 10 có 0–1 lần. Giật lúc cá đang rỉa thì cá sợ bỏ đi; lần rỉa cuối luôn cách cú cắn thật ít nhất 1 giây.
    - **Cắn thật:** phao chìm, hiện "!" kèm âm thanh. Thời gian để giật câu là 0,7 giây ở cấp 0 và tăng dần tới 1,3 giây ở cấp 10. Bấm lúc chưa có gì thì thu cần.
    - **Cá khó:** cá có độ khó vượt tầm của cấp (0,35 + 0,065 mỗi cấp) chỉ cắn với tỉ lệ 1/4 so với bình thường. Người mới vẫn có thể gặp cá huyền thoại, nhưng hiếm.
+   - **Cá rất hiếm** (độ hiếm 2, gồm cá huyền thoại) ở mọi cấp chỉ cắn bằng 40% trọng số của nó (`FishingDB.RARE_WEIGHT`): khoảng 1–2% số lần cắn lúc mới chơi, 3–6% ở cấp 10 khi quăng xa và có đủ đồ may mắn.
+   - **Giá cá** thấp hơn nông sản tính theo công sức: cá thường 10–85G (đa số dưới 50G), cá hiếm vừa 35–110G, cá rất hiếm 80–225G, cá huyền thoại 600–1.250G. Câu cá để lên cấp, góp việc và nấu ăn; muốn giàu nhanh thì phải chăm ruộng và chế biến.
 3. Mini-game: giữ nút để thanh xanh nổi lên, thả để chìm. Cá trong thanh thì tiến độ tăng, ra ngoài thì giảm (0,09–0,18 mỗi giây theo độ khó). Đạt 100% bắt được cá, về 0% cá thoát. Cá bơi lướt với tốc độ và gia tốc có giới hạn (32–88 px/s), không nhảy giật. Một trận kéo mất khoảng 4 giây với cá dễ và 6 giây với cá khó nhất.
    - **Thanh bắt dài theo cấp Câu cá:** 42 px ở cấp 0, thêm 2,4 px mỗi cấp (66 px ở cấp 10). Đầu game khó, lên cấp thì dễ dần.
    - **Kéo hoàn hảo:** cá không lần nào ra khỏi thanh. Thông báo bắt cá ghi "Kéo hoàn hảo!", cá dễ đạt chất lượng cao hơn và kinh nghiệm Câu cá nhân 2,4 lần (`Fishing.PERFECT_XP`).

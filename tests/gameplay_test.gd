@@ -178,7 +178,7 @@ func _run() -> void:
 	for i in 2000:
 		if DB.roll_fish(r1, 0.0).rarity > 0: near += 1
 		if DB.roll_fish(r2, 1.0).rarity > 0: far += 1
-	check(far > near * 1.5, "far casts hook rarer fish more often (%d vs %d)" % [far, near])
+	check(far > near * 1.25, "far casts hook rarer fish more often (%d vs %d)" % [far, near])
 	r1.seed = 9
 	r2.seed = 9
 	var s_near := 0

@@ -27,6 +27,12 @@ const NIBBLES_HIGH := Vector2i(0, 1)
 const REACH_BASE := 0.35
 const REACH_PER_LEVEL := 0.065
 const HARD_WEIGHT := 0.25
+## The rare fish (rarity 2, the legends among them) come to the bait this much less often than
+## their weight says, at every level.
+const RARE_WEIGHT := 0.4
+## How much a long cast and the luck items (Progress.rare_fish_bonus) pull toward the rarer
+## fish: their weight x (1 + reach x rarity x RARE_PULL).
+const RARE_PULL := 0.5
 
 
 static func _t(level: int) -> float:
@@ -75,7 +81,7 @@ static func reach(level: int) -> float:
 
 ## A fish's weight in the roll at `level`.
 static func weight(f: Dictionary, level: int) -> float:
-	return f.weight * (HARD_WEIGHT if f.difficulty > reach(level) else 1.0)
+	return f.weight * (HARD_WEIGHT if f.difficulty > reach(level) else 1.0) * (RARE_WEIGHT if f.get("rarity", 0) >= 2 else 1.0)
 
 
 ## One line for the journal: what the player's Fishing level gives now.
