@@ -188,8 +188,13 @@ func _run() -> void:
 	farm.mine.go_to_level(40)
 	farm.mine.descend()
 	check(farm.mine.level() == 40, "without it the way down stays dark")
-	check("den_dat_2" in SDB.stock_for("blacksmith", "summer"), "the forge sells the lamp once the fish market stands")
+	var market: Variant = pr.projects["cho_ca"]
+	pr.projects.erase("cho_ca")
 	gs.gold = 5000
+	check("den_dat_2" in SDB.stock_for("blacksmith", "summer") and SDB.item_block("den_dat_2").contains("chợ cá")
+		and SDB.buy_item("den_dat_2", 1) != "" and gs.gold == 5000, "before the fish market the lamp shows at the forge, locked, saying why")
+	pr.projects["cho_ca"] = market
+	check("den_dat_2" in SDB.stock_for("blacksmith", "summer") and SDB.item_block("den_dat_2") == "", "the forge sells the lamp once the fish market stands")
 	check(SDB.buy_item("den_dat_2", 1) == "" and not "den_dat_2" in SDB.stock_for("blacksmith", "summer"), "bought once")
 	farm.mine.descend()
 	check(farm.mine.level() == 41, "with it, floor 41")

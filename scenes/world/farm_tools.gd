@@ -71,7 +71,8 @@ func use(id: String, cell: Vector2i) -> void:
 		ItemDB.TYPE_ARTIFACT:
 			GameState.notify("Cổ vật: mang tới đình góp cho Nhà truyền thống, hoặc bán ở thùng gỗ.")
 		ItemDB.TYPE_CROP, ItemDB.TYPE_FISH, ItemDB.TYPE_MATERIAL:
-			GameState.notify("Mang tới thùng gỗ cạnh nhà để bán.")
+			var info: String = ItemDB.get_item(id).get("info", "")
+			GameState.notify(info if info != "" else "Mang tới thùng gỗ cạnh nhà để bán.") # a lamp, a hook: what it is for
 
 
 ## Held down with an upgraded hoe or can on soil or grass (not weeds or water, which act at once).

@@ -134,8 +134,8 @@ static func stock_for(id: String, season: String) -> Array:
 			return GameState.tool_power(SERVICES[item].tool) == SERVICES[item].power - 1
 		if SERVICES.get(item, {}).has("building"):
 			var s: Dictionary = SERVICES[item]
-			return (not s.has("chapter") or Progress.chapter_done.has(s.chapter)) and not Progress.buildings.has(s.building) \
-				and (not s.has("needs_building") or Progress.buildings.has(s.needs_building))
+			return not Progress.buildings.has(s.building) \
+				and (not s.has("needs_building") or Progress.buildings.has(s.needs_building)) # a later chapter's: shown, locked
 		if item == "phi_lao_seed": # spare seeds for the windbreak, until it stands
 			return GameTime.day >= ProjectDB.project("phi_lao").open_day and not Progress.projects.has("phi_lao")
 		if item == "moi_ra_khoi":
@@ -146,8 +146,8 @@ static func stock_for(id: String, season: String) -> Array:
 			return Progress.chapter_done.has(4)
 		if item == "hop_doi": # after Hải's survey (story MQ09), one is enough
 			return Progress.stat_value("bat_survey") > 0 and Progress.colony.box == 0 and GameState.count_of("hop_doi") == 0
-		if item == "den_dat_2": # once the fish market stands (MQ08)
-			return Progress.projects.has("cho_ca") and Progress.stats.get("bought_den_dat_2", 0) == 0
+		if item == "den_dat_2": # sold once the fish market stands (MQ08); shown before, locked
+			return Progress.stats.get("bought_den_dat_2", 0) == 0
 		if item == "bo_ban_ghe": # while the school needs them
 			return GameTime.day >= ProjectDB.project("diem_truong").open_day and not Progress.projects.has("diem_truong")
 		if ItemDB.is_rod(item): # better rods wait for the Fishing level
@@ -173,7 +173,16 @@ static func hours_text(id: String) -> String:
 
 
 ## Buys `n` of item `id`. Returns "" or why not.
+## Why an item on the shelf is not for sale yet ("" if it is).
+static func item_block(id: String) -> String:
+	if id == "den_dat_2" and not Progress.projects.has("cho_ca"):
+		return "Bán khi chợ cá đã họp (góp đồ cho Chợ cá sáng ở đình)."
+	return ""
+
+
 static func buy_item(id: String, n: int, shop_id := "") -> String:
+	if item_block(id) != "":
+		return item_block(id)
 	var cost: int = price(shop_id, id) * n
 	if GATED.has(id) and (n != 1 or Progress.stats.get("bought_" + id, 0) > 0):
 		return "Món này chỉ bán một chiếc."
@@ -196,6 +205,8 @@ static func service_block(id: String) -> String:
 	var s: Dictionary = SERVICES[id]
 	if Visit.is_guest() and not s.has("tool") and id != "backpack" and id != "big_backpack":
 		return "Khách không mua cho nhà chủ được"
+	if s.has("chapter") and not Progress.chapter_done.has(s.chapter):
+		return "Mở khi xong chương %d \"%s\" (xem phím Q)" % [s.chapter, ProgressionDB.chapter(s.chapter).get("name", "")]
 	if s.has("tool") and GameState.tool_power(s.tool) >= s.power:
 		return "Đã nâng cấp"
 	if s.has("tool") and GameState.tool_power(s.tool) < s.power - 1:

@@ -273,7 +273,8 @@ func _run() -> void:
 	print("[house upgrades]")
 	pr.reset()
 	gs.gold = 200000
-	check(not SDB.stock_for("carpenter", "spring").has("house1"), "no house upgrade before chapter 2")
+	check(SDB.stock_for("carpenter", "spring").has("house1") and SDB.service_block("house1").begins_with("Mở khi xong chương 2")
+		and not SDB.buy_service("house1") and not pr.buildings.has("house1"), "before chapter 2 the house upgrade shows, locked, with why")
 	pr.chapter_done[2] = 1
 	pr.chapter_done[6] = 1
 	pr.chapter_done[8] = 1
@@ -421,7 +422,8 @@ func _run() -> void:
 	var herd = farm.barn_herd
 	pr.reset()
 	gs.gold = 50000
-	check(not SDB.stock_for("carpenter", "spring").has("build_barn"), "no barn to order before chapter 2 is done")
+	check(SDB.stock_for("carpenter", "spring").has("build_barn") and SDB.service_block("build_barn").begins_with("Mở khi xong chương 2")
+		and not SDB.buy_service("build_barn") and gs.gold == 50000, "before chapter 2 the barn shows in the carpenter's, locked, with why")
 	check(not farm.map.barn.visible and farm.map.barn_sign.visible, "an empty lot with a sign")
 	var lot_clear := true
 	for c in farm.map._cells_of(farm.map.barn_lot):

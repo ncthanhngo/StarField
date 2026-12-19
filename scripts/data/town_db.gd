@@ -336,7 +336,8 @@ const HEART_EVENTS := {
 			["ong_nam", "Cháu ngồi xuống đây. Câu cá là học cách chờ đợi."]],
 		6: [["ong_nam", "Năm xưa bão lớn, ghe ông lật ngoài khơi. Ông ôm mạn ghe trôi cả đêm."], ["ong_nam", "Sáng ra thấy cái lưng đen to như hòn đảo nổi bên cạnh. Ông về được tới bờ."],
 			["ong_nam", "Biển cho mình cá, cũng có lúc lấy đi nhiều thứ. Phải biết ơn mà sống."],
-			["", "Ông Năm trao cho bạn một lưỡi câu đồng sáng bóng."]],
+			["", "Ông Năm trao cho bạn một lưỡi câu đồng sáng bóng."],
+			["ong_nam", "Cứ để nó trong túi mỗi lần đi câu, không cần buộc vào cần. Cá quý nó tự tìm tới."]],
 		9: [["ong_nam", "Sáng nay ông thấy một con cá tầm vàng quẫy ngoài vịnh Vĩnh Hy."], ["ong_nam", "Cả đời ông chưa câu được nó. Ông nghĩ cháu sẽ làm được."],
 			["ong_nam", "Nếu có ngày đó, nhớ kể ông nghe nhé."], ["", "Ông Năm nhìn mặt nước, cười hiền như trẻ nhỏ."]]},
 	"co_hanh": {

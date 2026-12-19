@@ -57,14 +57,16 @@ func _make_row(id: String) -> Control:
 		var b := Button.new()
 		var block := ShopDB.service_block(id)
 		# Sold out for good (already upgraded, coop full): no button to press.
-		b.disabled = block.begins_with("Đã") or block.begins_with("Chuồng")
+		b.disabled = block.begins_with("Đã") or block.begins_with("Chuồng") or block.begins_with("Mở khi")
 		b.text = "—" if b.disabled else "Mua"
 		b.pressed.connect(_buy_service.bind(id))
 		row.add_child(b)
 	else:
-		for n in ([1] if ItemDB.get_type(id) == ItemDB.TYPE_TOOL else [1, 5]):
+		var locked := ShopDB.item_block(id) != ""
+		for n in ([1] if ItemDB.get_type(id) == ItemDB.TYPE_TOOL or ShopDB.GATED.has(id) else [1, 5]):
 			var b := Button.new()
 			b.text = "Mua %d" % n
+			b.disabled = locked
 			b.pressed.connect(_buy.bind(id, n))
 			row.add_child(b)
 	return row
@@ -79,11 +81,13 @@ func _describe(id: String) -> String:
 			note += " (%d/%d con)" % [GameState.hens, WorldDB.MAX_HENS]
 		else:
 			var why := ShopDB.service_block(id)
-			if why in ["Đã nâng cấp", "Cần nâng cấp bậc trước"]:
+			if why in ["Đã nâng cấp", "Cần nâng cấp bậc trước"] or why.begins_with("Mở khi"):
 				note = why
 		return "%s  %s\n%s" % [s.name, cost, note]
 	var data := ItemDB.get_item(id)
 	var line := "%s  %dG" % [data.name, ShopDB.price(shop_id, id)]
+	if ShopDB.item_block(id) != "":
+		return line + "\n" + ShopDB.item_block(id)
 	match data.type:
 		ItemDB.TYPE_SEED:
 			var crop: Dictionary = ItemDB.CROPS[data.crop]
@@ -94,7 +98,9 @@ func _describe(id: String) -> String:
 		ItemDB.TYPE_TOOL:
 			if ItemDB.is_rod(id):
 				return line + "\n" + ItemDB.RODS[id].info
-	return line + "\nBán lại: %dG" % data.sell
+			if data.has("damage"):
+				return line + "\nSát thương %d" % data.damage
+	return line + "\nBán lại: %dG" % data.get("sell", 0)
 
 
 func _buy(id: String, n: int) -> void:

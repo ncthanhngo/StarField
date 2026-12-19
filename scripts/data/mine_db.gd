@@ -171,7 +171,7 @@ static func can_reach(floor_n: int) -> bool:
 ## the flooded ones the pump.
 static func reach_block(floor_n: int) -> String:
 	if floor_n >= DARK_FROM and Progress.stats.get("bought_" + LAMP, 0) == 0:
-		return "Lò phía dưới tối om, khí lạnh bốc lên. Cần đèn đất cấp 2 của Ông Lực (bán khi chợ cá họp lại)."
+		return "Lò phía dưới tối om, khí lạnh bốc lên. Cần Đèn đất cấp 2 trong túi: lò rèn Ông Lực bán, khi chợ cá đã họp (góp đồ cho \"Chợ cá sáng\" ở đình, mục Công trình chung)."
 	if floor_n >= FLOODED_FROM and Progress.stats.get("pump", 0) == 0:
 		return "Lò phía dưới ngập nước tới ngực. Phải có máy bơm mới xuống được (Đạt và Ông Lực đang tính)."
 	return ""

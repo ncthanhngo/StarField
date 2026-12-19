@@ -398,7 +398,7 @@ Số liệu ở `WorldDB` (`BARN_MAX`, `GROWN_DAYS`, `LOVE_*`), logic ở `scene
 |---|---|---|
 | Tạp hóa Cô Mai | 9:00–17:00 | Hạt giống của mùa (7 loại mỗi mùa Xuân, Hạ, Thu), bánh mì, trà gừng; cây ăn quả non sau chương 4 |
 | Lò rèn Ông Lực | 9:00–16:00 | Nâng cấp lần lượt từng bậc, quầy chỉ bày bậc kế tiếp của mỗi món: đồng (500G + 5 quặng đồng) → sắt (1500G + 5 quặng sắt) → vàng (4000G + 5 quặng vàng). Rìu, cuốc chim: mỗi nhát tính 2 / 3 / 4. Cuốc và bình tưới (bình chứa gấp 2 / 3 / 4 lần nước): **giữ phím dùng công cụ để gom lực**, mỗi 0,35 giây lên một nấc tới đúng bậc của công cụ (1 / 3 / 5 / 7 ô thẳng hàng phía trước, ô ngắm kéo dài theo), thả ra thì cuốc / tưới cả hàng. Bấm nhanh = 1 ô. Công cụ đã nâng cấp mang tên theo bậc (Cuốc đồng, Rìu sắt…), ô trong túi có viên đá nhỏ màu của bậc ở góc phải trên, và dòng mô tả nói tác dụng (cuốc tới mấy ô khi giữ, bình chứa bao nhiêu nước). Thể lực: thêm nửa mức cơ bản mỗi nấc (cuốc 10 / 15 / 20 / 25). Đứng yên khi đang gom. Rèn kiếm: đồng 800G + 5 quặng đồng, sắt 2000G + 5 quặng sắt, vàng 5000G + 5 quặng vàng (cần mang kiếm theo). Bán kiếm thép 2500G, kiếm lam 8000G (từ tầng 40), kiếm hắc thiết 18000G (từ tầng 70), mỗi loại một chiếc. Than 60G, quặng đồng 40G |
-| Xưởng mộc nhà Đạt | 9:00–17:00 | Gỗ 10G, đá 10G, nhựa cây 15G; nâng cấp chuồng gà (sau chương 1), xây chuồng lớn (sau chương 2) |
+| Xưởng mộc nhà Đạt | 9:00–17:00 | Gỗ 10G, đá 10G, nhựa cây 15G; nâng cấp chuồng gà (sau chương 1), xây chuồng lớn 6.000G + 300 gỗ + 100 đá (sau chương 2). Công trình chưa tới chương vẫn hiện trên quầy, nút mua khóa và ghi chương cần xong |
 | Trại gà Bà Thào | 9:00–16:00 | Gà mái 400G, vịt 800G (mỗi ổ một con, 4 ổ hoặc 8 ổ sau nâng cấp), bò 1.500G, dê 2.000G (cần chuồng lớn), xơ cỏ 5G |
 | Quán Tùng | 10:00–23:00 | Trà gừng 30G (+75 thể lực), bánh mì 60G (+150), cơm cá kho 150G (+350) |
 
@@ -590,7 +590,7 @@ Bốn người tới làng theo chương hoặc theo ngày (`TownDB.NEWCOMERS`, 
 ## Câu cá
 
 1. Cầm cần câu, quay mặt về phía sông hoặc suối (trong vòng 6 ô). Giữ nút hành động: nhân vật cầm cần bằng hai tay và vung cần ra sau, một thanh lực bên cạnh nhấp nhô lên xuống. Thả nút để quăng (tốn 20 thể lực). Lực càng cao thì phao bay càng xa, từ 1 đến 6 ô, dừng ở ô nước xa nhất trong tầm.
-   - Quăng càng xa thì cá hiếm càng dễ cắn câu: ở tầm xa nhất, tỉ lệ cá hiếm vừa gấp 1,5, cá rất hiếm gấp 2 (`FishingDB.RARE_PULL`; Săn cá hiếm, lưỡi câu đồng, mồi tôm, thắp hương ở miếu cồn cộng thêm theo cùng cách). Cá câu được ở xa cũng thường dài và nặng hơn. Popup bắt cá hiện chiều dài và cân nặng.
+   - Quăng càng xa thì cá hiếm càng dễ cắn câu: ở tầm xa nhất, tỉ lệ cá hiếm vừa gấp 1,5, cá rất hiếm gấp 2 (`FishingDB.RARE_PULL`; Săn cá hiếm, lưỡi câu đồng (quà 6 tim của Ông Năm, chỉ cần nằm trong túi), mồi tôm, thắp hương ở miếu cồn cộng thêm theo cùng cách). Cá câu được ở xa cũng thường dài và nặng hơn. Popup bắt cá hiện chiều dài và cân nặng.
 2. Chờ cá cắn. Nhịp này đi theo **cấp Câu cá** (`scripts/data/fishing_db.gd`, sổ tay K ghi số liệu của cấp hiện tại):
    - **Thời gian chờ:** cấp 0 chờ 8–16 giây, cấp 10 chỉ 2,5–6 giây. Cá càng khó thì tới càng chậm (tối đa +35%). Có mồi tôm Ra Khơi trong túi thì nhanh hơn 25%, trời mưa nhanh hơn 15%.
    - **Rỉa mồi:** trước khi cắn thật, cá rỉa mồi vài lần. Phao chỉ nhấp và kêu tách, không hiện "!". Cấp 0 có 2–4 lần rỉa, cấp 10 có 0–1 lần. Giật lúc cá đang rỉa thì cá sợ bỏ đi; lần rỉa cuối luôn cách cú cắn thật ít nhất 1 giây.
@@ -682,7 +682,7 @@ Số liệu nằm ở `scripts/data/item_db.gd`.
   - **Công trình 2: chợ cá** (Cô Mai 3 tim, 5.000G): 3 loại rau Xuân, 3 Hạ, 3 Thu và 6 loại cá, mỗi loại một con, góp dần ở đình (Công trình chung) từ Xuân 20. Xong thì chợ phiên họp mỗi Chủ nhật.
   - **Công trình 3: điểm trường** (từ Thu 1, Cô Hạnh 3 tim): 50 gỗ, 3 bộ bàn ghế (lò rèn bán 300G), 8 loại khoáng. Xong thì tủ trưng bày ở lớp học tặng quà theo phần sưu tập.
   - **Đàn dơi**: Hải khảo sát hang dơi Hạ 8. Sau đó lò rèn bán hộp dơi, Cô Mai bán cây ăn trái và hom thanh long. Treo hộp trong hang, có 3 cây ăn trái thì sau 7 ngày lên cấp 1. Mỗi cấp sau cần thêm 2 cây và lên vào sáng đầu mùa. Từ cấp 1, mỗi tuần vào hang lấy phân dơi được một lần (`ColonyDB.GUANO_DAYS`; bón: cây lớn ngay một ngày, phân dơi tốt từ cấp 4 hai ngày). Thanh long ra quả từ cấp 2. Cấp 5 có khe xuống thẳng tầng 40.
-  - **Mỏ**: từ tầng 41 cần đèn đất 2 (lò rèn bán khi có chợ cá).
+  - **Mỏ**: từ tầng 41 cần Đèn đất cấp 2 trong túi (lò rèn bán 2.500G, một chiếc, khi có chợ cá; trước đó đèn vẫn hiện ở lò rèn, nút mua khóa và ghi lý do).
   - **Truyện**: Lễ Cầu Ngư (Hạ 16, cúng một con cá ở đình); gác mái dột từ Thu 12 (thang Ông Lực gửi; tấm ảnh); chuyện Ông Lực (cầm tấm ảnh, 4 tim, sau 18:00); xương Cá Ông ở Lăng Ông (từ Đông 20, ngày khô, 10:00–16:00); tất niên Đông 28 (khi đi ngủ chọn nhà ăn cùng, +1 tim).
 - **Năm 2 (chương 5–8, MQ19–MQ33)**:
   - **Tết**: lì xì Bé Na (50G) và nghe mẹ gọi chúc Tết.

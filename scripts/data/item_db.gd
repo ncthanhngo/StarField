@@ -292,7 +292,7 @@ const ITEMS := {
 	"hop_go": {"name": "Hộp gỗ khắc cá", "type": TYPE_MATERIAL, "icon": 52, "sell": 1},
 	"buc_tranh": {"name": "Tranh của Bé Na", "type": TYPE_MATERIAL, "icon": 53, "sell": 1},
 	"luoi_cau_dong": {"name": "Lưỡi câu đồng", "type": TYPE_MATERIAL, "icon": 54, "sell": 1,
-		"info": "Mang trong túi: dễ câu được cá hiếm hơn."},
+		"info": "Không cần cầm trên tay: cứ để trong túi khi đi câu là cá hiếm dễ cắn câu hơn. Đừng bán."},
 	"so_tay": {"name": "Sổ tay hoa cúc", "type": TYPE_MATERIAL, "icon": 55, "sell": 1},
 	# Crafted (CraftDB) and set down on the ground (Placeables).
 	"chest": {"name": "Rương gỗ", "type": TYPE_MATERIAL, "icon": 58, "sell": 0},
