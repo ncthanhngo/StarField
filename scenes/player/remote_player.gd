@@ -17,8 +17,10 @@ var moving := false
 var target := Vector2.ZERO
 
 var _sprite: AnimatedSprite2D
-## Where the name sits over a head (a label 12 high, its foot a little above the hair).
-const NAME_Y := -36.0
+## Labels over heads are drawn at half size in the world (the camera doubles the world, so the
+## text shows as small as the HUD's), and the name's foot sits just above the hair.
+const TAG_SCALE := 0.4
+const NAME_Y := -17.0
 
 var _name: Label
 
@@ -33,7 +35,6 @@ func setup(id: String, who: String, look: Dictionary) -> void:
 	add_child(_sprite)
 	FxTextures.add_shadow(self, 14.0 * Player.LIMEZU_SCALE.x)
 	_name = _label(short_name(who), Color("fff2a8"))
-	_name.position = Vector2(-40, NAME_Y)
 	add_child(_name)
 	_play()
 
@@ -56,10 +57,10 @@ func emote(kind: String) -> void:
 ## Words rising over `node`'s head (a remote figure, or the local player saying hello).
 static func float_text(node: Node2D, text: String) -> void:
 	var l := _label(text, Color.WHITE)
-	l.position = Vector2(-40, NAME_Y - 14)
+	l.position.y -= 6
 	node.add_child(l)
 	var tw := l.create_tween()
-	tw.tween_property(l, "position:y", l.position.y - 8, 1.2).set_ease(Tween.EASE_OUT)
+	tw.tween_property(l, "position:y", l.position.y - 5, 1.2).set_ease(Tween.EASE_OUT)
 	tw.tween_property(l, "modulate:a", 0.0, 0.4)
 	tw.tween_callback(l.queue_free)
 
@@ -97,9 +98,7 @@ static func short_name(full: String) -> String:
 
 ## The player's own name over their head (white; the others' are yellow).
 static func own_tag() -> Label:
-	var l := _label("", Color.WHITE)
-	l.position = Vector2(-40, NAME_Y)
-	return l
+	return _label("", Color.WHITE)
 
 
 static func _label(text: String, color: Color) -> Label:
@@ -111,5 +110,7 @@ static func _label(text: String, color: Color) -> Label:
 	l.add_theme_color_override("font_outline_color", Color("2a1a0e"))
 	l.size = Vector2(80, 12)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.scale = Vector2.ONE * TAG_SCALE
+	l.position = Vector2(-l.size.x * TAG_SCALE / 2.0, NAME_Y)
 	l.z_index = 30
 	return l
