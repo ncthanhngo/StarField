@@ -436,7 +436,7 @@ func _run() -> void:
 	gs.add_item("wood", 300)
 	gs.add_item("stone", 100)
 	var gold1: int = gs.gold
-	check(SDB.buy_service("build_barn") and gs.gold == gold1 - 6000 and gs.count_of("wood") == 0, "ordering it takes gold, wood and stone")
+	check(SDB.buy_service("build_barn") and gs.gold == gold1 - 12000 and gs.count_of("wood") == 0, "ordering it takes gold, wood and stone")
 	check(not SDB.stock_for("carpenter", "spring").has("build_barn"), "it is ordered only once")
 	check(not pr.built("barn"), "it is not up the same day")
 	gt.day += SDB.BUILD_DAYS

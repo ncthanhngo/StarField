@@ -106,8 +106,8 @@ func _run() -> void:
 	check(days[3][0] >= 3 * 28 + 1 and days[3][1] == 112, "chapter 4 cannot end before the year-end dinner on Đông 28")
 	var per_day: float = (20 - gt.DAY_START_HOUR) * 60.0 / gt.MINUTES_PER_TICK * gt.REAL_SECONDS_PER_TICK
 	var hours: float = per_day * 112.0 / 3600.0
-	print("       year 1 to bed at 20:00: %.1f real hours (story 11.2 aims at ~16 with a 6 s clock)" % hours)
-	check(hours >= 14.0 and hours <= 20.0, "year 1 takes about 16 real hours (+/- the clock knob): %.1f" % hours)
+	print("       year 1 to bed at 20:00: %.1f real hours (a third of the 100+ to the ending)" % hours)
+	check(hours >= 32.0 and hours <= 40.0, "year 1 takes about 34 real hours: %.1f" % hours)
 	check(main._playing and pr.playtime >= 0.0, "real playtime is counted once the game is on")
 
 	print("[the shores open in summer]")

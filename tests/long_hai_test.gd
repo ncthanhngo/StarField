@@ -156,7 +156,7 @@ func _run() -> void:
 	print("[market]")
 	var SDB = load("res://scripts/data/shop_db.gd")
 	var DB = load("res://scripts/data/item_db.gd")
-	check(SDB.price("cho_huyen", "turnip_seed") == 25 and SDB.price("general", "turnip_seed") == 20, "the market sells 25% dearer")
+	check(SDB.price("cho_huyen", "turnip_seed") == 19 and SDB.price("general", "turnip_seed") == 15, "the market sells 25% dearer")
 	pr.stats.bat_survey = 0
 	pr.chapter_done.clear()
 	var winter: Array = SDB.stock_for("cho_huyen", "winter")
@@ -164,7 +164,7 @@ func _run() -> void:
 	check("turnip_seed" in winter and "cay_vai" in winter, "winter: out-of-season seeds and a sapling before the survey")
 	check(not "turnip_seed" in village and not "cay_vai" in village, "the village shop still keeps them back")
 	gs.gold = 1000
-	check(SDB.buy_item("turnip_seed", 5, "cho_huyen") == "" and gs.gold == 875, "five seeds cost 125")
+	check(SDB.buy_item("turnip_seed", 5, "cho_huyen") == "" and gs.gold == 905, "five seeds cost 95")
 	gs.slots[0] = {"id": "tomato", "count": 3, "q": 1}
 	gs.select(0)
 	gs.gold = 0

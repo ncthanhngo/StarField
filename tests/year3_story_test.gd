@@ -80,7 +80,7 @@ func _run() -> void:
 	var per_day: float = (20 - gt.DAY_START_HOUR) * 60.0 / gt.MINUTES_PER_TICK * gt.REAL_SECONDS_PER_TICK
 	var hours: float = per_day * STORY.TAT_NIEN_3_DAY / 3600.0
 	print("       three years to bed at 20:00: %.1f real hours" % hours)
-	check(hours >= 48.0 and hours <= 58.0, "the whole story takes 48-58 real hours (plan phase 9): %.1f" % hours)
+	check(hours >= 100.0 and hours <= 115.0, "the whole story takes at least 100 real hours: %.1f" % hours)
 
 	print("[Lăng Ông, shared work 7 (MQ34)]")
 	_at(gt, 229, 10)

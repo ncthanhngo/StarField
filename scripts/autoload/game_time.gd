@@ -7,7 +7,9 @@ signal day_started(day: int)
 signal day_ended(day: int)
 
 const MINUTES_PER_TICK := 10
-const REAL_SECONDS_PER_TICK := 7.0
+## 13 real seconds a tick: a full day (6:00 to 2:00) lasts 26 minutes, so the three years to the
+## ending take 100+ real hours for a player who goes to bed around 20:00.
+const REAL_SECONDS_PER_TICK := 13.0
 const DAY_START_HOUR := 6
 const DAY_END_HOUR := 26 # 2:00 AM next day
 const DAYS_PER_SEASON := 28

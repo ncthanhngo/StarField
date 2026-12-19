@@ -302,7 +302,7 @@ func _run() -> void:
 	var g1: int = gs.gold
 	var tom: int = gs.count_of("tomato_seed")
 	hud._shop._buy("tomato_seed", 1)
-	check(gs.gold == g1 - 40 and gs.count_of("tomato_seed") == tom + 1, "shop sells tomato seeds")
+	check(gs.gold == g1 - 25 and gs.count_of("tomato_seed") == tom + 1, "shop sells tomato seeds")
 
 	print("[house]")
 	farm.leave_house()
@@ -747,11 +747,11 @@ func _test_world(main: Node, farm, gs) -> void:
 	check(went[0] == "", "its boarded door does not open")
 	var SDBg = load("res://scripts/data/shop_db.gd")
 	check("fix_greenhouse" in SDBg.stock_for("carpenter", "spring"), "the carpenter repairs it, from the start")
-	gs.add_gold(5000)
+	gs.add_gold(10000)
 	gs.add_item("wood", 200)
 	gs.add_item("stone", 100)
 	check(SDBg.buy_service("fix_greenhouse") and pr_gh.buildings.has("greenhouse") and not pr_gh.built("greenhouse"),
-		"ordering the repair (5.000G, 200 wood, 100 stone)")
+		"ordering the repair (10.000G, 200 wood, 100 stone)")
 	pr_gh.buildings["greenhouse"] -= SDBg.BUILD_DAYS
 	farm.refresh_greenhouse()
 	check(pr_gh.built("greenhouse") and gh_door.prompt == "Nhà kính: Vào trong"
@@ -1870,7 +1870,7 @@ func _test_tool_tiers(farm, gs) -> void:
 	gs.upgrade_tool("axe", 2)
 	var gold: int = gs.gold
 	check(SDB.buy_service("upgrade_axe_iron") and gs.tool_power("axe") == 3 and gs.count_of("iron_ore") == 0
-		and gs.gold == gold - 1500, "iron axe: 1500G + 5 iron ore")
+		and gs.gold == gold - 3000, "iron axe: 3000G + 5 iron ore")
 	check(not SDB.buy_service("upgrade_axe_gold"), "the gold axe needs gold ore")
 	gs.add_item("gold_ore", 5)
 	check(SDB.buy_service("upgrade_axe_gold") and gs.tool_power("axe") == 4, "gold axe")
@@ -2008,7 +2008,7 @@ func _test_monsters(farm, gs) -> void:
 	gs.add_item("iron_ore", 5)
 	var gold: int = gs.gold
 	check(SDB.buy_service("upgrade_sword_iron") and IDB.weapon_damage("kiem") == 8 and gs.count_of("iron_ore") == 0
-		and gs.gold == gold - 2000, "iron sword: 2000G + 5 iron ore, hits for 8")
+		and gs.gold == gold - 4000, "iron sword: 4000G + 5 iron ore, hits for 8")
 	var base: int = gs.max_health()
 	var mining: int = pr.xp.mining
 	pr.xp.mining = 100000
@@ -3244,9 +3244,9 @@ func _test_dinh(main: Node, farm, gs, gt) -> void:
 	check(is_equal_approx(mg.catch_height(), h0 * 1.25), "Ông Năm's tip makes the catch bar 25% taller")
 
 	var sdb = load("res://scripts/data/shop_db.gd")
-	check(sdb.service_price("upgrade_axe") == 500, "the smith charges full price before the forge hall")
+	check(sdb.service_price("upgrade_axe") == 1000, "the smith charges full price before the forge hall")
 	pr.rooms_done["lo_ren"] = gt.day - 1
-	check(sdb.service_price("upgrade_axe") == 375 and sdb.service_price("hen") == 400,
+	check(sdb.service_price("upgrade_axe") == 750 and sdb.service_price("hen") == 400,
 		"the restored forge takes 25% off tool work only")
 
 	var free: Vector2i = farm.forage._farm_cells()[0]

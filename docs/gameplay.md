@@ -39,7 +39,7 @@ Bố cục kiểu "trang trại châu thổ": hai con sông từ rừng đổ ra
 - **Chuồng bò (góc Tây Bắc):** lô đất chuồng bò dưới chân vách (xây ở Xưởng Mộc từ chương 2); cửa đôi ở đầu hồi phía Tây, lối đi vòng phía Nam xuống đường chính.
 - **Đồng cỏ phía Tây (bậc 1):** đất trống nhiều cây. Cuối đường có tảng đá kẹt giữa bụi rậm chắn **lối ra Rừng Thông**: phải đập đá mới đi được.
 - **Vùng giữa (bậc 1), chia bởi các nhánh sông, nối bằng cầu gỗ:**
-  - Bờ nhà kính: nhà kính đổ nát phía trên bên trái: kính vỡ, khung mục, cửa đóng ván. Xưởng mộc nhà Đạt nhận sửa (5.000G, 200 gỗ, 100 đá, xong sau 3 ngày); sửa xong mới vào được.
+  - Bờ nhà kính: nhà kính đổ nát phía trên bên trái: kính vỡ, khung mục, cửa đóng ván. Xưởng mộc nhà Đạt nhận sửa (10.000G, 200 gỗ, 100 đá, xong sau 3 ngày); sửa xong mới vào được.
   - Bán đảo nhà: nhà gỗ mái đỏ giữa vườn cây, nối liền bờ nhà kính phía trên; giếng nước, hộp thư và hòm bán hàng quanh sân trước, hồ nước ngay dưới đường. Ra khỏi nhà thì đứng trên bậc đá trước cửa; sân trước cửa không có cây đá. Đường chính chạy ngang trước sân, từ lối ra Rừng ở mép Tây tới lối ra Làng ở mép Đông.
   - Đảo trống bên trái (giữa sông Tây và hai nhánh) và đảo ruộng phía dưới (qua cầu gỗ dài trước nhà). Trên đảo ruộng có một mảnh đất nhỏ đã dọn sẵn. Phần còn lại của trang trại phủ cây chặt lấy gỗ, đá, cành khô, gốc cây và cỏ dại; không có vườn rào, người chơi tự chọn chỗ dọn và trồng.
   - Vài gốc cây lớn (2×2 ô) rải trên trang trại. Rìu thường không chặt nổi, cần Rìu đồng.
@@ -172,10 +172,10 @@ Phần thưởng lần đầu cần đủ ô trống cho mọi món (4 ô ở t�
 | Búa | ô trước mặt, hai ô bên nó và hai ô sát người | 0,7 giây | 3% | mạnh |
 | Cung vàng | con đầu tiên trong 5 ô thẳng phía trước, trừ 2 | 0,5 giây | 0 | ít |
 
-  Kiếm của Bác Tám (lần đầu vào mỏ) rèn ở Lò Rèn: rỉ 3 → đồng 5 (800G + 5 quặng đồng) → sắt 8 (2000G + 5 quặng sắt) → vàng 12 (5000G + 5 quặng vàng) → **tinh kim 22** (10000G + 5 tinh kim). Lò Rèn ở Làng Vĩnh Hy cũng **bán kiếm**, mỗi loại một chiếc: kiếm thép 7 (2500G, bán ngay từ đầu), kiếm lam 15 (8000G, từ tầng 40), kiếm hắc thiết 26 (18000G, từ tầng 70). Dao găm: đồng 4 (Lò Rèn 1200G từ khi xuống tầng 30, hoặc rương tầng 10), băng 11 (rương tầng 40), hỏa ngọc 20 (rương tầng 70). Búa: gỗ lim 9 (Lò Rèn 1500G từ tầng 30, hoặc rương tầng 15), đá băng 20 (tầng 45), nham thạch 34 (tầng 65). Rìu / cuốc chim vung trúng quái trừ 1.
+  Kiếm của Bác Tám (lần đầu vào mỏ) rèn ở Lò Rèn: rỉ 3 → đồng 5 (1600G + 5 quặng đồng) → sắt 8 (4000G + 5 quặng sắt) → vàng 12 (10000G + 5 quặng vàng) → **tinh kim 22** (20000G + 5 tinh kim). Lò Rèn ở Làng Vĩnh Hy cũng **bán kiếm**, mỗi loại một chiếc: kiếm thép 7 (2500G, bán ngay từ đầu), kiếm lam 15 (8000G, từ tầng 40), kiếm hắc thiết 26 (18000G, từ tầng 70). Dao găm: đồng 4 (Lò Rèn 1200G từ khi xuống tầng 30, hoặc rương tầng 10), băng 11 (rương tầng 40), hỏa ngọc 20 (rương tầng 70). Búa: gỗ lim 9 (Lò Rèn 1500G từ tầng 30, hoặc rương tầng 15), đá băng 20 (tầng 45), nham thạch 34 (tầng 65). Rìu / cuốc chim vung trúng quái trừ 1.
 - **Trang bị** (menu E → **Trang bị**, hoặc cầm rồi bấm C): một ô giáp, hai ô nhẫn. Giáp trừ bớt mỗi đòn: áo da 2 (Lò Rèn 1000G từ tầng 10), áo vảy đồng 4 (rương tầng 20), giáp vảy băng 7 (trùm 50), giáp nham 10 (rương tầng 80), giáp tinh kim 14 (Lò Rèn rèn: 5000G + 10 tinh kim). Nhẫn: **đom đóm** (sáng quanh người trong mỏ, rương 5), **nam châm** (tự nhặt đồ hái lượm trong 2 ô, rương 30), **hồi sức** (+1 máu mỗi 3 giây không bị đánh, rương 35), **chiến binh** (+10% sát thương, rương 55), **hỏa xà** (hút 10% sát thương gây ra thành máu, trùm 75), **lục bảo** (đi nhanh hơn, chế tạo: 3 lục bảo + 2 quặng vàng).
 - **Đồ ăn** (menu → Chế tạo → **Món ăn**): hồi thể lực và máu, nhiều món có **hiệu ứng** tính theo giờ trong game (icon dưới đồng hồ, rê chuột xem còn bao lâu; ăn món cùng loại thì thay; đi ngủ là hết). Canh rau má (2 rau má + 1 cá cơm): +40 máu. Cá lóc nướng trui (cá lóc + tỏi): +80 máu, phòng thủ +2 trong 3 giờ. Lẩu cá linh (2 cá linh + cải bẹ): sức cuốc +1 trong 4 giờ. Gà nướng sả ớt (2 trứng + ớt + tỏi): tấn công +15% trong 3 giờ. Chè đậu xanh (2 đậu xanh + mía): tốc độ +1 trong 4 giờ. Cháo nấm linh chi (nấm linh chi + khoai lang): +150 máu. Gỏi cá thu may mắn (cá thu + dưa leo + hoa mai): may mắn (thêm mạch quặng) trong 5 giờ. **Cơm nắm muối mè** bán ở Tạp hóa Cô Mai (60G): +30 máu.
-- **Công cụ tinh kim** (bậc 5, Lò Rèn, cần bậc vàng trước): rìu, cuốc chim, cuốc, bình tưới, kiếm, mỗi món 10000G + 5 tinh kim (Ông Lực giảm 25% tiền khi đã trùng tu Lò Rèn). Mỗi nhát tính 5; cuốc tích đủ lực cuốc 9 ô; bình tưới tích đủ lực tưới vùng 3×3 phía trước.
+- **Công cụ tinh kim** (bậc 5, Lò Rèn, cần bậc vàng trước): rìu, cuốc chim, cuốc, bình tưới, kiếm, mỗi món 20000G + 5 tinh kim (Ông Lực giảm 25% tiền khi đã trùng tu Lò Rèn). Mỗi nhát tính 5; cuốc tích đủ lực cuốc 9 ô; bình tưới tích đủ lực tưới vùng 3×3 phía trước.
 
 ## Chế tạo, rương và đồ trang trí
 
@@ -233,26 +233,26 @@ Khi ngủ, cây được tưới hôm đó lớn thêm 1 ngày, sau đó mọi �
 
 | Cây | Hạt (Gold) | Ngày lớn | Mọc lại | Sản lượng | Giá bán |
 |---|---|---|---|---|---|
-| Củ cải (Xuân) | 20 | 3 | không | 1 | 40 |
-| Khoai tây (Xuân) | 30 | 4 | không | 2 | 70 |
-| Dâu tây (Xuân) | 60 | 4 | sau 2 ngày | 1 | 45 |
-| Cà chua (Hạ) | 40 | 5 | sau 3 ngày | 2 | 35 |
-| Bắp (Hạ, Thu) | 75 | 7 | sau 4 ngày | 1 | 50 |
-| Dưa hấu (Hạ) | 80 | 8 | không | 1 | 250 |
-| Bí đỏ (Thu) | 100 | 9 | không | 1 | 320 |
-| Cà tím (Thu) | 40 | 5 | sau 3 ngày | 1 | 60 |
-| Đậu cô ve (Xuân) | 60 | 9 | sau 3 ngày | 1 | 40 |
-| Cải bẹ (Xuân) | 30 | 4 | không | 1 | 60 |
-| Tỏi (Xuân) | 40 | 4 | không | 1 | 60 |
-| Súp lơ (Xuân) | 80 | 12 | không | 1 | 175 |
-| Ớt (Hạ) | 40 | 5 | sau 3 ngày | 1 | 40 |
-| Dưa leo (Hạ) | 50 | 6 | sau 3 ngày | 1 | 45 |
-| Khổ qua (Hạ) | 60 | 7 | sau 3 ngày | 1 | 55 |
-| Đậu phộng (Hạ) | 50 | 6 | không | 3 | 30 |
-| Khoai lang (Thu) | 60 | 6 | không | 2 | 80 |
-| Bầu (Thu) | 70 | 8 | sau 4 ngày | 1 | 70 |
-| Mía (Thu) | 80 | 10 | không | 1 | 200 |
-| Cải thảo (Thu) | 50 | 4 | không | 1 | 110 |
+| Củ cải (Xuân) | 15 | 3 | không | 1 | 25 |
+| Khoai tây (Xuân) | 20 | 4 | không | 2 | 45 |
+| Dâu tây (Xuân) | 40 | 4 | sau 2 ngày | 1 | 30 |
+| Cà chua (Hạ) | 25 | 5 | sau 3 ngày | 2 | 25 |
+| Bắp (Hạ, Thu) | 50 | 7 | sau 4 ngày | 1 | 30 |
+| Dưa hấu (Hạ) | 50 | 8 | không | 1 | 160 |
+| Bí đỏ (Thu) | 65 | 9 | không | 1 | 210 |
+| Cà tím (Thu) | 25 | 5 | sau 3 ngày | 1 | 40 |
+| Đậu cô ve (Xuân) | 40 | 9 | sau 3 ngày | 1 | 25 |
+| Cải bẹ (Xuân) | 20 | 4 | không | 1 | 40 |
+| Tỏi (Xuân) | 25 | 4 | không | 1 | 40 |
+| Súp lơ (Xuân) | 50 | 12 | không | 1 | 115 |
+| Ớt (Hạ) | 25 | 5 | sau 3 ngày | 1 | 25 |
+| Dưa leo (Hạ) | 30 | 6 | sau 3 ngày | 1 | 30 |
+| Khổ qua (Hạ) | 40 | 7 | sau 3 ngày | 1 | 35 |
+| Đậu phộng (Hạ) | 30 | 6 | không | 3 | 20 |
+| Khoai lang (Thu) | 40 | 6 | không | 2 | 50 |
+| Bầu (Thu) | 45 | 8 | sau 4 ngày | 1 | 45 |
+| Mía (Thu) | 50 | 10 | không | 1 | 130 |
+| Cải thảo (Thu) | 30 | 4 | không | 1 | 70 |
 
 **Chất lượng nông sản:** mỗi lần thu hoạch, một nông sản được tung chất lượng theo cấp Trồng trọt: vàng 2% + 3% mỗi cấp, bạc gấp đôi tỉ lệ vàng (tối đa 75%). Sản lượng phụ (cây cho nhiều trái, Bàn tay xanh) là hàng thường. Xem mục Chất lượng ở phần Ngày và kinh tế.
 
@@ -361,14 +361,14 @@ Số liệu ở `WorldDB.RESOURCES`. Mỗi nhát tốn thể lực; dùng sai c�
 - Trong chuồng có máng ăn ở tường trái: tương tác để đổ toàn bộ xơ cỏ trong túi vào máng (tối đa 20).
 - Mỗi đêm, con gà nào đã ra ăn cỏ trong ngày, hoặc được ăn 1 xơ từ máng, sẽ đẻ 1 trứng trước một ổ (4 ổ). Gà không được ăn thì không đẻ.
 - Nhặt trứng bằng nút hành động khi đứng trước trứng.
-- **Nâng cấp chuồng gà** ở Xưởng Mộc (sau chương 1): 4.000G + 150 gỗ, xong sau 3 ngày. Chuồng có 8 ổ và nuôi thêm được **vịt** (800G ở Trại Gà). Gà và vịt dùng chung ổ. Vịt ăn như gà và đẻ trứng vịt (bán 95G); từ năm 2, thỉnh thoảng để lại **lông vịt** (250G) thay cho trứng.
+- **Nâng cấp chuồng gà** ở Xưởng Mộc (sau chương 1): 8.000G + 150 gỗ, xong sau 3 ngày. Chuồng có 8 ổ và nuôi thêm được **vịt** (800G ở Trại Gà). Gà và vịt dùng chung ổ. Vịt ăn như gà và đẻ trứng vịt (bán 95G); từ năm 2, thỉnh thoảng để lại **lông vịt** (250G) thay cho trứng.
 
 ## Chuồng lớn
 
 Số liệu ở `WorldDB` (`BARN_MAX`, `GROWN_DAYS`, `LOVE_*`), logic ở `scenes/world/barn_herd.gd`, phòng trong `barn_interior.gd`.
 
 - Bãi đất cạnh cây đa (phía Đông, dưới đường lớn) có biển "để xây chuồng lớn": không mọc cây, không cuốc được, không đặt đồ được.
-- Đặt xây ở **Xưởng Mộc** sau khi xong chương 2: 6.000G + 300 gỗ + 100 đá, xong sau 3 ngày. Sáng hôm chuồng dựng xong, những gì còn nằm trên bãi (cây, đá, ruộng từ bản lưu cũ) được dọn; đồ đã đặt ở đó gửi về qua thư.
+- Đặt xây ở **Xưởng Mộc** sau khi xong chương 2: 12.000G + 300 gỗ + 100 đá, xong sau 3 ngày. Sáng hôm chuồng dựng xong, những gì còn nằm trên bãi (cây, đá, ruộng từ bản lưu cũ) được dọn; đồ đã đặt ở đó gửi về qua thư.
 - **Bò** 1.500G và **dê** 2.000G bán ở Trại Gà, cần có chuồng lớn, tối đa 8 con. Con mới mua còn nhỏ, sau 10 ngày mới lớn.
 - Máng cỏ ở tường trái nhận tối đa 40 xơ cỏ. Mỗi đêm mỗi con ăn 1 xơ. Con đã lớn và được ăn thì sáng hôm sau để sữa trước một ô chuồng: bò mỗi ngày (**sữa bò** 125G), dê cách ngày (**sữa dê** 225G). Nhặt bằng nút hành động.
 - **Thương:** vuốt ve (nút hành động vào con vật) mỗi ngày một lần +15, được ăn +10, đói −20, tối đa 1.000. Sữa đạt bạc khi thương từ 400, vàng từ 800, nên cần chăm khoảng một mùa mới có sữa vàng.
@@ -397,8 +397,8 @@ Số liệu ở `WorldDB` (`BARN_MAX`, `GROWN_DAYS`, `LOVE_*`), logic ở `scene
 | Tiệm | Giờ mở | Bán |
 |---|---|---|
 | Tạp hóa Cô Mai | 9:00–17:00 | Hạt giống của mùa (7 loại mỗi mùa Xuân, Hạ, Thu), bánh mì, trà gừng; cây ăn quả non sau chương 4 |
-| Lò rèn Ông Lực | 9:00–16:00 | Nâng cấp lần lượt từng bậc, quầy chỉ bày bậc kế tiếp của mỗi món: đồng (500G + 5 quặng đồng) → sắt (1500G + 5 quặng sắt) → vàng (4000G + 5 quặng vàng). Rìu, cuốc chim: mỗi nhát tính 2 / 3 / 4. Cuốc và bình tưới (bình chứa gấp 2 / 3 / 4 lần nước): **giữ phím dùng công cụ để gom lực**, mỗi 0,35 giây lên một nấc tới đúng bậc của công cụ (1 / 3 / 5 / 7 ô thẳng hàng phía trước, ô ngắm kéo dài theo), thả ra thì cuốc / tưới cả hàng. Bấm nhanh = 1 ô. Công cụ đã nâng cấp mang tên theo bậc (Cuốc đồng, Rìu sắt…), ô trong túi có viên đá nhỏ màu của bậc ở góc phải trên, và dòng mô tả nói tác dụng (cuốc tới mấy ô khi giữ, bình chứa bao nhiêu nước). Thể lực: thêm nửa mức cơ bản mỗi nấc (cuốc 10 / 15 / 20 / 25). Đứng yên khi đang gom. Rèn kiếm: đồng 800G + 5 quặng đồng, sắt 2000G + 5 quặng sắt, vàng 5000G + 5 quặng vàng (cần mang kiếm theo). Bán kiếm thép 2500G, kiếm lam 8000G (từ tầng 40), kiếm hắc thiết 18000G (từ tầng 70), mỗi loại một chiếc. Than 60G, quặng đồng 40G |
-| Xưởng mộc nhà Đạt | 9:00–17:00 | Gỗ 10G, đá 10G, nhựa cây 15G; nâng cấp chuồng gà (sau chương 1), xây chuồng lớn 6.000G + 300 gỗ + 100 đá (sau chương 2). Công trình chưa tới chương vẫn hiện trên quầy, nút mua khóa và ghi chương cần xong |
+| Lò rèn Ông Lực | 9:00–16:00 | Nâng cấp lần lượt từng bậc, quầy chỉ bày bậc kế tiếp của mỗi món: đồng (1000G + 5 quặng đồng) → sắt (3000G + 5 quặng sắt) → vàng (8000G + 5 quặng vàng). Rìu, cuốc chim: mỗi nhát tính 2 / 3 / 4. Cuốc và bình tưới (bình chứa gấp 2 / 3 / 4 lần nước): **giữ phím dùng công cụ để gom lực**, mỗi 0,35 giây lên một nấc tới đúng bậc của công cụ (1 / 3 / 5 / 7 ô thẳng hàng phía trước, ô ngắm kéo dài theo), thả ra thì cuốc / tưới cả hàng. Bấm nhanh = 1 ô. Công cụ đã nâng cấp mang tên theo bậc (Cuốc đồng, Rìu sắt…), ô trong túi có viên đá nhỏ màu của bậc ở góc phải trên, và dòng mô tả nói tác dụng (cuốc tới mấy ô khi giữ, bình chứa bao nhiêu nước). Thể lực: thêm nửa mức cơ bản mỗi nấc (cuốc 10 / 15 / 20 / 25). Đứng yên khi đang gom. Rèn kiếm: đồng 1600G + 5 quặng đồng, sắt 4000G + 5 quặng sắt, vàng 10000G + 5 quặng vàng (cần mang kiếm theo). Bán kiếm thép 2500G, kiếm lam 8000G (từ tầng 40), kiếm hắc thiết 18000G (từ tầng 70), mỗi loại một chiếc. Than 60G, quặng đồng 40G |
+| Xưởng mộc nhà Đạt | 9:00–17:00 | Gỗ 10G, đá 10G, nhựa cây 15G; nâng cấp chuồng gà (sau chương 1), xây chuồng lớn 12.000G + 300 gỗ + 100 đá (sau chương 2). Công trình chưa tới chương vẫn hiện trên quầy, nút mua khóa và ghi chương cần xong |
 | Trại gà Bà Thào | 9:00–16:00 | Gà mái 400G, vịt 800G (mỗi ổ một con, 4 ổ hoặc 8 ổ sau nâng cấp), bò 1.500G, dê 2.000G (cần chuồng lớn), xơ cỏ 5G |
 | Quán Tùng | 10:00–23:00 | Trà gừng 30G (+75 thể lực), bánh mì 60G (+150), cơm cá kho 150G (+350) |
 
@@ -549,9 +549,9 @@ Số liệu ở `scripts/data/machine_db.gd`, logic ở `scenes/world/machines.g
 
 Đặt ở Xưởng Mộc (`ShopDB`), mỗi lần xong sau 3 ngày, `Progress.house_level()`:
 
-1. **Gian bếp** (sau chương 2; 10.000G + 300 gỗ): bếp trong nhà, bấm vào mở trang Chế tạo. Có 4 món mới: cá kho tộ, bánh flan, chè nhãn, gỏi bưởi.
-2. **Gian thờ và hầm** (sau chương 6; 30.000G + 150 gỗ lim): bàn thờ thắp hương mỗi ngày một lần, thêm may mắn tới đêm; cửa hầm xuống **Hầm nhà** để đặt thùng ủ. Gỗ lim rơi từ gốc lớn, hoặc mua ở Xưởng Mộc sau chương 4.
-3. **Nhà ngói** (sau chương 8; 60.000G): nhà ngoài trang trại đổi sang mái ngói tường vôi.
+1. **Gian bếp** (sau chương 2; 20.000G + 300 gỗ): bếp trong nhà, bấm vào mở trang Chế tạo. Có 4 món mới: cá kho tộ, bánh flan, chè nhãn, gỏi bưởi.
+2. **Gian thờ và hầm** (sau chương 6; 60.000G + 150 gỗ lim): bàn thờ thắp hương mỗi ngày một lần, thêm may mắn tới đêm; cửa hầm xuống **Hầm nhà** để đặt thùng ủ. Gỗ lim rơi từ gốc lớn, hoặc mua ở Xưởng Mộc sau chương 4.
+3. **Nhà ngói** (sau chương 8; 120.000G): nhà ngoài trang trại đổi sang mái ngói tường vôi.
 
 Giấy khen bình bầu (xem dưới) treo trên tường trong nhà.
 
@@ -657,7 +657,7 @@ Bốn người tới làng theo chương hoặc theo ngày (`TownDB.NEWCOMERS`, 
 
 ## Ngày và kinh tế
 
-- Ngày bắt đầu 6:00, mỗi 7 giây thật = 10 phút. Giai đoạn: Sáng, Trưa, Chiều, Tối, Đêm; trời tối dần từ 17:00.
+- Ngày bắt đầu 6:00, mỗi 13 giây thật = 10 phút (một ngày trọn tới 2:00 dài 26 phút; đi ngủ lúc 20:00 thì ba năm tới cảnh kết mất khoảng 102 giờ chơi thật). Kinh tế đi theo nhịp đó: nông sản, hạt giống và đồ chế biến rẻ hơn, công trình và nâng cấp công cụ đắt gấp đôi, nên mỗi công trình là một mục tiêu phải dành dụm (kiểm trong year1_test và year3_story_test). Giai đoạn: Sáng, Trưa, Chiều, Tối, Đêm; trời tối dần từ 17:00.
 - **Lưu game:** chỉ khi ngủ (kể cả ngất), như Stardew Valley; thoát giữa ngày thì mất việc đã làm trong ngày đó. Mỗi lần ngủ game tự lưu vào `user://saves/farm.json` (`scripts/save_game.gd` qua Backend), sau khi chọn nghề nếu có: túi đồ, đồ đã bỏ vào hòm bán (chưa trả tiền), vàng, thể lực, nước trong bình, công cụ nâng cấp, số gà, ngày (mùa, năm), ô đất và cây trồng, cỏ dại, cây/đá còn đứng, máng ăn, cửa chuồng, trứng, đồ hái lượm, kỹ năng, nghề, thống kê, thành tựu. Màn hình tiêu đề cho chơi tiếp từ sáng hôm đó. Bản lưu từ bố cục bản đồ cũ giữ mọi thứ, trừ mặt đất trang trại (ruộng, cỏ, cây/đá, đồ hái, đồ rơi, đồ đặt ngoài trời) được dựng lại theo bản đồ mới. Rương (cùng đồ bên trong), máy, đồ trang trí, tổ ong và cây ăn quả (thành cây giống) đã đặt trên trang trại cũ được gửi trả qua hộp thư.
 - Đi ngủ ở giường trong nhà: nhân vật nằm lên giường (đầu trên gối, chăn che người), đèn tắt dần rồi sang ngày mới; sáng ra vẫn nằm trên giường, bấm phím di chuyển hoặc chuột / C / X để ngồi dậy cạnh giường. Ngủ trước 0:00 thì hồi đầy thể lực; mỗi giờ thức quá 0:00 hồi ít đi 25% (ngủ lúc 1:00 → 75%).
 - **Kiệt sức:** thể lực về 0 trở xuống thì vẫn làm việc tiếp được nhưng đi chậm (60%). Thể lực xuống tới −75 thì ngất.
