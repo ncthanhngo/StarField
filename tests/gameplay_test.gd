@@ -3035,6 +3035,36 @@ func _test_fish_kinds(farm) -> void:
 	var b: String = fishing.water_place()
 	farm.zone = zone0
 	check(a == "bay" and b == "river", "farm shore water is the bay, streams are river (%s, %s)" % [a, b])
+	# Every cell that takes a cast, against the layout pictures: river fish never in the sea, nor sea fish in a river.
+	var salt := ["sea", "bay", "surf", "estuary", "whale_cave"]
+	var mixed: Array = DB.FISH.filter(func(f: Dictionary) -> bool:
+		var where: Array = f.get("where", ["river", "pond"])
+		return where.any(func(w: String) -> bool: return w in salt) and where.any(func(w: String) -> bool: return not w in salt))
+	check(mixed.is_empty(), "no fish lives in both fresh water and the sea (%s)" % [mixed.map(func(f): return f.id)])
+	var FL = load("res://scripts/data/farm_layout.gd")
+	var wrong: Dictionary = {}
+	var cast: Dictionary = {} # "zone place" -> cells
+	for id: String in ["farm", "ferry", "bai_da", "bai_nam", "cua_lach", "hang_ong", "sea_isle", "islet", "town", "forest", "mountain", "thac"]:
+		var lay = FL.load_zone(id) if not id in ["sea_isle", "islet"] else null
+		var origin := Vector2i.ZERO if id == "farm" else Vector2i(farm.zones[id].position / 16.0)
+		var size: Vector2i = lay.size if lay != null else farm.zones[id].SIZE
+		farm.zone = id
+		for y in size.y:
+			for x in size.x:
+				var c := Vector2i(x, y)
+				if not farm.map.fishable.has(origin + c):
+					continue
+				var sea: bool = id in ["ferry", "sea_isle"] or (lay != null and lay.kind(c) in [FL.SEA, FL.REEF, FL.POOL])
+				fishing._target_cell = origin + c
+				var place: String = fishing.water_place()
+				cast["%s %s" % [id, place]] = cast.get("%s %s" % [id, place], 0) + 1
+				if (place in salt) != sea:
+					wrong["%s %s" % [id, place]] = c
+	farm.zone = zone0
+	print("       castable cells: ", cast)
+	check(wrong.is_empty(), "every castable cell holds its own water's fish (%s)" % [wrong])
+	check(cast.has("farm river") and cast.has("farm bay") and cast.has("bai_da river") and cast.has("bai_da sea")
+		and cast.has("ferry bay") and not cast.has("ferry river"), "rivers run fresh down to the sea; the ferry landing is the sea")
 
 
 func _test_crop_kinds() -> void:

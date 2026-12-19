@@ -56,6 +56,7 @@ var _rng := RandomNumberGenerator.new()
 func _init() -> void:
 	super("ferry")
 	garden_rows = [6, 7] # the garden by the tea hut
+	fresh = false # its picture paints the open sea as WATER (the creek is too narrow to fish)
 	entry_spot = position + Vector2(LANE_COL * TILE, 28)
 	_rng.seed = 8383
 

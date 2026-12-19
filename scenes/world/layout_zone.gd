@@ -24,6 +24,8 @@ var spots: Dictionary = {}
 var exits: Dictionary = {} # zone id -> exit Rect2 (zone-local px)
 ## Streams and ponds that ice over in winter (Farm.is_frozen); the sea does not.
 var freezes := false
+## Cells painted WATER are fresh (SEA, REEF and POOL never are).
+var fresh := true
 ## Rows of crops.png growing in the red-soil cells (plant_gardens).
 var garden_rows: Array = [0, 1, 3, 4, 5, 6]
 ## The mouth of Mỏ Vĩnh Hy (a "cave" marker: the cell below it in the rock face), if the zone has one.
@@ -51,6 +53,8 @@ func build(map: MapBuilder, ground: TileMapLayer) -> void:
 				paths[origin + c] = true
 			elif layout.is_wet(c):
 				water[origin + c] = true
+				if fresh and layout.kind(c) == FarmLayout.WATER:
+					map.fresh_cells[origin + c] = true
 				if freezes:
 					map.creek_cells[origin + c] = true
 			elif layout.kind(c) == FarmLayout.BRIDGE:

@@ -672,7 +672,8 @@ const FISH := [
 	{"id": "fish_mat_trang_ran", "weight": 2, "difficulty": 0.97, "motion": "smooth", "size": [90, 200], "rarity": 2, "where": ["surf"], "reef": 9, "variant_of": "fish_mat_trang", "hours": [18, 26]},
 	{"id": "fish_chinh_bong_sau", "weight": 1, "difficulty": 0.98, "motion": "sinker", "size": [140, 240], "rarity": 2, "where": ["surf"], "reef": 10, "variant_of": "fish_chinh_bong", "hours": [20, 26]},
 ]
-## "where": the waters a fish lives in: "river" (farm and ferry), "pond" (village pond),
+## "where": the waters a fish lives in: "river" (the farm's rivers, the creek behind Bãi Đá), "bay" (the
+## sea off the farm and the ferry landing), "pond" (village pond),
 ## "falls" (the pool under the forest waterfall), "sea" (round Hòn Nghê, Bãi Đá), "islet" (round the islet; every river fish
 ## lives there too), "surf" (Bãi Nam), "estuary" (the river mouth), "whale_cave" (Hang Ông).
 ## Default: river and pond.

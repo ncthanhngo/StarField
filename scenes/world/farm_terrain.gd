@@ -44,6 +44,8 @@ func read() -> void:
 			continue
 		b.river_top[cell.x] = mini(b.river_top.get(cell.x, cell.y), cell.y)
 		b.river_bottom[cell.x] = maxi(b.river_bottom.get(cell.x, cell.y), cell.y)
+		if lay.kind(cell) == FarmLayout.WATER:
+			b.fresh_cells[cell] = true
 		if lay.height(cell) > 0:
 			b.creek_cells[cell] = true # streams and the mill pond freeze in winter; the sea does not
 		var open := true

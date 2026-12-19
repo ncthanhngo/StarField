@@ -108,7 +108,7 @@ Bố cục kiểu "trang trại châu thổ": hai con sông từ rừng đổ ra
 ## Bến Ghe
 
 - Từ đình làng đi theo lối xuống phía Nam (có biển chỉ đường) là tới **Bến Ghe** (`scenes/world/ferry_area.gd`): lối qua đồi cây rồi xuống bậc đá, đường đất chạy dọc bờ trên bãi cát, con suối đổ thác xuống chảy qua cầu ván ra sông lớn, cầu tàu gỗ và con đò neo bên cạnh, vườn rau cạnh quán nước.
-- Câu cá được từ bờ và từ cầu tàu (cá sông).
+- Câu cá được từ bờ và từ cầu tàu (cá biển ven bờ).
 - Mỗi sáng sóng đánh **vỏ sò** (25G) và **con hến** (35G) lên bãi bến ghe, quanh cồn, trên bãi cát trang trại: 5 món mỗi sáng, tối đa 14, có quanh năm.
 - **Quán nước**: trà đá 30G, hồi 50 thể lực.
 - **Người lái đò** ngồi trên con đò cạnh cầu tàu: đứng cuối cầu tàu bấm X, trả 40G để sang **Cồn Giữa Sông** (`scenes/world/islet_area.gd`). Đò chạy 6:00–18:00; chiều về miễn phí, giờ nào cũng được (lên đò ở bờ Bắc của cồn, về tới cuối cầu tàu).
@@ -604,7 +604,7 @@ Bốn người tới làng theo chương hoặc theo ngày (`TownDB.NEWCOMERS`, 
 
 **Chất lượng cá:** điểm = vị trí chiều dài con cá trong khoảng cỡ của loài (0 nhỏ nhất, 1 lớn nhất; cân nặng đi theo chiều dài) + 0,15 nếu kéo hoàn hảo + 0,01 mỗi cấp Câu cá. Từ 0,65 là **bạc**, từ 0,9 là **vàng**. Cá to (quăng xa thì cá thường to hơn) và kéo khéo thì bán được giá hơn.
 
-**Nơi sống, mùa, thời tiết và giờ:** mỗi loài sống ở vùng nước riêng; nhiều loài chỉ cắn trong mùa của nó, khi trời mưa (mưa hoặc tuyết) hay nắng, hoặc ban đêm (18h–2h). Nếu lúc đó không loài nào hợp, loài nào ở vùng đó cũng có thể cắn. Vùng nước: **sông, suối** (suối và hồ trên trang trại, sông ở bến ghe), **cửa Lạch** (biển dưới bờ trang trại, quanh cầu tàu), **ao làng**, **thác Rừng Thông**, **cồn giữa sông** (có cả mọi cá sông), **biển Hòn Nghê**, **suối Lăng Ông**. Bộ sưu tập ghi nơi và lúc câu của từng loài. Tổng 46 loài (`ItemDB.FISH`).
+**Nơi sống, mùa, thời tiết và giờ:** mỗi loài sống ở vùng nước riêng, xét theo ô nước phao rơi xuống (cá nước ngọt không có ở biển và ngược lại); nhiều loài chỉ cắn trong mùa của nó, khi trời mưa (mưa hoặc tuyết) hay nắng, hoặc ban đêm (18h–2h). Nếu lúc đó không loài nào hợp, loài nào ở vùng đó cũng có thể cắn. Vùng nước: **sông, suối** (suối, hồ và sông trên trang trại tới tận mép biển, con lạch sau bãi cát Bãi Đá), **biển ven bờ** (biển dưới bờ trang trại và trước Bến Ghe), **ao làng**, **thác Rừng Thông**, **cồn giữa sông** (có cả mọi cá sông), **biển Hòn Nghê**, **suối Lăng Ông**. Bộ sưu tập ghi nơi và lúc câu của từng loài. Tổng 46 loài (`ItemDB.FISH`).
 
 | Cá | Vùng | Mùa · thời tiết · giờ | Hiếm | Giá |
 |---|---|---|---|---|
@@ -642,15 +642,15 @@ Bốn người tới làng theo chương hoặc theo ngày (`TownDB.NEWCOMERS`, 
 | Mực | biển | quanh năm | hiếm | 110 |
 | Cá mú | biển | quanh năm | huyền thoại | 260 |
 | Cá ngừ | biển | Hạ | hiếm | 150 |
-| Cá cơm | biển, cửa Lạch | quanh năm | thường | 15 |
+| Cá cơm | biển, biển ven bờ | quanh năm | thường | 15 |
 | Cá đuối | biển | mưa | hiếm | 140 |
 | Cá hồng | biển | Thu | hiếm | 110 |
 | Cá chim đen | biển | Đông | thường | 90 |
 | Cá nhám | biển | 18h–2h | hiếm | 120 |
 | Tôm hùm | biển | Đông · 18h–2h | huyền thoại | 220 |
-| Cá dìa | cửa Lạch | Xuân | thường | 45 |
-| Cá đối | cửa Lạch | Hạ | thường | 40 |
-| Cá bơn | cửa Lạch | Thu, Đông | hiếm | 85 |
+| Cá dìa | biển ven bờ | Xuân | thường | 45 |
+| Cá đối | biển ven bờ | Hạ | thường | 40 |
+| Cá bơn | biển ven bờ | Thu, Đông | hiếm | 85 |
 | Cá mát | suối Lăng Ông | quanh năm | thường | 140 |
 | Cá dầm xanh | suối Lăng Ông | Xuân, Hạ, Thu | hiếm | 200 |
 | Cá chiên | suối Lăng Ông | 18h–2h | huyền thoại | 320 |

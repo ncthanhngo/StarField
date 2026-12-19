@@ -240,12 +240,18 @@ func _on_landed() -> void:
 	farm.water_fx.lure(_bobber)
 
 
-## Which waters the bobber is in (ItemDB.FISH "where"): on the farm, the streams and the
-## mill pond (high ground) are river water and the shore below is the bay.
+## The sea waters by zone, and the fresh ones (other zones: "river").
+const SALT_PLACES := {"farm": "bay", "ferry": "bay", "sea_isle": "sea", "bai_da": "sea", "bai_nam": "surf",
+	"cua_lach": "estuary", "hang_ong": "whale_cave"}
+const FRESH_PLACES := {"town": "pond", "forest": "falls", "islet": "islet", "mountain": "mountain"}
+
+
+## Which waters the bobber is in (ItemDB.FISH "where"), by the cell it landed on: a river
+## running through a seaside zone is river water down to the sea's edge.
 func water_place() -> String:
-	if farm.zone == "farm":
-		return "river" if farm.map.creek_cells.has(_target_cell) else "bay"
-	return {"town": "pond", "forest": "falls", "islet": "islet", "sea_isle": "sea", "mountain": "mountain", "bai_da": "sea", "bai_nam": "surf", "cua_lach": "estuary", "hang_ong": "whale_cave"}.get(farm.zone, "river")
+	if SALT_PLACES.has(farm.zone):
+		return "river" if farm.map.fresh_cells.has(_target_cell) else SALT_PLACES[farm.zone]
+	return FRESH_PLACES.get(farm.zone, "river")
 
 
 ## A fish only nibbles at the bait: the bobber dips and rings, no "!" (striking now loses it).
@@ -273,7 +279,7 @@ func _on_minigame_finished(success: bool, perfect := false) -> void:
 		var size_cm := ItemDB.roll_fish_size(id, rng, _reach)
 		var q := ItemDB.fish_quality(id, size_cm, perfect, Progress.level("fishing"))
 		if GameState.add_item(id, 1, q) > 0:
-			GameState.notify("Túi đầy! %s đã nhảy về sông." % ItemDB.get_item_name(id))
+			GameState.notify("Túi đầy! %s đã nhảy về nước." % ItemDB.get_item_name(id))
 		else:
 			GameState.notify("Bắt được %s! Giá bán: %d Gold" % [ItemDB.quality_name(id, q), ItemDB.sell_price(id, q)]
 				+ (" · Kéo hoàn hảo! Kinh nghiệm x2,4" if perfect else ""))

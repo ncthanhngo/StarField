@@ -104,6 +104,7 @@ var meadow: Array[Vector2i] = [] # open grass cells, for butterflies and firefli
 var bridge_cells: Dictionary = {} # cell -> true, for wooden footsteps
 var islands: Dictionary = {} # land cells of islands off the coast (fishing spots)
 var creek_cells: Dictionary = {} # stream and pond water (freezes in winter)
+var fresh_cells: Dictionary = {} # river water, down to the sea's edge (Fishing.water_place)
 static var _water_material: ShaderMaterial
 var path_cells: Dictionary = {}
 var landmarks: Dictionary = {} # scenery id -> Interactable (the boat at the dock)
