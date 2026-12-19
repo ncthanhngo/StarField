@@ -144,8 +144,9 @@ static func stock_for(id: String, season: String) -> Array:
 			return GameTime.day >= StoryDB.TET_DAY
 		if item == "go_lim":
 			return Progress.chapter_done.has(4)
-		if item == "hop_doi": # after Hải's survey (story MQ09), one is enough
-			return Progress.stat_value("bat_survey") > 0 and Progress.colony.box == 0 and GameState.count_of("hop_doi") == 0
+		if item == "hop_doi": # one is enough; shown locked from chapter 2 until Hải's survey (MQ09)
+			return (Progress.stat_value("bat_survey") > 0 or Progress.chapter_open.has(2)) \
+				and Progress.colony.box == 0 and GameState.count_of("hop_doi") == 0
 		if item == "den_dat_2": # sold once the fish market stands (MQ08); shown before, locked
 			return Progress.stats.get("bought_den_dat_2", 0) == 0
 		if item == "bo_ban_ghe": # while the school needs them
@@ -177,6 +178,8 @@ static func hours_text(id: String) -> String:
 static func item_block(id: String) -> String:
 	if id == "den_dat_2" and not Progress.projects.has("cho_ca"):
 		return "Bán khi chợ cá đã họp (góp đồ cho Chợ cá sáng ở đình)."
+	if id == "hop_doi" and Progress.stat_value("bat_survey") == 0:
+		return "Bán sau khi khảo sát cùng Hải: từ Hạ 8, vào Hang dơi ở góc Đông Bắc trang trại."
 	return ""
 
 

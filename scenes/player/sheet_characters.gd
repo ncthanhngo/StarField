@@ -5,7 +5,8 @@ class_name SheetCharacters
 
 const ADVENTURER_DIR := "res://assets/The Female Adventurer - Free/"
 
-## id -> name, the file that must exist, sprite offset (feet at the node), scale in the world,
+## id -> name, the file that must exist, sprite offset (feet at the node), scale against the
+## LimeZu body (the world draws both at Player.CHAR_SCALE),
 ## "hand": where its hands are against the chibi's the tools are drawn for (facing right), and
 ## "arms": the colours of the arms drawn with the fishing rod (outline, sleeve, skin).
 const CHARS := {

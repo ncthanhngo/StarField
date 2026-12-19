@@ -349,7 +349,7 @@ func _to_cardinal(v: Vector2) -> Vector2i:
 func hand_shift() -> Vector2:
 	var id: String = GameState.look.get("char", "")
 	var hand: Vector2 = SheetCharacters.CHARS[id].get("hand", Vector2.ZERO) if SheetCharacters.has(id) else Vector2.ZERO
-	return Vector2(hand.x * (-1.0 if facing == Vector2i.LEFT else 1.0 if facing == Vector2i.RIGHT else 0.0), hand.y)
+	return Vector2(hand.x * (-1.0 if facing == Vector2i.LEFT else 1.0 if facing == Vector2i.RIGHT else 0.0), hand.y) * _scale
 
 
 ## The colours of the arms drawn holding the fishing rod: outline, sleeve, skin.
@@ -376,7 +376,7 @@ func _apply_look() -> void:
 	if SheetCharacters.has(id): # TRIAL: a whole-sheet character
 		sprite.sprite_frames = SheetCharacters.frames(id)
 		sprite.offset = SheetCharacters.CHARS[id].offset
-		_scale = Vector2.ONE * SheetCharacters.CHARS[id].scale
+		_scale = CHAR_SCALE * SheetCharacters.CHARS[id].scale # villager size, like the LimeZu look
 	else:
 		sprite.sprite_frames = build_frames(PlayerLook.sheet(GameState.look))
 		sprite.offset = LIMEZU_OFFSET

@@ -149,6 +149,8 @@ func _task(t: Dictionary) -> void:
 	var tag := ("%s · " % t.mq) if t.has("mq") else ""
 	_story.add_child(_label("%s %s%s%s%s" % ["●" if done else "○", tag, t.text, progress, " (phụ)" if t.get("side", false) else ""],
 		UiSkin.WOOD_DARK if done else DIM))
+	if t.id == "bats_1" and not done:
+		_story.add_child(_label("    Bước tiếp: " + Progress.bat_hint(), UiSkin.WOOD_DARK))
 	if t.has("reward"):
 		_story.add_child(_label("    Quà: %s%s" % [Progress.reward_text(t.reward),
 			" (đã nhận)" if Progress.task_rewarded.has(t.id) else ""], DIM))

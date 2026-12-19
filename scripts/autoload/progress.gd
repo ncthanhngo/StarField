@@ -587,6 +587,24 @@ func hold_council() -> Array:
 
 # --- the bat colony (ColonyDB) ------------------------------------------------------
 
+## What to do next for MQ09 (quest page): the survey, the box, the trees, then the wait.
+func bat_hint() -> String:
+	if colony.level > 0:
+		return ""
+	if stats.get("bat_survey", 0) == 0:
+		return "Từ Hạ 8, vào Hang dơi ở góc Đông Bắc trang trại: Hải chờ sẵn ở đó."
+	var trees: int = stats.get("trees_planted", 0)
+	var plant := "" if trees >= ColonyDB.FIRST_TREES else \
+		"Trồng cây ăn quả ở trang trại (%d/%d), cây non bán ở tiệm Cô Mai." % [trees, ColonyDB.FIRST_TREES]
+	if colony.box == 0:
+		var box := "Mang hộp dơi vào Hang dơi, tới chỗ dơi đậu rồi bấm X để treo." if GameState.count_of("hop_doi") > 0 \
+			else "Mua hộp dơi ở Lò rèn Ông Lực trong làng (%dG, 9:00–16:00)." % ItemDB.get_item("hop_doi").price
+		return (box + " " + plant).strip_edges()
+	if plant != "":
+		return plant
+	return "Đủ cả rồi: dơi về sau %d ngày kể từ hôm treo hộp. Cứ ngủ qua đêm." % ColonyDB.FIRST_DAYS
+
+
 ## Hangs the bat box in the bag up in the cave (after Hải's survey). Returns "" or why not.
 func hang_bat_box() -> String:
 	if colony.box > 0:

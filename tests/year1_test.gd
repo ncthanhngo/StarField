@@ -203,16 +203,24 @@ func _run() -> void:
 
 	print("[the bat colony]")
 	gt.day = 35
-	check(not "hop_doi" in SDB.stock_for("blacksmith", "summer") and not "cay_vai" in SDB.stock_for("general", "summer"),
-		"no bat box and no fruit trees before Hải's survey")
+	check(not "hop_doi" in SDB.stock_for("blacksmith", "summer"), "no bat box on the shelf before chapter 2")
+	pr.chapter_open[2] = 29
+	gs.gold = 5000
+	check("hop_doi" in SDB.stock_for("blacksmith", "summer") and SDB.item_block("hop_doi").contains("Hải")
+		and SDB.buy_item("hop_doi", 1) != "" and gs.gold == 5000 and not "cay_vai" in SDB.stock_for("general", "summer"),
+		"before Hải's survey the bat box shows locked, saying why, and there are no fruit trees")
+	check(pr.bat_hint().contains("Hạ 8"), "the quest page sends the player to the survey")
+	pr.chapter_open.erase(2) # the MQ09 reward would add to the guano counted below
 	gt.day = CDB.SURVEY_DAY
 	scenes.clear()
 	farm.go_to("bat_cave")
 	check(pr.stat_value("bat_survey") == 1 and scenes.size() == 1 and scenes[0][1][0] == "hai", "Hạ 8: Hải surveys the cave (MQ09)")
 	check("hop_doi" in SDB.stock_for("blacksmith", "summer") and "cay_vai" in SDB.stock_for("general", "summer")
 		and "hom_thanh_long" in SDB.stock_for("general", "summer"), "then the bat box, fruit trees and dragon fruit are on sale")
+	check(pr.bat_hint().contains("Lò rèn"), "then to the forge for the bat box")
 	gs.slots.fill(null)
-	gs.add_item("hop_doi", 1)
+	check(SDB.buy_item("hop_doi", 1) == "", "the forge sells the bat box after the survey")
+	check(pr.bat_hint().contains("treo"), "then back to the cave to hang it")
 	gs.selected = 0
 	farm.roost_used()
 	check(pr.colony.box == CDB.SURVEY_DAY and gs.count_of("hop_doi") == 0, "the bat box goes up in the roost")
