@@ -372,7 +372,7 @@ func choose_profession(skill: String, level: int) -> String:
 	var options: Array = []
 	for p: String in SkillDB.PROFESSION_TIERS[skill][level]:
 		options.append([p, SkillDB.PROFESSIONS[p].name, SkillDB.PROFESSIONS[p].info])
-	_choice.ask("%s cấp %d!" % [SkillDB.SKILLS[skill].name, level], "Chọn một nghề (không đổi lại được):", options)
+	_choice.ask("%s cấp %d!" % [SkillDB.SKILLS[skill].name, level], "Chọn một nghề (đổi lại được ở đình làng, %dG):" % SkillDB.RESPEC_PRICE, options)
 	_open_modal(_choice)
 	var key: String = await _choice.chosen
 	_close_modal()

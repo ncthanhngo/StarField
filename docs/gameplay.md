@@ -301,7 +301,8 @@ Số liệu ở `scripts/data/skill_db.gd`, trạng thái ở autoload `Progress
 
 - Cấp 0–10; tổng XP cần: 100, 380, 770, 1300, 2150, 3300, 4800, 6900, 10000, 15000.
 - Mỗi cấp làm công cụ của kỹ năng đó tốn ít hơn 3% thể lực.
-- Cấp 5 và cấp 10: đêm đó sau khi ngủ dậy hiện bảng chọn 1 trong 2 nghề (không đổi lại được):
+- Cấp 5 và cấp 10: đêm đó sau khi ngủ dậy hiện bảng chọn 1 trong 2 nghề.
+- **Đổi nghề** (như Tượng Bất Định của Stardew Valley): ở đình làng, chọn "Xin Thành hoàng đổi nghề" (hiện khi Nhà truyền thống đã mở, sau chương 5). Chỉ được khi tủ trưng bày đã có **20 cổ vật**. Dâng **10.000G** để bỏ cả hai nghề (cấp 5 và 10) của một kỹ năng; tác dụng mất ngay, đêm đó ngủ dậy chọn lại từ nghề cấp 5. Mỗi ngày chỉ đổi được một kỹ năng (`SkillDB.RESPEC_*`, `Progress.respec`).
 
 | Kỹ năng | Cấp 5 | Cấp 10 |
 |---|---|---|

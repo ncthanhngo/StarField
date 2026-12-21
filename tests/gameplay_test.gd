@@ -558,6 +558,24 @@ func _test_seasons_and_skills(main: Node, farm, gs, gt, spot: Vector2i) -> void:
 	check(pr.energy_cost("axe", 10) == 4, "level 10 + Lumberjack: the axe costs 0.7 x 0.5")
 	check(pr.drop_bonus("wood", 4) == 5, "Woodcutter: +25% wood")
 	check(pr.unlocked.has("skill_max"), "a skill at level 10 unlocks Master")
+	gs.gold = 25000
+	check(pr.respec_block("foraging").contains("cổ vật") and pr.respec("foraging") != "" and gs.gold == 25000,
+		"changing professions waits for %d artifacts in the Nhà truyền thống" % load("res://scripts/data/skill_db.gd").RESPEC_ARTIFACTS)
+	for id: String in load("res://scripts/data/heritage_db.gd").ids().slice(0, load("res://scripts/data/skill_db.gd").RESPEC_ARTIFACTS):
+		pr.heritage[id] = gt.day
+	check(pr.respec("fishing") != "" and gs.gold == 25000, "a skill with no profession has nothing to change")
+	check(pr.respec("foraging") == "" and gs.gold == 15000 and not pr.has("woodcutter") and not pr.has("lumberjack")
+		and pr.has("gardener") and pr.pending == [["foraging", 5], ["foraging", 10]],
+		"10.000G at the altar: both foraging professions go, to be picked again after sleeping")
+	check(pr.drop_bonus("wood", 4) == 4, "and their effects stop at once")
+	check(pr.respec("farming").contains("Mỗi ngày") and pr.has("gardener") and gs.gold == 15000, "one skill a day")
+	gs.gold = 5000
+	gt.day += 1
+	check(pr.respec("farming").contains("Gold") and pr.has("gardener"), "not without the gold")
+	gt.day -= 1
+	pr.choose("foraging", 5, "gatherer")
+	pr.choose("foraging", 10, "botanist")
+	check(pr.has("gatherer") and pr.has("botanist") and pr.pending.is_empty(), "the other professions picked anew")
 
 	print("[journal & title]")
 	hud.open_journal()

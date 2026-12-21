@@ -176,6 +176,45 @@ func choose(skill: String, lv: int, profession: String) -> void:
 	pending = pending.filter(func(p: Array) -> bool: return not (p[0] == skill and p[1] == lv))
 
 
+## Why the professions of `skill` cannot be changed at the đình now ("" if they can).
+func respec_block(skill: String) -> String:
+	if heritage.size() < SkillDB.RESPEC_ARTIFACTS:
+		return "Cụ từ giữ đình lắc đầu: \"Đợi nhà truyền thống đủ %d cổ vật (giờ có %d) rồi hãy xin Thành hoàng.\"" % [
+			SkillDB.RESPEC_ARTIFACTS, heritage.size()]
+	if stats.get("respec_day", 0) == GameTime.day:
+		return "Mỗi ngày chỉ xin đổi nghề được một lần. Mai quay lại."
+	if not professions.any(func(p: String) -> bool: return _skill_of(p) == skill):
+		return "Chưa chọn nghề nào của %s." % SkillDB.SKILLS[skill].name
+	if GameState.gold < SkillDB.RESPEC_PRICE:
+		return "Cần %d Gold để dâng lễ." % SkillDB.RESPEC_PRICE
+	return ""
+
+
+## Gives up the professions of `skill` for the gold: they are picked again after sleeping.
+## Returns "" or why not.
+func respec(skill: String) -> String:
+	var why := respec_block(skill)
+	if why != "":
+		return why
+	GameState.spend_gold(SkillDB.RESPEC_PRICE)
+	professions.assign(professions.filter(func(p: String) -> bool: return _skill_of(p) != skill))
+	for lv: int in SkillDB.PROFESSION_TIERS[skill]:
+		if level(skill) >= lv and not pending.any(func(p: Array) -> bool: return p[0] == skill and p[1] == lv):
+			pending.append([skill, lv])
+	pending.sort_custom(func(a: Array, b: Array) -> bool: return a[1] < b[1])
+	stats["respec_day"] = GameTime.day
+	add_stat("respecs")
+	return ""
+
+
+func _skill_of(profession: String) -> String:
+	for skill: String in SkillDB.PROFESSION_TIERS:
+		for lv: int in SkillDB.PROFESSION_TIERS[skill]:
+			if profession in SkillDB.PROFESSION_TIERS[skill][lv]:
+				return skill
+	return ""
+
+
 # --- effects -----------------------------------------------------------------
 
 ## Energy for a tool swing: 3% less per level of its skill, halved by some professions.

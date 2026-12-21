@@ -8,6 +8,11 @@ const MAX_LEVEL := 10
 ## Total XP needed for levels 1..10.
 const XP_TABLE: Array[int] = [100, 380, 770, 1300, 2150, 3300, 4800, 6900, 10000, 15000]
 const ENERGY_PER_LEVEL := 0.03
+## Changing a skill's professions (like Stardew's Statue of Uncertainty): at the đình's altar,
+## once the Nhà truyền thống holds RESPEC_ARTIFACTS artifacts, for RESPEC_PRICE gold, one
+## skill a day; both of its professions go and are picked again after the night's sleep.
+const RESPEC_PRICE := 10000
+const RESPEC_ARTIFACTS := 20
 
 const SKILLS := {
 	"farming": {"name": "Trồng trọt", "icon": "hoe", "tools": ["hoe", "watering_can", "scythe"]},

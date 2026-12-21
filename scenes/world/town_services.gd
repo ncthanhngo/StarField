@@ -44,6 +44,7 @@ func dinh() -> void:
 		options.append(["guests", "Mời người đứng cạnh trong lễ", ""])
 	if Progress.heritage_open():
 		options.append(["heritage", "Nhà truyền thống", ""])
+		options.append(["respec", "Xin Thành hoàng đổi nghề", ""])
 	if VillageNet.ready_to_use():
 		options.append(["net", "Mạng lưới Về Làng", ""])
 	if Backend.online:
@@ -59,6 +60,8 @@ func dinh() -> void:
 				give_chapter_items()
 			elif k == "heritage":
 				give_artifacts()
+			elif k == "respec":
+				respec()
 			elif k == "orders":
 				order_board()
 			elif k == "net":
@@ -240,6 +243,33 @@ func give_artifacts() -> void:
 		text = "Đã góp: %s.\n%s\n(Chuyện của từng món xem ở menu, Bộ sưu tập, trang Cổ vật.)" % [", ".join(names), have]
 	Sfx.play("coin" if not given.is_empty() else "select")
 	farm.dialogue_requested.emit("Nhà truyền thống", text)
+
+
+## The altar: pick a skill whose professions to give up (SkillDB.RESPEC_PRICE); they are
+## picked again after the night's sleep (main.sleep asks for Progress.pending).
+func respec() -> void:
+	var options := []
+	for skill: String in SkillDB.SKILL_ORDER:
+		var have: Array = Progress.professions.filter(func(p: String) -> bool: return Progress._skill_of(p) == skill)
+		if not have.is_empty():
+			options.append([skill, "%s: %s" % [SkillDB.SKILLS[skill].name,
+				", ".join(have.map(func(p: String) -> String: return SkillDB.PROFESSIONS[p].name))], ""])
+	if options.is_empty():
+		farm.dialogue_requested.emit("Bàn thờ Thành hoàng", "Bạn chưa chọn nghề nào để mà đổi.")
+		return
+	options.append(["", "Thôi", ""])
+	farm.choice_requested.emit("Bàn thờ Thành hoàng",
+		"Dâng %dG xin bỏ nghề của một kỹ năng. Đêm nay ngủ dậy sẽ chọn lại từ đầu. Mỗi ngày một lần." % SkillDB.RESPEC_PRICE,
+		options, func(skill: String) -> void:
+			if skill == "":
+				return
+			var why := Progress.respec(skill)
+			if why != "":
+				farm.dialogue_requested.emit("Bàn thờ Thành hoàng", why)
+				return
+			Sfx.play("coin")
+			farm.dialogue_requested.emit("Bàn thờ Thành hoàng",
+				"Khói nhang bay thẳng. Nghề %s đã được gỡ bỏ. Đêm nay ngủ dậy, bạn chọn lại." % SkillDB.SKILLS[skill].name))
 
 
 func clinic() -> void:
