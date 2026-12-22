@@ -588,6 +588,10 @@ func harvest(cell: Vector2i) -> void:
 		GameState.notify("+%d %s" % [amount, ItemDB.quality_name(data.produce, q)])
 	fx.fly_item(ItemDB.get_icon(data.produce), cell_center(cell) + Vector2(0, -4), player, "+%d" % amount)
 	Progress.add_stat("harvested", amount)
+	if data.produce == "corn": # the first corn points to the water mill
+		if Progress.stats.get("corn_harvested", 0) == 0:
+			GameState.notify("Bắp xay được thành bột ở cối xay nước Bến Ghe (phía Nam làng).")
+		Progress.add_stat("corn_harvested", amount)
 	Progress.add_xp("farming", 3 + roundi(ItemDB.get_item(data.produce).sell / 8.0))
 	fx.leaves(cell_center(cell))
 	if data.regrow > 0:

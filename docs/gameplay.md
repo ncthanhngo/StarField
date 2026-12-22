@@ -49,7 +49,7 @@ Bố cục kiểu "trang trại châu thổ": hai con sông từ rừng đổ ra
 - **Bờ biển (bậc 0):** bãi cát dưới vách, vũng nước trên bãi phía Tây, cầu tàu gỗ có thuyền neo dưới đảo ruộng, cầu gỗ nhỏ bắc qua chỗ sông đổ ra biển.
 - **Cảnh vật:** rừng trên đồi và các bìa không chặt được; cây rải bên trong thì chặt được. Bên trong có cỏ nhiều sắc độ, hoa dại, khóm hoa, bụi, đá, nấm và gốc cây. Lá súng nổi trên suối và hồ.
 - **Hải đăng** trên Hòn Nghê: bấm vào để ông gác hải đăng báo thời tiết ngày mai (kèm lễ hội, đổi mùa).
-- **Cối xay nước** ở bến ghe, bánh xe quay dưới sông: bỏ bắp vào (tối đa 20, lấy từ túi), sáng hôm sau ra bấy nhiêu **bột bắp** (80G). Mỗi lần một mẻ; trạng thái lưu cùng game. Chế tạo **bánh bắp** = 2 bột bắp + 1 trứng (ăn +120 thể lực, bán 240G).
+- **Cối xay nước** ở bến ghe, bánh xe quay dưới sông: bỏ bắp vào (tối đa 20, lấy từ túi), sáng hôm sau ra bấy nhiêu **bột bắp** (80G). Mỗi lần một mẻ; trạng thái lưu cùng game. Chế tạo **bánh bắp** = 2 bột bắp + 1 trứng (ăn +120 thể lực, bán 240G). Lần thu bắp đầu tiên game nhắc chỗ cối xay; mô tả của bắp và bột bắp (tooltip, hoặc bấm dùng khi cầm) cũng ghi chỗ này.
 - **Thuyền ở cầu tàu:** chèo ra **Hòn Nghê** (`scenes/world/sea_isle_area.gd`, tốn 20 thể lực): đảo đá giữa biển, sáng ra có vỏ sò/hến trên bãi. Biển quanh đảo có cá riêng: cá thu (thường), mực (hiếm), cá mú (huyền thoại). Lên thuyền ở bến đảo để về cầu tàu.
 - Trang trại không có hàng xóm.
 

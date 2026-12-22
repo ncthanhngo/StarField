@@ -109,6 +109,19 @@ func _run() -> void:
 		farm.water_cell(s)
 		farm.advance_day()
 	check(farm.is_ripe(s), "strawberry ripe again after 2 days")
+	var corn_said := []
+	var hear_corn := func(text: String) -> void: corn_said.append(text)
+	gs.notified.connect(hear_corn)
+	for round in 2: # the first corn points to the water mill, the next does not
+		farm.uproot(s)
+		farm.plant(s, "corn")
+		farm.plots[s].growth = load("res://scripts/data/item_db.gd").CROPS.corn.days
+		farm.harvest(s)
+	farm.uproot(s)
+	gs.notified.disconnect(hear_corn)
+	check(corn_said.filter(func(t: String) -> bool: return t.contains("cối xay nước")).size() == 1,
+		"the first corn harvest points to the water mill, once")
+	gs.remove_item("corn", gs.count_of("corn"))
 
 	print("[soil & weeds]")
 	var meadow_cell = null
@@ -1612,6 +1625,10 @@ func _test_landmarks(farm, gs, gt) -> void:
 		"the lighthouse stands on Hòn Nghê")
 	check(farm.ferry.mill != null and farm.ferry.bounds.has_point(farm.ferry.mill.global_position),
 		"the water mill turns at the ferry")
+	var IDB = load("res://scripts/data/item_db.gd")
+	check(str(IDB.get_item("corn").get("info", "")).contains("cối xay nước Bến Ghe")
+		and str(IDB.get_item("bot_bap").get("info", "")).contains("cối xay nước Bến Ghe"),
+		"corn and corn flour point the player to the water mill")
 	gs.remove_item("corn", gs.count_of("corn"))
 	gs.remove_item("bot_bap", gs.count_of("bot_bap"))
 	gs.add_item("corn", 5)

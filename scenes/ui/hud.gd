@@ -736,6 +736,9 @@ func _show_tooltip_for(i: int, hide_after: float) -> void:
 			_tooltip_info.text = "Hạt giống · bán %d G" % price
 		_:
 			_tooltip_info.text = "Giá bán: %d G" % price
+			var info: String = ItemDB.get_item(id).get("info", "")
+			if info != "":
+				_tooltip_info.text += "\n" + info # what it is for (corn to the mill, the copper hook)
 	_tooltip.reset_size()
 	var slot := _hotbar[i]
 	_tooltip.global_position = Vector2(slot.global_position.x + slot.size.x * 0.5 - _tooltip.size.x * 0.5,

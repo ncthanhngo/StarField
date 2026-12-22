@@ -139,7 +139,8 @@ const ITEMS := {
 	"potato": {"name": "Khoai tây", "type": TYPE_CROP, "icon": 9, "sell": 45},
 	"strawberry": {"name": "Dâu tây", "type": TYPE_CROP, "icon": 10, "sell": 30},
 	"tomato": {"name": "Cà chua", "type": TYPE_CROP, "icon": 11, "sell": 25},
-	"corn": {"name": "Bắp", "type": TYPE_CROP, "icon": 34, "sell": 30},
+	"corn": {"name": "Bắp", "type": TYPE_CROP, "icon": 34, "sell": 30,
+		"info": "Bán ở thùng gỗ, hoặc xay thành bột bắp ở cối xay nước Bến Ghe (phía Nam làng)."},
 	"melon": {"name": "Dưa hấu", "type": TYPE_CROP, "icon": 35, "sell": 160},
 	"pumpkin": {"name": "Bí đỏ", "type": TYPE_CROP, "icon": 36, "sell": 210},
 	"eggplant": {"name": "Cà tím", "type": TYPE_CROP, "icon": 37, "sell": 40},
@@ -155,7 +156,8 @@ const ITEMS := {
 	"gourd": {"name": "Bầu", "type": TYPE_CROP, "icon": 139, "sell": 45},
 	"sugarcane": {"name": "Mía", "type": TYPE_CROP, "icon": 140, "sell": 130},
 	"napa_cabbage": {"name": "Cải thảo", "type": TYPE_CROP, "icon": 141, "sell": 70},
-	"bot_bap": {"name": "Bột bắp", "type": TYPE_MATERIAL, "icon": 80, "sell": 80}, # from the water mill
+	"bot_bap": {"name": "Bột bắp", "type": TYPE_MATERIAL, "icon": 80, "sell": 80, # from the water mill
+		"info": "Xay từ bắp ở cối xay nước Bến Ghe. Làm bánh bắp: 2 bột bắp + 1 trứng."},
 	"banh_bap": {"name": "Bánh bắp", "type": TYPE_FOOD, "icon": 85, "sell": 240, "energy": 120}, # 2 corn flour + 1 egg (CraftDB)
 
 	"wild_leek": {"name": "Hành dại", "type": TYPE_FORAGE, "icon": 38, "sell": 60, "energy": 40},
