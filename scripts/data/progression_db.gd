@@ -59,7 +59,7 @@ const CHAPTERS := [
 		"letter": "Năm mới. Ông không giỏi viết. Ông nghĩ cả mùa Đông rồi: làng phải có xưởng ghe lại. Ba mươi năm ông không đóng chiếc nào. Cháu giúp ông gom gỗ, nung thỏi đồng thỏi sắt. Đạt cũng muốn nói chuyện với cháu về cái mỏ.",
 		"tasks": [
 			{"id": "tet_y2", "mq": "MQ19", "text": "Tết đầu tiên: gói bánh tét cùng Cô Mai, xông đất một nhà, lì xì Bé Na, nghe mẹ gọi chúc Tết", "stat": "tet_y2", "goal": 4, "on": [4, 1], "reward": {"banh_chung": 3}},
-			{"id": "xuong_ghe", "mq": "MQ20", "text": "Xưởng đóng ghe: góp ở đình 200 gỗ, 30 quặng đồng, 20 quặng sắt, 15.000G (Ông Lực 5 tim)", "stat": "project_xuong_ghe", "goal": 1, "on": [4, 10], "reward": {"gold": 1000}},
+			{"id": "xuong_ghe", "mq": "MQ20", "text": "Xưởng đóng ghe: góp ở đình 200 gỗ, 30 thỏi đồng, 20 thỏi sắt, 15.000G (Ông Lực 5 tim)", "stat": "project_xuong_ghe", "goal": 1, "on": [4, 10], "reward": {"gold": 1000}},
 			{"id": "miners", "mq": "MQ21", "text": "Hai người thợ mỏ: từ Xuân 14 nghe Đạt kể, chọn một bên; máy bơm mở tầng 81 trở xuống", "stat": "pump", "goal": 1, "on": [4, 14], "reward": {"gold": 500}},
 			{"id": "notebook_2", "mq": "MQ22", "text": "Sổ tay quyển 2: tìm rương ở tầng 80, đưa Ông Lực xem", "stat": "memory_notebook_2", "goal": 1, "reward": {"gold": 500}},
 			{"id": "launch", "mq": "MQ23", "text": "Hạ thủy: 3 ngày sau khi xưởng ghe xong, ra bến dự lễ, đặt tên ghe", "stat": "boat_launched", "goal": 1, "on": [4, 13], "reward": {"gold": 300}},

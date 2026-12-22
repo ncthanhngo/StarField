@@ -142,12 +142,24 @@ func boat_used(row: Callable) -> void:
 			farm.dialogue_requested.emit("Ghe nhà", "Biển động. Không ai ra khơi ngày bão.")
 		return
 	if not Progress.boat_usable():
-		var text := "Chiếc thuyền cũ mục nát, không chèo ra biển được. Ông Lực nói phải đóng ghe mới (xưởng ghe ở bến)."
+		var text := _boatyard_hint()
 		if Progress.stats.get("boat_launched", 0) > 0:
 			text = "Ghe đang nằm ở xưởng Ông Lực sửa, %s mới xong." % ProgressionDB.date_of(Progress.story.boat_repair)
 		farm.dialogue_requested.emit("Thuyền nhà", text)
 		return
 	row.call()
+
+
+## Where the new boat comes from, before it is launched: the boatyard is given at the đình
+## (ProjectDB "xuong_ghe"), then the launch at Bến Ghe BOAT_DAYS later.
+func _boatyard_hint() -> String:
+	if Progress.projects.has("xuong_ghe"):
+		return "Ghe mới đang đóng ở xưởng, %s ra Bến Ghe dự lễ hạ thủy." % \
+			ProgressionDB.date_of(Progress.projects.xuong_ghe + StoryDB.BOAT_DAYS)
+	var text := "Chiếc thuyền cũ mục nát, không chèo ra biển được. Phải dựng lại xưởng đóng ghe: góp ở đình làng " \
+		+ "200 gỗ, 30 thỏi đồng, 20 thỏi sắt, 15.000G (cần Ông Lực 5 tim)."
+	var why := Progress.project_block("xuong_ghe")
+	return text + (" " + why if why != "" else " Đủ cả rồi, ra đình góp thôi.")
 
 
 # --- the storm (MQ27) ----------------------------------------------------------------

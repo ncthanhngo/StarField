@@ -687,7 +687,7 @@ Số liệu nằm ở `scripts/data/item_db.gd`.
   - **Truyện**: Lễ Cầu Ngư (Hạ 16, cúng một con cá ở đình); gác mái dột từ Thu 12 (thang Ông Lực gửi; tấm ảnh); chuyện Ông Lực (cầm tấm ảnh, 4 tim, sau 18:00); xương Cá Ông ở Lăng Ông (từ Đông 20, ngày khô, 10:00–16:00); tất niên Đông 28 (khi đi ngủ chọn nhà ăn cùng, +1 tim).
 - **Năm 2 (chương 5–8, MQ19–MQ33)**:
   - **Tết**: lì xì Bé Na (50G) và nghe mẹ gọi chúc Tết.
-  - **Công trình 4: xưởng đóng ghe** (từ Xuân 10, Ông Lực 5 tim): 200 gỗ, 30 quặng đồng, 20 quặng sắt, 15.000G. Ba ngày sau, ra bến dự lễ hạ thủy và đặt tên ghe. Từ đó thuyền nhà mới chèo ra Hòn Nghê được; sau đảo có xác ghe cũ.
+  - **Công trình 4: xưởng đóng ghe** (từ Xuân 10, Ông Lực 5 tim): 200 gỗ, 30 thỏi đồng, 20 thỏi sắt (nung quặng ở lò), 15.000G. Ba ngày sau, ra bến dự lễ hạ thủy và đặt tên ghe. Từ đó thuyền nhà mới chèo ra Hòn Nghê được; sau đảo có xác ghe cũ.
   - **Hai người thợ mỏ** (từ Xuân 14, nói chuyện với Đạt): chọn ủng hộ Đạt, Ông Lực, hoặc mỏ nhỏ tự quản (Đạt 4 tim). Chọn gì thì máy bơm cũng được làm: mỏ mở tới tầng 120 (tầng 101–120 là Lò Ngập).
   - **Công trình 5: rạn nhân tạo** (từ Hạ 1, Hải 4 tim, cần đã tìm xác ghe): 300 đá, 50 quặng sắt. Biển "Rạn nhân tạo" ở mép nước Bãi Nam: mỗi mùa thả 50 đá + 10 quặng sắt thì sáng đầu mùa sau rạn lên một cấp (tối đa 5); mỗi cấp làm cá quý ở Bãi Nam và biển Hòn Nghê dễ cắn hơn.
   - **Mùa không cá** (Hạ 8–18): gõ cửa quán Tùng để góp nông sản vào bếp chung (10 món rẻ nhất mỗi lần). Góp từ 30 thì cả làng thêm thân.

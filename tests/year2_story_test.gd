@@ -111,7 +111,8 @@ func _run() -> void:
 	print("[the boatyard and the launch (MQ20, MQ23)]")
 	scenes.clear()
 	farm.scenery.ask_boat()
-	check(said[0].contains("đóng ghe mới") and asked.is_empty(), "the old boat cannot row out any more")
+	check(said[0].contains("góp ở đình làng") and said[0].contains("30 thỏi đồng") and asked.is_empty(),
+		"the old boat cannot row out any more: the boatyard is given at the đình")
 	_at(gt, 121, 10)
 	check(pr.project_block("xuong_ghe").contains("Xuân 10"), "the boatyard waits for Xuân 10")
 	_at(gt, 122, 10)
@@ -123,6 +124,8 @@ func _run() -> void:
 	pr.friendship["chu_tu"] = 5 * HEART
 	farm.services.give_to_project("xuong_ghe")
 	check(pr.projects.has("xuong_ghe") and gs.gold == 0 and gs.count_of("wood") == 0, "the boatyard is built")
+	farm.scenery.ask_boat()
+	check(said[0].contains("hạ thủy") and said[0].contains("Bến Ghe"), "the boat says when to come for the launch")
 	farm.go_to("ferry")
 	check(pr.stats.get("boat_launched", 0) == 0, "the boat takes three days")
 	farm.go_to("town")
